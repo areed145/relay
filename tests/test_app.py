@@ -56,6 +56,9 @@ async def test_api_needs_the_token(api: tuple[httpx.AsyncClient, Runtime]) -> No
     assert info["site"] == "lake" and info["nats"]["connected"] is True
     assert {b["name"] for b in info["bridges"]} == {"sensors", "zigbee"}
     assert "Relay" in (await client.get("/", headers={"Authorization": ""})).text
+    logo = await client.get("/static/logo.svg", headers={"Authorization": ""})
+    assert logo.status_code == 200 and logo.headers["content-type"] == "image/svg+xml"
+    assert (await client.get("/static/console.html", headers={"Authorization": ""})).status_code == 404
 
 
 async def test_api_registry_and_publish(api: tuple[httpx.AsyncClient, Runtime]) -> None:
