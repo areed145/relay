@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+site/
+.pytest_cache/
+*.env
+!deploy/*.env.example
+deploy/*.env
+!deploy/*.env.example
+relay.db
+.mypy_cache/
+.ruff_cache/
