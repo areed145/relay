@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time as _time
 from datetime import UTC, datetime
 from typing import Any
@@ -20,10 +21,22 @@ from .subjects import Kind, Subject, check_token
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
+_last_id = 0
+_id_lock = threading.Lock()
+
+
 def new_id() -> str:
-    """A ULID: 26 characters, sortable by creation time, unique without coordination."""
+    """A ULID: 26 characters, sortable by creation time, unique without coordination.
+
+    Monotonic within a process: ids made in the same millisecond still sort in the order they were made.
+    """
+    global _last_id
     ms = int(_time.time() * 1000)
-    n = (ms << 80) | int.from_bytes(os.urandom(10), "big")
+    with _id_lock:
+        n = (ms << 80) | int.from_bytes(os.urandom(10), "big")
+        if n <= _last_id:
+            n = _last_id + 1
+        _last_id = n
     return "".join(_CROCKFORD[(n >> (5 * i)) & 31] for i in reversed(range(26)))
 
 

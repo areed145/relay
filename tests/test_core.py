@@ -48,6 +48,7 @@ def test_ids_sort_by_time() -> None:
     ids = [new_id() for _ in range(50)]
     assert all(len(i) == 26 for i in ids) and len(set(ids)) == 50
     assert ids[0][:10] <= ids[-1][:10]
+    assert ids == sorted(ids)  # in creation order, even within one millisecond
 
 
 def test_envelope_wire_format() -> None:
