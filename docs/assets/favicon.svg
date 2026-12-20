@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Relay"><style>.s0{stop-color:#0d9488}.s1{stop-color:#0063dc}.s2{stop-color:#e05a8a}.n{fill:#ffffff}.h{fill:#0063dc}@media (prefers-color-scheme: dark){.s0{stop-color:#5eead4}.s1{stop-color:#36e8ff}.s2{stop-color:#f17aa6}.n{fill:#181b1f}.h{fill:#36e8ff}}</style><defs><linearGradient id="t" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" class="s0"/><stop offset=".5" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs><path d="M32.0 10.0 L51.1 21.0 L51.1 43.0 L32.0 54.0 L12.9 43.0 L12.9 21.0 Z" fill="none" stroke="url(#t)" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".7"/><path d="M32 32L32.0 10.0 M32 32L51.1 21.0 M32 32L51.1 43.0 M32 32L32.0 54.0 M32 32L12.9 43.0 M32 32L12.9 21.0" fill="none" stroke="url(#t)" stroke-width="3.2" stroke-linecap="round"/><circle cx="32.0" cy="10.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="51.1" cy="21.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="51.1" cy="43.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="32.0" cy="54.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="12.9" cy="43.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="12.9" cy="21.0" r="4" class="n" stroke="url(#t)" stroke-width="2.8"/><circle cx="32" cy="32" r="7.5" class="h"/><circle cx="32" cy="32" r="3" class="n"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Relay favicon: a relay behind a glass port, its contacts closing with a spark">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3f2b"/><stop offset="1" stop-color="#24170f"/></linearGradient>
+    <radialGradient id="well" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2e241d"/><stop offset="1" stop-color="#0d0907"/></radialGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a2a0a"/><stop offset=".4" stop-color="#f8c08a"/><stop offset="1" stop-color="#5a2408"/></linearGradient>
+    <radialGradient id="arc"><stop offset="0" stop-color="#f2feff"/><stop offset=".35" stop-color="#36e8ff" stop-opacity=".9"/><stop offset="1" stop-color="#36e8ff" stop-opacity="0"/></radialGradient>
+    <clipPath id="port"><circle cx="32" cy="32" r="26"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#panel)"/>
+  <circle cx="32" cy="32" r="29" fill="#0d0907"/>
+  <circle cx="32" cy="32" r="27.4" fill="none" stroke="#c9a450" stroke-width="2.2"/>
+  <circle cx="32" cy="32" r="26" fill="url(#well)"/>
+  <g clip-path="url(#port)"><g transform="translate(2 1)">
+    <path d="M12 52 H48 V18 H43 V47 H12 Z" fill="#aeb4bb"/>
+    <rect x="16" y="29" width="20" height="16" fill="url(#copper)"/>
+    <rect x="13" y="25" width="26" height="4.5" rx="1" fill="#3a281c"/>
+    <rect x="13" y="44" width="26" height="4.5" rx="1" fill="#3a281c"/>
+    <path d="M12 21.5 H45" stroke="#d9dde2" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M14 10.5 H44 M20 16 H44" stroke="#e2c070" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M15 11 V20" stroke="#efe3c8" stroke-width="2.6"/>
+    <circle cx="24" cy="13.2" r="7" fill="url(#arc)"/>
+  </g></g>
+  <circle cx="56.5" cy="56.5" r="5" fill="#36e8ff" stroke="#d8d4c4" stroke-width="1.5"/>
+</svg>
