@@ -1,9 +1,9 @@
-/* Relay brand: the switchboard mark (a brass-framed jack field in an oak cabinet, patch cords connecting lit
-   jacks), in the same skeuomorphic family as Sigint's radar scope.
+/* Relay brand: the field switchboard mark (a riveted jack field in a worn olive drab case, patch cords
+   connecting lit jacks), in the same skeuomorphic family as Sigint's radar scope.
    Everything brand-specific lives here and in the logo files (docs/assets/logo.svg, favicon.svg and
    logo/mark-*.svg). The site chrome follows the shared areed145 tokens in extra.css.
 
-   --rl-brand-1..3   the wordmark's gradient: the oak's copper tone, the jacks' brass, the lit lamp's cyan
+   --rl-brand-1..3   the wordmark's gradient: the red cord's copper tone, the plugs' brass, the lit lamp's cyan
    --rl-glow         the faint glow behind the mark in dark mode
 */
 :root, [data-md-color-scheme="default"] {
