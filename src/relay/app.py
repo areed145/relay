@@ -18,7 +18,7 @@ from importlib.resources import files
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -32,6 +32,9 @@ from .service import RelayService
 from .subjects import SubjectError, check_pattern
 
 log = logging.getLogger("relay.app")
+
+# The console's brand files, served at /static/<name>.
+_STATIC = {"logo.svg": "image/svg+xml", "favicon.svg": "image/svg+xml"}
 
 
 class PublishIn(BaseModel):
@@ -130,6 +133,12 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def console() -> str:
         return files("relay").joinpath("static/console.html").read_text()
+
+    @app.get("/static/{name}", include_in_schema=False)
+    async def static(name: str) -> Response:
+        if name not in _STATIC:
+            raise HTTPException(404)
+        return Response(files("relay").joinpath(f"static/{name}").read_bytes(), media_type=_STATIC[name])
 
     @app.get("/api/info", dependencies=guarded)
     async def info() -> dict[str, Any]:
