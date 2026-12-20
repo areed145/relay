@@ -1,0 +1,19 @@
+# Used by 'relay demo' and the tests.
+kind: demo.reading.taken
+description: A made-up sensor reading
+versions:
+  1:
+    type: object
+    required: [sensor, value]
+    properties:
+      sensor: {type: string}
+      value: {type: number}
+    additionalProperties: false
+  2:
+    type: object
+    required: [sensor, value, unit]
+    properties:
+      sensor: {type: string}
+      value: {type: number}
+      unit: {type: string}
+    additionalProperties: false

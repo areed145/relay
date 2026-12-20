@@ -1,0 +1,258 @@
+"""The HTTP API and the console, served by ``relay serve`` (default port 8096).
+
+Every route except ``/healthz``, ``/`` and ``/hooks/*`` needs ``Authorization: Bearer <RELAY_TOKEN>`` when a token
+is set. Webhooks carry their own tokens.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hmac
+import json
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime
+from importlib.resources import files
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from . import __version__
+from .bridges import Bridge, build
+from .bridges.webhook import WebhookBridge
+from .client import RelayError
+from .config import Config
+from .envelope import Envelope
+from .registry import ValidationFailed
+from .service import RelayService
+from .subjects import SubjectError, check_pattern
+
+log = logging.getLogger("relay.app")
+
+
+class PublishIn(BaseModel):
+    kind: str = Field(examples=["demo.reading.taken"])
+    data: Any = Field(default=None, examples=[{"sensor": "t1", "value": 21.5}])
+    service: str = "http"
+    entities: list[str] = Field(default_factory=list)
+    correlation: str | None = None
+    time: datetime | None = None
+    schema_version: int | None = Field(default=None, alias="schema")
+    durable: bool = True
+
+
+class KindIn(BaseModel):
+    version: int = Field(ge=1)
+    schema_: dict[str, Any] = Field(alias="schema")
+    description: str = ""
+
+
+class ValidateIn(BaseModel):
+    kind: str
+    data: Any = None
+    schema_version: int | None = Field(default=None, alias="schema")
+
+
+class Runtime:
+    """What a running node holds: the service, its bridges and their tasks."""
+
+    def __init__(self, cfg: Config, service: RelayService | None = None) -> None:
+        self.cfg = cfg
+        self.service = service or RelayService(cfg)
+        self.bridges: dict[str, Bridge] = {}
+        self.tasks: list[asyncio.Task[None]] = []
+
+    async def start(self, *, bridges: bool = True, streams: bool = True, guard: bool = True) -> None:
+        await self.service.start(streams=streams, guard=guard)
+        for bc in self.cfg.bridges:
+            if not bc.enabled or not bridges:
+                continue
+            b = build(self.service.relay, bc)
+            self.bridges[bc.name] = b
+            self.tasks.append(asyncio.create_task(self._run(b), name=f"bridge-{bc.name}"))
+
+    async def _run(self, b: Bridge) -> None:
+        try:
+            await b.run()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("bridge %s stopped", b.name)
+
+    async def stop(self) -> None:
+        for t in self.tasks:
+            t.cancel()
+        for t in self.tasks:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await t
+        await self.service.stop()
+
+
+def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = True) -> FastAPI:
+    rt = runtime or Runtime(cfg)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if start:
+            await rt.start()
+        try:
+            yield
+        finally:
+            if start:
+                await rt.stop()
+
+    app = FastAPI(title="Relay", version=__version__, lifespan=lifespan,
+                  description="The messaging layer: envelopes, subjects, schemas and bridges on NATS JetStream.")
+    app.state.runtime = rt
+    svc = rt.service
+
+    def auth(request: Request) -> None:
+        want = cfg.http.token
+        if not want:
+            return
+        got = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        if not hmac.compare_digest(got, want):
+            raise HTTPException(401, "a valid bearer token is required")
+
+    guarded = [Depends(auth)]
+
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz() -> dict[str, Any]:
+        ok = svc.relay.connected
+        if not ok:
+            raise HTTPException(503, "not connected to NATS")
+        return {"ok": True, "site": cfg.site}
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    async def console() -> str:
+        return files("relay").joinpath("static/console.html").read_text()
+
+    @app.get("/api/info", dependencies=guarded)
+    async def info() -> dict[str, Any]:
+        return svc.info() | {"version": __version__, "bridges": [b.describe() for b in rt.bridges.values()]}
+
+    # -- registry --
+    @app.get("/api/kinds", dependencies=guarded)
+    async def kinds() -> list[dict[str, Any]]:
+        return svc.kinds()
+
+    @app.get("/api/kinds/{kind}", dependencies=guarded)
+    async def kind(kind: str) -> dict[str, Any]:
+        k = svc.kind(kind)
+        if k is None:
+            raise HTTPException(404, f"kind {kind!r} is not registered")
+        return k
+
+    @app.put("/api/kinds/{kind}", dependencies=guarded)
+    async def register(kind: str, body: KindIn) -> dict[str, Any]:
+        try:
+            return svc.register_kind(kind, body.version, body.schema_, body.description)
+        except (ValueError, SubjectError) as e:
+            raise HTTPException(422, str(e)) from e
+
+    @app.post("/api/validate", dependencies=guarded)
+    async def validate(body: ValidateIn) -> dict[str, Any]:
+        try:
+            return svc.validate(body.kind, body.data, body.schema_version)
+        except (ValueError, SubjectError) as e:
+            raise HTTPException(422, str(e)) from e
+
+    # -- messages --
+    @app.post("/api/publish", dependencies=guarded)
+    async def publish(body: PublishIn) -> dict[str, Any]:
+        try:
+            env = await svc.publish(body.kind, body.data, service=body.service, entities=body.entities,
+                                    correlation=body.correlation, time=body.time, schema=body.schema_version,
+                                    durable=body.durable)
+        except ValidationFailed as e:
+            raise HTTPException(422, {"kind": e.kind, "errors": e.errors}) from e
+        except (ValueError, SubjectError) as e:
+            raise HTTPException(422, str(e)) from e
+        except RelayError as e:
+            raise HTTPException(503, str(e)) from e
+        return {"id": env.id, "subject": str(env.subject), "schema": env.schema_version}
+
+    @app.get("/api/messages", dependencies=guarded)
+    async def messages(subject: str = ">", since: datetime | None = None,
+                       limit: int = Query(100, ge=1, le=1000)) -> list[dict[str, Any]]:
+        try:
+            return await svc.messages(subject, since=since, limit=limit)
+        except SubjectError as e:
+            raise HTTPException(422, str(e)) from e
+
+    @app.get("/api/tail", dependencies=guarded)
+    async def tail(request: Request, subject: str = ">") -> StreamingResponse:
+        """Live messages as server-sent events. Nothing is stored for the reader."""
+        try:
+            check_pattern(subject)
+        except SubjectError as e:
+            raise HTTPException(422, str(e)) from e
+        queue: asyncio.Queue[Envelope] = asyncio.Queue(maxsize=1000)
+
+        async def on(env: Envelope) -> None:
+            with contextlib.suppress(asyncio.QueueFull):
+                queue.put_nowait(env)
+
+        sub = await svc.relay.subscribe(subject, on)
+
+        async def events() -> AsyncIterator[str]:
+            try:
+                yield ": connected\n\n"
+                while not await request.is_disconnected():
+                    try:
+                        env = await asyncio.wait_for(queue.get(), timeout=15)
+                    except TimeoutError:
+                        yield ": keepalive\n\n"
+                        continue
+                    body = env.model_dump(mode="json", by_alias=True) | {"subject": str(env.subject)}
+                    yield f"data: {json.dumps(body)}\n\n"
+            finally:
+                with contextlib.suppress(Exception):
+                    await sub.unsubscribe()
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    # -- streams, consumers, dead letters, traffic --
+    @app.get("/api/streams", dependencies=guarded)
+    async def streams() -> list[dict[str, Any]]:
+        return await svc.streams()
+
+    @app.get("/api/consumers", dependencies=guarded)
+    async def consumers() -> list[dict[str, Any]]:
+        return await svc.consumers()
+
+    @app.get("/api/deadletters", dependencies=guarded)
+    async def dead_letters(limit: int = Query(50, ge=1, le=500)) -> list[dict[str, Any]]:
+        return await svc.dead_letters(limit)
+
+    @app.get("/api/traffic", dependencies=guarded)
+    async def traffic() -> dict[str, Any]:
+        return {"rate_per_s": round(svc.traffic.rate(), 3), "publishers": svc.traffic.table()}
+
+    # -- webhooks --
+    @app.post("/hooks/{name}")
+    async def hook(name: str, request: Request, token: str | None = None) -> dict[str, Any]:
+        b = rt.bridges.get(name)
+        if not isinstance(b, WebhookBridge):
+            raise HTTPException(404, f"no webhook named {name!r}")
+        header = request.headers.get("authorization", "").removeprefix("Bearer ").strip() or None
+        if not (b.authorized(header) or b.authorized(token)):
+            raise HTTPException(401, "bad webhook token")
+        try:
+            body = await request.json()
+        except ValueError:
+            body = (await request.body()).decode(errors="replace")
+        try:
+            env = await b.handle(body)
+        except ValidationFailed as e:
+            raise HTTPException(422, {"kind": e.kind, "errors": e.errors}) from e
+        except (ValueError, SubjectError) as e:
+            raise HTTPException(422, str(e)) from e
+        return {"id": env.id, "subject": str(env.subject)}
+
+    return app

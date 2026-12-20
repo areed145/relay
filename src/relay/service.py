@@ -1,0 +1,224 @@
+"""The service functions behind the HTTP API, the MCP server and the console, in one place.
+
+``RelayService`` owns a node's connection, registry and guard. The FastAPI routes and the MCP tools are thin
+wrappers over its methods, so an agent and a person see the same operations.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import time
+from collections import Counter, deque
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from nats.errors import TimeoutError as NatsTimeout
+from nats.js import api as js_api
+from nats.js.errors import NotFoundError
+
+from .client import Reject, Relay
+from .config import Config, Role
+from .envelope import Envelope, Source
+from .registry import Registry
+from .store import open_store
+from .subjects import Kind, Subject, SubjectError, check_pattern
+from .topology import apply as apply_streams
+from .topology import dlq_stream, domain_stream, plan, site_stream
+
+log = logging.getLogger("relay.service")
+
+
+@dataclass
+class Traffic:
+    """Who publishes what: counts and recent rate per (source, kind), from everything the guard reads."""
+
+    counts: Counter[tuple[str, str]] = field(default_factory=Counter)
+    rejected: Counter[tuple[str, str]] = field(default_factory=Counter)
+    last_seen: dict[tuple[str, str], str] = field(default_factory=dict)
+    recent: deque[float] = field(default_factory=lambda: deque(maxlen=10_000))
+
+    def see(self, env: Envelope, ok: bool) -> None:
+        key = (str(env.source), env.kind)
+        self.counts[key] += 1
+        if not ok:
+            self.rejected[key] += 1
+        self.last_seen[key] = env.time.isoformat()
+        self.recent.append(time.monotonic())
+
+    def rate(self, window: float = 60.0) -> float:
+        cutoff = time.monotonic() - window
+        return sum(1 for t in self.recent if t >= cutoff) / window
+
+    def table(self) -> list[dict[str, Any]]:
+        return [{"source": s, "kind": k, "count": n, "rejected": self.rejected.get((s, k), 0),
+                 "last": self.last_seen.get((s, k))} for (s, k), n in self.counts.most_common()]
+
+
+class RelayService:
+    def __init__(self, cfg: Config, registry: Registry | None = None) -> None:
+        self.cfg = cfg
+        self.registry = registry or Registry(open_store(cfg.store), cfg.registry.mode)
+        if cfg.registry.paths:
+            self.registry.load_files(cfg.registry.paths)
+        self.relay = Relay.from_config(cfg, self.registry)
+        self.traffic = Traffic()
+        self._guard_tasks: list[asyncio.Task[None]] = []
+        self.started = time.time()
+
+    # -- lifecycle -------------------------------------------------------------------------------------------
+    async def start(self, *, streams: bool = True, guard: bool = True) -> None:
+        await self.relay.connect(wait=None)
+        if streams:
+            await apply_streams(self.relay.js, self.cfg)
+        if guard:
+            await self.start_guard()
+
+    async def stop(self) -> None:
+        for t in self._guard_tasks:
+            t.cancel()
+        await self.relay.close()
+
+    async def start_guard(self) -> None:
+        """Check every stored message against the registry; park the ones that fail on the dead-letter stream."""
+        streams = ([domain_stream(d) for d in sorted(self.cfg.topology.domains)]
+                   if self.cfg.topology.role is not Role.LEAF else [site_stream(self.cfg.site)])
+        for name in streams:
+            pattern = ">" if name.startswith("RELAY_") else f"*.{self.cfg.site}.*.*"
+            self._guard_tasks.append(await self.relay.consume(
+                pattern, f"relay-guard-{self.cfg.site}", self._guard, stream=name, deliver="new"))
+
+    async def _guard(self, env: Envelope) -> None:
+        errors = self.registry.errors(env)
+        if env.subject.site not in self.cfg.topology.sites:
+            errors.append(f"site {env.source.site!r} is not one of this deployment's sites")
+        self.traffic.see(env, not errors)
+        if errors:
+            raise Reject("; ".join(errors))
+
+    # -- info ------------------------------------------------------------------------------------------------
+    def info(self) -> dict[str, Any]:
+        return {
+            "deployment": self.cfg.deployment, "site": self.cfg.site, "role": self.cfg.topology.role.value,
+            "sites": self.cfg.topology.sites, "domains": sorted(self.cfg.topology.domains),
+            "registry_mode": self.registry.mode.value, "kinds": len(self.registry.kinds()),
+            "nats": {"servers": self.cfg.nats.servers, "connected": self.relay.connected},
+            "uptime_s": round(time.time() - self.started),
+            "rate_per_s": round(self.traffic.rate(), 3),
+        }
+
+    # -- registry --------------------------------------------------------------------------------------------
+    def kinds(self) -> list[dict[str, Any]]:
+        return [k.as_dict() for k in self.registry.kinds()]
+
+    def kind(self, kind: str) -> dict[str, Any] | None:
+        kd = self.registry.get(kind)
+        return kd.as_dict() if kd else None
+
+    def register_kind(self, kind: str, version: int, schema: dict[str, Any], description: str = "") -> dict[str, Any]:
+        return self.registry.register(kind, version, schema, description).as_dict()
+
+    def validate(self, kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
+        env = Envelope(source=Source(service="check", site=self.cfg.site), kind=kind, data=data,
+                       schema_version=schema or self.registry.latest(kind) or 1)
+        errors = self.registry.errors(env)
+        return {"ok": not errors, "kind": kind, "schema": env.schema_version, "errors": errors}
+
+    # -- messages --------------------------------------------------------------------------------------------
+    async def publish(self, kind: str, data: Any, *, service: str = "http", entities: list[str] | None = None,
+                      correlation: str | None = None, time: datetime | None = None, schema: int | None = None,
+                      durable: bool = True) -> Envelope:
+        Kind.parse(kind)
+        env = Envelope(source=Source(service=service, site=self.cfg.site), kind=kind, data=data,
+                       entities=entities or [], correlation=correlation, schema_version=schema or
+                       self.registry.latest(kind) or 1, **({"time": time} if time else {}))
+        return await self.relay.publish_envelope(env, durable=durable)
+
+    async def messages(self, pattern: str = ">", *, since: datetime | None = None, limit: int = 100,
+                       last: bool = True) -> list[dict[str, Any]]:
+        check_pattern(pattern)
+        if pattern.split(".")[0] in ("*", ">"):
+            envs: list[Envelope] = []
+            for d in sorted(self.cfg.topology.domains):
+                sub = ".".join([d, *pattern.split(".")[1:]]) if pattern != ">" else f"{d}.>"
+                envs.extend(await self.relay.replay(sub, since=since, limit=limit, last=last and since is None))
+            envs.sort(key=lambda e: e.id)
+            envs = envs[-limit:] if last else envs[:limit]
+        else:
+            envs = await self.relay.replay(pattern, since=since, limit=limit, last=last and since is None)
+        return [e.model_dump(mode="json", by_alias=True) | {"subject": str(e.subject)} for e in envs]
+
+    # -- streams and consumers -------------------------------------------------------------------------------
+    async def streams(self) -> list[dict[str, Any]]:
+        out = []
+        for p in plan(self.cfg):
+            try:
+                si = await self.relay.js.stream_info(p.name)
+            except NotFoundError:
+                out.append({"name": p.name, "exists": False, "plan": p.describe()})
+                continue
+            st = si.state
+            sources = [{"name": s.name, "lag": s.lag, "active_s": s.active} for s in (si.sources or [])]
+            out.append({"name": p.name, "exists": True, "plan": p.describe(), "messages": st.messages,
+                        "bytes": st.bytes, "first_seq": st.first_seq, "last_seq": st.last_seq,
+                        "consumers": st.consumer_count, "sources": sources})
+        return out
+
+    async def consumers(self) -> list[dict[str, Any]]:
+        out = []
+        for s in await self.streams():
+            if not s.get("exists"):
+                continue
+            for ci in await self.relay.js.consumers_info(s["name"]):
+                c = ci.config
+                if not c.durable_name:  # replays and console reads, not consumers anyone runs
+                    continue
+                out.append({
+                    "stream": s["name"], "name": ci.name, "filter": c.filter_subject,
+                    "pending": ci.num_pending, "ack_pending": ci.num_ack_pending, "redelivered": ci.num_redelivered,
+                    "waiting": ci.num_waiting, "delivered_seq": ci.delivered.stream_seq if ci.delivered else None,
+                })
+        return sorted(out, key=lambda c: -int(c["pending"] or 0))
+
+    async def dead_letters(self, limit: int = 50) -> list[dict[str, Any]]:
+        name = dlq_stream() if self.cfg.topology.role is not Role.LEAF else dlq_stream(self.cfg.site)
+        try:
+            info = await self.relay.js.stream_info(name)
+        except NotFoundError:
+            return []
+        start = max(1, info.state.last_seq - limit + 1)
+        if not info.state.messages:
+            return []
+        sub = await self.relay.js.pull_subscribe(">", stream=name, config=js_api.ConsumerConfig(
+            deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE, opt_start_seq=start,
+            ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0))
+        out: list[dict[str, Any]] = []
+        try:
+            while len(out) < limit:
+                try:
+                    msgs = await sub.fetch(limit - len(out), timeout=0.5)
+                except NatsTimeout:
+                    break
+                for m in msgs:
+                    h = m.headers or {}
+                    out.append({"seq": m.metadata.sequence.stream, "subject": h.get("Relay-Dlq-Subject"),
+                                "reason": h.get("Relay-Dlq-Reason"), "consumer": h.get("Relay-Dlq-Consumer"),
+                                "site": h.get("Relay-Dlq-Site"), "id": h.get("Relay-Dlq-Id"),
+                                "time": m.metadata.timestamp.isoformat() if m.metadata.timestamp else None,
+                                "body": m.data.decode(errors="replace")[:4000]})
+                if msgs and msgs[-1].metadata.num_pending == 0:
+                    break
+        finally:
+            with contextlib.suppress(Exception):
+                await sub.unsubscribe()
+        return list(reversed(out))
+
+    def subject_of(self, kind: str, site: str | None = None) -> str:
+        try:
+            return str(Kind.parse(kind).subject(site or self.cfg.site))
+        except SubjectError:
+            return str(Subject.parse(kind))
+
+

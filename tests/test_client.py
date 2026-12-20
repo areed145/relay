@@ -1,0 +1,160 @@
+"""The client SDK against a real nats-server with JetStream."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from conftest import Server, eventually, standalone_config
+
+from relay import Envelope, Registry, Reject, Relay, RelayError, RemoteError, ValidationFailed
+from relay.service import RelayService
+from relay.topology import apply
+
+
+async def node(srv: Server, registry: Registry, service: str = "test") -> Relay:
+    relay = await Relay.from_config(standalone_config(srv.url), registry, service=service).connect()
+    await apply(relay.js, standalone_config(srv.url))
+    return relay
+
+
+async def test_publish_checks_schema_before_sending(nats_server: Server, registry: Registry) -> None:
+    async with await node(nats_server, registry) as relay:
+        env = await relay.publish("demo.reading.taken", {"sensor": "t1", "value": 1.0, "unit": "C"})
+        assert env.schema_version == 2 and env.sent is not None
+        with pytest.raises(ValidationFailed):
+            await relay.publish("demo.reading.taken", {"sensor": "t1"})
+        with pytest.raises(RelayError, match="cannot publish as site"):
+            await relay.publish_envelope(env.model_copy(update={"source": env.source.model_copy(update={"site": "x"})}))
+        stored = await relay.replay("demo.*.reading.taken")
+        assert [e.id for e in stored] == [env.id]
+
+
+async def test_live_subscribe(nats_server: Server, registry: Registry) -> None:
+    async with await node(nats_server, registry) as relay:
+        got: list[Envelope] = []
+
+        async def on(env: Envelope) -> None:
+            got.append(env)
+
+        await relay.subscribe("demo.>", on)
+        await relay.publish("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"}, durable=False)
+        await eventually(lambda: len(got) == 1)
+        assert got[0].data["sensor"] == "a"
+
+
+async def test_duplicates_are_stored_once(nats_server: Server, registry: Registry) -> None:
+    async with await node(nats_server, registry) as relay:
+        env = relay.envelope("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"})
+        await relay.publish_envelope(env)
+        await relay.publish_envelope(env)
+        assert len(await relay.replay("demo.>")) == 1
+
+
+async def test_durable_consumer_catches_up(nats_server: Server, registry: Registry) -> None:
+    async with await node(nats_server, registry) as relay:
+        seen: list[int] = []
+
+        async def on(env: Envelope) -> None:
+            seen.append(env.data["value"])
+
+        task = await relay.consume("demo.*.reading.taken", "reader", on, deliver="all")
+        await relay.publish("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"})
+        await eventually(lambda: seen == [1])
+        task.cancel()
+        await asyncio.sleep(1.5)  # the reader is down; its last pull request expires
+        for v in (2, 3):  # published while the reader is down
+            await relay.publish("demo.reading.taken", {"sensor": "a", "value": v, "unit": "C"})
+        await relay.consume("demo.*.reading.taken", "reader", on)
+        await eventually(lambda: seen == [1, 2, 3])
+
+
+async def test_failing_handler_goes_to_dead_letters(nats_server: Server, registry: Registry) -> None:
+    cfg = standalone_config(nats_server.url)
+    svc = RelayService(cfg, registry)
+    await svc.start(guard=False)
+    relay = svc.relay
+    tries: list[str] = []
+
+    async def boom(env: Envelope) -> None:
+        tries.append(env.id)
+        raise RuntimeError("cannot handle this")
+
+    async def reject(env: Envelope) -> None:
+        raise Reject("never")
+
+    await relay.consume("demo.*.reading.taken", "fragile", boom, max_deliver=2, ack_wait=1)
+    await relay.consume("demo.*.reading.taken", "picky", reject)
+    env = await relay.publish("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"})
+    await eventually(lambda: len(tries) == 2, timeout=15)
+
+    async def two_letters() -> bool:
+        return len(await svc.dead_letters()) == 2
+
+    await eventually(two_letters, timeout=15)
+    letters = await svc.dead_letters()
+    assert {d["consumer"] for d in letters} == {"fragile", "picky"}
+    assert all(d["id"] == env.id for d in letters)
+    assert any("RuntimeError: cannot handle this" in d["reason"] for d in letters)
+    await svc.stop()
+
+
+async def test_request_reply(nats_server: Server, registry: Registry) -> None:
+    registry.register("demo.sum.requested", 1, {"type": "array", "items": {"type": "number"}})
+    async with await node(nats_server, registry, "adder") as server, await node(nats_server, registry, "asker") as client:
+        async def add(env: Envelope) -> float:
+            if not env.data:
+                raise ValueError("nothing to add")
+            return float(sum(env.data))
+
+        await server.serve("demo.sum.requested", add)
+        reply = await client.request("demo.sum.requested", [1, 2, 3.5])
+        assert reply.data == 6.5 and reply.source.service == "adder"
+        assert reply.correlation is not None
+        with pytest.raises(RemoteError, match="nothing to add"):
+            await client.request("demo.sum.requested", [])
+        # Requests are never stored: streams capture <domain>.>, requests travel on rpc.<...>
+        assert await client.replay("demo.*.sum.requested") == []
+
+
+async def test_guard_counts_traffic_and_parks_bad_messages(nats_server: Server, registry: Registry) -> None:
+    cfg = standalone_config(nats_server.url)
+    svc = RelayService(cfg, registry)
+    await svc.start()
+    await svc.publish("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"}, service="good")
+    # A producer that skips the SDK's checks.
+    rogue = Relay("rogue", "lake", servers=[nats_server.url], registry=None)
+    await rogue.connect()
+    await rogue.publish("demo.reading.taken", {"sensor": "a"}, schema=2)
+    await eventually(lambda: sum(svc.traffic.counts.values()) == 2, timeout=15)
+    table = {r["source"]: r for r in svc.traffic.table()}
+    assert table["rogue@lake"]["rejected"] == 1 and table["good@lake"]["rejected"] == 0
+
+    async def parked() -> bool:
+        return any(d["consumer"] == "relay-guard-lake" for d in await svc.dead_letters())
+
+    await eventually(parked, timeout=15)
+    await rogue.close()
+    await svc.stop()
+
+
+async def test_service_views(nats_server: Server, registry: Registry) -> None:
+    svc = RelayService(standalone_config(nats_server.url), registry)
+    await svc.start(guard=False)
+    await svc.publish("demo.reading.taken", {"sensor": "a", "value": 1, "unit": "C"})
+    await svc.publish("ha.state.changed", {"entity_id": "light.porch", "new_state": {"state": "on"}})
+    msgs = await svc.messages(">", limit=10)
+    assert [m["kind"] for m in msgs] == ["demo.reading.taken", "ha.state.changed"]
+    assert msgs[0]["subject"] == "demo.lake.reading.taken"
+    names = {s["name"]: s for s in await svc.streams()}
+    await eventually(lambda: True)
+    assert names["SITE_LAKE"]["messages"] == 2
+    assert {"RELAY_DEMO", "RELAY_HA", "RELAY_SIGINT", "RELAY_DLQ", "DLQ_LAKE"} <= set(names)
+    await svc.relay.consume("ha.>", "watcher", _noop)
+    assert any(c["name"] == "watcher" for c in await svc.consumers())
+    assert svc.validate("demo.reading.taken", {"sensor": "a"})["ok"] is False
+    await svc.stop()
+
+
+async def _noop(env: Envelope) -> None:
+    return None

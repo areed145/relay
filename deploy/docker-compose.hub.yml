@@ -1,0 +1,29 @@
+# The hub on the lake NUC: NATS (hub, JetStream, MQTT) and Relay (streams, guard, bridges, API, console).
+#   cp hub.env.example hub.env   # fill in the passwords and tokens
+#   docker compose -f docker-compose.hub.yml --env-file hub.env up -d
+services:
+  nats:
+    image: nats:2.12-alpine
+    command: ["-c", "/etc/nats/hub.conf"]
+    env_file: hub.env
+    ports: ["4222:4222", "7422:7422", "1883:1883"]
+    volumes:
+      - ./nats/hub.conf:/etc/nats/hub.conf:ro
+      - nats-data:/data
+    restart: unless-stopped
+  relay:
+    build: ..
+    command: ["relay", "serve"]
+    env_file: hub.env
+    environment:
+      RELAY_CONFIG: /etc/relay/relay.yaml
+    ports: ["8096:8096"]
+    volumes:
+      - ./relay.hub.yaml:/etc/relay/relay.yaml:ro
+      - ../examples/kinds:/etc/relay/kinds:ro
+      - relay-data:/var/lib/relay
+    depends_on: [nats]
+    restart: unless-stopped
+volumes:
+  nats-data:
+  relay-data:

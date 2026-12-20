@@ -1,0 +1,31 @@
+# Relay at the other house (hewie): a leaf node. It keeps this house's messages locally and runs its bridges;
+# the hub's console shows both houses.
+deployment: home
+site: hewie
+service: relay
+nats:
+  servers: ["nats://nats:4222"]
+  user: relay
+store: "sqlite:////var/lib/relay/relay.db"
+registry:
+  mode: strict
+  paths: [/etc/relay/kinds]
+topology:
+  role: leaf
+  sites: [lake, hewie]
+  domains:
+    ha: {max_age: 30d}
+    z2m: {max_age: 7d}
+    sigint: {max_age: 90d}
+    lattice: {max_age: 90d}
+    work: {max_age: 90d}
+  site_buffer: {max_age: 14d}
+http:
+  port: 8096
+bridges:
+  - name: hewie-ha
+    type: homeassistant
+    url: ws://homeassistant.local:8123/api/websocket
+    token_env: HEWIE_HA_TOKEN
+    events: [state_changed, automation_triggered]
+    exclude_domains: [sun, weather]

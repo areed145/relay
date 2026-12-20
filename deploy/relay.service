@@ -1,0 +1,23 @@
+# Relay as a systemd service, beside a nats-server installed the same way.
+# /etc/relay/relay.env holds RELAY_NATS_PASSWORD, RELAY_TOKEN and the bridge tokens (root:relay, mode 640).
+[Unit]
+Description=Relay messaging layer (API and console on :8096)
+After=network-online.target nats.service
+Wants=network-online.target
+
+[Service]
+User=relay
+Group=relay
+EnvironmentFile=-/etc/relay/relay.env
+Environment=RELAY_CONFIG=/etc/relay/relay.yaml PYTHONUNBUFFERED=1
+ExecStart=/opt/relay/venv/bin/relay serve
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/relay
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

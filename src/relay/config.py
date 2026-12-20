@@ -1,0 +1,176 @@
+"""Configuration: one YAML file per node, with environment overrides.
+
+Every deployment defines its own sites and domains here, the way a Lattice namespace defines its ontology. See
+``deploy/relay.example.yaml`` and ``docs/getting-started/configuration.md``.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from datetime import timedelta
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .registry import Mode
+from .subjects import RESERVED_DOMAINS, check_token
+
+_DURATION = re.compile(r"^(\d+)([smhdw])$")
+_UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
+
+
+def parse_duration(text: str | int | float) -> timedelta:
+    """``30s``, ``15m``, ``12h``, ``7d``, ``2w``, or a number of seconds."""
+    if isinstance(text, int | float):
+        return timedelta(seconds=text)
+    m = _DURATION.match(text.strip())
+    if not m:
+        raise ValueError(f"duration {text!r} must look like 30s, 15m, 12h, 7d or 2w")
+    return timedelta(**{_UNITS[m.group(2)]: int(m.group(1))})
+
+
+class Role(StrEnum):
+    HUB = "hub"
+    LEAF = "leaf"
+    STANDALONE = "standalone"
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class NatsConfig(Model):
+    servers: list[str] = Field(default_factory=lambda: ["nats://127.0.0.1:4222"])
+    creds: str | None = None
+    user: str | None = None
+    password: str | None = None
+    token: str | None = None
+    name: str | None = None
+
+
+class Retention(Model):
+    max_age: str = "7d"
+    max_bytes: int = -1
+    replicas: int = 1
+
+    @field_validator("max_age")
+    @classmethod
+    def _age(cls, v: str) -> str:
+        parse_duration(v)
+        return v
+
+
+class Topology(Model):
+    """Where this node sits. A hub keeps one stream per domain, sourced from every site's local stream."""
+
+    role: Role = Role.STANDALONE
+    hub_site: str | None = None
+    sites: list[str] = Field(default_factory=list)
+    domains: dict[str, Retention] = Field(default_factory=dict)
+    defaults: Retention = Field(default_factory=Retention)
+    site_buffer: Retention = Field(default_factory=lambda: Retention(max_age="14d"))
+
+    @field_validator("sites")
+    @classmethod
+    def _sites(cls, v: list[str]) -> list[str]:
+        return [check_token(s, "site") for s in v]
+
+    @field_validator("domains")
+    @classmethod
+    def _domains(cls, v: dict[str, Retention]) -> dict[str, Retention]:
+        for d in v:
+            check_token(d, "domain")
+            if d in RESERVED_DOMAINS:
+                raise ValueError(f"domain {d!r} is reserved")
+        return v
+
+    def retention(self, domain: str) -> Retention:
+        return self.domains.get(domain, self.defaults)
+
+
+class RegistryConfig(Model):
+    mode: Mode = Mode.STRICT
+    paths: list[str] = Field(default_factory=list)
+
+
+class HttpConfig(Model):
+    host: str = "0.0.0.0"
+    port: int = 8096
+    token: str | None = None
+
+
+class BridgeConfig(BaseModel):
+    """One bridge instance. ``type`` names the plug-in; every other key is the plug-in's own."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    type: str
+    enabled: bool = True
+
+    @property
+    def options(self) -> dict[str, Any]:
+        return dict(self.model_extra or {})
+
+
+class Config(Model):
+    deployment: str = "relay"
+    site: str = "local"
+    service: str = "relay"
+    nats: NatsConfig = Field(default_factory=NatsConfig)
+    store: str = "sqlite:///relay.db"
+    registry: RegistryConfig = Field(default_factory=RegistryConfig)
+    topology: Topology = Field(default_factory=Topology)
+    http: HttpConfig = Field(default_factory=HttpConfig)
+    bridges: list[BridgeConfig] = Field(default_factory=list)
+
+    @field_validator("site", "service")
+    @classmethod
+    def _tok(cls, v: str) -> str:
+        return check_token(v)
+
+    @model_validator(mode="after")
+    def _topology(self) -> Config:
+        t = self.topology
+        if self.site not in t.sites:
+            t.sites.insert(0, self.site)
+        if t.role is not Role.LEAF and t.hub_site is None:
+            t.hub_site = self.site
+        names = [b.name for b in self.bridges]
+        if len(names) != len(set(names)):
+            raise ValueError("bridge names must be unique")
+        return self
+
+
+ENV = {
+    "RELAY_SITE": ("site",),
+    "RELAY_SERVICE": ("service",),
+    "RELAY_STORE": ("store",),
+    "RELAY_TOKEN": ("http", "token"),
+    "RELAY_PORT": ("http", "port"),
+    "RELAY_NATS_CREDS": ("nats", "creds"),
+    "RELAY_NATS_USER": ("nats", "user"),
+    "RELAY_NATS_PASSWORD": ("nats", "password"),
+}
+
+
+def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
+    """Read ``path`` (or ``$RELAY_CONFIG``), then apply ``RELAY_*`` environment variables, then ``overrides``."""
+    path = path or os.environ.get("RELAY_CONFIG")
+    raw: dict[str, Any] = {}
+    if path and Path(path).exists():
+        raw = yaml.safe_load(Path(path).read_text()) or {}
+    for var, keys in ENV.items():
+        if var in os.environ:
+            node = raw
+            for k in keys[:-1]:
+                node = node.setdefault(k, {})
+            node[keys[-1]] = os.environ[var]
+    if "RELAY_NATS_URL" in os.environ:
+        raw.setdefault("nats", {})["servers"] = os.environ["RELAY_NATS_URL"].split(",")
+    raw.update({k: v for k, v in overrides.items() if v is not None})
+    return Config.model_validate(raw)

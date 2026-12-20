@@ -1,0 +1,23 @@
+# Sigint's alert lifecycle, as its outputs will publish it (phase 2 of the build plan).
+kinds:
+  - kind: sigint.alert.opened
+    description: A monitor opened an alert
+    versions:
+      1:
+        type: object
+        required: [alert_id, monitor, severity]
+        properties:
+          alert_id: {type: string}
+          monitor: {type: string}
+          severity: {enum: [info, warning, critical]}
+          score: {type: number}
+          summary: {type: string}
+  - kind: sigint.alert.closed
+    description: An alert cleared or was closed
+    versions:
+      1:
+        type: object
+        required: [alert_id]
+        properties:
+          alert_id: {type: string}
+          reason: {type: string}

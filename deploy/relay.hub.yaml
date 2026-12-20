@@ -1,0 +1,33 @@
+# Relay on the lake NUC: the hub of the home deployment.
+deployment: home
+site: lake
+service: relay
+nats:
+  servers: ["nats://nats:4222"]
+  user: relay
+  # password: from RELAY_NATS_PASSWORD (see docker-compose.hub.yml)
+store: "sqlite:////var/lib/relay/relay.db"
+registry:
+  mode: strict
+  paths: [/etc/relay/kinds]
+topology:
+  role: hub
+  sites: [lake, hewie]
+  domains:              # every node of the deployment lists the same domains
+    ha: {max_age: 30d}
+    z2m: {max_age: 7d}
+    sigint: {max_age: 90d}
+    lattice: {max_age: 90d}
+    work: {max_age: 90d}
+  site_buffer: {max_age: 14d}
+http:
+  port: 8096
+  # token: from RELAY_TOKEN
+bridges:
+  - name: lake-ha
+    type: homeassistant
+    url: ws://homeassistant.local:8123/api/websocket
+    token_env: LAKE_HA_TOKEN
+    events: [state_changed, automation_triggered]
+    exclude_domains: [sun, weather, sensor_uptime]
+    # entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}

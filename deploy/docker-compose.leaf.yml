@@ -1,0 +1,29 @@
+# The leaf at the other house: NATS (leaf node with its own JetStream, MQTT) and Relay (bridges, local API).
+#   cp leaf.env.example leaf.env
+#   docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d
+services:
+  nats:
+    image: nats:2.12-alpine
+    command: ["-c", "/etc/nats/leaf.conf"]
+    env_file: leaf.env
+    ports: ["4222:4222", "1883:1883"]
+    volumes:
+      - ./nats/leaf.conf:/etc/nats/leaf.conf:ro
+      - nats-data:/data
+    restart: unless-stopped
+  relay:
+    build: ..
+    command: ["relay", "serve"]
+    env_file: leaf.env
+    environment:
+      RELAY_CONFIG: /etc/relay/relay.yaml
+    ports: ["8096:8096"]
+    volumes:
+      - ./relay.leaf.yaml:/etc/relay/relay.yaml:ro
+      - ../examples/kinds:/etc/relay/kinds:ro
+      - relay-data:/var/lib/relay
+    depends_on: [nats]
+    restart: unless-stopped
+volumes:
+  nats-data:
+  relay-data:

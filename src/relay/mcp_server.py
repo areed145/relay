@@ -1,0 +1,90 @@
+"""MCP server, so agents can read and publish on Relay with the same operations as the HTTP API.
+
+    relay mcp                                   # stdio, for Claude Code / Claude Desktop
+    relay mcp --transport http --port 8097      # streamable HTTP
+
+Claude Code: ``claude mcp add relay -- relay mcp -c /etc/relay/relay.yaml``
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from .service import RelayService
+
+INSTRUCTIONS = """Relay is the messaging layer: every message is an envelope (id, source service@site, kind, schema,
+time, Lattice entity ids, correlation, data) on a subject <domain>.<site>.<kind>.<event>.
+Typical flow: info -> list_kinds / get_kind to learn what exists -> recent_messages with a subject pattern
+(* is one token, > the rest, e.g. 'sigint.*.alert.>') -> publish only kinds that are registered, with data that
+fits the schema (check with validate first). Relay carries messages; it does not decide what they mean."""
+
+
+def build_server(service: RelayService) -> Any:
+    from fastmcp import FastMCP
+
+    mcp = FastMCP(name="relay", instructions=INSTRUCTIONS)
+    svc = service
+
+    async def _ready() -> None:
+        if not svc.relay.connected:
+            await svc.relay.connect()
+
+    @mcp.tool
+    async def info() -> dict[str, Any]:
+        """This node: deployment, site, role (hub, leaf or standalone), sites, domains and connection state."""
+        await _ready()
+        return svc.info()
+
+    @mcp.tool
+    def list_kinds() -> list[dict[str, Any]]:
+        """Every registered message kind with its description and latest schema version."""
+        return [{k: v for k, v in kd.items() if k != "versions"} for kd in svc.kinds()]
+
+    @mcp.tool
+    def get_kind(kind: str) -> dict[str, Any]:
+        """One kind's JSON Schemas, by version. kind is '<domain>.<kind>.<event>', e.g. 'sigint.alert.opened'."""
+        k = svc.kind(kind)
+        if k is None:
+            raise ValueError(f"kind {kind!r} is not registered")
+        return k
+
+    @mcp.tool
+    def validate(kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
+        """Check a payload against a kind's schema without publishing it."""
+        return svc.validate(kind, data, schema)
+
+    @mcp.tool
+    async def publish(kind: str, data: Any, entities: list[str] | None = None, correlation: str | None = None,
+                      service: str = "agent") -> dict[str, Any]:
+        """Publish one message at this node's site. The payload must fit the kind's latest schema."""
+        await _ready()
+        env = await svc.publish(kind, data, service=service, entities=entities or [], correlation=correlation)
+        return {"id": env.id, "subject": str(env.subject)}
+
+    @mcp.tool
+    async def recent_messages(subject: str = ">", limit: int = 20, since: str | None = None) -> list[dict[str, Any]]:
+        """Stored messages matching a subject pattern, newest last. since is an ISO 8601 time."""
+        await _ready()
+        return await svc.messages(subject, since=datetime.fromisoformat(since) if since else None,
+                                  limit=max(1, min(limit, 500)))
+
+    @mcp.tool
+    async def streams() -> list[dict[str, Any]]:
+        """JetStream streams on this node: message counts, and how far behind each source site is."""
+        await _ready()
+        return await svc.streams()
+
+    @mcp.tool
+    async def consumers() -> list[dict[str, Any]]:
+        """Durable consumers and how many messages each has yet to handle (lag)."""
+        await _ready()
+        return await svc.consumers()
+
+    @mcp.tool
+    async def dead_letters(limit: int = 20) -> list[dict[str, Any]]:
+        """Messages a consumer or the guard could not handle, with the reason."""
+        await _ready()
+        return await svc.dead_letters(limit)
+
+    return mcp
