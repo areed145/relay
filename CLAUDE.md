@@ -1,0 +1,23 @@
+# Relay
+
+## Guiding principle
+
+Relay owns getting a message from whoever said it to whoever cares, reliably. It owns nothing about what the
+message means or what anyone does about it.
+
+Before adding a capability, place it with the test in `docs/how-it-works/scope.md`. Envelopes, subjects, schemas,
+routing, buffering, replay, delivery guarantees, dead letters and protocol translation are in scope. Interpreting a
+message, deciding identity (Lattice), judging behavior (Sigint), assigning work (Dispatch) and acting on equipment
+(Helm) are not. Relay stays domain-free: sites, domains and kinds are configuration, never code.
+
+## Conventions
+
+- The broker is NATS JetStream. Don't build broker features in Python; use NATS's.
+- Other pieces import only `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`. Keep those small
+  and stable; everything else is the service.
+- Bridges are plug-ins under the `relay.bridges` entry point group. A bridge translates; it never writes to equipment.
+- Python 3.11+, fully typed (`mypy` strict), `ruff` clean, American English in code, docs and UI text.
+- Docs are MkDocs Material (`mkdocs build --strict` must pass), in the shared areed145 style. The console
+  (`src/relay/static/console.html`) follows the same tokens.
+- Tests: `pytest -q`. Most need `nats-server` on the PATH (or `NATS_SERVER=/path/to/nats-server`); they start real
+  servers, including a hub and a leaf node.

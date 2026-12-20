@@ -1,0 +1,89 @@
+"""Phase 1's done test: events from both houses reach the hub, and survive a link drop."""
+
+from __future__ import annotations
+
+import asyncio
+
+from conftest import KINDS, Pair, eventually
+from nats.js.errors import NotFoundError
+
+from relay import Envelope, Registry, Relay
+from relay.config import Config
+from relay.store import MemoryStore
+from relay.topology import apply, plan
+
+
+def cfg(site: str, role: str, url: str) -> Config:
+    return Config.model_validate({
+        "site": site, "nats": {"servers": [url]}, "store": "memory",
+        "topology": {"role": role, "sites": ["lake", "hewie"], "domains": {"ha": {"max_age": "30d"}}},
+    })
+
+
+def test_plan_hub_and_leaf() -> None:
+    hub = {p.name: p.describe() for p in plan(cfg("lake", "hub", "nats://x"))}
+    assert hub["SITE_LAKE"] == "SITE_LAKE: captures ha.lake.*.*"
+    assert hub["RELAY_HA"] == "RELAY_HA: sources SITE_LAKE[ha.>], SITE_HEWIE[ha.>] via $JS.hewie.API"
+    assert "RELAY_DLQ" in hub
+    leaf = [p.name for p in plan(cfg("hewie", "leaf", "nats://x"))]
+    assert leaf == ["SITE_HEWIE", "DLQ_HEWIE"]
+
+
+async def count(relay: Relay, stream: str) -> int:
+    try:
+        return int((await relay.js.stream_info(stream)).state.messages)
+    except NotFoundError:
+        return 0
+
+
+async def test_both_houses_reach_the_hub_and_survive_a_link_drop(hub_and_leaf: Pair) -> None:
+    reg = Registry(MemoryStore())
+    reg.load_files([KINDS])
+    hub_cfg, leaf_cfg = cfg("lake", "hub", hub_and_leaf.hub.url), cfg("hewie", "leaf", hub_and_leaf.leaf.url)
+
+    lake = await Relay.from_config(hub_cfg, reg, service="ha-bridge").connect()
+    hewie = await Relay.from_config(leaf_cfg, reg, service="ha-bridge").connect()
+    await apply(hewie.js, leaf_cfg)
+    await apply(lake.js, hub_cfg)
+
+    # Live: a subscriber at the hub sees the other house's events as they happen.
+    seen: list[Envelope] = []
+
+    async def on(env: Envelope) -> None:
+        seen.append(env)
+
+    await lake.subscribe("ha.*.state.changed", on)
+    await asyncio.sleep(0.5)  # let interest cross the leaf link
+
+    def state(n: int) -> dict[str, object]:
+        return {"entity_id": "binary_sensor.front_door", "new_state": {"state": "on" if n % 2 else "off"}}
+
+    await lake.publish("ha.state.changed", state(1))
+    await hewie.publish("ha.state.changed", state(2))
+    await eventually(lambda: {e.source.site for e in seen} == {"lake", "hewie"})
+
+    # Durable: both land in the hub's domain stream.
+    await eventually(lambda: count(lake, "RELAY_HA"), timeout=15)
+    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 2), timeout=15)
+
+    # Link drop: stop the hub. The other house keeps publishing into its own stream.
+    await lake.close()
+    hub_and_leaf.hub.stop()
+    for n in range(3, 8):
+        await hewie.publish("ha.state.changed", state(n))
+    assert await count(hewie, "SITE_HEWIE") == 6
+
+    # Link back: the hub catches up from where it stopped, with nothing lost or doubled.
+    hub_and_leaf.hub.start()
+    lake = await Relay.from_config(hub_cfg, reg, service="console").connect()
+    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 7), timeout=30)
+    got = await lake.replay("ha.*.state.changed")
+    assert [e.source.site for e in got].count("hewie") == 6
+    assert len({e.id for e in got}) == 7
+
+    await lake.close()
+    await hewie.close()
+
+
+async def _eq(c: object, n: int) -> bool:
+    return await c == n  # type: ignore[misc]

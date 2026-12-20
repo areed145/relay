@@ -1,0 +1,22 @@
+# Kinds the Home Assistant bridge publishes. Payloads follow Home Assistant's own event shapes.
+kinds:
+  - kind: ha.state.changed
+    description: A Home Assistant entity changed state
+    versions:
+      1:
+        type: object
+        required: [entity_id]
+        properties:
+          entity_id: {type: string, pattern: "^[a-z_]+\\.[a-z0-9_]+$"}
+          old_state: {type: [object, "null"]}
+          new_state: {type: [object, "null"]}
+  - kind: ha.event.fired
+    description: Any other Home Assistant event, by event_type
+    versions:
+      1:
+        type: object
+        required: [event_type]
+        properties:
+          event_type: {type: string}
+          data: {type: object}
+          origin: {type: string}

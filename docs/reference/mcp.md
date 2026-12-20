@@ -1,0 +1,20 @@
+# MCP server
+
+`relay mcp` serves the same operations as the HTTP API to agents, over stdio or streamable HTTP.
+
+```bash
+claude mcp add relay -- relay mcp -c /etc/relay/relay.yaml
+relay mcp -c /etc/relay/relay.yaml --transport http --port 8097
+```
+
+| Tool | Does |
+|---|---|
+| `info` | This node: site, role, sites, domains, connection |
+| `list_kinds` | Every kind, with its description and latest version |
+| `get_kind` | One kind's schemas |
+| `validate` | Check a payload without publishing it |
+| `publish` | Publish one message at this node's site (source service `agent` by default) |
+| `recent_messages` | Stored messages on a subject pattern |
+| `streams` | Streams, counts and source lag |
+| `consumers` | Durable consumers and their lag |
+| `dead_letters` | What couldn't be handled, and why |

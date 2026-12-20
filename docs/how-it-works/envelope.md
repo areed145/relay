@@ -1,0 +1,60 @@
+# The envelope
+
+Every message carries the same header fields, whatever the payload:
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique message id, a [ULID](https://github.com/ulid/spec): 26 characters, sortable by time. JetStream deduplicates on it. |
+| `source` | The service and site that published it: `{"service": "sigint", "site": "lake"}`, written `sigint@lake` |
+| `kind` | The registered message type, `<domain>.<kind>.<event>`, such as `sigint.alert.opened` |
+| `schema` | The schema version the payload follows |
+| `time` | When the event happened |
+| `sent` | When it was published, set by the client. Separate from `time`, so late data is honest. |
+| `entities` | Lattice entity ids the message is about |
+| `correlation` | Ties a chain of messages together, such as an alert, its case and its command |
+| `data` | The payload |
+
+```json
+{
+  "id": "01JFX3T8Q4ZK8V9R2M6N0C5B7A",
+  "source": {"service": "sigint", "site": "lake"},
+  "kind": "sigint.alert.opened",
+  "schema": 1,
+  "time": "2026-12-20T20:41:07Z",
+  "sent": "2026-12-20T20:41:08.112Z",
+  "entities": ["ent_01JBOILER"],
+  "data": {"alert_id": "a-17", "monitor": "boiler-temp", "severity": "warning", "score": 6.2}
+}
+```
+
+## On the wire
+
+A message's body is the whole envelope as JSON. Its NATS headers repeat the fields a router needs without reading
+the body: `Nats-Msg-Id` (the id), `Relay-Kind`, `Relay-Schema` and, when set, `Relay-Correlation`.
+
+The envelope's `source.site` must match the site in the subject, and the client refuses to publish as another
+site. NATS permissions make sure a site's credentials can only publish that site's subjects
+(see [Security](../operations/security.md)), so `source` can be trusted.
+
+## Correlation
+
+`Envelope.reply()` builds a message caused by another: it keeps the entities, and carries the first message's
+correlation (or its id, if it had none). An alert, the case Dispatch opens for it and the command Helm runs all
+share one correlation, so the console can show the chain.
+
+## CloudEvents
+
+The envelope follows the shape of [CloudEvents](https://cloudevents.io) 1.0, so it maps cleanly onto Event Hubs and
+Kafka at work. `to_cloudevent()` and `from_cloudevent()` convert both ways:
+
+| Envelope | CloudEvent |
+|---|---|
+| `id` | `id` |
+| `source` | `source`: `/relay/<site>/<service>` |
+| `kind` | `type` |
+| `schema` | `dataschema`: `relay:<kind>/v<schema>` |
+| `time` | `time` |
+| `entities` | `relayentities` (space-separated) |
+| `correlation` | `relaycorrelation` |
+| `sent` | `relaysent` |
+| `data` | `data` |

@@ -1,0 +1,196 @@
+"""HTTP API, webhooks, the MQTT and Home Assistant bridges, and the MCP server."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+
+import httpx
+import pytest
+from conftest import Server, eventually, standalone_config
+
+from relay import Registry
+from relay.app import Runtime, create_app
+from relay.bridges import available, build
+from relay.bridges.homeassistant import HomeAssistantBridge
+from relay.config import BridgeConfig, Config
+from relay.service import RelayService
+
+TOKEN = "t0ken"
+
+
+def app_config(url: str) -> Config:
+    cfg = standalone_config(url)
+    cfg.http.token = TOKEN
+    cfg.bridges = [BridgeConfig.model_validate({
+        "name": "sensors", "type": "webhook", "kind": "demo.reading.taken", "token": "hook", "data": "reading",
+        "ref": "reading.sensor", "entities": {"map": {"t1": "ent_T1"}}}),
+        BridgeConfig.model_validate({
+            "name": "zigbee", "type": "mqtt",
+            "routes": [{"match": "zigbee2mqtt.*", "kind": "z2m.device.reported", "ref": "{1}"}],
+            "outbound": [{"match": "demo.*.reading.>", "topic": "home/readings/{site}"}],
+            "entities": {"map": {"front_door": ["ent_DOOR"]}}})]
+    return cfg
+
+
+@pytest.fixture
+async def api(nats_server: Server, registry: Registry) -> AsyncIterator[tuple[httpx.AsyncClient, Runtime]]:
+    registry.register("z2m.device.reported", 1, {"type": "object", "required": ["topic", "payload"]})
+    cfg = app_config(nats_server.url)
+    rt = Runtime(cfg, RelayService(cfg, registry))
+    await rt.start()
+    app = create_app(cfg, rt, start=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://relay",
+                                 headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+        yield client, rt
+    await rt.stop()
+
+
+async def test_api_needs_the_token(api: tuple[httpx.AsyncClient, Runtime]) -> None:
+    client, _ = api
+    assert (await client.get("/healthz", headers={"Authorization": ""})).status_code == 200
+    assert (await client.get("/api/info", headers={"Authorization": "Bearer nope"})).status_code == 401
+    info = (await client.get("/api/info")).json()
+    assert info["site"] == "lake" and info["nats"]["connected"] is True
+    assert {b["name"] for b in info["bridges"]} == {"sensors", "zigbee"}
+    assert "Relay" in (await client.get("/", headers={"Authorization": ""})).text
+
+
+async def test_api_registry_and_publish(api: tuple[httpx.AsyncClient, Runtime]) -> None:
+    client, _ = api
+    kinds = {k["kind"] for k in (await client.get("/api/kinds")).json()}
+    assert "ha.state.changed" in kinds
+    r = await client.put("/api/kinds/demo.door.opened", json={"version": 1, "schema": {"type": "object"}})
+    assert r.status_code == 200 and r.json()["latest"] == 1
+    assert (await client.get("/api/kinds/nope.no.no")).status_code == 404
+    r = await client.post("/api/validate", json={"kind": "demo.reading.taken", "data": {"sensor": "x"}})
+    assert r.json()["ok"] is False
+    r = await client.post("/api/publish", json={"kind": "demo.reading.taken", "data": {"sensor": "x"}})
+    assert r.status_code == 422 and r.json()["detail"]["errors"]
+    r = await client.post("/api/publish", json={"kind": "demo.door.opened", "data": {"door": "front"},
+                                                "service": "script", "entities": ["ent_DOOR"]})
+    assert r.status_code == 200 and r.json()["subject"] == "demo.lake.door.opened"
+    msgs = (await client.get("/api/messages", params={"subject": "demo.>"})).json()
+    assert msgs[-1]["source"] == {"service": "script", "site": "lake"} and msgs[-1]["entities"] == ["ent_DOOR"]
+    assert (await client.get("/api/messages", params={"subject": "a.>.b"})).status_code == 422
+    streams = {s["name"] for s in (await client.get("/api/streams")).json()}
+    assert "RELAY_DEMO" in streams
+    assert isinstance((await client.get("/api/consumers")).json(), list)
+    assert (await client.get("/api/traffic")).status_code == 200
+
+
+async def test_webhook_bridge(api: tuple[httpx.AsyncClient, Runtime]) -> None:
+    client, _ = api
+    body = {"reading": {"sensor": "t1", "value": 21.5, "unit": "C"}, "noise": True}
+    assert (await client.post("/hooks/sensors", json=body)).status_code == 401
+    assert (await client.post("/hooks/nope?token=hook", json=body)).status_code == 404
+    r = await client.post("/hooks/sensors?token=hook", json=body)
+    assert r.status_code == 200, r.text
+    r = await client.post("/hooks/sensors", json={"reading": {"sensor": "t1"}}, headers={"Authorization": "Bearer hook"})
+    assert r.status_code == 422
+    msgs = (await client.get("/api/messages", params={"subject": "demo.*.reading.taken"})).json()
+    assert msgs[-1]["data"] == body["reading"] and msgs[-1]["entities"] == ["ent_T1"]
+    assert msgs[-1]["source"]["service"] == "sensors"
+
+
+async def test_mqtt_bridge_both_ways(api: tuple[httpx.AsyncClient, Runtime]) -> None:
+    _, rt = api
+    nc = rt.service.relay.nc
+    out: list[dict[str, Any]] = []
+
+    async def on_out(msg: Any) -> None:
+        out.append(json.loads(msg.data))
+
+    await nc.subscribe("home.readings.lake", cb=on_out)
+    await asyncio.sleep(0.3)  # bridges subscribe as they start
+    await nc.publish("zigbee2mqtt.front_door", b'{"contact": false}')  # what an MQTT client's publish looks like
+
+    async def arrived() -> bool:
+        msgs = await rt.service.messages("z2m.>")
+        return bool(msgs) and msgs[-1]["entities"] == ["ent_DOOR"]
+
+    await eventually(arrived)
+    msgs = await rt.service.messages("z2m.>")
+    assert msgs[-1]["data"] == {"topic": "zigbee2mqtt/front_door", "payload": {"contact": False}}
+    await rt.service.publish("demo.reading.taken", {"sensor": "a", "value": 2, "unit": "C"})
+    await eventually(lambda: len(out) == 1)
+    assert out[0]["type"] == "demo.reading.taken" and out[0]["source"] == "/relay/lake/http"
+
+
+async def test_home_assistant_bridge(nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch) -> None:
+    import websockets
+
+    events = [
+        {"event_type": "state_changed", "time_fired": "2026-12-20T20:00:00+00:00", "context": {"id": "ctx1"},
+         "data": {"entity_id": "binary_sensor.front_door", "old_state": {"state": "off"}, "new_state": {"state": "on"}}},
+        {"event_type": "state_changed", "data": {"entity_id": "sun.sun", "new_state": {"state": "below_horizon"}}},
+        {"event_type": "automation_triggered", "data": {"name": "Porch light", "entity_id": "automation.porch"}},
+        {"event_type": "call_service", "data": {"domain": "light"}},
+    ]
+    seen_auth: list[str] = []
+
+    async def fake_ha(ws: Any) -> None:
+        await ws.send(json.dumps({"type": "auth_required"}))
+        auth = json.loads(await ws.recv())
+        seen_auth.append(auth["access_token"])
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        subs = [json.loads(await ws.recv()) for _ in range(2)]
+        assert {s["event_type"] for s in subs} == {"state_changed", "automation_triggered"}
+        for e in events:
+            await ws.send(json.dumps({"id": 1, "type": "event", "event": e}))
+        await asyncio.sleep(10)
+
+    async with websockets.serve(fake_ha, "127.0.0.1", 0) as ha:
+        port = next(iter(ha.sockets)).getsockname()[1]
+        monkeypatch.setenv("HA_TOKEN", "ha-secret")
+        cfg = standalone_config(nats_server.url)
+        svc = RelayService(cfg, registry)
+        await svc.start(guard=False)
+        bridge = build(svc.relay, BridgeConfig.model_validate({
+            "name": "lake-ha", "type": "homeassistant", "url": f"ws://127.0.0.1:{port}",
+            "events": ["state_changed", "automation_triggered"], "exclude_domains": ["sun"],
+            "entities": {"map": {"binary_sensor.front_door": "ent_DOOR"}}}))
+        assert isinstance(bridge, HomeAssistantBridge)
+        task = asyncio.create_task(bridge.run())
+
+        async def two() -> bool:
+            return len(await svc.messages("ha.>")) == 2
+
+        await eventually(two)
+        task.cancel()
+        state, fired = await svc.messages("ha.>")
+        assert seen_auth == ["ha-secret"]
+        assert state["kind"] == "ha.state.changed" and state["entities"] == ["ent_DOOR"]
+        assert state["time"].startswith("2026-12-20T20:00:00") and state["correlation"] == "ctx1"
+        assert state["source"] == {"service": "home-assistant", "site": "lake"}
+        assert fired["kind"] == "ha.event.fired" and fired["data"]["event_type"] == "automation_triggered"
+        await svc.stop()
+
+
+def test_bridge_plugins_are_discovered() -> None:
+    assert {"webhook", "mqtt", "homeassistant"} <= set(available())
+
+
+async def test_mcp_tools(nats_server: Server, registry: Registry) -> None:
+    from fastmcp import Client
+
+    from relay.mcp_server import build_server
+
+    svc = RelayService(standalone_config(nats_server.url), registry)
+    await svc.start(guard=False)
+    async with Client(build_server(svc)) as mcp:
+        names = {t.name for t in await mcp.list_tools()}
+        assert {"info", "list_kinds", "get_kind", "validate", "publish", "recent_messages", "streams", "consumers",
+                "dead_letters"} <= names
+        r = await mcp.call_tool("publish", {"kind": "demo.reading.taken", "data": {"sensor": "a", "value": 1, "unit": "C"},
+                                            "entities": ["ent_A"]})
+        assert r.data["subject"] == "demo.lake.reading.taken"
+        r = await mcp.call_tool("recent_messages", {"subject": "demo.>"})
+        assert r.structured_content["result"][-1]["entities"] == ["ent_A"]
+        r = await mcp.call_tool("validate", {"kind": "demo.reading.taken", "data": {}})
+        assert r.data["ok"] is False
+    await svc.stop()
+
+

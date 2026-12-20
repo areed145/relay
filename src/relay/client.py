@@ -1,0 +1,393 @@
+"""The Python client SDK: publish, subscribe, consume durably, request/reply and replay, all in envelopes.
+
+```python
+async with Relay("sigint", site="lake", servers=["nats://hub:4222"], registry=registry) as relay:
+    await relay.publish("sigint.alert.opened", {"monitor": "m1", "score": 7.2}, entities=["ent_01..."])
+    await relay.subscribe("sigint.*.alert.>", on_alert)                  # live, nothing stored
+    await relay.consume("sigint.*.alert.>", "dispatch-triage", handle)    # durable: catches up after downtime
+```
+
+Publishing checks the payload against the registry before anything is sent, so one bad producer can't quietly break
+its consumers. Durable publishes go through JetStream and are deduplicated on the envelope id.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from typing import Any
+
+import nats
+from nats.aio.client import Client as NATS
+from nats.aio.msg import Msg
+from nats.aio.subscription import Subscription
+from nats.errors import NoRespondersError
+from nats.errors import TimeoutError as NatsTimeout
+from nats.js import JetStreamContext
+from nats.js import api as js_api
+from nats.js.errors import NoStreamResponseError, NotFoundError
+
+from .envelope import Envelope, Source, utcnow
+from .registry import Registry
+from .subjects import Kind, Subject, SubjectError, check_pattern
+from .topology import dlq_subject, domain_stream, site_stream
+
+log = logging.getLogger("relay.client")
+
+Handler = Callable[[Envelope], Awaitable[None]]
+Responder = Callable[[Envelope], Awaitable[Any]]
+
+
+class RelayError(RuntimeError):
+    pass
+
+
+class Reject(Exception):
+    """Raised by a ``consume`` handler for a message that will never succeed: it goes to dead letters at once."""
+
+
+class RemoteError(RelayError):
+    """The responder to a request raised an error."""
+
+
+class Relay:
+    def __init__(
+        self,
+        service: str,
+        site: str,
+        *,
+        servers: list[str] | str = "nats://127.0.0.1:4222",
+        registry: Registry | None = None,
+        validate: bool = True,
+        connect_options: dict[str, Any] | None = None,
+    ) -> None:
+        self.source = Source(service=service, site=site)
+        self.servers = [servers] if isinstance(servers, str) else list(servers)
+        self.registry = registry
+        self.validate = validate and registry is not None
+        self.connect_options = connect_options or {}
+        self._nc: NATS | None = None
+        self._js: JetStreamContext | None = None
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._stream_cache: dict[str, bool] = {}
+
+    @classmethod
+    def from_config(cls, cfg: Any, registry: Registry | None = None, service: str | None = None) -> Relay:
+        opts = {k: v for k, v in {"user_credentials": cfg.nats.creds, "user": cfg.nats.user,
+                                   "password": cfg.nats.password, "token": cfg.nats.token}.items() if v}
+        return cls(service or cfg.service, cfg.site, servers=cfg.nats.servers, registry=registry, connect_options=opts)
+
+    # -- connection ------------------------------------------------------------------------------------------
+    async def connect(self, wait: float | None = 10.0) -> Relay:
+        """Connect, retrying for up to ``wait`` seconds (``None``: until NATS is up). Once connected, reconnects forever."""
+        if self._nc is None:
+            opts: dict[str, Any] = {"name": str(self.source), "max_reconnect_attempts": -1, "connect_timeout": 2,
+                                    **self.connect_options}
+            try:
+                self._nc = await asyncio.wait_for(nats.connect(servers=self.servers, **opts), wait)
+            except TimeoutError as e:
+                raise RelayError(f"cannot reach NATS at {', '.join(self.servers)} after {wait:.0f}s") from e
+            self._js = self._nc.jetstream()
+        return self
+
+    async def close(self) -> None:
+        for t in list(self._tasks):
+            t.cancel()
+        for t in list(self._tasks):
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await t
+        if self._nc is not None:
+            with contextlib.suppress(Exception):
+                await self._nc.flush(timeout=1)
+            with contextlib.suppress(Exception):
+                await self._nc.close()
+            self._nc = None
+            self._js = None
+
+    async def __aenter__(self) -> Relay:
+        return await self.connect()
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.close()
+
+    @property
+    def nc(self) -> NATS:
+        if self._nc is None:
+            raise RelayError("not connected: call connect() or use 'async with'")
+        return self._nc
+
+    @property
+    def js(self) -> JetStreamContext:
+        if self._js is None:
+            raise RelayError("not connected: call connect() or use 'async with'")
+        return self._js
+
+    @property
+    def connected(self) -> bool:
+        return self._nc is not None and self._nc.is_connected
+
+    # -- building and publishing -----------------------------------------------------------------------------
+    def envelope(
+        self,
+        kind: str,
+        data: Any = None,
+        *,
+        entities: list[str] | tuple[str, ...] = (),
+        correlation: str | None = None,
+        time: datetime | None = None,
+        schema: int | None = None,
+    ) -> Envelope:
+        if schema is None:
+            schema = (self.registry.latest(kind) if self.registry else None) or 1
+        return Envelope(source=self.source, kind=kind, data=data, entities=list(entities), correlation=correlation,
+                        time=time or utcnow(), schema_version=schema)
+
+    def check(self, env: Envelope) -> None:
+        """Raise if this node may not publish ``env``: a site other than its own, or a payload that fails its schema."""
+        if env.source.site != self.source.site:
+            raise RelayError(f"{self.source} cannot publish as site {env.source.site!r}")
+        if self.validate and self.registry is not None:
+            self.registry.check(env)
+
+    async def publish(self, kind: str, data: Any = None, *, durable: bool = True, **kw: Any) -> Envelope:
+        """Publish one event. Durable (the default) waits for JetStream to store it; ``durable=False`` is fire and forget."""
+        return await self.publish_envelope(self.envelope(kind, data, **kw), durable=durable)
+
+    async def publish_envelope(self, env: Envelope, *, durable: bool = True, timeout: float = 5.0) -> Envelope:
+        self.check(env)
+        env.sent = utcnow()
+        subject = str(env.subject)
+        if durable:
+            try:
+                await self.js.publish(subject, env.encode(), headers=env.headers(), timeout=timeout)
+            except (NoRespondersError, NoStreamResponseError) as e:
+                raise RelayError(f"no stream stores {subject}: is {env.subject.domain!r} in topology.domains, "
+                                 "and has 'relay streams --apply' run on this node?") from e
+        else:
+            await self.nc.publish(subject, env.encode(), headers=env.headers())
+        return env
+
+    # -- live subscriptions ----------------------------------------------------------------------------------
+    async def subscribe(self, pattern: str, handler: Handler, *, queue: str = "") -> Subscription:
+        """Live messages on ``pattern`` while connected. Nothing is stored for you; use ``consume`` for that."""
+        check_pattern(pattern)
+
+        async def cb(msg: Msg) -> None:
+            env = _decode(msg)
+            if env is not None:
+                try:
+                    await handler(env)
+                except Exception:
+                    log.exception("handler failed for %s", msg.subject)
+
+        sub = await self.nc.subscribe(pattern, queue=queue, cb=cb)
+        await self.nc.flush()
+        return sub
+
+    # -- durable consumers -----------------------------------------------------------------------------------
+    async def stream_for(self, pattern: str) -> str:
+        """The stream to read ``pattern`` from: the domain stream on a hub, otherwise this site's own stream."""
+        first = pattern.split(".", 1)[0]
+        if first not in ("*", ">"):
+            name = domain_stream(first)
+            if name not in self._stream_cache:
+                try:
+                    await self.js.stream_info(name)
+                    self._stream_cache[name] = True
+                except NotFoundError:
+                    self._stream_cache[name] = False
+            if self._stream_cache[name]:
+                return name
+        return site_stream(self.source.site)
+
+    async def consume(
+        self,
+        pattern: str,
+        durable: str,
+        handler: Handler,
+        *,
+        stream: str | None = None,
+        deliver: str = "new",
+        since: datetime | None = None,
+        max_deliver: int = 5,
+        ack_wait: float = 30.0,
+        batch: int = 64,
+    ) -> asyncio.Task[None]:
+        """Run ``handler`` on every message on ``pattern``, at least once, under the durable consumer ``durable``.
+
+        A consumer that was down picks up where it left off. ``deliver`` is ``new``, ``all`` or ``since``. A message
+        whose handler keeps failing goes to the dead-letter stream after ``max_deliver`` tries.
+        """
+        check_pattern(pattern)
+        stream = stream or await self.stream_for(pattern)
+        policy = {"new": js_api.DeliverPolicy.NEW, "all": js_api.DeliverPolicy.ALL,
+                  "since": js_api.DeliverPolicy.BY_START_TIME}[deliver]
+        cfg = js_api.ConsumerConfig(
+            durable_name=durable, filter_subject=pattern, ack_policy=js_api.AckPolicy.EXPLICIT,
+            deliver_policy=policy, opt_start_time=since,
+            max_deliver=max_deliver, ack_wait=ack_wait,
+        )
+        sub = await self.js.pull_subscribe(pattern, durable=durable, stream=stream, config=cfg)
+
+        async def loop() -> None:
+            try:
+                while True:
+                    try:
+                        msgs = await sub.fetch(batch, timeout=1.0)
+                    except NatsTimeout:
+                        continue
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        log.exception("fetch failed for %s; retrying", durable)
+                        await asyncio.sleep(1)
+                        continue
+                    for msg in msgs:
+                        await self._handle(msg, handler, durable, max_deliver)
+            finally:
+                with contextlib.suppress(Exception):
+                    await sub.unsubscribe()
+
+        task = asyncio.create_task(loop(), name=f"relay-consume-{durable}")
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return task
+
+    async def _handle(self, msg: Msg, handler: Handler, durable: str, max_deliver: int) -> None:
+        env = _decode(msg)
+        deliveries = msg.metadata.num_delivered
+        if env is None:
+            await self.dead_letter(msg, "not a Relay envelope", consumer=durable)
+            await msg.term()
+            return
+        try:
+            await handler(env)
+        except Reject as e:
+            await self.dead_letter(msg, f"rejected: {e}", consumer=durable)
+            await msg.term()
+            return
+        except Exception as e:
+            log.warning("%s failed on %s (try %d): %s", durable, env.id, deliveries, e)
+            if deliveries >= max_deliver:
+                await self.dead_letter(msg, f"{type(e).__name__}: {e}", consumer=durable)
+                await msg.term()
+            else:
+                await msg.nak(delay=min(2.0 ** deliveries, 60.0))
+            return
+        await msg.ack()
+
+    async def dead_letter(self, msg: Msg, reason: str, *, consumer: str = "") -> None:
+        """Park a message that couldn't be handled, with why, on this site's dead-letter stream."""
+        headers = {
+            "Relay-Dlq-Reason": reason[:500],
+            "Relay-Dlq-Subject": msg.subject,
+            "Relay-Dlq-Consumer": consumer,
+            "Relay-Dlq-Site": self.source.site,
+        }
+        if msg.headers and "Nats-Msg-Id" in msg.headers:
+            headers["Relay-Dlq-Id"] = msg.headers["Nats-Msg-Id"]
+        try:
+            await self.js.publish(dlq_subject(self.source.site, msg.subject), msg.data, headers=headers)
+        except NoRespondersError:
+            log.error("dead letter dropped (no DLQ stream): %s %s", msg.subject, reason)
+
+    # -- replay ----------------------------------------------------------------------------------------------
+    async def replay(
+        self,
+        pattern: str,
+        *,
+        since: datetime | None = None,
+        limit: int = 100,
+        stream: str | None = None,
+        last: bool = False,
+    ) -> list[Envelope]:
+        """Read stored messages on ``pattern``: from ``since``, from the start, or (``last=True``) the newest ``limit``."""
+        check_pattern(pattern)
+        stream = stream or await self.stream_for(pattern)
+        if last:
+            info = await self.js.stream_info(stream, subjects_filter=None)
+            start = max(1, info.state.last_seq - limit * 4 + 1) if info.state.last_seq else 1
+            cfg = js_api.ConsumerConfig(deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE, opt_start_seq=start,
+                                        filter_subject=pattern, ack_policy=js_api.AckPolicy.NONE,
+                                        inactive_threshold=30.0)
+        else:
+            cfg = js_api.ConsumerConfig(
+                deliver_policy=js_api.DeliverPolicy.BY_START_TIME if since else js_api.DeliverPolicy.ALL,
+                opt_start_time=since, filter_subject=pattern,
+                ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0)
+        sub = await self.js.pull_subscribe(pattern, stream=stream, config=cfg)
+        out: list[Envelope] = []
+        try:
+            want = limit * 4 if last else limit
+            while len(out) < want:
+                try:
+                    msgs = await sub.fetch(min(256, want - len(out)), timeout=0.5)
+                except NatsTimeout:
+                    break
+                out.extend(e for e in map(_decode, msgs) if e is not None)
+                if msgs and msgs[-1].metadata.num_pending == 0:
+                    break
+        finally:
+            with contextlib.suppress(Exception):
+                await sub.unsubscribe()
+        return out[-limit:] if last else out
+
+    # -- request / reply -------------------------------------------------------------------------------------
+    async def request(self, kind: str, data: Any = None, *, site: str | None = None, timeout: float = 5.0,
+                      **kw: Any) -> Envelope:
+        """Ask the service that ``serve``s ``kind`` at ``site`` (default this site), and wait for its answer."""
+        env = self.envelope(kind, data, **kw)
+        self.check(env)
+        env.sent = utcnow()
+        subject = Kind.parse(kind).subject(site or self.source.site).rpc
+        try:
+            msg = await self.nc.request(subject, env.encode(), timeout=timeout, headers=env.headers())
+        except NoRespondersError as e:
+            raise RelayError(f"nobody serves {subject}") from e
+        if msg.headers and msg.headers.get("Relay-Error"):
+            raise RemoteError(msg.headers["Relay-Error"])
+        return Envelope.decode(msg.data)
+
+    async def serve(self, kind: str, handler: Responder, *, site: str | None = None,
+                    queue: str | None = None) -> Subscription:
+        """Answer requests for ``kind``. The handler's return value is the reply's ``data``."""
+        subject = Kind.parse(kind).subject(site or self.source.site).rpc
+
+        async def cb(msg: Msg) -> None:
+            env = _decode(msg)
+            if not msg.reply:
+                return
+            if env is None:
+                await self.nc.publish(msg.reply, b"", headers={"Relay-Error": "not a Relay envelope"})
+                return
+            try:
+                if self.registry is not None:
+                    self.registry.check(env)
+                result = await handler(env)
+                reply = env.reply(env.kind, result, self.source)
+                reply.sent = utcnow()
+                await self.nc.publish(msg.reply, reply.encode(), headers=reply.headers())
+            except Exception as e:
+                await self.nc.publish(msg.reply, b"", headers={"Relay-Error": f"{type(e).__name__}: {e}"[:500]})
+
+        sub = await self.nc.subscribe(subject, queue=queue or f"{self.source.service}", cb=cb)
+        await self.nc.flush()
+        return sub
+
+
+def _decode(msg: Msg) -> Envelope | None:
+    try:
+        env = Envelope.decode(msg.data)
+    except Exception:
+        log.debug("skipping non-envelope message on %s", msg.subject)
+        return None
+    try:
+        subj = Subject.parse(msg.subject)
+    except SubjectError:
+        return env
+    if subj.kind != Kind.parse(env.kind) or subj.site != env.source.site:
+        log.warning("envelope %s on %s claims %s@%s", env.id, msg.subject, env.kind, env.source.site)
+    return env

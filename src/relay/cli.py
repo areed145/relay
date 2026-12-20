@@ -1,0 +1,286 @@
+"""``relay``: run a node, manage its streams and kinds, and publish, tail or replay messages from a terminal."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import sys
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+
+from nats.errors import Error as NatsError
+from rich.console import Console
+from rich.table import Table
+from rich_argparse import RichHelpFormatter
+
+from . import __version__
+from .client import Relay, RelayError
+from .config import Config, load_config, parse_duration
+from .envelope import Envelope
+from .registry import Registry, ValidationFailed
+from .store import open_store
+from .topology import apply, plan
+
+out = Console()
+err = Console(stderr=True)
+
+
+def _registry(cfg: Config) -> Registry:
+    reg = Registry(open_store(cfg.store), cfg.registry.mode)
+    if cfg.registry.paths:
+        reg.load_files(cfg.registry.paths)
+    return reg
+
+
+def _since(text: str | None) -> datetime | None:
+    if not text:
+        return None
+    try:
+        return datetime.now(UTC) - parse_duration(text)
+    except ValueError:
+        return datetime.fromisoformat(text)
+
+
+def _line(env: Envelope) -> str:
+    ents = f" [cyan]{' '.join(env.entities)}[/]" if env.entities else ""
+    data = json.dumps(env.data, default=str)
+    return (f"[dim]{env.time.astimezone().strftime('%H:%M:%S')}[/] [bold]{env.subject}[/] "
+            f"[dim]{env.source}[/]{ents} {data[:200]}")
+
+
+# -- commands ------------------------------------------------------------------------------------------------
+def cmd_serve(cfg: Config, a: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .app import Runtime, create_app
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    rt = Runtime(cfg)
+    if a.no_bridges:
+        cfg.bridges = []
+    app = create_app(cfg, rt)
+    uvicorn.run(app, host=a.host or cfg.http.host, port=a.port or cfg.http.port, log_level="info")
+    return 0
+
+
+async def cmd_streams(cfg: Config, a: argparse.Namespace) -> int:
+    if not a.apply:
+        for p in plan(cfg):
+            out.print(f"  {p.describe()}", soft_wrap=True, highlight=False, markup=False)
+        if not a.status:
+            return 0
+    async with Relay.from_config(cfg) as relay:
+        if a.apply or a.dry_run:
+            for name, what in await apply(relay.js, cfg, dry_run=a.dry_run):
+                out.print(f"  [bold]{name}[/] {what}")
+        from .service import RelayService
+
+        svc = RelayService(cfg, Registry())
+        svc.relay = relay
+        t = Table("stream", "messages", "bytes", "sources", box=None, header_style="dim")
+        for s in await svc.streams():
+            srcs = ", ".join(f"{x['name']} lag {x['lag']}" for x in s.get("sources", []))
+            t.add_row(s["name"], str(s.get("messages", "missing")), str(s.get("bytes", "")), srcs)
+        out.print(t)
+    return 0
+
+
+def cmd_kinds(cfg: Config, a: argparse.Namespace) -> int:
+    reg = _registry(cfg)
+    if a.load:
+        for k in reg.load_files(a.load):
+            out.print(f"  loaded {k}")
+        return 0
+    if a.kind:
+        kd = reg.get(a.kind)
+        if kd is None:
+            err.print(f"[red]kind {a.kind!r} is not registered[/]")
+            return 1
+        out.print_json(json.dumps(kd.as_dict()))
+        return 0
+    t = Table("kind", "latest", "description", box=None, header_style="dim")
+    for kd in reg.kinds():
+        t.add_row(kd.kind, f"v{kd.latest}", kd.description)
+    out.print(t)
+    return 0
+
+
+async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
+    data: Any = json.loads(a.data) if a.data else None
+    async with Relay(a.service, cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
+        try:
+            env = await relay.publish(a.kind, data, entities=a.entity or [], correlation=a.correlation,
+                                      durable=not a.live)
+        except ValidationFailed as e:
+            err.print(f"[red]rejected:[/] {e}")
+            return 2
+        out.print(f"published {env.id} on {env.subject}")
+    return 0
+
+
+async def cmd_sub(cfg: Config, a: argparse.Namespace) -> int:
+    async with Relay(a.service, cfg.site, servers=cfg.nats.servers) as relay:
+        async def show(env: Envelope) -> None:
+            out.print(_line(env), markup=True, highlight=False, soft_wrap=True)
+
+        if a.durable:
+            await relay.consume(a.pattern, a.durable, show, deliver="all" if a.all else "new")
+        else:
+            await relay.subscribe(a.pattern, show)
+        err.print(f"[dim]listening on {a.pattern} (ctrl-c to stop)[/]")
+        await asyncio.Event().wait()
+    return 0
+
+
+async def cmd_replay(cfg: Config, a: argparse.Namespace) -> int:
+    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+        envs = await relay.replay(a.pattern, since=_since(a.since), limit=a.limit, last=a.since is None)
+        for env in envs:
+            if a.json:
+                print(env.encode().decode())
+            else:
+                out.print(_line(env), highlight=False, soft_wrap=True)
+    return 0
+
+
+async def cmd_bridge(cfg: Config, a: argparse.Namespace) -> int:
+    from .bridges import build
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    match = [b for b in cfg.bridges if b.name == a.name]
+    if not match:
+        err.print(f"[red]no bridge named {a.name!r}[/] (configured: {', '.join(b.name for b in cfg.bridges)})")
+        return 1
+    async with Relay.from_config(cfg, _registry(cfg), service=match[0].name) as relay:
+        await build(relay, match[0]).run()
+    return 0
+
+
+def cmd_mcp(cfg: Config, a: argparse.Namespace) -> int:
+    from .mcp_server import build_server
+    from .service import RelayService
+
+    server = build_server(RelayService(cfg))
+    if a.transport == "stdio":
+        server.run()
+    else:
+        server.run(transport="http", host=a.host, port=a.port)
+    return 0
+
+
+async def cmd_demo(cfg: Config, a: argparse.Namespace) -> int:
+    import math
+    import random
+
+    async with Relay("demo", cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
+        n = 0
+        while a.count == 0 or n < a.count:
+            value = round(20 + 3 * math.sin(n / 10) + random.gauss(0, 0.3), 2)
+            env = await relay.publish("demo.reading.taken", {"sensor": "demo-1", "value": value, "unit": "C"})
+            out.print(_line(env), highlight=False)
+            n += 1
+            await asyncio.sleep(a.every)
+    return 0
+
+
+async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
+    reg = _registry(cfg)
+    out.print(f"[bold]{cfg.deployment}[/] site [bold]{cfg.site}[/] ({cfg.topology.role.value}), "
+              f"{len(reg.kinds())} kinds, domains {', '.join(sorted(cfg.topology.domains)) or 'none'}")
+    try:
+        async with await Relay.from_config(cfg, reg).connect(wait=3) as relay:
+            acct = await relay.js.account_info()
+            out.print(f"[green]connected[/] to {relay.nc.connected_url.netloc if relay.nc.connected_url else '?'}; "
+                      f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams")
+    except Exception as e:
+        err.print(f"[red]cannot reach NATS at {', '.join(cfg.nats.servers)}:[/] {e}")
+        return 1
+    return 0
+
+
+# -- parser --------------------------------------------------------------------------------------------------
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="relay", formatter_class=RichHelpFormatter,
+                                description="Relay: getting a message from whoever said it to whoever cares, reliably.")
+    p.add_argument("-c", "--config", help="config file (default $RELAY_CONFIG)")
+    p.add_argument("--site", help="override the config's site")
+    p.add_argument("--version", action="version", version=f"relay {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("serve", help="run this node: streams, guard, bridges, HTTP API and console",
+                       formatter_class=RichHelpFormatter)
+    s.add_argument("--host")
+    s.add_argument("--port", type=int)
+    s.add_argument("--no-bridges", action="store_true")
+
+    s = sub.add_parser("streams", help="show this node's streams; --apply creates or updates them",
+                       formatter_class=RichHelpFormatter)
+    s.add_argument("--apply", action="store_true")
+    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--status", action="store_true", help="also show live counts and source lag")
+
+    s = sub.add_parser("kinds", help="list registered kinds, show one, or load files", formatter_class=RichHelpFormatter)
+    s.add_argument("kind", nargs="?")
+    s.add_argument("--load", nargs="+", metavar="PATH")
+
+    s = sub.add_parser("pub", help="publish one message", formatter_class=RichHelpFormatter)
+    s.add_argument("kind")
+    s.add_argument("data", nargs="?", help="JSON payload")
+    s.add_argument("--entity", action="append")
+    s.add_argument("--correlation")
+    s.add_argument("--service", default="cli")
+    s.add_argument("--live", action="store_true", help="fire and forget, not stored")
+
+    s = sub.add_parser("sub", help="tail messages live, or through a durable consumer",
+                       formatter_class=RichHelpFormatter)
+    s.add_argument("pattern", nargs="?", default=">")
+    s.add_argument("--durable", help="consumer name: resumes where it left off")
+    s.add_argument("--all", action="store_true", help="with --durable, start from the beginning")
+    s.add_argument("--service", default="cli")
+
+    s = sub.add_parser("replay", help="read stored messages", formatter_class=RichHelpFormatter)
+    s.add_argument("pattern")
+    s.add_argument("--since", help="15m, 2h, 7d or an ISO time (default: the newest --limit)")
+    s.add_argument("--limit", type=int, default=50)
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("bridge", help="run one configured bridge on its own", formatter_class=RichHelpFormatter)
+    s.add_argument("name")
+
+    s = sub.add_parser("mcp", help="MCP server for agents", formatter_class=RichHelpFormatter)
+    s.add_argument("--transport", choices=["stdio", "http"], default="stdio")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8097)
+
+    s = sub.add_parser("demo", help="publish demo readings", formatter_class=RichHelpFormatter)
+    s.add_argument("--every", type=float, default=1.0)
+    s.add_argument("--count", type=int, default=0)
+
+    sub.add_parser("check", help="check the config and the connection to NATS", formatter_class=RichHelpFormatter)
+    return p
+
+
+COMMANDS = {"serve": cmd_serve, "streams": cmd_streams, "kinds": cmd_kinds, "pub": cmd_pub, "sub": cmd_sub,
+            "replay": cmd_replay, "bridge": cmd_bridge, "mcp": cmd_mcp, "demo": cmd_demo, "check": cmd_check}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    a = parser().parse_args(argv)
+    cfg = load_config(a.config, site=a.site)
+    fn: Any = COMMANDS[a.cmd]
+    try:
+        if asyncio.iscoroutinefunction(fn):
+            return int(asyncio.run(fn(cfg, a)))
+        return int(fn(cfg, a))
+    except KeyboardInterrupt:
+        return 130
+    except (RelayError, ValueError, NatsError) as e:
+        err.print(f"[red]{e}[/]", markup=True, highlight=False)
+        return 1
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())
