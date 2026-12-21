@@ -175,8 +175,20 @@ class RelayService:
         return await self.relay.publish_envelope(env, durable=durable)
 
     async def messages(
-        self, pattern: str = ">", *, since: datetime | None = None, limit: int = 100, last: bool = True
+        self,
+        pattern: str = ">",
+        *,
+        since: datetime | None = None,
+        limit: int = 100,
+        last: bool = True,
+        correlation: str | None = None,
     ) -> list[dict[str, Any]]:
+        """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
+        one whose id started it, among the newest 1000 (an alert, its case, its page and its commands)."""
+        if correlation:
+            rows = await self.messages(pattern, since=since, limit=max(limit, 1000), last=last)
+            chain = [m for m in rows if m.get("correlation") == correlation or m.get("id") == correlation]
+            return chain[-limit:] if last else chain[:limit]
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
             envs: list[Envelope] = []

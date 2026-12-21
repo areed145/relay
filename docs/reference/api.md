@@ -14,7 +14,7 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | `PUT /api/kinds/<kind>` `{version, schema, description}` | Register a version |
 | `POST /api/validate` `{kind, data, schema?}` | `{ok, errors}` without publishing |
 | `POST /api/publish` `{kind, data, service?, entities?, correlation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
-| `GET /api/messages?subject=&since=&limit=` | Stored messages, newest last |
+| `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, among the newest 1000 |
 | `GET /api/tail?subject=` | Live messages as server-sent events |
 | `GET /api/streams` | Streams, counts and source lag |
 | `GET /api/consumers` | Durable consumers, by how far behind they are |

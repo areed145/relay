@@ -78,6 +78,12 @@ async def test_api_registry_and_publish(api: tuple[httpx.AsyncClient, Runtime]) 
     msgs = (await client.get("/api/messages", params={"subject": "demo.>"})).json()
     assert msgs[-1]["source"] == {"service": "script", "site": "lake"} and msgs[-1]["entities"] == ["ent_DOOR"]
     assert (await client.get("/api/messages", params={"subject": "a.>.b"})).status_code == 422
+    first = r.json()["id"]
+    for door in ("back", "side"):
+        await client.post("/api/publish", json={"kind": "demo.door.opened", "data": {"door": door},
+                                                "correlation": first if door == "back" else None})
+    chain = (await client.get("/api/messages", params={"subject": ">", "correlation": first})).json()
+    assert [m["data"]["door"] for m in chain] == ["front", "back"]  # the one that started it, and what carries it
     streams = {s["name"] for s in (await client.get("/api/streams")).json()}
     assert "RELAY_DEMO" in streams
     assert isinstance((await client.get("/api/consumers")).json(), list)

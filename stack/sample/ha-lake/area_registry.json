@@ -1,0 +1,17 @@
+[
+ {
+  "area_id": "kitchen",
+  "name": "Kitchen",
+  "floor_id": "main"
+ },
+ {
+  "area_id": "garage",
+  "name": "Garage",
+  "floor_id": "basement"
+ },
+ {
+  "area_id": "utility",
+  "name": "Utility",
+  "floor_id": "basement"
+ }
+]

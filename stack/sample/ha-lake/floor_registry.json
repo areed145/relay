@@ -1,0 +1,12 @@
+[
+ {
+  "floor_id": "main",
+  "name": "Main",
+  "level": 0
+ },
+ {
+  "floor_id": "basement",
+  "name": "Basement",
+  "level": -1
+ }
+]

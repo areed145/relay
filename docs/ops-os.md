@@ -175,15 +175,15 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 
 | Piece | Publishes | Status |
 |---|---|---|
-| Lattice | `lattice.<namespace>.entity.*` (merges, splits, retirements), `lattice.<namespace>.review.added` | Planned ([#9](https://github.com/areed145/relay/issues/9)). Today the events are served at `GET /api/ns/<ns>/events`. |
-| Sigint | `sigint.<site>.alert.*`, such as `alert.opened` and `alert.closed` | Planned ([#10](https://github.com/areed145/relay/issues/10)). Today alerts leave through sinks. |
-| Dispatch | `work.<site>.case.*`, `work.<site>.task.*` | Built |
+| Lattice | `lattice.<site>.entity.*` (minted, merged, split, retired), `lattice.<site>.review.*`, with the namespace in the payload | Built ([#9](https://github.com/areed145/relay/issues/9)): published from Lattice's event tables through Relay's HTTP API. The subject carries Relay's site, not the namespace, because a subject's second token must be a known site. |
+| Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response) | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels. |
+| Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*` | Built |
 | Dispatch | `work.<site>.decision.made`, `work.<site>.handover.accepted`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#50](https://github.com/areed145/relay/issues/50), [#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*` | Built; `command.confirmed` and `hold.*` planned ([#56](https://github.com/areed145/relay/issues/56), [#69](https://github.com/areed145/relay/issues/69)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built; `hypothesis.posted` and `proposal.*` planned ([#67](https://github.com/areed145/relay/issues/67), [#79](https://github.com/areed145/relay/issues/79)) |
-| Relay | `relay.<site>.source.online`, `relay.<site>.source.offline`, and a last-value view of state | Planned ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45)) |
+| Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to phones through Home Assistant's notify service | Built |
 
 ## Sites
 

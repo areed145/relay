@@ -229,10 +229,13 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
 
     @app.get("/api/messages", dependencies=guarded)
     async def messages(
-        subject: str = ">", since: datetime | None = None, limit: int = Query(100, ge=1, le=1000)
+        subject: str = ">",
+        since: datetime | None = None,
+        limit: int = Query(100, ge=1, le=1000),
+        correlation: str | None = Query(None, description="Only one chain: the messages that carry this correlation"),
     ) -> list[dict[str, Any]]:
         try:
-            return await svc.messages(subject, since=since, limit=limit)
+            return await svc.messages(subject, since=since, limit=limit, correlation=correlation)
         except SubjectError as e:
             raise HTTPException(422, str(e)) from e
 

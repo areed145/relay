@@ -276,9 +276,9 @@ async def test_state_keeper_keeps_last_values(nats_server: Server, registry: Reg
 
         # Liveness: the source goes offline, and its values turn uncertain.
         await svc.report_source("home-assistant", "online")
-        assert (await svc.sources())[0]["status"] == "online"
+        assert {s["source"]: s["status"] for s in await svc.sources()}["home-assistant"] == "online"
         await svc.report_source("home-assistant", "offline", "connection lost")
-        [src] = await svc.relay.sources()
+        [src] = [s for s in await svc.relay.sources() if s["source"] == "home-assistant"]
         assert (src["status"], src["reason"]) == ("offline", "connection lost")
         [freezer] = await svc.entity_state("ent_FREEZER")
         assert freezer["components"]["temperature"]["quality"] == "uncertain"

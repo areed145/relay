@@ -1,0 +1,70 @@
+[
+ {
+  "id": "d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f",
+  "name": "Chest Freezer",
+  "name_by_user": null,
+  "area_id": "garage",
+  "manufacturer": "LUMI",
+  "model": "WSDCGQ11LM",
+  "connections": [],
+  "identifiers": [
+   [
+    "zha",
+    "0x00158d0001a2b3c4"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "name": "Kitchen Fridge",
+  "name_by_user": null,
+  "area_id": "kitchen",
+  "manufacturer": "LUMI",
+  "model": "WSDCGQ11LM",
+  "connections": [],
+  "identifiers": [
+   [
+    "zha",
+    "0x00158d0001d4e5f6"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "0f9e8d7c6b5a49382716051f2e3d4c5b",
+  "name": "Sump Pump Plug",
+  "name_by_user": "Sump Pump",
+  "area_id": "utility",
+  "manufacturer": "IKEA of Sweden",
+  "model": "E1603",
+  "connections": [],
+  "identifiers": [
+   [
+    "zha",
+    "0x000d6ffffe112233"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "5c4b3a2918f7e6d5c4b3a29180706050",
+  "name": "Sun",
+  "name_by_user": null,
+  "area_id": null,
+  "manufacturer": null,
+  "model": null,
+  "connections": [],
+  "identifiers": [
+   [
+    "sun",
+    "01HX"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": "service"
+ }
+]

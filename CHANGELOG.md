@@ -20,6 +20,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The `influxdb` bridge writes readings to the home historian (#38).
 - The `notify` bridge pages phones through Home Assistant's phone app, with a link into Conn (#62).
 - The Lattice resolver takes `ref: "lake/{ref}"` for namespaces that qualify names by house.
+- `GET /api/messages?correlation=` returns one chain: an alert, its case, its page and its commands (#12).
+- The home stack in `stack/`: Lattice's home ontology, the Home Assistant registry loader (#46), Sigint's alarm
+  records and assets, a compose file for the NUC, and `drill.py`, the end-to-end warm-freezer test (#13, #15).
+- Copies of Sigint's v2 alert kinds, Lattice's kinds and `work.case.triaged` in `examples/kinds`, for the hub's strict
+  registry.
 
 ### Changed
 
