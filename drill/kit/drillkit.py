@@ -216,7 +216,7 @@ class Stack:
         self.site: str = self.spec["site"]
         self.ns: str = self.spec["lattice"]["namespace"]
         self.ports: dict[str, int] = dict(self.spec["ports"])
-        self.args = args or argparse.Namespace(keep=False, state=None, report=None)
+        self.args = args or argparse.Namespace(keep=False, state=None, report=None, clock=None)
         self.state = Path(self.args.state or tempfile.mkdtemp(prefix=f"ops-os-{folder.name}-"))
         self.state.mkdir(parents=True, exist_ok=True)
         self.procs: dict[str, subprocess.Popen[bytes]] = {}
@@ -433,14 +433,21 @@ class Stack:
     # history ---------------------------------------------------------------------------------------------------
     def history(self, end_at: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Timedelta]:
         """The scenario's recorded history (``data/historian.csv.gz``: time, tag, value), shifted so it ends at
-        ``end_at`` (default five minutes ago), and the shift."""
+        ``end_at`` (default five minutes ago, or the last time it was ``--clock``), and the shift. A drill names a
+        recorded time in the shifted history as ``recorded + shift``, never by the shifted clock, which depends on
+        the time of day the drill runs."""
         with gzip.open(self.dir / "data" / "historian.csv.gz", "rt") as f:
             long = pd.read_csv(f, parse_dates=["time"])
         wide = long.pivot_table(index="time", columns="tag", values="value", aggfunc="last").sort_index()
         freq = self.spec.get("history", {}).get("freq")
         if freq:
             wide = wide.reindex(pd.date_range(wide.index[0], wide.index[-1], freq=freq))
-        end_at = end_at if end_at is not None else pd.Timestamp.now().floor("min") - pd.Timedelta(minutes=5)
+        if end_at is None:
+            end_at = pd.Timestamp.now().floor("min") - pd.Timedelta(minutes=5)
+            clock = getattr(self.args, "clock", None)
+            if clock:  # end at the last time the clock showed this, so a run can be made as if at any time of day
+                at_clock = end_at.normalize() + pd.Timedelta(clock + ":00")
+                end_at = at_clock if at_clock <= end_at else at_clock - pd.Timedelta(days=1)
         shift = end_at - wide.index[-1]
         return wide.set_axis(wide.index + shift), shift
 
@@ -584,6 +591,7 @@ def args(doc: str, argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--keep", action="store_true", help="leave the stack running at the end, to look at it in Conn")
     p.add_argument("--state", help="the state folder (default: a new temporary one, removed at the end)")
     p.add_argument("--report", help="also write the drill's numbers and findings to this JSON file")
+    p.add_argument("--clock", help="end the history at the last time it was HH:MM here, as if run at that time of day")
     return p.parse_args(argv)
 
 

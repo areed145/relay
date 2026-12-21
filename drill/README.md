@@ -21,6 +21,7 @@ With the seven repos cloned side by side, `make install` run in each, and relay 
 sigint/.venv/bin/python relay/drill/tower/drill.py              # start, onboard, replay, check, stop
 sigint/.venv/bin/python relay/drill/tower/drill.py --keep       # and leave it running, to look at in Conn
 sigint/.venv/bin/python relay/drill/tower/drill.py --report tower.json   # and write the numbers and findings
+sigint/.venv/bin/python relay/drill/shift-change/drill.py --clock 14:40   # as if run at 14:40, for a time-of-day bug
 ```
 
 Every drill uses its own ports (the freezer drill's plus 100 per drill), so they can run side by side, and its own
