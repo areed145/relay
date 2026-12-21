@@ -1,0 +1,25 @@
+name: Conventions
+
+# Checks all seven Ops OS repos against docs/conventions.md and writes the findings to the run's summary.
+# It reports and never fails, so a gap in one repo doesn't block Relay.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - docs/conventions.md
+      - tools/check_conventions.py
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python tools/check_conventions.py --clone --markdown --report >> "$GITHUB_STEP_SUMMARY"
