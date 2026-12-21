@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage and gas lift drills assert what Dispatch now does (#120): every case closes on its own after hewie's link returns (#108), and the trip's case stays open until the last of its merged alerts clears (#99). Relay's copy of Dispatch's kinds has `alerts` on `work.case.closed` and `case.message`.
 - The shift-change drill failed when run in the afternoon: it named plant times by the clock of the history shifted to end now, so after about 12:00 its 03:00 to 04:30 window missed MW-04's alarm. It now names them by the recorded clock (#117). A drill takes `--clock HH:MM` to run as if at that time of day.
 
 ### Added

@@ -39,7 +39,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, never, note, section, step, until  # noqa: E402
 
 TRIP_UNIT = "glc-unit-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
@@ -249,26 +249,36 @@ def drill(s: Stack) -> int:
 
     # -- 7. recovery ----------------------------------------------------------------------------------------------------
     section("The header recovers")
-    closed_with: list[str] | None = None
+
+    def trip_case() -> dict[str, Any]:
+        out: dict[str, Any] = http.get(f"{s.url('dispatch')}/cases/{trip['id']}").json()
+        return out
+
+    waiting: list[str] | None = None  # the merged alerts still open when the trip itself cleared
     t = at["after"]
     while t < data.index[-1]:  # in 15 minute polls, as Sigint would read the historian
         replay(t, t + pd.Timedelta(minutes=15))
         t += pd.Timedelta(minutes=15)
-        if closed_with is None and log.get(by_asset[TRIP_UNIT].id).open is False:
-            until(
-                "Dispatch to close the trip's case",
-                lambda: http.get(f"{s.url('dispatch')}/cases/{trip['id']}").json()["state"] != "open",
-            )
-            closed_with = sorted(e.asset for e in log.all() if e.open and e.asset != OWN_FAULT)
+        if waiting is None and log.get(by_asset[TRIP_UNIT].id).open is False:
+            waiting = sorted(e.asset for e in log.all() if e.open and e.asset != OWN_FAULT)
+            if waiting:  # relay#99: the case holds its merged alerts and waits for the last one
+                never("the trip's case to close while its wells are still low", lambda: trip_case()["state"] != "open", 3)
+                step(f"Unit B runs again; the trip's case stays open for the {len(waiting)} wells still recovering")
     replay(t, None)
     still = sorted(e.asset for e in log.all() if e.open)
     assert still == [OWN_FAULT], still
     step(f"Sigint closed every alert but GL-07's: open now {still}")
-    closed = http.get(f"{s.url('dispatch')}/cases/{trip['id']}").json()
-    step(f"The trip's case is {closed['state']} ({closed.get('outcome')}): it closed when unit B ran again")
-    if closed_with:
-        note(f"...while {len(closed_with)} of the alerts merged into it were still open ({', '.join(closed_with[:4])}, ...)")
-    report["open_when_trip_case_closed"] = len(closed_with or [])
+    closed = until("Dispatch to close the trip's case", lambda: (c := trip_case())["state"] != "open" and c)
+    alerts = (closed.get("data") or {}).get("_alerts") or {}
+    assert closed["state"] == "closed" and len(alerts) == merged + 1 and set(alerts.values()) == {"cleared"}, (
+        closed["state"],
+        alerts,
+    )
+    step(
+        f"The trip's case is {closed['state']} ({closed.get('outcome')}): it closed when the last of its "
+        f"{len(alerts)} alerts cleared"
+    )
+    report["open_when_trip_case_closed"] = 0
     g7 = http.get(f"{s.url('dispatch')}/cases/{gl07_case['id']}").json()
     assert g7["state"] == "open"
     step("GL-07's case is still open: its valve is still stuck")
