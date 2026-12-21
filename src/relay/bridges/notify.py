@@ -20,7 +20,7 @@ reach every phone in the house; ntfy and Teams are later targets of the same sha
           title: "{site}: overdue"
           message: "Task {step} on case {case_id} is past its due time"
         - match: control.*.command.requested
-          when: {status: pending_approval}
+          when: {state: pending}                # Helm's commands waiting for an approval
           title: "Approve a command at {site}"
           message: "{action} on {target}"
           link: "https://conn.lake.home/m/#/command/{command_id}"

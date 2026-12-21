@@ -1,0 +1,11 @@
+# Conn for the field drill on one machine, on the port the pager's links point at.
+site: northfield
+viewer: jo
+http: {port: 8210}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8195"}
+  relay:    {url: "http://127.0.0.1:8196"}
+  dispatch: {url: "http://127.0.0.1:8200"}
+  helm:     {url: "http://127.0.0.1:8202"}
+  seer:     {url: "http://127.0.0.1:8204"}
+panels: [triage, health, sources, state, work, cases, alerts, commands, answers]

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The field stack (`stack/field/`): a gas lift field's asset register loaded into Lattice, its alarms and limits,
+  all seven pieces on the home ports + 100, and a drill that replays Sigint's gas lift demo, a compressor trip that
+  cascades to 24 wells, through Sigint, Dispatch, the pager, Conn, Seer and Helm.
 - Console mockups: Textual mock consoles for all seven pieces, telling one gas lift compressor starvation story, in
   `tools/console_mockups/`, with screenshots on the new [Consoles](docs/ops-os/consoles.md) page. Reference only.
 - Last values: `RELAY_STATE` (NATS KV) keeps each entity's live state as components, each with its source, the
@@ -36,3 +39,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The envelope page states the correlation rule, and which pieces follow it (#12).
 - Conventions: a piece a person reaches from a phone may serve a phone page at `/m/`.
 - The home deploy configs carry the `control` and `agents` domains, last values, the historian and the pager.
+
+### Fixed
+
+- The notify bridge's example route for Helm approvals matches `state: pending`, the field Helm sends.

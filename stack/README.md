@@ -20,6 +20,7 @@ Home Assistant ─▶ Relay (hub) ─▶ InfluxDB ─▶ Sigint ─▶ Relay ─
 | `compose.yaml`, `home.env.example` | Lattice, InfluxDB, Sigint, Dispatch and Conn on the NUC, beside `deploy/docker-compose.hub.yml` |
 | `run-local.sh`, `local/` | The same loop on one machine, from each repo's `.venv` |
 | `drill.py` | The end-to-end test: a warm freezer pages the phone, is accepted or declined in Conn, and closes when it cools (#13) |
+| `field/` | The work-site twin: a gas lift field, and a drill where a compressor trip cascades to 24 wells ([field/README.md](field/README.md)) |
 
 ## Run the drill on one machine
 

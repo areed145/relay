@@ -1,0 +1,29 @@
+element,template,parent,lift_gas_from,description
+GLC,gas_lift_compression,,,Lift gas compression station
+GLC-A,compressor,GLC,,Lift gas compressor unit A
+GLC-B,compressor,GLC,,Lift gas compressor unit B
+GLC-C,compressor,GLC,,Lift gas compressor unit C
+GL-01,gas_lift_well,,GLC,Gas lift well GL-01
+GL-02,gas_lift_well,,GLC,Gas lift well GL-02
+GL-03,gas_lift_well,,GLC,Gas lift well GL-03
+GL-04,gas_lift_well,,GLC,Gas lift well GL-04
+GL-05,gas_lift_well,,GLC,Gas lift well GL-05
+GL-06,gas_lift_well,,GLC,Gas lift well GL-06
+GL-07,gas_lift_well,,GLC,Gas lift well GL-07
+GL-08,gas_lift_well,,GLC,Gas lift well GL-08
+GL-09,gas_lift_well,,GLC,Gas lift well GL-09
+GL-10,gas_lift_well,,GLC,Gas lift well GL-10
+GL-11,gas_lift_well,,GLC,Gas lift well GL-11
+GL-12,gas_lift_well,,GLC,Gas lift well GL-12
+GL-13,gas_lift_well,,GLC,Gas lift well GL-13
+GL-14,gas_lift_well,,GLC,Gas lift well GL-14
+GL-15,gas_lift_well,,GLC,Gas lift well GL-15
+GL-16,gas_lift_well,,GLC,Gas lift well GL-16
+GL-17,gas_lift_well,,GLC,Gas lift well GL-17
+GL-18,gas_lift_well,,GLC,Gas lift well GL-18
+GL-19,gas_lift_well,,GLC,Gas lift well GL-19
+GL-20,gas_lift_well,,GLC,Gas lift well GL-20
+GL-21,gas_lift_well,,GLC,Gas lift well GL-21
+GL-22,gas_lift_well,,GLC,Gas lift well GL-22
+GL-23,gas_lift_well,,GLC,Gas lift well GL-23
+GL-24,gas_lift_well,,GLC,Gas lift well GL-24
