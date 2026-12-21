@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "relay": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/relay",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
