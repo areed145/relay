@@ -78,3 +78,96 @@ def test_missing_files_are_reported(tmp_path: Path) -> None:
     cc.check_files(r)
     missing = {x.name for x in r.results if not x.ok}
     assert "SECURITY.md" in missing and "README.md" not in missing
+
+
+GLOSSARY = """# Glossary
+
+## Dispatch: work
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| case | Work. | Dispatch | `Case`, `CaseState` | `work.<site>.case.*` | **incident**, **ticket**, issue (for a case) |
+| outbox | The table. | All | `Outbox` | | event queue |
+
+## Relay: messages
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| source | Who published. | Relay | `Source` | | sender |
+
+## Kinds on Relay
+
+| Kind | Owner | Meaning | Status |
+|---|---|---|---|
+| `work.case.opened` | Dispatch | A case started | Built |
+| `control.hold.*` | Helm | Holds | Planned |
+
+## Names any piece may use
+
+`Model`, `Config`.
+"""
+
+
+def piece_repo(tmp: Path, piece: str, models: str, kinds: str = "", record: str = "") -> Path:
+    root = tmp / piece
+    pkg = root / "src" / piece
+    pkg.mkdir(parents=True)
+    (pkg / "models.py").write_text(models)
+    (pkg / "service.py").write_text(
+        f'outbox = Outbox(db, bus, domain="work")\noutbox.record("{record}", ref, {{}})\n' if record else ""
+    )
+    if kinds:
+        (root / "kinds").mkdir()
+        (root / "kinds" / "work.yaml").write_text(kinds)
+    (root / "CLAUDE.md").write_text("See https://areed145.github.io/relay/ops-os/glossary/ for names.\n")
+    return root
+
+
+def names(tmp: Path, piece: str, **kw: str) -> dict[str, object]:
+    cc = load()
+    (tmp / "glossary.md").write_text(GLOSSARY)
+    cc.GLOSSARY_FILE = tmp / "glossary.md"
+    r = cc.Repo(piece, piece_repo(tmp, piece, **kw))
+    cc.check_names(r)
+    return {x.name: x for x in r.results}
+
+
+def test_glossary_parses_classes_kinds_and_bold_words(tmp_path: Path) -> None:
+    cc = load()
+    g = cc.Glossary.parse(GLOSSARY)
+    assert g.classes["Case"] == {"dispatch"} and g.classes["Outbox"] == {"all"}
+    assert g.kinds == {"work.case.opened": "dispatch", "control.hold.*": "helm"}
+    assert g.avoid == {"incident", "ticket"}
+    assert g.plumbing == {"Model", "Config"}
+
+
+def test_names_pass_when_everything_is_listed(tmp_path: Path) -> None:
+    res = names(
+        tmp_path,
+        "dispatch",
+        models="class Case:\n    pass\nclass Config:\n    pass\n",
+        kinds="kinds:\n  - kind: work.case.opened\n",
+        record="case.opened",
+    )
+    assert all(x.ok for x in res.values()), [(k, x.note) for k, x in res.items() if not x.ok]
+
+
+def test_names_report_unlisted_and_foreign_kinds(tmp_path: Path) -> None:
+    res = names(tmp_path, "dispatch", models="", kinds="kinds:\n  - kind: control.hold.placed\n", record="incident.opened")
+    assert res["kinds in the glossary"].note == "not listed: work.incident.opened"
+    assert res["kinds it owns"].note == "owned by another piece: control.hold.placed"
+
+
+def test_names_report_unlisted_borrowed_and_ruled_out_classes(tmp_path: Path) -> None:
+    res = names(tmp_path, "sigint", models="class Case:\n    pass\nclass Source:\n    pass\nclass IncidentView:\n    pass\n")
+    assert "IncidentView" in res["models.py classes in the glossary"].note
+    assert "Case (src/sigint/models.py) is Dispatch's" in res["no other piece's class names"].note
+    assert "Source (src/sigint/models.py) is Relay's" in res["no other piece's class names"].note
+    assert res["no words the glossary rules out"].note == "IncidentView (incident)"
+
+
+def test_the_real_glossary_lists_every_published_kind() -> None:
+    cc = load()
+    g = cc.Glossary.parse((ROOT / "docs" / "ops-os" / "glossary.md").read_text())
+    assert {"sigint.alert.opened", "work.case.triaged", "control.command.approved", "agents.answer.given"} <= set(g.kinds)
+    assert g.classes["Case"] == {"dispatch"} and "relay" in g.classes["Envelope"]

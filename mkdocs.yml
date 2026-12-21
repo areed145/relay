@@ -93,6 +93,7 @@ nav:
       - Components: ops-os/components.md
       - Gaps: ops-os/gaps.md
       - Lessons: ops-os/lessons.md
+      - Glossary: ops-os/glossary.md
       - Conventions: conventions.md
   - Tutorials:
       - tutorials/index.md

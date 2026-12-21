@@ -1,0 +1,250 @@
+# Glossary
+
+Ops OS has one word for each idea, and each word has one meaning in all seven pieces. This page is that language:
+what each word means, which piece owns it, the class or schema that carries it, the subjects it travels on, and the
+words we don't use for it. Domain-driven design calls this a *ubiquitous language*; here it is what keeps an alert
+from becoming an alarm in one repo and an incident in the next.
+
+**Using it.** Before you name a class, a field, an API route, a subject or a screen, find the word here. If the idea
+is here, use its word and its class name. If it isn't, add a row in the same pull request, owned by the piece whose
+question it answers (see [the architecture](../ops-os.md)). A word under **Don't say** is never a class name, a
+subject token or a heading; the checker enforces the ones in bold.
+
+**The check.** `tools/check_conventions.py` reads this page. It reports a kind a piece publishes that isn't in
+[Kinds on Relay](#kinds-on-relay), a class in a piece's `models.py` that isn't listed for that piece, a class named
+after another piece's term, a class name built from a bold word under **Don't say**, and a CLAUDE.md that doesn't point
+here. Keep the tables' columns as they are: the checker reads them.
+
+## How subjects spell it
+
+A subject is `<domain>.<site>.<kind>.<event>` ([Subjects](../explanation/subjects.md)). Each piece publishes under
+one domain, named for what it publishes rather than for the piece, so a replacement piece can publish the same
+kinds:
+
+| Piece | Domain | Example |
+|---|---|---|
+| Lattice | `lattice` | `lattice.lake.entity.merged` |
+| Relay | `relay` (reserved: only Relay's own kinds) | `relay.lake.source.offline` |
+| Sigint | `sigint` | `sigint.lake.alert.opened` |
+| Dispatch | `work` | `work.lake.case.opened` |
+| Helm | `control` | `control.lake.command.approved` |
+| Seer | `agents` | `agents.lake.answer.given` |
+| Conn | none: Conn publishes nothing | |
+| Bridges | the source system's, such as `ha` or `z2m` | `ha.lake.state.changed` |
+
+The second token is always a Relay **site**, never a Lattice namespace. The third is a noun from this page, singular.
+The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `given`.
+
+## Terms used by every piece
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| piece | One of the seven parts of Ops OS. | All | | | component, module, service (for a piece), app |
+| neighbor | Another piece this piece calls over HTTP or MCP. | Seer, Conn | `Neighbor`, `Neighbors` | | peer, upstream |
+| entity | A thing that exists, with one Lattice id: a furnace, a room, a person, a well. The only key the pieces share. | Lattice | | `entities` in every envelope | **thing**, object, item; asset or device in anything shared between pieces |
+| Lattice id | An entity's id. Every message, alert, case, command and lesson names entities by it, never by a tag, a device id or a row number. | Lattice | | | uid, guid, asset id |
+| site | One deployment place with its own Relay node: a house, a field, a platform. The second token of every subject. | Relay | `Source.site` | | location, plant (in subjects), namespace (in subjects) |
+| person | A human who works in Ops OS, by their sign-in id. | Sign-in | | | user, operator (as a role name), human |
+| agent | Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's `agent:`. Agents may request but never approve. | Sign-in | | | **bot**, AI, assistant |
+| actor | Whoever did something, a person or an agent, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. | All | | | user, principal (in payloads) |
+| correlation | The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's `correlation`, or the cause's `id` if it had none. | Relay | `Envelope.correlation` | every envelope | causation id, trace id, chain id; correlation (for a statistical correlation, say *co-movement* or name the statistic) |
+| cause | The message that caused another. Its `id` starts the correlation when it had none; `Envelope.reply()` follows the rule. | Relay | `Envelope.reply()` | | parent, trigger (for a message) |
+| outbox | The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay. | All | `Outbox` | | event queue, publish queue |
+| event | A past-tense fact one piece published about something it owns. The fourth token of a subject. | All | | | notification, signal |
+| severity | How bad a behavior is, from how far past normal it went. | Sigint | `Alert.severity` | `sigint.<site>.alert.*` | level, criticality |
+| priority | How soon someone must act. | Dispatch | `Priority` | `work.<site>.case.*` | urgency, importance |
+
+## Lattice: identity
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| namespace | One independent set of entities with its own ontology: `home`, `plant`, `crm`. | Lattice | | `data.namespace` on Lattice's kinds | **tenant**, site (for a namespace) |
+| ontology | A namespace's words: the entity kinds, relations, identifier schemes and source priorities its clients declare. | Lattice | `Ontology` | | schema (for an ontology) |
+| entity kind | What an entity is in its namespace's ontology: `equipment`, `room`, `person`. Always say *entity kind* outside Lattice, because *kind* alone is a message kind. | Lattice | | | type, class, category |
+| record | One source system's description of an entity. Records are matched into entities. | Lattice | `Record` | | row, document |
+| record source | The system a record came from: `sap`, `maximo`, `homeassistant`. Outside Lattice say *record source*, because *source* alone is a message's publisher. | Lattice | | | origin, feed |
+| identifier | A value in a scheme that names what a record describes: a serial number, a tag key. | Lattice | | | key, code |
+| relation | A typed, directed link between two entities, optionally dated: `installed_at`, `part_of`. | Lattice | | | edge, link, association |
+| hierarchy | A tree made of relation types, such as `physical` (part of, located in). | Lattice | | | tree, taxonomy |
+| suggestion | A possible match between records that the scoring proposed and a person hasn't decided yet. | Lattice | | `lattice.<site>.review.added` | candidate, proposal (taken by Seer) |
+| review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |
+| match decision | A person's ruling on a suggestion: join, keep apart. Survives every sync. | Lattice | | | approval, **verdict** |
+| mint, merge, split, retire | What can happen to an entity's id: created, joined with another, separated, ended. | Lattice | | `lattice.<site>.entity.*` | create, dedupe, delete |
+
+## Relay: messages
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| message | One envelope on Relay. | Relay | `Envelope` | | event (for the envelope), packet, record |
+| envelope | The fields every message has: `id`, `source`, `kind`, `schema`, `time`, `sent`, `entities`, `correlation`, `data`. | Relay | `Envelope` | | header, wrapper |
+| source | Who published a message: a service at a site. | Relay | `Source` | | sender, origin, producer (as a field) |
+| kind | A registered message type, `<domain>.<noun>.<event>`, such as `sigint.alert.opened`. A subject without its site. | Relay | `Kind`, `KindDef` | | type, message type, **topic**, schema (for the kind) |
+| subject | The name a message is published on: `<domain>.<site>.<kind>.<event>`. | Relay | `Subject` | | **topic**, channel, routing key |
+| domain | The first token of a subject: who publishes the kind. | Relay | | | namespace, prefix |
+| schema | One version of a kind's JSON Schema. A version never changes once something consumes it. | Relay | | | contract, format |
+| registry | Where kinds and their schema versions are kept and checked. | Relay | `Registry` | | catalog |
+| bridge | A plug-in that translates another protocol (Home Assistant, MQTT, a webhook, a pager) to and from Relay. It never writes to equipment. | Relay | `Bridge` | the source's own domain | connector (that is Sigint's word), adapter (that is Helm's word), integration |
+| hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
+| dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
+| last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
+| component | One fact about one entity in the last values: `temperature`, `door`, `power`. | Relay | `Component` | | attribute, point, tag; component (for a piece) |
+| liveness | Whether a source is online or offline, from its heartbeats. | Relay | `SourceStatus` | `relay.<site>.source.*` | health (that is Sigint's), presence, uptime |
+| page | A notification to a person's phone with a link into Conn, sent by the notify bridge. | Relay | `Page` | | alert (for the notification), push, ping |
+
+## Sigint: behavior
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| tag | One measured series in the historian: a PI point, an InfluxDB field. | Sigint | | | point, signal, sensor (for the series), channel |
+| monitor | A configured watch on one entity or tag set: its detectors, thresholds and schedule. | Sigint | `Monitor`, `MonitorService`, `AssetMonitor` | `monitor` in alert payloads | rule (for a monitor), check, watcher |
+| detector | An algorithm that scores how unusual each sample is. | Sigint | `BaseDetector`, `StreamingDetector`, `DetectionResult` | | model (for a detector), algorithm |
+| score, threshold | A detector's number for one sample, and the number past which it flags. | Sigint | | | value, limit (a limit is Helm's or the control layer's) |
+| alert | Sigint's record that behavior left normal: opened, updated when severity rises, closed when it clears. The one message Sigint publishes. | Sigint | `Alert`, `AlertManager` | `sigint.<site>.alert.*` | **incident**, alarm (for the message), finding, notification, event (for an alert) |
+| alert class | What an alert asks of people (ISA-18.2): `alarm` (someone must respond, so Dispatch opens a case), `alert` (worth seeing), `event` (kept, no record). | Sigint | `AlarmRecord.class` | `data.class` | type, kind (for the class) |
+| alarm | An alert of class `alarm`, and the ISA-18.2 alarm logic and KPIs Sigint computes. Never a separate message. | Sigint | `AlarmRecord`, `AlarmBook`, `AlarmStateMachine` | | alert (when you mean an alarm-class alert) |
+| alarm record | The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond. | Sigint | `AlarmRecord` | | alarm definition, alarm config |
+| asset | Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity. | Sigint | `Asset`, `AssetRegistry`, `LatticeAssets` | | equipment, device |
+| data source | Where Sigint reads tags from: PI, Kusto, InfluxDB, a file. | Sigint | `FrameSource`, `FileSource`, `PISource`, `KustoSource` | | source (alone: that is a message's publisher), feed |
+| label | What triage learned about an alert: `true`, `false` or `consequential`. Comes back from Dispatch and tunes thresholds. | Sigint | | `work.<site>.case.triaged` | tag, **verdict**, feedback, ground truth |
+| sink | Where Sigint sends alerts: a log, a webhook, PI, Relay. | Sigint | `RelaySink` | | output, destination, exporter |
+| explanation | Why an alert fired: the top contributing tags, the matched signature, the time to a limit. | Sigint | `Explanation` | `data.details` | root cause (that is a person's or Seer's conclusion), diagnosis |
+| health | A score for how an asset is doing, from its monitors. | Sigint | `HealthScore`, `HealthFactor` | | condition, status (for health) |
+
+## Dispatch: work
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| case | One piece of work about one or more entities, from opened to closed, started by an alert, a person or a schedule. | Dispatch | `Case`, `CaseState` | `work.<site>.case.*` | **incident**, **ticket**, issue, work order, **job** |
+| task | One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off. | Dispatch | `Task`, `TaskState` | `work.<site>.task.*` | **job**, assignment, action item, to-do |
+| process | A case's definition: its steps in order. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
+| step | One entry in a process; it becomes a task when the case reaches it. | Dispatch | `Step` | `data.step` | stage, phase, activity |
+| queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |
+| trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
+| triage | The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint. | Dispatch | `Triage` | `work.<site>.case.triaged` | review (that is Lattice's), acknowledge |
+| claim, release, hand off, complete | What a person or agent does with a task. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
+| SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
+| outcome | How a case ended: a word a person or a process step gave it. | Dispatch | `Case.outcome` | `work.<site>.case.closed` | resolution, result (a result is a task's) |
+| result | What a completed task produced: its filled-in form. | Dispatch | `Task.result` | `work.<site>.task.completed` | output, answer (taken by Seer) |
+| occurrence | One more alert that matched an open case and was counted against it instead of opening another. | Dispatch | `Case.occurrences` | `work.<site>.case.repeated` | duplicate, repeat |
+
+## Helm: control
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| command | A request to change equipment, aimed at one entity, from requested to succeeded, failed or refused. | Helm | `Command`, `CommandState` | `control.<site>.command.*` | action (for the whole command), operation, **job**, setpoint change |
+| target | The Lattice id a command acts on. | Helm | `Command.target` | `entities` | device, asset |
+| command action | What a command does to its target, in the adapter's words: `light.turn_on`, `valve.set_position`. Outside Helm say *command action*. | Helm | `Command.action` | | verb, service |
+| policy | Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked. | Helm | `Policy`, `Match` | `data.policy` | rule (for a policy), permission |
+| limit | A bound on a command's parameters or rate. | Helm | `Limit` | | threshold (that is Sigint's), constraint |
+| interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
+| approval | A person's yes to a waiting command. The requester can't approve their own, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
+| preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
+| adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
+| audit log | The insert-only, hash-chained record of every command event. | Helm | `AuditLog` | | history, journal |
+
+## Seer: reasoning and lessons
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| question | What a person or a task asks Seer. | Seer | | `data.question` | prompt, query |
+| answer | Seer's reply to a question, with the lessons and tool calls it drew on. | Seer | `Answer` | `agents.<site>.answer.given` | response, completion, recommendation |
+| lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
+| provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
+| tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |
+| hypothesis, proposal | Planned: a possible cause Seer posts on a case, and a suggested change waiting for a person (a proposal for equipment becomes a Helm command request). | Seer | | `agents.<site>.hypothesis.posted`, `agents.<site>.proposal.*` (planned) | suggestion (that is Lattice's), recommendation |
+
+## Conn: one screen
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
+| console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
+| Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, approve, reject, ask. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
+| viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
+
+## Kinds on Relay
+
+Every kind a piece publishes is listed here before it ships. Status is **Built** (on `main`), **Release 1** (in an
+open pull request) or **Planned** (with its issue on the [architecture page](../ops-os.md)).
+
+| Kind | Owner | Meaning | Status |
+|---|---|---|---|
+| `lattice.entity.minted` | Lattice | An entity got a new Lattice id | Release 1 |
+| `lattice.entity.merged` | Lattice | Two entities became one | Release 1 |
+| `lattice.entity.split` | Lattice | One entity became two | Release 1 |
+| `lattice.entity.retired` | Lattice | An entity's id ended | Release 1 |
+| `lattice.review.added` | Lattice | A suggestion, issue or conflict is waiting for a person | Release 1 |
+| `lattice.review.closed` | Lattice | A person decided it | Release 1 |
+| `relay.source.online` | Relay | A source's heartbeats started | Release 1 |
+| `relay.source.offline` | Relay | A source's heartbeats stopped | Release 1 |
+| `sigint.alert.opened` | Sigint | Behavior left normal | Built (Relay example), Release 1 (Sigint) |
+| `sigint.alert.updated` | Sigint | An open alert's severity rose | Release 1 |
+| `sigint.alert.closed` | Sigint | Behavior came back to normal | Built (Relay example), Release 1 (Sigint) |
+| `work.case.opened` | Dispatch | A case started | Built |
+| `work.case.repeated` | Dispatch | An event matched an open case and was counted against it | Built |
+| `work.case.updated` | Dispatch | A case's priority changed | Built |
+| `work.case.message` | Dispatch | A named message reached a running case | Built |
+| `work.case.triaged` | Dispatch | A person accepted, declined or merged a case | Release 1 |
+| `work.case.closed` | Dispatch | A case ended, with its outcome | Built |
+| `work.case.cancelled` | Dispatch | A case was cancelled | Built |
+| `work.task.created` | Dispatch | A step opened as a task | Built |
+| `work.task.claimed` | Dispatch | Someone took a task | Built |
+| `work.task.released` | Dispatch | A task went back to its queue | Built |
+| `work.task.handed_off` | Dispatch | A task moved to another person, queue or agent | Built |
+| `work.task.completed` | Dispatch | A task finished with a result | Built |
+| `work.task.escalated` | Dispatch | A task ran past its SLA | Built |
+| `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Planned |
+| `work.handover.accepted` | Dispatch | A person accepted a shift handover | Planned |
+| `work.update.posted` | Dispatch | A status update was posted on a case | Planned |
+| `control.command.requested` | Helm | A command was asked for | Built |
+| `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
+| `control.command.approved` | Helm | A person approved it | Built |
+| `control.command.rejected` | Helm | A person refused it | Built |
+| `control.command.cancelled` | Helm | The requester withdrew it | Built |
+| `control.command.expired` | Helm | Nobody approved it in time | Built |
+| `control.command.started` | Helm | Its adapter began | Built |
+| `control.command.succeeded` | Helm | Its adapter finished | Built |
+| `control.command.failed` | Helm | Its adapter failed | Built |
+| `control.command.confirmed` | Helm | The world was seen to change | Planned |
+| `control.hold.*` | Helm | One hold stops every command, and is released | Planned |
+| `agents.answer.given` | Seer | Seer answered a question | Built |
+| `agents.lesson.added` | Seer | A lesson was added | Built |
+| `agents.lesson.updated` | Seer | A lesson changed | Built |
+| `agents.lesson.removed` | Seer | A lesson was removed | Built |
+| `agents.hypothesis.posted` | Seer | Seer posted a possible cause on a case | Planned |
+| `agents.proposal.*` | Seer | Seer proposed a change for a person to approve | Planned |
+| `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
+| `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
+| `demo.reading.taken` | Relay | The demo's sample reading | Built |
+
+## Names any piece may use
+
+Each piece has its own plumbing with the same names, and that is fine: they mean the same thing everywhere and never
+cross a piece boundary. `Model`, `Config`, `NodeConfig`, `HttpConfig`, `NatsConfig`, `RelayConfig`, `Bus`,
+`MemoryBus`, `RelayBus`, `Outbox`, `Database`, `Store`, `MemoryStore`, `Who`, the `…Service` class of each piece,
+and request bodies ending in `In`, `Body`, `Request`, `Patch` or `Update`.
+
+## Where the words collide today
+
+The audit of December 2026 found these. None is renamed yet: each is a recommendation for the owning piece, to do
+when it next touches the code. The checker reports the ones a script can see.
+
+| Collision | Where | Recommendation |
+|---|---|---|
+| `Case` is also Sigint's benchmark case | `sigint/benchmarks/datasets.py` | Rename to `BenchmarkCase` |
+| `Source` is also Sigint's data source protocol | `sigint/runner.py` | Rename to `DataSource`; the classes that implement it already end in `Source` |
+| *source* means four things: a message's publisher (Relay), a record's system (Lattice), an alert's series or asset id (Sigint's `Alert.source`), a lesson's origin (Seer's `Lesson.source`) | all four | Keep `source` for the publisher. Sigint's alert field becomes `asset` (Release 1's v2 schema already carries it), Seer's `Lesson.source` becomes `case_id` or `origin_ref`, Lattice says *record source* in prose |
+| *kind* means a message kind (Relay), an entity kind (Lattice) and an alert's detector family (`anomaly`, `forecast`, `drift`) in Sigint's `Alert.kind` | Relay, Lattice, Sigint | Keep *kind* for messages; Lattice says *entity kind* outside its own code; Sigint's field becomes `detection` |
+| *severity* is `low`, `medium`, `high` on Sigint's Python `Alert` but `info`, `warning`, `critical` on the kind | `sigint/alerts.py`, `sigint.alert.*` | One scale. The schema's is the contract, so map the Python one to it |
+| *priority* is `low`, `normal`, `high`, `urgent` in Dispatch but `low`, `medium`, `high`, `urgent` on Sigint's alarm record | `dispatch/models.py`, `sigint.alert.*` v2 | Dispatch owns priority: Sigint's alarm records use `normal`, or Dispatch maps `medium` on the way in |
+| *escalate* means a task ran late (Dispatch) and an alert got worse (Sigint's `transition: escalate`) | `dispatch`, `sigint/alerts.py` | Sigint's transition is published as `alert.updated`; rename the internal transition to `worsen` |
+| *action* is a Helm command's verb (`light.turn_on`) and Conn's allowlisted click | `helm/models.py`, `conn/actions.py` | Keep both, qualified: *command action* and *Conn action* |
+| *correlation* is the envelope's chain id and, in Sigint, a statistical correlation (`CorrelationBreak`) | Relay, Sigint | Keep both; in Sigint's prose about messages say *correlation id* |
+| *incident* names Sigint's look-back module (`sigint/incidents.py`) and the post-incident flow in the architecture | Sigint, Relay docs | A case is the unit of work. Rename the module to `lookback.py` and say *post-case review* |
+| `Outcome` in Dispatch's processes is what a process wants next, not how a case ended | `dispatch/processes.py` | Rename to `NextSteps`; *outcome* is the word a case closes with |
+| *merge* is Lattice's entity merge and Dispatch's triage merge of two cases | Lattice, Dispatch | Keep both, always with the noun: *entity merge*, *case merge* |
+| *review* is Lattice's queue and Dispatch's planned post-case review | Lattice, Dispatch | Lattice keeps *review*; Dispatch says *retrospective* |
+| *panel* is a plug-in in Conn and a widget in the Lattice and Sigint terminal consoles | three consoles | Same idea, one box on a screen; listed for all three |
+| *component* is a Relay last value and the [Components](components.md) page about pieces | Relay | Rename the page's sense to *what each piece changes*; *component* means a last value |
+| Who did something is `actor`, `person`, `assignee`, `by`, `requested_by`, `asked_by` and `viewer` | every piece | Keep the verb-specific fields; on events always `by` for whoever caused it |
+| Lattice's own published subjects were drafted as `lattice.<namespace>.…` | the architecture page | The second token is always a site; the namespace goes in `data` (Release 1 does this) |
