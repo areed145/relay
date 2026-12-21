@@ -1,6 +1,6 @@
 # The home's master alarm database (Sigint's alarm records, ISA-18.2). Only records with a response are alarms, and
 # only alarms open cases in Dispatch and page the phone. Sigint reads it from SIGINT_ALARMS.
-targets: {low: 80, medium: 15, high: 5}
+targets: {low: 80, normal: 15, high: 5}
 records:
   - id: freezer-warm
     match: {monitor: "limits:temperature", asset: "*freezer*"}

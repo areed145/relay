@@ -123,7 +123,7 @@ use every piece. Only Helm's adapters touch equipment.
 1. **Relay** carries the furnace's state and readings from Home Assistant, with quality, and knows the bridge is
    alive. The house is in `away` mode.
 2. **Sigint** sees the furnace short-cycling. Its alarm record says: consequence, no heat; response, check the
-   filter and the flame sensor; respond within 2 hours; priority medium in `away`. It publishes
+   filter and the flame sensor; respond within 2 hours; priority normal in `away`. It publishes
    `sigint.<site>.alert.opened` with the furnace's Lattice id and the time until the house falls below 10 °C.
 3. **Dispatch** opens a case in triage, sets its impact from Lattice (the furnace heats the whole house), and pages
    whoever is on call through the notify bridge. The person accepts it from their phone; time to accept starts there.
