@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Work on the seven Ops OS repos side by side: clone them, keep them current, install them, and run a Make target or
-# a drill across all seven. The VS Code workspace's tasks (relay/ops-os.code-workspace) call this.
+# a drill across all seven. The VS Code workspace's tasks (ops-os.code-workspace, beside the seven) call this.
 #
-#   tools/ops-os.sh setup            # clone what's missing, pull, install every venv, check the dev kit
+#   tools/ops-os.sh setup            # clone what's missing, pull, install every venv, write the workspace
 #   tools/ops-os.sh status           # branch, local changes, and how far behind origin each repo is
 #   tools/ops-os.sh each test        # make test in all seven (any Make target: lint, types, docs, check ...)
 #   tools/ops-os.sh drill tower      # one drill; `drill all` for the five, `drill tower --keep` to leave it up
@@ -33,13 +33,15 @@ usage() {
   cat <<EOF
 
 Commands:
-  setup               clone, pull, install, then sync --check
+  setup               clone, pull, install, write the workspace, then sync --check
+  workspace [--check] write ops-os.code-workspace beside the seven, from relay/tools/sync_devkit.py
   clone               clone any of the seven missing from $ROOT, then pull
   pull                fetch every repo; fast-forward the ones on a clean main
   status              one line per repo
   install [--missing] make install in each (creates .venv), and relay into Sigint's venv (the drills run there);
                       --missing: only the repos with no venv yet
-  sync [--check]      write the dev kit from relay/tools/devkit into all seven (--check: report drift only)
+  sync [--check]      write the dev kit from relay/tools/devkit into all seven, and the workspace
+                      (--check: report drift only)
   each TARGET...      make TARGET... in each repo; keeps going and lists the ones that failed
   drill NAME|all ...  run relay/drill/NAME/drill.py with Sigint's venv; extra arguments go to the drill
   open                open the workspace in VS Code
@@ -134,6 +136,11 @@ sync() {
   "$(python_for_tools)" relay/tools/sync_devkit.py --siblings "$@"
 }
 
+workspace() {
+  [ -d relay ] || { warn "relay isn't cloned"; return 1; }
+  "$(python_for_tools)" relay/tools/sync_devkit.py --workspace "$@"
+}
+
 each() {
   [ $# -gt 0 ] || { warn "each needs a Make target, such as test"; return 2; }
   failed=""
@@ -180,9 +187,9 @@ drill() {
 
 open_workspace() {
   if command -v code >/dev/null; then
-    code relay/ops-os.code-workspace
+    code ops-os.code-workspace
   else
-    echo "Open $ROOT/relay/ops-os.code-workspace in VS Code (File > Open Workspace from File)."
+    echo "Open $ROOT/ops-os.code-workspace in VS Code (File > Open Workspace from File)."
   fi
 }
 
@@ -190,17 +197,18 @@ cmd="${1:-help}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
   setup)
-    clone && install && sync --check
+    clone && install && workspace && sync --check
     rc=$?
     echo
-    echo "Open the workspace: code $ROOT/relay/ops-os.code-workspace"
+    echo "Open the workspace: code $ROOT/ops-os.code-workspace"
     exit $rc
     ;;
   clone) clone ;;
   pull) pull ;;
   status) status ;;
   install) install "$@" ;;
-  sync) sync "$@" ;;
+  sync) sync "$@" && { [ "${1:-}" = --check ] || workspace; } ;;
+  workspace) workspace "$@" ;;
   each) each "$@" ;;
   drill) drill "$@" ;;
   drills) drills ;;

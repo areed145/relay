@@ -1,4 +1,4 @@
-"""The multi-repo workspace: ops-os.code-workspace is what sync_devkit.py writes, and its tasks call real commands."""
+"""The multi-repo workspace sync_devkit.py writes beside the seven repos: its folders, and tasks that call real commands."""
 
 from __future__ import annotations
 
@@ -26,8 +26,24 @@ def load() -> ModuleType:
     return mod
 
 
-def test_workspace_file_is_what_the_kit_writes() -> None:
-    assert (ROOT / "ops-os.code-workspace").read_text() == load().workspace_json()
+def test_workspace_folders_are_siblings_under_the_workspace_file() -> None:
+    folders = json.loads(load().workspace_json())["folders"]
+    assert [f["path"] for f in folders] == [f["name"] for f in folders]
+    assert all("/" not in f["path"] and not f["path"].startswith(".") for f in folders)
+    assert not (ROOT / "ops-os.code-workspace").exists(), "the workspace lives beside the seven, not in a repo"
+
+
+def test_workspace_flag_writes_beside_the_seven(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    kit = load()
+    monkeypatch.setattr(kit, "HERE", tmp_path / "relay" / "tools")
+    assert kit.main(["--workspace"]) == 0
+    assert (tmp_path / "ops-os.code-workspace").read_text() == kit.workspace_json()
+    assert kit.main(["--workspace", "--check"]) == 0
+
+
+def test_kit_sets_no_interpreter_path() -> None:
+    settings = (ROOT / "tools" / "devkit" / "files" / ".vscode" / "settings.json").read_text()
+    assert "python.defaultInterpreterPath" not in settings
 
 
 def test_every_drill_can_be_picked() -> None:
