@@ -68,3 +68,7 @@ bridges:
 | `RELAY_TOKEN`, `RELAY_PORT` | `http.token`, `http.port` |
 
 Bridge secrets are named by each bridge's `token_env`.
+
+Any string in the config file can name an environment variable as `${VAR}`, or `${VAR:-default}` to fall back when
+it is unset or empty. Use it for what differs between houses, such as an address: `url: ws://${LAKE_HA_HOST:-homeassistant.local}:8123/api/websocket`.
+A `${VAR}` that isn't set and has no default stays as written.

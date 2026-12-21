@@ -142,6 +142,26 @@ bridges:
     assert cfg.topology.retention("other").max_age == "7d"
 
 
+def test_config_expands_environment_references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    f = tmp_path / "relay.yaml"
+    f.write_text("""
+bridges:
+  - name: lake-ha
+    type: homeassistant
+    url: "ws://${HA_HOST:-homeassistant.local}:8123/api/websocket"
+    path: "${UNSET_NO_DEFAULT}"
+    tags: ["${HA_HOST}"]
+""")
+    monkeypatch.delenv("UNSET_NO_DEFAULT", raising=False)
+    monkeypatch.setenv("HA_HOST", "")
+    assert load_config(f).bridges[0].options["url"] == "ws://homeassistant.local:8123/api/websocket"
+    monkeypatch.setenv("HA_HOST", "192.168.4.20")
+    opts = load_config(f).bridges[0].options
+    assert opts["url"] == "ws://192.168.4.20:8123/api/websocket"
+    assert opts["path"] == "${UNSET_NO_DEFAULT}"
+    assert opts["tags"] == ["192.168.4.20"]
+
+
 def test_config_refuses_reserved_domains() -> None:
     from relay.config import Config
 
