@@ -112,11 +112,31 @@ and shows its evidence. For Ops OS this is Dispatch's lifecycle: triage that als
 statuses, timestamps and the post-incident flow ([#85](https://github.com/areed145/relay/issues/85)), status updates to those affected ([#86](https://github.com/areed145/relay/issues/86)), roles
 ([#55](https://github.com/areed145/relay/issues/55)) and Seer investigating each case ([#67](https://github.com/areed145/relay/issues/67)).
 
+### Anduril Lattice and Lattice Mesh
+
+The closest product to Ops OS in shape (and unrelated to Ops OS's Lattice despite the name). Entities are bags of
+components with provenance on every update and an expiry after which they are deleted unless refreshed, so nothing
+lingers looking current; templates separate assets you control from tracks you observe, and a fusion engine merges
+tracks from many sensors. Anything that can work is a taskable agent (a person, a team, a service, a machine) with a
+task catalog, and tasks move through one vocabulary: sent, received, acknowledged, will comply, executing, done or
+not done, with delivery kept apart from status, versioned updates and cancel as a request. Lattice Mesh shares data
+among edge nodes without a central hub. For Ops OS: live state as components with provenance and expiry ([#87](https://github.com/areed145/relay/issues/87)),
+one task status vocabulary and capability catalogs across Dispatch and Helm ([#90](https://github.com/areed145/relay/issues/90)), Relay as a mesh with no
+single hub ([#88](https://github.com/areed145/relay/issues/88)), and every site able to run the whole loop disconnected ([#89](https://github.com/areed145/relay/issues/89)).
+
+### Command and control practice
+
+Mission command doctrine (the US Army's ADP 6-0) names what every operations center reinvents: **commander's intent**
+(purpose and end state, so people act sensibly when the plan breaks; [#91](https://github.com/areed145/relay/issues/91)), **critical information requirements**
+(what a decision-maker must hear at once, whatever the priority; [#92](https://github.com/areed145/relay/issues/92)), a **common operating picture** filtered
+per echelon ([#60](https://github.com/areed145/relay/issues/60)), a **battle rhythm** of scheduled briefs ([#93](https://github.com/areed145/relay/issues/93)), **decision points** planned ahead
+([#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73)), **rules of engagement** for what may be done without asking ([#74](https://github.com/areed145/relay/issues/74)), and planning for
+**denied, disrupted, intermittent and limited links** ([#88](https://github.com/areed145/relay/issues/88), [#89](https://github.com/areed145/relay/issues/89)).
+
 ### The others
 
 | Product | Borrow |
 |---|---|
-| Anduril Lattice (defense command and control; unrelated to Ops OS's Lattice despite the name) | One approval per tasking; store locally when links drop, which Relay's leaf nodes already do |
 | Aera Decision Cloud | Count decisions recommended, accepted and automated per type ([#74](https://github.com/areed145/relay/issues/74)) |
 | AVEVA Unified Operations Center, Honeywell Forge | KPI hierarchies from site to equipment on the overview ([#60](https://github.com/areed145/relay/issues/60)) |
 | ServiceNow AIOps | Impact from the dependency map, and grouping by shared cause ([#72](https://github.com/areed145/relay/issues/72)) |

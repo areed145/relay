@@ -29,7 +29,8 @@ nouns, not of live state.
 |---|---|---|---|
 | Run at both houses | Everything else talks through it | 1 | [#8](https://github.com/areed145/relay/issues/8) |
 | Source liveness and data quality; NTP and source time | Sparkplug and OPC UA: never treat stale as fresh | 1 | [#44](https://github.com/areed145/relay/issues/44) |
-| A last-value view of state | "What is it now" for Helm, Sigint and Conn | 1 | [#45](https://github.com/areed145/relay/issues/45) |
+| A last-value view of state, as components with provenance and expiry | "What is it now", and nothing stale that looks current | 1 | [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87) |
+| A mesh: site-to-site links, no single hub, priority under low bandwidth | Anduril's Lattice Mesh | 2 | [#88](https://github.com/areed145/relay/issues/88) |
 | Serve kind schemas; version rules | Consumers find producers' shapes | 1, 2 | [#11](https://github.com/areed145/relay/issues/11), [#14](https://github.com/areed145/relay/issues/14) |
 | A notify bridge (Home Assistant's phone app first) for pages and status updates | Getting a person's attention | 1 | [#62](https://github.com/areed145/relay/issues/62), [#36](https://github.com/areed145/relay/issues/36) |
 | Readings into the home historian | Sigint reads history at home | 1 | [#38](https://github.com/areed145/relay/issues/38) |
@@ -66,6 +67,8 @@ the new work lands here, because most of an operations center's work is deciding
 | Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |
+| One task status vocabulary shared with Helm; capability catalogs for routing | Anduril's Tasks API | 2 | [#90](https://github.com/areed145/relay/issues/90) |
+| Intent on playbooks and cases; critical information requirements; a battle rhythm of briefs | Mission command | 2 | [#91](https://github.com/areed145/relay/issues/91), [#92](https://github.com/areed145/relay/issues/92), [#93](https://github.com/areed145/relay/issues/93) |
 | After-action reviews | Learn on purpose | 3 | [#59](https://github.com/areed145/relay/issues/59) |
 | BPMN; Fuzer's processes; systems of record | Work at scale | 4 | [#16](https://github.com/areed145/relay/issues/16), [#18](https://github.com/areed145/relay/issues/18), [#39](https://github.com/areed145/relay/issues/39) |
 
@@ -81,6 +84,7 @@ retrying on its own.
 | Confirm the effect from Relay's last values | Readback and hearback | 2 | [#56](https://github.com/areed145/relay/issues/56) |
 | A state interlock; respect manual and local control | Know who has control | 2 | [#21](https://github.com/areed145/relay/issues/21), [#57](https://github.com/areed145/relay/issues/57) |
 | Anyone on watch can call a hold | Stopping is cheap, going needs agreement | 2 | [#69](https://github.com/areed145/relay/issues/69) |
+| Report commands in the shared status vocabulary (acknowledged, executing, done) | One way to follow any work | 2 | [#90](https://github.com/areed145/relay/issues/90) |
 | Approvals as Dispatch tasks and in Conn | The decision record stays in Helm | 3 | [#23](https://github.com/areed145/relay/issues/23) |
 | The safety line, requests over Relay, OPC UA at work | Before anything writes at work | 4 | [#24](https://github.com/areed145/relay/issues/24), [#22](https://github.com/areed145/relay/issues/22), [#25](https://github.com/areed145/relay/issues/25) |
 
@@ -118,5 +122,6 @@ empties only its panels.
 - **Conventions and the developer kit.** Close each repo's gaps in the conventions report; Lattice and Sigint have
   the most ([#83](https://github.com/areed145/relay/issues/83)).
 - **Correlation.** Copy it from the alert to the case, its tasks, Seer's answers and Helm's commands ([#12](https://github.com/areed145/relay/issues/12)).
+- **Every site runs the loop disconnected** and syncs after ([#89](https://github.com/areed145/relay/issues/89)).
 - **The stack test.** One compose file and the alert flow end to end, on the simulation site ([#13](https://github.com/areed145/relay/issues/13), [#63](https://github.com/areed145/relay/issues/63)).
 - **Sign-in, for people and agents** ([#35](https://github.com/areed145/relay/issues/35), [#80](https://github.com/areed145/relay/issues/80)), and **watching Ops OS itself** ([#37](https://github.com/areed145/relay/issues/37)).

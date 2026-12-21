@@ -1,7 +1,7 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
-four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 20
+four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 22
 come from [what proven operations centers do](lessons.md) that Ops OS doesn't yet.
 
 ## Seams between pieces
@@ -56,6 +56,10 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
     scope, and its proposals have nowhere to wait for a person.
 20. **Triage teaches nothing.** ([#84](https://github.com/areed145/relay/issues/84) and [#85](https://github.com/areed145/relay/issues/85)) A case can't be declined or merged, so false alarms never
     reach Sigint, and nothing holds a case open until its review is done.
+21. **One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but
+    sites can't reach each other without the hub, and Dispatch, Helm and Conn assume they can reach theirs.
+22. **Live state never expires, and work has no shared status words.** ([#87](https://github.com/areed145/relay/issues/87) and [#90](https://github.com/areed145/relay/issues/90)) A value with no
+    refresh looks current forever, and a person's task and a machine's command report progress differently.
 
 Open question: who owns an alarm's acknowledged and shelved state? The proposal is Dispatch, since acknowledging is
 claiming the work, with Sigint unchanged ([#54](https://github.com/areed145/relay/issues/54)).

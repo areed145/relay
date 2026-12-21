@@ -76,10 +76,10 @@ Lattice ids join them.
 | | What | Owner |
 |---|---|---|
 | **Nouns** | Entities, their kinds, interfaces (`lockable`, `pump`) and relationships; functional locations and installed equipment | Lattice |
-| **Live properties** | Latest state with quality and time, liveness of each source, the operating mode | Relay, from the control layer |
+| **Live properties** | Latest state as components, each with its source, time, quality and expiry; liveness of each source; the operating mode | Relay, from the control layer |
 | **History** | Readings | The historian |
 | **Judgments** | Alerts, each tied to an alarm record (cause, consequence, response, time to respond, priority) | Sigint |
-| **Work** | Cases with status and severity, tasks, decisions, playbooks, on-call and shifts, handovers, deferrals | Dispatch |
+| **Work** | Cases with status, severity and intent; tasks in one status vocabulary; decisions, playbooks, on-call and shifts, handovers, deferrals, briefs | Dispatch |
 | **Verbs on people's work** | Claim, accept, decline, merge, shelve, defer, hand over, decide | Dispatch, as typed verbs |
 | **Verbs on the world** | Actions per interface (`lockable.lock`), with typed parameters, preconditions and the effect to confirm; holds | Helm's action catalog |
 | **Advice** | Hypotheses, answers and proposed actions, with evidence | Seer |
@@ -159,9 +159,11 @@ use every piece. Only Helm's adapters touch equipment.
    checks, an HTTP API and an MCP server for agents.
 9. **Above the control layer.** Reflexes and safety stay below; Ops OS supervises, decides with people, and asks.
 10. **Typed verbs only.** Every change a person or an agent makes is a declared verb on its owner, checked and logged.
-11. **Advice is labeled, autonomy is earned.** Seer proposes with evidence; a person, or a rule a person wrote,
+11. **One status vocabulary for all work.** A task to a person and a command to a machine report the same way:
+    acknowledged, will comply, executing, done or not done.
+12. **Advice is labeled, autonomy is earned.** Seer proposes with evidence; a person, or a rule a person wrote,
     decides. A decision type runs without review only after a track record, and loses that on one overrule.
-12. **Done means confirmed.** A command is done when the world shows it took; a case is done when its review is.
+13. **Done means confirmed.** A command is done when the world shows it took; a case is done when its review is.
 
 ## On the wire
 
@@ -185,10 +187,13 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 
 ## Sites
 
-One hub in the center and a leaf node at each site: the lake NUC and the other house at home, a node per field site
-and a hub in the operations center at work. Leaf nodes keep working when their link drops and choose which subjects
-cross to the hub. Plant networks send data up and out through a DMZ; anything that writes back to equipment is a
-Helm command with its own approval, never an ordinary subscription. See [Sites and streams](explanation/topology.md).
+Every site runs the whole loop and keeps running when cut off: the lake NUC and the other house at home, a node per
+field site and an operations center at work. Sites link to a hub and to each other, so losing the hub or one link
+doesn't stop the rest, and any site can take over as hub ([#88](https://github.com/areed145/relay/issues/88)). Each site stays authoritative for its own
+subjects and chooses which cross; under limited bandwidth, alerts, commands and pages go before readings. Work done
+while disconnected syncs afterwards ([#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes
+back to equipment is a Helm command with its own approval, never an ordinary subscription. See
+[Sites and streams](explanation/topology.md).
 
 ## Shared stack
 
