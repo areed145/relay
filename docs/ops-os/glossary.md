@@ -226,22 +226,22 @@ and request bodies ending in `In`, `Body`, `Request`, `Patch` or `Update`.
 
 ## Where the words collide today
 
-The audit of December 2026 found these. None is renamed yet: each is a recommendation for the owning piece, to do
-when it next touches the code. The checker reports the ones a script can see.
+The audit of December 2026 found these. A row marked **Done** has been renamed; the rest are recommendations for
+the owning piece, to do when it next touches the code. The checker reports the ones a script can see.
 
 | Collision | Where | Recommendation |
 |---|---|---|
-| `Case` is also Sigint's benchmark case | `sigint/benchmarks/datasets.py` | Rename to `BenchmarkCase` |
-| `Source` is also Sigint's data source protocol | `sigint/runner.py` | Rename to `DataSource`; the classes that implement it already end in `Source` |
+| `Case` is also Sigint's benchmark case | `sigint/benchmarks/datasets.py` | **Done** ([sigint#32](https://github.com/areed145/sigint/pull/32)): `BenchmarkCase` |
+| `Source` is also Sigint's data source protocol | `sigint/runner.py` | **Done** ([sigint#33](https://github.com/areed145/sigint/pull/33)): `DataSource`, with `Source` kept as an alias |
 | *source* means four things: a message's publisher (Relay), a record's system (Lattice), an alert's series or asset id (Sigint's `Alert.source`), a lesson's origin (Seer's `Lesson.source`) | all four | Keep `source` for the publisher. Sigint's alert field becomes `asset` (Release 1's v2 schema already carries it), Seer's `Lesson.source` becomes `case_id` or `origin_ref`, Lattice says *record source* in prose |
 | *kind* means a message kind (Relay), an entity kind (Lattice) and an alert's detector family (`anomaly`, `forecast`, `drift`) in Sigint's `Alert.kind` | Relay, Lattice, Sigint | Keep *kind* for messages; Lattice says *entity kind* outside its own code; Sigint's field becomes `detection` |
-| *severity* is `low`, `medium`, `high` on Sigint's Python `Alert` but `info`, `warning`, `critical` on the kind | `sigint/alerts.py`, `sigint.alert.*` | One scale. The schema's is the contract, so map the Python one to it |
-| *priority* is `low`, `normal`, `high`, `urgent` in Dispatch but `low`, `medium`, `high`, `urgent` on Sigint's alarm record | `dispatch/models.py`, `sigint.alert.*` v2 | Dispatch owns priority: Sigint's alarm records use `normal`, or Dispatch maps `medium` on the way in |
+| *severity* is `low`, `medium`, `high` on Sigint's Python `Alert` but `info`, `warning`, `critical` on the kind | `sigint/alerts.py`, `sigint.alert.*` | **Done** ([sigint#33](https://github.com/areed145/sigint/pull/33)): `info`, `warning`, `critical` everywhere; the old names still read |
+| *priority* is `low`, `normal`, `high`, `urgent` in Dispatch but `low`, `medium`, `high`, `urgent` on Sigint's alarm record | `dispatch/models.py`, `sigint.alert.*` v2 | **Done** (Release 1): Sigint's alarm records use `normal` |
 | *escalate* means a task ran late (Dispatch) and an alert got worse (Sigint's `transition: escalate`) | `dispatch`, `sigint/alerts.py` | Sigint's transition is published as `alert.updated`; rename the internal transition to `worsen` |
 | *action* is a Helm command's verb (`light.turn_on`) and Conn's allowlisted click | `helm/models.py`, `conn/actions.py` | Keep both, qualified: *command action* and *Conn action* |
 | *correlation* is the envelope's chain id and, in Sigint, a statistical correlation (`CorrelationBreak`) | Relay, Sigint | Keep both; in Sigint's prose about messages say *correlation id* |
 | *incident* names Sigint's look-back module (`sigint/incidents.py`) and the post-incident flow in the architecture | Sigint, Relay docs | A case is the unit of work. Rename the module to `lookback.py` and say *post-case review* |
-| `Outcome` in Dispatch's processes is what a process wants next, not how a case ended | `dispatch/processes.py` | Rename to `NextSteps`; *outcome* is the word a case closes with |
+| `Outcome` in Dispatch's processes is what a process wants next, not how a case ended | `dispatch/processes.py` | **Done** ([dispatch#10](https://github.com/areed145/dispatch/pull/10)): `NextSteps`, with `Outcome` kept as an alias |
 | *merge* is Lattice's entity merge and Dispatch's triage merge of two cases | Lattice, Dispatch | Keep both, always with the noun: *entity merge*, *case merge* |
 | *review* is Lattice's queue and Dispatch's planned post-case review | Lattice, Dispatch | Lattice keeps *review*; Dispatch says *retrospective* |
 | *panel* is a plug-in in Conn and a widget in the Lattice and Sigint terminal consoles | three consoles | Same idea, one box on a screen; listed for all three |
