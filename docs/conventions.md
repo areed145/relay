@@ -29,8 +29,13 @@ Every repo has the same shape:
 ├── tests/
 ├── docs/                     MkDocs site, organized by Diátaxis (see "Docs")
 ├── examples/                 sample configs, one per deployment shape
+├── .devcontainer/            the shared dev container (see "Developer kit")
+├── .vscode/                  shared settings, extensions, tasks and launch configs
+├── .claude/                  Claude Code settings, hooks and skills
+├── .mcp.json                 the piece's own MCP server, for Claude Code
 ├── .github/
 │   ├── workflows/ci.yml      lint, types, tests, docs
+│   ├── workflows/claude.yml  @claude on issues and pull requests (and claude-review.yml)
 │   ├── workflows/docs.yml    publish the docs site
 │   ├── workflows/release.yml build and push the image on a tag
 │   ├── dependabot.yml
@@ -62,6 +67,33 @@ Every repo has the same shape:
   roadmap issues can name the repo where the work lands.
 - **CLAUDE.md** has the guiding principle, the Ops OS section (identical across the seven apart from the piece's own
   paragraph) and the repo's own conventions, and points here for everything shared.
+
+## Developer kit
+
+Every repo carries the same developer kit, so a person in VS Code and Claude Code in a terminal get the same
+environment, commands and guard rails in all seven. Its source is `tools/devkit/` in Relay's repo, and
+`tools/sync_devkit.py` writes it into each repo; change it there and sync, never in one repo alone.
+
+```bash
+python tools/sync_devkit.py --siblings           # write the kit into the seven repos cloned side by side
+python tools/sync_devkit.py --siblings --check   # exit 1 if any repo has drifted
+```
+
+| Part | What it gives |
+|---|---|
+| `.devcontainer/` | Python 3.13, `nats-server`, NATS JetStream on `localhost:4222`, Postgres on `localhost:5432`, `uv`, pre-commit, the GitHub CLI and Claude Code. It mounts the folder that holds the repo, so the other repos cloned beside it are there too, and in a Codespace it clones them. |
+| `ops-os.code-workspace` | In Relay's repo: one VS Code window over all seven, with tasks that check every repo, report the conventions and sync the kit. |
+| `.vscode/` | The interpreter in `.venv`, ruff as formatter (formatting only the lines you changed until a repo is formatted), mypy, pytest, the YAML schema for `mkdocs.yml`, recommended extensions, a task per Make target and launch configs for `serve`, `demo` and the terminal console. |
+| `Makefile` | The targets under [Repository](#repository), plus `fix`, `serve-docs`, `serve`, `mcp` and `conventions` (this page's checker on the one repo). |
+| `.pre-commit-config.yaml` | `ruff check --fix` and `ruff format` on staged files, and basic file hygiene. |
+| `.claude/settings.json` | Hooks: after Claude edits a Python file, ruff applies its safe fixes and reports what's left; before `git commit`, ruff, mypy and pytest must pass or the commit is blocked. Permissions allow the Make targets without a prompt. |
+| `.claude/skills/` | `/check`, `/ship` (the definition of done and the pull request), `/release`, `/add-route` (one service, three doors), `/add-subject` (a new event on Relay) and `/new-plugin`. |
+| `.mcp.json` | The piece's own MCP server over stdio from `.venv`, so Claude can read real state while it builds. |
+| `CLAUDE.md` | The "Working here" section: setup, commands, definition of done, hooks, skills and MCP, the same in all seven. |
+| `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in an issue or pull request answers or makes the change, and every pull request gets a review against `CLAUDE.md` and this page. Both need the Claude GitHub App on the repo and a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret, and skip without one. |
+
+The hooks and the commit check apply ruff and mypy only where `pyproject.toml` configures them, so a repo that
+hasn't adopted them yet isn't blocked on findings it never had; adopting them is the gap to close.
 
 ## Stack
 
@@ -324,8 +356,9 @@ recorded in Relay's repo.
 ## Checking a repo
 
 `tools/check_conventions.py` in Relay's repo checks the parts of this page a script can see: the files above, the
-pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP routes, the docs folders, and that
-the "Part of Ops OS" and CLAUDE.md Ops OS sections match across the seven.
+pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP routes, the docs folders, the
+[developer kit](#developer-kit), and that the "Part of Ops OS" section and CLAUDE.md's "Ops OS" and "Working here"
+sections match across the seven.
 
 ```bash
 python tools/check_conventions.py ../lattice ../relay ../sigint ...   # local checkouts

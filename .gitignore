@@ -13,3 +13,5 @@ deploy/*.env
 relay.db
 .mypy_cache/
 .ruff_cache/
+.nats/
+.claude/settings.local.json

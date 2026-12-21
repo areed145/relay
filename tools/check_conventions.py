@@ -204,7 +204,35 @@ def check_docs(r: Repo) -> None:
         r.check("ops-os", f'"Part of Ops OS" in {rel}', "## Part of Ops OS" in r.read(rel), "no section")
 
 
-CHECKS: list[Callable[[Repo], None]] = [check_files, check_pyproject, check_tooling, check_docker, check_code, check_docs]
+def check_devkit(r: Repo) -> None:
+    """The shared developer kit that tools/sync_devkit.py writes: dev container, VS Code, Claude Code."""
+    for rel in [
+        ".devcontainer/devcontainer.json",
+        ".vscode/settings.json",
+        ".vscode/extensions.json",
+        ".vscode/tasks.json",
+        ".vscode/launch.json",
+        ".claude/settings.json",
+        ".claude/skills",
+        ".mcp.json",
+        ".github/workflows/claude.yml",
+        ".github/workflows/claude-review.yml",
+    ]:
+        r.check("devkit", rel, r.exists(rel), "missing (run relay/tools/sync_devkit.py)")
+    settings = r.read(".claude/settings.json")
+    r.check("devkit", "Claude hooks", '"PostToolUse"' in settings and '"PreToolUse"' in settings, "no edit or commit hook")
+    r.check("claude", '"Working here" in CLAUDE.md', "## Working here" in r.read("CLAUDE.md"), "no section")
+
+
+CHECKS: list[Callable[[Repo], None]] = [
+    check_files,
+    check_pyproject,
+    check_tooling,
+    check_docker,
+    check_code,
+    check_docs,
+    check_devkit,
+]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -239,7 +267,12 @@ def blocks(body: str, piece: str) -> list[str]:
 
 
 def check_shared(repos: list[Repo]) -> None:
-    sources = [("CLAUDE.md", "Ops OS"), ("README.md", "Part of Ops OS"), ("docs/index.md", "Part of Ops OS")]
+    sources = [
+        ("CLAUDE.md", "Ops OS"),
+        ("CLAUDE.md", "Working here"),
+        ("README.md", "Part of Ops OS"),
+        ("docs/index.md", "Part of Ops OS"),
+    ]
     for rel, heading in sources:
         per = {r.piece: blocks(section(r.read(rel), heading), r.piece) for r in repos}
         counts: Counter[str] = Counter(b for bs in per.values() for b in set(bs))

@@ -1,0 +1,92 @@
+{
+  "folders": [
+    {
+      "name": "lattice",
+      "path": "../lattice"
+    },
+    {
+      "name": "relay",
+      "path": "."
+    },
+    {
+      "name": "sigint",
+      "path": "../sigint"
+    },
+    {
+      "name": "dispatch",
+      "path": "../dispatch"
+    },
+    {
+      "name": "helm",
+      "path": "../helm"
+    },
+    {
+      "name": "seer",
+      "path": "../seer"
+    },
+    {
+      "name": "conn",
+      "path": "../conn"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.mypy_cache": true,
+      "**/.ruff_cache": true,
+      "**/.pytest_cache": true
+    },
+    "search.exclude": {
+      "**/.venv": true,
+      "**/site": true
+    },
+    "python.terminal.activateEnvironment": true
+  },
+  "extensions": {
+    "recommendations": [
+      "anthropic.claude-code",
+      "charliermarsh.ruff",
+      "ms-python.python",
+      "ms-python.mypy-type-checker",
+      "ms-python.debugpy",
+      "redhat.vscode-yaml",
+      "tamasfe.even-better-toml",
+      "DavidAnson.vscode-markdownlint",
+      "bierner.markdown-mermaid",
+      "github.vscode-github-actions",
+      "ms-vscode-remote.remote-containers"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "ops-os: check all seven",
+        "type": "shell",
+        "command": "for r in lattice relay sigint dispatch helm seer conn; do echo \"== $r\"; make -C ../$r check || true; done",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: conventions report",
+        "type": "shell",
+        "command": "python tools/check_conventions.py ../lattice ../relay ../sigint ../dispatch ../helm ../seer ../conn --report",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: sync the dev kit",
+        "type": "shell",
+        "command": "python tools/sync_devkit.py --siblings",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

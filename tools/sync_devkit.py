@@ -1,0 +1,236 @@
+"""Write the shared developer kit into the seven Ops OS repos.
+
+The kit is what makes the seven repos feel like one to a person in VS Code and to Claude Code: the dev container,
+the VS Code settings, tasks and launch configs, the Makefile, pre-commit, Claude Code's hooks, skills and MCP
+config, the Claude GitHub workflows, and the "Working here" section of CLAUDE.md. Its source is
+``tools/devkit/``; the files in each repo are generated, so change them here and sync.
+
+    python tools/sync_devkit.py ../lattice ../relay ../sigint ../dispatch ../helm ../seer ../conn
+    python tools/sync_devkit.py --siblings            # the six repos cloned beside this one, and this one
+    python tools/sync_devkit.py --siblings --check    # exit 1 if any repo has drifted from the kit
+
+Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`` and ``{{mypy_paths}}`` from
+``PIECES`` below. That table is the only per-piece knowledge here, and it is about how each repo is built, never
+about a domain.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KIT = HERE / "devkit"
+FILES = KIT / "files"
+SECTION = KIT / "claude-section.md"
+SECTION_HEADING = "## Working here"
+GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/", ".nats/", ".claude/settings.local.json"]
+EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
+
+
+@dataclass(frozen=True)
+class Piece:
+    name: str
+    port: int
+    extras: str = "dev,docs"
+    mypy_paths: str = ""
+    demo: bool = True
+    tui: bool = False
+    mcp: bool = True
+
+    @property
+    def title(self) -> str:
+        return self.name.capitalize()
+
+    @property
+    def types_paths(self) -> str:
+        return self.mypy_paths or f"src/{self.name}"
+
+
+PIECES = {
+    p.name: p
+    for p in [
+        Piece("lattice", 8095, demo=False, tui=True, mcp=False),
+        Piece("relay", 8096, extras="dev,docs,mcp"),
+        Piece(
+            "sigint", 8098, extras="service,mcp,tui,dev,docs", mypy_paths="src/sigint src/sigint_domains", demo=False, tui=True
+        ),
+        Piece("dispatch", 8100),
+        Piece("helm", 8102),
+        Piece("seer", 8104),
+        Piece("conn", 8090, demo=False),
+    ]
+}
+
+
+def render(text: str, p: Piece) -> str:
+    values = {"piece": p.name, "Name": p.title, "port": str(p.port), "extras": p.extras, "mypy_paths": p.types_paths}
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], text)
+
+
+def launch_json(p: Piece) -> str:
+    def run(name: str, args: list[str]) -> dict[str, object]:
+        return {
+            "name": name,
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/.venv/bin/" + p.name,
+            "args": args,
+            "console": "integratedTerminal",
+            "justMyCode": False,
+        }
+
+    configs = [run(f"{p.name} serve", ["serve"])]
+    if p.demo:
+        configs.append(run(f"{p.name} demo", ["demo"]))
+    if p.tui:
+        configs.append(run(f"{p.name} console (Textual)", ["--no-splash"]))
+    configs += [
+        {
+            "name": "pytest: this file",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": ["-q", "${file}"],
+            "console": "integratedTerminal",
+            "justMyCode": False,
+        },
+        {"name": "attach (port 5678)", "type": "debugpy", "request": "attach", "connect": {"host": "localhost", "port": 5678}},
+    ]
+    header = "// Run and debug configs. Written by relay/tools/sync_devkit.py; change it there, not here.\n"
+    return header + json.dumps({"version": "0.2.0", "configurations": configs}, indent=2) + "\n"
+
+
+def mcp_json(p: Piece) -> str:
+    servers: dict[str, object] = {}
+    if p.mcp:
+        servers[p.name] = {"type": "stdio", "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/" + p.name, "args": ["mcp"]}
+    return json.dumps({"mcpServers": servers}, indent=2) + "\n"
+
+
+def workspace_json() -> str:
+    extensions = json.loads(_strip_comments((FILES / ".vscode/extensions.json").read_text()))["recommendations"]
+    folders = [{"name": p.name, "path": "." if p.name == "relay" else f"../{p.name}"} for p in PIECES.values()]
+    data = {
+        "folders": folders,
+        "settings": {
+            "files.exclude": {"**/__pycache__": True, "**/.mypy_cache": True, "**/.ruff_cache": True, "**/.pytest_cache": True},
+            "search.exclude": {"**/.venv": True, "**/site": True},
+            "python.terminal.activateEnvironment": True,
+        },
+        "extensions": {"recommendations": extensions},
+        "tasks": {
+            "version": "2.0.0",
+            "tasks": [
+                {
+                    "label": "ops-os: check all seven",
+                    "type": "shell",
+                    "command": "for r in " + " ".join(PIECES) + '; do echo "== $r"; make -C ../$r check || true; done',
+                    "options": {"cwd": "${workspaceFolder:relay}"},
+                    "problemMatcher": [],
+                },
+                {
+                    "label": "ops-os: conventions report",
+                    "type": "shell",
+                    "command": "python tools/check_conventions.py " + " ".join(f"../{p}" for p in PIECES) + " --report",
+                    "options": {"cwd": "${workspaceFolder:relay}"},
+                    "problemMatcher": [],
+                },
+                {
+                    "label": "ops-os: sync the dev kit",
+                    "type": "shell",
+                    "command": "python tools/sync_devkit.py --siblings",
+                    "options": {"cwd": "${workspaceFolder:relay}"},
+                    "problemMatcher": [],
+                },
+            ],
+        },
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
+def _strip_comments(text: str) -> str:
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
+
+
+def claude_md(current: str) -> str:
+    section = SECTION.read_text().rstrip() + "\n"
+    pattern = re.compile(rf"^{re.escape(SECTION_HEADING)}\n.*?(?=^## |\Z)", re.M | re.S)
+    if pattern.search(current):
+        return pattern.sub(lambda _: section + "\n", current, count=1).rstrip() + "\n"
+    return current.rstrip() + "\n\n" + section
+
+
+def gitignore(current: str) -> str:
+    have = {line.strip() for line in current.splitlines()}
+    missing = [line for line in GITIGNORE if line not in have and line.rstrip("/") not in have]
+    if not missing:
+        return current
+    return current.rstrip() + "\n" + "\n".join(missing) + "\n"
+
+
+def wanted(repo: Path, p: Piece) -> dict[str, str]:
+    out = {
+        str(f.relative_to(FILES)): render(f.read_text(), p)
+        for f in sorted(FILES.rglob("*"))
+        if f.is_file() and "__pycache__" not in f.parts
+    }
+    out[".vscode/launch.json"] = launch_json(p)
+    out[".mcp.json"] = mcp_json(p)
+    out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
+    out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
+    if p.name == "relay":
+        out["ops-os.code-workspace"] = workspace_json()
+    return out
+
+
+def piece_of(repo: Path) -> Piece:
+    name = repo.resolve().name
+    if name not in PIECES:
+        raise SystemExit(f"{repo}: not an Ops OS repo (name the folder after its piece)")
+    return PIECES[name]
+
+
+def sync(repo: Path, check: bool) -> list[str]:
+    p = piece_of(repo)
+    changed = []
+    for rel, text in wanted(repo, p).items():
+        path = repo / rel
+        if path.exists() and path.read_text() == text:
+            continue
+        changed.append(rel)
+        if not check:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            if rel in EXECUTABLE:
+                path.chmod(0o755)
+    return changed
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Write the shared developer kit into Ops OS repos.")
+    ap.add_argument("repos", nargs="*", type=Path, help="repo checkouts, each folder named after its piece")
+    ap.add_argument("--siblings", action="store_true", help="this repo and the other six cloned beside it")
+    ap.add_argument("--check", action="store_true", help="change nothing; exit 1 if any repo differs from the kit")
+    a = ap.parse_args(argv)
+    repos = list(a.repos)
+    if a.siblings:
+        root = HERE.parent.parent
+        repos += [root / name for name in PIECES if (root / name).is_dir()]
+    if not repos:
+        ap.error("give repo folders, or --siblings")
+    drift = False
+    for repo in repos:
+        changed = sync(repo, a.check)
+        drift |= bool(changed)
+        verb = "differs" if a.check else "wrote"
+        print(f"{repo.name}: " + (f"{verb} {', '.join(changed)}" if changed else "up to date"))
+    return 1 if a.check and drift else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
