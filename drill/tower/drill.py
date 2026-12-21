@@ -1,0 +1,260 @@
+"""The tower drill: a glide slope fails in an arrival push, the controller is relieved mid-fault, and a second
+fault goes unanswered past its time limit.
+
+    sigint/.venv/bin/python relay/drill/tower/drill.py        # starts the stack, onboards it, runs, stops
+
+It starts Harbor tower's stack from nothing (drill/kit) and onboards it: every piece's kinds to Relay, the airfield
+ontology and facilities register to Lattice (runways, the ILS localizers and glide slopes and the edge light
+regulators that serve them, the monitor readings on each), a lesson about GS-28R to Seer, and the facilities' limits
+and alarm records to Sigint. Then it replays 22 minutes of monitor readings (``data/historian.csv.gz``) shifted so
+they end now, in stages, because a tower's time limits are minutes and the drill waits for them in real time.
+
+What a tower asks of Ops OS that a house and a field didn't: pages to a position rather than a person, a hand-off
+between controllers in the middle of a fault, time limits of a minute or two that must hold, and no action without
+a person's approval, ever.
+
+1. Sigint reads the navaids and lighting from Lattice; Lattice knows which runway each one serves.
+2. 00:05 GS-28R walks out of tolerance: an alarm, a case, a page to the local control position, all within seconds.
+   ana accepts it; Seer briefs it from the lesson; the respond step is ana's.
+3. ana asks Helm to transfer GS-28R to its standby transmitter; tech ops is paged to approve. Seer can't approve.
+4. ben relieves ana at local control: her respond step is handed to him.
+5. Tech ops doesn't answer within the one-minute window: Helm expires the command.
+6. 00:09 CCR-28L's edge lights dim while local control is busy: nobody triages it within its minute, and Dispatch
+   escalates it to the controller in charge.
+7. ben asks again; tech ops approves in Conn; the command runs. A lighting step change asked for by the CIC is
+   approved by an agent.
+8. The standby transmitter takes over and the lights are fixed: Sigint closes both alerts, Dispatch both cases.
+
+Exit 0 when every step passed; lines marked ``!`` are findings.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    with Stack(HERE, args(__doc__, argv)) as s:
+        s.onboard()
+        return drill(s)
+
+
+def drill(s: Stack) -> int:
+    assert s.sigint
+    sg, http, pager, report = s.sigint, s.http, s.pager, s.report
+    helm = s.url("helm")
+    data, _ = s.history()
+
+    def at(minutes: float) -> pd.Timestamp:
+        return pd.Timestamp(data.index[0] + pd.Timedelta(minutes=minutes))
+
+    # -- 1. the airfield, from Lattice ---------------------------------------------------------------------------------
+    section("Sigint reads the airfield from Lattice")
+    gs, ccr = sg.assets["gs-28r"], sg.assets["ccr-28l"]
+    step(f"{len(sg.assets)} facilities: {', '.join(sorted(sg.assets))}")
+    rwy = s.entity("element=harbor/RWY-28R")
+    served = sorted(e["name"].split("/", 1)[-1] for e in s.neighbors(rwy, "serves"))
+    step(f"Lattice: RWY-28R is served by {', '.join(served)}")
+
+    # -- 2. the glide slope --------------------------------------------------------------------------------------------
+    section("00:05 GS-28R's glide slope walks out of tolerance")
+    t0 = time.time()
+    new = sg.replay(data, None, at(7))
+    assert [e.asset for e in new] == ["gs-28r"], [(e.asset, e.monitor) for e in new]
+    gs_alert = new[0]
+    step(f"Sigint opened alert {gs_alert.id[:12]} on {gs_alert.asset} {gs_alert.monitor}")
+    case = s.case_for(gs_alert.id, 15)
+    t_case = time.time() - t0
+    page = until("the page to local control", lambda: pager.about(case["id"]), 15)
+    t_page = page["at"] - t0
+    step(
+        f"Dispatch opened '{case['title']}' ({case['priority']}) {t_case:.1f} s after the readings; "
+        f"paged {page['service']} at {t_page:.1f} s"
+    )
+    report |= {"alert_to_case_s": round(t_case, 1), "alert_to_page_s": round(t_page, 1)}
+    triage = s.task(case["id"], "triage")
+    sla_s = (pd.Timestamp(triage["due"]) - pd.Timestamp(triage["created"])).total_seconds()
+    note(
+        f"The glide slope's alarm record gives a controller 2 minutes (respond_within on the alert) and the edge lights "
+        f"15; Dispatch's triage SLA is the process's {sla_s:.0f} s for both: a case's time limit doesn't come from "
+        f"its alarm"
+    )
+    report["triage_sla_s"] = sla_s
+
+    t1 = time.time()
+    r = s.act("accept_case", case["id"], "ana")
+    r.raise_for_status()
+    until("Sigint's label", lambda: sg.label(gs_alert.id) == "true")
+    step("ana accepted it in Conn; Sigint labelled the alert true")
+    brief = s.task(case["id"], "brief", "done", 30)
+    res = brief.get("result") or {}
+    report["brief_s"] = round(time.time() - t1, 1)
+    cites = s.lessons["gs-rain"] in (res.get("lessons") or [])
+    step(
+        f"Seer briefed it {report['brief_s']} s after ana accepted it"
+        + (", citing the lesson about GS-28R in rain" if cites else "")
+    )
+    respond = s.task(case["id"], "respond")
+    assert respond["assignee"] == "ana", respond
+    step(f"The respond step is ana's ({respond['state']}), due in {_left(respond)}")
+
+    # -- 3. a command that needs a person ------------------------------------------------------------------------------
+    section("ana asks tech ops to transfer GS-28R to its standby transmitter")
+    n = len(pager.pages)
+    detail = s.case(case["id"])
+    cmd = s.request(
+        gs.entity, "navaid.transfer", "ana", "GS-28R out of tolerance; ILS 28R approaches stopped", detail, to="standby"
+    )
+    assert cmd["state"] == "pending", cmd
+    pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
+    step(f"Helm holds {cmd['id']} for tech ops, until {cmd['expires'][11:19]}; paged {pg['service']}")
+    r = http.post(f"{helm}/commands/{cmd['id']}/approve", json={"by": "agent:seer"})
+    assert r.status_code == 409, r.text
+    step(f"Helm refused agent:seer's approval: {r.json().get('detail')}")
+
+    # -- 4. the relief -------------------------------------------------------------------------------------------------
+    section("ben relieves ana at local control")
+    mine = [t["id"] for t in s.work("ana")]
+    assert respond["id"] in mine, mine
+    step(f"ana's work: {len(mine)} task(s), the glide slope's respond step among them")
+    r = s.act("handoff_task", respond["id"], "ana", person="ben")
+    if r.status_code >= 400:
+        note(f"Conn can't hand a task over ({r.status_code}: {_detail(r)}): a relief goes around Conn to Dispatch's API")
+    r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "ana", "person": "ben"})
+    r.raise_for_status()
+    moved = r.json()
+    assert moved["assignee"] == "ben", moved
+    step(f"Dispatch handed the respond step to ben; it is still due at {moved['due'][11:19]}")
+    note(
+        "A hand-off carries no briefing: Dispatch's handoff takes a person and nothing else, so what ana tells ben "
+        "(ILS 28R closed, transfer asked, approach told) lives only in their heads"
+    )
+    r = http.post(f"{helm}/commands/{cmd['id']}/cancel", json={"by": "ben"})
+    assert r.status_code == 409, r.text
+    note(f"The command ana asked for stays hers: ben can't cancel or take it over ({_detail(r)})")
+    report["handoff_note_kept"] = False
+
+    # -- 5. the time limit on approval ---------------------------------------------------------------------------------
+    section("Tech ops doesn't answer within the minute")
+    n = len(pager.pages)
+    t2 = time.time()
+    gone = until("Helm to expire the command", lambda: (c := s.command(cmd["id"]))["state"] != "pending" and c, 100, 1)
+    assert gone["state"] == "expired", gone
+    late = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(gone["expires"])).total_seconds()
+    step(f"Helm expired it {late:.0f} s after its window closed (waited {time.time() - t2:.0f} s)")
+    report["expiry_late_s"] = round(late)
+    time.sleep(3)
+    told = [p for p in pager.since(n) if cmd["id"] in json.dumps(p)]
+    rs = next(t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"])
+    if not told:
+        note(
+            f"Nobody is told the window closed: no page, and the respond step is still {rs['state']} for "
+            f"{rs['assignee']}; only the case's chain in Conn shows control.command.expired"
+        )
+
+    # -- 6. a second fault, past its time limit --------------------------------------------------------------------
+    section("00:09 CCR-28L's edge lights dim while local control is busy")
+    n = len(pager.pages)
+    new = sg.replay(data, at(7), at(11))
+    assert [e.asset for e in new] == ["ccr-28l"], [(e.asset, e.monitor) for e in new]
+    lights = new[0]
+    c2 = s.case_for(lights.id, 15)
+    pg = until("the page", lambda: pager.about(c2["id"], n), 15)
+    step(f"Dispatch opened '{c2['title']}' ({c2['priority']}); paged {pg['service']}")
+    tri = s.task(c2["id"], "triage")
+    esc = until(
+        "the escalation",
+        lambda: next((t for t in s.case(c2["id"])["tasks"] if t["id"] == tri["id"] and t["escalated"]), None),
+        100,
+        1,
+    )
+    late = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(tri["due"])).total_seconds()
+    step(
+        f"Nobody triaged it in {sla_s:.0f} s: Dispatch escalated it to the {esc['queue']} queue ({esc['priority']}), "
+        f"{late:.1f} s past due (the sweep runs every 5 s)"
+    )
+    report["escalation_late_s"] = round(late, 1)
+    cic = until("the page to the CIC", lambda: next((p for p in pager.since(n) if p["service"] == "cic_desk"), None), 15)
+    step(f"Paged {cic['service']}: '{cic['title']}' -> {(cic.get('data') or {}).get('url')}")
+    if not cic["title"].split(": ", 1)[-1].strip():
+        note(
+            "The escalation page is blank: work.task.escalated carries no title, so the CIC learns that something is "
+            "overdue but not what"
+        )
+    s.act("accept_case", c2["id"], "cat").raise_for_status()
+    step("cat (the CIC) accepted it in Conn")
+
+    # -- 7. ask again; approve; and an agent's approval ----------------------------------------------------------------
+    section("ben asks again, and tech ops approves in Conn")
+    cmd2 = s.request(
+        gs.entity,
+        "navaid.transfer",
+        "ben",
+        "GS-28R still out of tolerance; transfer to standby",
+        s.case(case["id"]),
+        to="standby",
+    )
+    r = s.act("approve_command", cmd2["id"], "dee", note="monitor shows main transmitter drift")
+    r.raise_for_status()
+    done = s.settled(cmd2["id"])
+    assert done["state"] == "succeeded", done
+    step(f"dee approved {cmd2['id']} in Conn; Helm ran it on '{done['adapter']}': {done['state']}")
+    cmd3 = s.request(
+        ccr.entity, "lighting.step", "cat", "28L edge lights dim: raise the regulator to step 5", s.case(c2["id"]), step=5
+    )
+    r = http.post(f"{helm}/commands/{cmd3['id']}/approve", json={"by": "agent:seer"})
+    if r.status_code < 400:
+        done3 = s.settled(cmd3["id"])
+        note(
+            f"Helm let agent:seer approve {cmd3['action']} ({done3['state']}): its policy names no approver roles, "
+            f"and Helm's HTTP API takes any name as a person; only its MCP server leaves approve out"
+        )
+        report["agent_approved"] = True
+    else:
+        step(f"Helm refused agent:seer's approval: {_detail(r)}")
+        report["agent_approved"] = False
+
+    # -- 8. recovery ---------------------------------------------------------------------------------------------------
+    section("The standby transmitter takes over; the lights are fixed")
+    t = at(11)
+    while t < data.index[-1]:
+        sg.replay(data, t, t + pd.Timedelta(minutes=1))
+        t += pd.Timedelta(minutes=1)
+    sg.replay(data, t, None)
+    assert not sg.open(), [e.asset for e in sg.open()]
+    step("Sigint closed both alerts")
+    for c in (case, c2):
+        closed = until(f"{c['id']} to close", lambda c=c: (x := s.case(c["id"]))["state"] != "open" and x)
+        step(f"'{c['title']}' is {closed['state']} ({closed.get('outcome')})")
+    kinds = s.chain(case["id"])
+    step(f"Conn's page for the glide slope shows one chain: {', '.join(kinds)}")
+    report["chain_kinds"] = kinds
+    kpis(s)
+    print("The tower drill works.")
+    return 0
+
+
+def _left(task: dict[str, object]) -> str:
+    secs = (pd.Timestamp(str(task["due"])) - pd.Timestamp.now(tz="UTC")).total_seconds()
+    return f"{secs / 60:.1f} min"
+
+
+def _detail(r: object) -> str:
+    try:
+        d = r.json()  # type: ignore[attr-defined]
+        return str(d.get("detail") or d.get("error") or d)
+    except ValueError:
+        return str(r.text)[:200]  # type: ignore[attr-defined]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

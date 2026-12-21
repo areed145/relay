@@ -1,0 +1,12 @@
+# The facilities Sigint watches at Harbor tower, read from Lattice's airfield namespace (SIGINT_LATTICE_ASSETS).
+# A navaid's monitor reports its DDM (the course or path error, in microamps); a lighting regulator its loop current.
+lattice: {url: "${LATTICE_URL}", namespace: airfield, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - {entity: element=harbor/GS-28R,  id: gs-28r,  limits: {ddm: {low: -15, high: 15, on_delay: 30s}}}
+  - {entity: element=harbor/LOC-28R, id: loc-28r, limits: {ddm: {low: -15, high: 15, on_delay: 30s}}}
+  - {entity: element=harbor/GS-28L,  id: gs-28l,  limits: {ddm: {low: -15, high: 15, on_delay: 30s}}}
+  - {entity: element=harbor/LOC-28L, id: loc-28l, limits: {ddm: {low: -15, high: 15, on_delay: 30s}}}
+  - {entity: element=harbor/CCR-28R, id: ccr-28r, limits: {current: {low: 5.5, on_delay: 1min}}}
+  - {entity: element=harbor/CCR-28L, id: ccr-28l, limits: {current: {low: 5.5, on_delay: 1min}}}

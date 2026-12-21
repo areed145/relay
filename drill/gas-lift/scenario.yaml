@@ -1,0 +1,9 @@
+# The gas lift cascade drill: what drill/kit starts, and what it onboards.
+site: northfield
+ports: {nats: 4223, lattice: 8195, relay: 8196, dispatch: 8200, helm: 8202, seer: 8204, conn: 8210, pager: 8223}
+lattice:
+  namespace: field
+  ontology: lattice/field.yaml
+  loader: af_register.py           # a PI AF-shaped export: elements.csv, attributes.csv
+  register: register
+history: {freq: 1min}              # data/historian.csv.gz: 04:00 to 14:30 on the day of the trip, every tag as polled

@@ -1,0 +1,11 @@
+# Conn for the shift-change drill: the operations center's screen, on the port the pages link to.
+site: mesa
+viewer: kim
+http: {port: 8510}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8495"}
+  relay:    {url: "http://127.0.0.1:8496"}
+  dispatch: {url: "http://127.0.0.1:8500"}
+  helm:     {url: "http://127.0.0.1:8502"}
+  seer:     {url: "http://127.0.0.1:8504"}
+panels: [triage, health, sources, state, work, cases, alerts, commands, answers]

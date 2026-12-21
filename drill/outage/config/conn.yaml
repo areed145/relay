@@ -1,0 +1,11 @@
+# Conn at the lake hub for the outage drill, on the port the pages link to.
+site: lake
+viewer: adam
+http: {port: 8410}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8395"}
+  relay:    {url: "http://127.0.0.1:8396"}
+  dispatch: {url: "http://127.0.0.1:8400"}
+  helm:     {url: "http://127.0.0.1:8402"}
+  seer:     {url: "http://127.0.0.1:8404"}
+panels: [triage, health, sources, state, work, cases, alerts, commands, answers]

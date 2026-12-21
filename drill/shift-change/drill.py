@@ -1,0 +1,208 @@
+"""The shift-change drill: a gas well loads up slowly overnight, and its case crosses the 06:00 handover.
+
+    sigint/.venv/bin/python relay/drill/shift-change/drill.py        # starts the stack, onboards it, runs, stops
+
+It starts an operations center's stack from nothing (drill/kit) and onboards it: every piece's kinds to Relay, the
+wells ontology and six gas wells with their sales line to Lattice, a lesson about MW-04 to Seer, the wells' limits
+and alarm record to Sigint. Then it replays 18 hours of SCADA readings (``data/historian.csv.gz``), shifted so they
+end now. A night is minutes here, so the respond step's four hours is 90 seconds in Dispatch's config.
+
+What an operations center asks of Ops OS that a single alarm didn't: a problem that builds for hours before anything
+crosses a limit, a case that outlives the shift that opened it, and a handover of everything in flight (the case, the
+step, a command waiting for approval, an escalation) from the night shift to the day shift.
+
+1. 18:00 to 03:00: MW-04's gas rate falls for six hours; nothing alarms until it crosses its limit.
+2. The alarm: a case and a page to the operator's console; kim (nights) accepts it; Seer briefs it from the lesson.
+3. kim asks Helm to shut MW-04 in for an hour; the supervisor's phone is paged; ned (nights) leaves it for the day.
+4. 06:00 handover: kim hands the respond step to lee (days); the command stays kim's; Seer is asked what happened.
+5. The respond step runs past its time: Dispatch escalates it to the supervisors, all of them.
+6. sue (days) approves kim's shut-in; Helm runs it; the well unloads; the alert and the case close after the shift
+   that opened them has gone home.
+
+Exit 0 when every step passed; lines marked ``!`` are findings.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    with Stack(HERE, args(__doc__, argv)) as s:
+        s.onboard()
+        return drill(s)
+
+
+def drill(s: Stack) -> int:
+    assert s.sigint
+    sg, http, pager, report = s.sigint, s.http, s.pager, s.report
+    data, _ = s.history()
+
+    def at(clock: str, day: int = 1) -> pd.Timestamp:
+        """A plant time by its clock: day 0 is the evening the history starts, day 1 the morning after."""
+        return pd.Timestamp(data.index[0].normalize() + pd.Timedelta(days=day) + pd.Timedelta(clock + ":00"))
+
+    section("Sigint reads the wells from Lattice")
+    sales = s.entity("element=mesa/SALES")
+    wells = sorted(e["name"].split("/", 1)[-1] for e in s.neighbors(sales, "flows_to"))
+    step(f"{len(sg.assets)} wells, flowing to the sales line: {', '.join(wells)}")
+    mw04 = sg.assets["mw-04"]
+
+    # -- 1. the slow part ----------------------------------------------------------------------------------------------
+    section("18:00 to 03:00: MW-04 loads up")
+    assert not sg.replay(data, None, at("03:00")), "nothing alarms before 03:00"
+    rate = data["MW-04.gas_rate"]
+    hourly = rate.resample("1h").mean()
+    start = hourly[hourly < hourly.iloc[0] * 0.95].index[0]
+    step(
+        f"MW-04's gas rate fell from {hourly.iloc[0]:.0f} to {hourly.loc[: at('03:00')].iloc[-1]:.0f} Mscf/d since "
+        f"{start:%H:%M}; Sigint opened nothing"
+    )
+
+    # -- 2. the alarm --------------------------------------------------------------------------------------------------
+    section("The alarm, near the end of the night shift")
+    new = sg.replay(data, at("03:00"), at("04:30"))
+    assert [e.asset for e in new] == ["mw-04"], [(e.asset, e.monitor) for e in new]
+    alert = new[0]
+    opened = _naive(alert.start)
+    lead = (opened - start).total_seconds() / 3600
+    step(f"Sigint opened alert {alert.id[:12]} at {opened:%H:%M} ({alert.monitor})")
+    note(
+        f"The decline was plain {lead:.0f} hours before the alarm: a Lattice asset's only monitor is a limit, so "
+        f"Sigint's trend and forecast monitors can't be given to the wells it reads from Lattice"
+    )
+    report["hours_from_decline_to_alarm"] = round(lead, 1)
+    case = s.case_for(alert.id)
+    page = until("the page", lambda: pager.about(case["id"]), 15)
+    step(f"Dispatch opened '{case['title']}' ({case['priority']}); paged {page['service']}")
+    s.act("accept_case", case["id"], "kim").raise_for_status()
+    until("the label", lambda: sg.label(alert.id) == "true")
+    brief = s.task(case["id"], "brief", "done")
+    cited = s.lessons["mw04-loading"] in ((brief.get("result") or {}).get("lessons") or [])
+    step("kim accepted it in Conn; Seer briefed it" + (" from the lesson: shut it in an hour to unload it" if cited else ""))
+    respond = s.task(case["id"], "respond")
+    assert respond["assignee"] == "kim"
+
+    # -- 3. a command for the morning ----------------------------------------------------------------------------------
+    section("kim asks for a shut-in; the night supervisor leaves it for the day")
+    n = len(pager.pages)
+    cmd = s.request(
+        mw04.entity,
+        "well.shut_in",
+        "kim",
+        "MW-04 loading up: shut in 60 min to build casing pressure",
+        s.case(case["id"]),
+        minutes=60,
+    )
+    assert cmd["state"] == "pending", cmd
+    pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
+    step(f"Helm holds {cmd['id']} for a supervisor; paged {pg['service']}")
+
+    # -- 4. the handover -----------------------------------------------------------------------------------------------
+    section("06:00 handover: the night shift goes home")
+    assert not sg.replay(data, at("04:30"), at("06:00"))
+    kims = s.work("kim")
+    step(f"kim's work at handover: {len(kims)} task(s): " + ", ".join(f"{t['title']}" for t in kims))
+    open_cmds = [
+        c for c in http.get(f"{s.url('helm')}/commands", params={"state": "pending"}).json() if c.get("requested_by") == "kim"
+    ]
+    r = s.act("handoff_task", respond["id"], "kim", person="lee")
+    via = "Conn" if r.status_code < 400 else "Dispatch's API (Conn has no hand-off)"
+    r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "kim", "person": "lee"})
+    r.raise_for_status()
+    step(f"kim handed the respond step to lee through {via}")
+    note(
+        f"A shift handover is one task at a time, with no note: kim's {len(kims)} task(s) move one by one, her "
+        f"{len(open_cmds)} pending command(s) don't move at all, and nothing lists what a shift leaves in flight"
+    )
+    seer_q = s.act("ask", "", "lee", question="What happened on MW-04 overnight, and what is still open?", entities=[mw04.entity])
+    if seer_q.status_code < 400:
+        ans = seer_q.json()
+        on_case = [
+            a for a in http.get(f"{s.url('seer')}/answers", params={"case_id": case["id"]}).json() if a["id"] == ans.get("id")
+        ]
+        step(f"lee asked Seer in Conn: '{(ans.get('text') or '').splitlines()[0][:90]}'")
+        if not on_case:
+            note(
+                "lee's question about MW-04 isn't on its case: Conn's ask forwards entities but no case_id, so the "
+                "handover answer is not in the case's history for the next shift"
+            )
+    report["pending_commands_at_handover"] = len(open_cmds)
+
+    # -- 5. the escalation ---------------------------------------------------------------------------------------------
+    section("The respond step runs past its time")
+    n = len(pager.pages)
+    esc = until(
+        "the escalation",
+        lambda: next((t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"] and t["escalated"]), None),
+        150,
+        1,
+    )
+    step(
+        f"Dispatch escalated it to the '{esc['queue']}' queue ({esc['priority']}); its assignee is now "
+        f"{esc['assignee'] or 'nobody'}"
+    )
+    pg = until("the supervisor's page", lambda: next((p for p in pager.since(n) if p["service"] == "shift_supervisor"), None), 15)
+    step(f"Paged {pg['service']}: '{pg['title']}'")
+    who = [p for p in ("ned", "sue", "lee") if any(t["id"] == respond["id"] for t in s.work(p))]
+    note(
+        f"The escalation is in the work of {', '.join(who)}: roles have no shifts, so ned (gone home at 06:00) has "
+        f"it as much as sue, and lee, who just took it over, no longer does"
+    )
+    report["escalation_seen_by"] = who
+
+    # -- 6. the day shift finishes it ----------------------------------------------------------------------------------
+    section("sue approves the shut-in; the well unloads")
+    s.act("approve_command", cmd["id"], "sue", note="day crew on site; go ahead").raise_for_status()
+    done = s.settled(cmd["id"])
+    assert done["state"] == "succeeded", done
+    step(
+        f"sue approved it in Conn; Helm ran {done['action']} on '{done['adapter']}' for {done['requested_by']}, "
+        f"who went home at 06:00"
+    )
+    s.act("claim_task", respond["id"], "lee").raise_for_status()
+    step("lee claimed the respond step back from the supervisors' queue")
+    t = at("06:00")
+    closed_at = None
+    while t < data.index[-1]:
+        sg.replay(data, t, t + pd.Timedelta(hours=1))
+        t += pd.Timedelta(hours=1)
+        e = sg.get(alert.id)
+        if closed_at is None and not e.open:
+            closed_at = _naive(e.end)
+    sg.replay(data, t, None)
+    assert closed_at is not None
+    c = until("the case to close", lambda: (x := s.case(case["id"]))["state"] != "open" and x, 30)
+    step(
+        f"MW-04 unloaded: Sigint closed the alert at {closed_at:%H:%M} and Dispatch the case ({c['state']}, "
+        f"{c.get('outcome')}), {(closed_at - opened).total_seconds() / 3600:.1f} h after it opened, on the next shift"
+    )
+    actors = sorted({str(x["by"]) for x in _timeline(s, case["id"]) if x.get("by") in ("kim", "ned", "lee", "sue")})
+    step(f"Conn's case page holds both shifts: {', '.join(actors)} on one chain")
+    report |= {"case_hours": round((closed_at - opened).total_seconds() / 3600, 1), "actors": actors}
+    kpis(s)
+    print("The shift-change drill works.")
+    return 0
+
+
+def _naive(t: object) -> pd.Timestamp:
+    """Sigint's times are UTC; the replayed history is naive, in the machine's time."""
+    ts = pd.Timestamp(str(t))
+    return ts.tz_convert(None) if ts.tzinfo else ts
+
+
+def _timeline(s: Stack, case_id: str) -> list[dict[str, object]]:
+    v = s.http.get(f"{s.url('conn')}/api/case/{case_id}").json()
+    out: list[dict[str, object]] = v.get("timeline", [])
+    return out
+
+
+if __name__ == "__main__":
+    sys.exit(main())

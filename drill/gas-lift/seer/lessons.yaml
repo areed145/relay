@@ -1,0 +1,12 @@
+# What Seer knows about the field before the drill, as a person would have written it after the last trip.
+# entities are Lattice identifiers; the drill resolves them to ids when it onboards.
+lessons:
+  - key: glc-trip
+    title: When a GLC unit trips, every well on the header alarms within the hour
+    body: >-
+      A trip on any of GLC's three units drops the injection header about 80 psi, and every gas lift well on it reads
+      low casing pressure within 30 minutes. Those wells are not separate problems: merge their cases into the trip's,
+      and restart the unit once the panel shows why it stopped. Unit B has tripped on high discharge temperature on hot
+      afternoons; check the cooler fans before restarting it.
+    tags: [gas-lift, compressor, trip]
+    entities: [af_element=northfield/GLC, af_element=northfield/GLC-B]

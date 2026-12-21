@@ -1,0 +1,20 @@
+# hewie's Relay for the outage drill: a leaf of the lake hub. It keeps hewie's messages in SITE_HEWIE, so nothing is
+# lost while the link is down; the hub catches up when it comes back.
+deployment: home
+site: hewie
+service: relay
+nats: {servers: ["nats://127.0.0.1:4226"]}
+store: "sqlite:///${STATE}/relay-leaf.db"
+registry: {mode: strict, paths: []}
+topology:
+  role: leaf
+  sites: [lake, hewie]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 14d}
+state: {heartbeat: 5s}
+http: {port: 8397}

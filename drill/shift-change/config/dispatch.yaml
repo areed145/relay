@@ -1,0 +1,37 @@
+# Dispatch for the shift-change drill. Two shifts, 18:00 to 06:00 and 06:00 to 18:00: kim and ned (operator and
+# supervisor) at night, lee and sue by day. Dispatch's roles have no shifts, so all four hold their roles all day.
+# Time is compressed: the drill runs a night in minutes, so the respond step's 4 hours is 90 s here.
+site: mesa
+service: dispatch
+store: "sqlite:///${STATE}/dispatch.db"
+nats: {servers: ["nats://127.0.0.1:4227"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8500}
+sla: {sweep: 5s}
+
+roles:
+  kim: [operator]       # nights
+  ned: [supervisor]     # nights
+  lee: [operator]       # days
+  sue: [supervisor]     # days
+
+processes:
+  well-alarm:
+    description: Triage a well alarm, brief it, work it until it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: operator, sla: 15m, escalate_to: supervisor}
+      - {name: brief, title: "What do we know about this well and its alarm?", agent: seer, sla: 5m}
+      - {name: respond, title: Do what the alarm's response says, sla: 90s, escalate_to: supervisor}
+
+triggers:
+  - name: sigint-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: well-alarm
+    triage: true
+    feedback: data.alert_id
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

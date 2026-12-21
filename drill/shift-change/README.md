@@ -1,0 +1,47 @@
+# The shift-change drill: a well loads up overnight
+
+Ops OS at an operations center (site `mesa`) watching six gas wells, and a drill about time: a problem that builds
+for hours before anything crosses a limit, and a case that outlives the shift that opened it. MW-04 loads up from
+21:00; its alarm comes at about 03:30, near the end of the night shift; the shut-in it needs is asked for at night
+and approved by day.
+
+```
+wells register ─▶ Lattice ──▶ Sigint ─▶ Relay ─▶ Dispatch ─▶ pager ─▶ operator console / supervisor phone
+                                          │        │  kim (nights) ──handover 06:00──▶ lee (days)
+                                          │        └─ brief ◀── Seer
+                                          └── Helm ◀── shut-in asked by kim, approved by sue
+```
+
+The people: kim and ned (operator and supervisor) at night, lee and sue by day. A night is minutes here, so the
+respond step's four hours is 90 seconds in Dispatch's config.
+
+| File | What it is |
+|---|---|
+| `scenario.yaml` | The site, ports (the freezer drill's + 400) and what the kit onboards |
+| `lattice/wells.yaml` | The `wells` namespace: wells, the sales line, SCADA readings, and `flows_to` |
+| `register/` | The wells register, loaded by `drill/kit/register.py` |
+| `sigint/assets.yaml`, `sigint/alarms.yaml` | Each well's gas rate limit, and the alarm record |
+| `seer/lessons.yaml` | MW-04 loads up on cold nights |
+| `config/` | Relay (operator console and supervisor pagers), Dispatch (two shifts, compressed time), Helm (a supervisor approves a shut-in), Seer, Conn |
+| `data/` | 18 hours of SCADA readings, and `generate.py`, which wrote them |
+| `drill.py` | The drill |
+
+## Run it
+
+```bash
+sigint/.venv/bin/python relay/drill/shift-change/drill.py      # about 2 minutes
+```
+
+## What it found
+
+The case holds together across the shift: one chain on Conn from kim's accept to sue's approval and lee's close,
+5.8 hours after it opened. What an operations center needs and doesn't get:
+
+- The decline was plain five hours before the alarm, but a Lattice asset's only monitor is a limit.
+- A handover is one task at a time with no note; kim's pending command doesn't move; nothing lists what a shift
+  leaves in flight; lee's question to Seer isn't on the case.
+- The escalation goes to every supervisor, ned (gone home) as much as sue, and leaves lee, who just took the step
+  over.
+- Helm runs kim's command after kim has gone home.
+
+How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

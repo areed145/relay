@@ -1,0 +1,9 @@
+element,kind,parent,serves,description
+RWY-28R,runway,,,Runway 28 right
+RWY-28L,runway,,,Runway 28 left
+LOC-28R,navaid,,RWY-28R,ILS 28R localizer
+GS-28R,navaid,,RWY-28R,ILS 28R glide slope
+LOC-28L,navaid,,RWY-28L,ILS 28L localizer
+GS-28L,navaid,,RWY-28L,ILS 28L glide slope
+CCR-28R,lighting,,RWY-28R,Runway 28R edge lights regulator
+CCR-28L,lighting,,RWY-28L,Runway 28L edge lights regulator

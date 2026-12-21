@@ -1,0 +1,29 @@
+# The wells namespace: an operations center's gas wells and the sales line they flow to, loaded by
+# drill/kit/register.py.
+label: Wells
+description: Gas wells, the sales line they flow to, and the SCADA readings on each.
+strict: true
+
+kinds:
+  site:     {label: Field, color: "#8e7cc3"}
+  pipeline: {label: Pipeline, color: "#e0a35b"}
+  well:     {label: Well, color: "#5b8fe0"}
+  tag:      {label: SCADA reading, color: "#3fb6a8"}
+
+relations:
+  part_of:  {label: Part of, from: [tag, well, pipeline], to: [well, pipeline, site]}
+  flows_to: {label: Flows to, from: [well], to: [pipeline]}
+
+identifiers:
+  element: {match: exact, unique: true}       # mesa/MW-04
+  site:    {match: exact, unique: true}       # mesa
+  tag:     {match: exact, unique: true}       # MW-04.gas_rate
+
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:      {parents: [well, pipeline], required: true}
+      well:     {parents: [site], required: true}
+      pipeline: {parents: [site], required: true}

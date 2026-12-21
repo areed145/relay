@@ -1,0 +1,11 @@
+# Conn for the tower drill, on the port the pages link to.
+site: harbor
+viewer: ana
+http: {port: 8310}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8295"}
+  relay:    {url: "http://127.0.0.1:8296"}
+  dispatch: {url: "http://127.0.0.1:8300"}
+  helm:     {url: "http://127.0.0.1:8302"}
+  seer:     {url: "http://127.0.0.1:8304"}
+panels: [triage, health, sources, state, work, cases, alerts, commands, answers]

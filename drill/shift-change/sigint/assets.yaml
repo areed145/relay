@@ -1,0 +1,12 @@
+# The wells Sigint watches for the operations center, read from Lattice's wells namespace. The only monitor a
+# Lattice asset can have is a limit: a slow decline is seen when it crosses one, not while it is happening.
+lattice: {url: "${LATTICE_URL}", namespace: wells, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - {entity: element=mesa/MW-01, id: mw-01, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-02, id: mw-02, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-03, id: mw-03, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-04, id: mw-04, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-05, id: mw-05, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-06, id: mw-06, limits: {gas_rate: {low: 300, on_delay: 30min}}}

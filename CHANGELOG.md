@@ -7,8 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The field stack (`stack/field/`): a gas lift field's asset register loaded into Lattice, its alarms and limits,
-  all seven pieces on the home ports + 100, and a drill that replays Sigint's gas lift demo, a compressor trip that
+- Three more drills, each testing something a house and a field didn't, in `drill/`: an airport tower (positions, a
+  relief mid-fault, one-minute time limits, approvals only), a power outage at the other house (several faults from
+  one cause, and the house's leaf link cut while it happens), and an operations center's shift change (a well loading
+  up for hours, a case across the handover). `drill/README.md` compares their findings with the gas lift drill's and
+  says which fixes generalize; the new findings are #108 to #115.
+- The drill kit (`drill/kit/`): each drill starts its own stack from an empty state on its own ports, onboards it
+  (every piece's kinds to Relay, the ontology and register to Lattice, lessons to Seer, assets and alarm records to
+  Sigint), replays its recorded history and stops; a generic register loader for sites without their own (#105).
+- Copies of Helm's `control.*` and Seer's `agents.*` kinds in `examples/kinds`, so Relay carries every piece's kinds.
+- The gas lift drill (`drill/gas-lift/`): a gas lift field's asset register loaded into Lattice, its alarms and
+  limits, all seven pieces on the home ports + 100, and a drill that replays a recorded day at the field, a compressor trip that
   cascades to 24 wells, through Sigint, Dispatch, the pager, Conn, Seer and Helm.
 - Console mockups: Textual mock consoles for all seven pieces, telling one gas lift compressor starvation story, in
   `tools/console_mockups/`, with screenshots on the new [Consoles](docs/ops-os/consoles.md) page. Reference only.
@@ -29,13 +38,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   `relaycausation` in CloudEvents), set by `reply()` and accepted by the client, `POST /api/publish`, MCP and
   `relay pub`. The envelope page states the rule and what each piece sets.
 - `GET /api/messages?correlation=` returns one chain: an alert, its case, its page and its commands (#12).
-- The home stack in `stack/`: Lattice's home ontology, the Home Assistant registry loader (#46), Sigint's alarm
+- The home stack, now the freezer drill in `drill/freezer/`: Lattice's home ontology, the Home Assistant registry loader (#46), Sigint's alarm
   records and assets, a compose file for the NUC, and `drill.py`, the end-to-end warm-freezer test (#13, #15).
 - Copies of Sigint's v2 alert kinds, Lattice's kinds and `work.case.triaged` in `examples/kinds`, for the hub's strict
   registry.
 
 ### Changed
 
+- `stack/` is now `drill/`, one self-contained folder per scenario: `drill/freezer` (was `stack/`) and
+  `drill/gas-lift` (was `stack/field/`, now with its own copy of the history it replays). The `run-local.sh`
+  runners are gone: each drill starts and stops its own stack.
 - The envelope page states the correlation rule, and which pieces follow it (#12).
 - Conventions: a piece a person reaches from a phone may serve a phone page at `/m/`.
 - The home deploy configs carry the `control` and `agents` domains, last values, the historian and the pager.

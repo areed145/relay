@@ -1,0 +1,34 @@
+# Relay for the field drill on one machine (drill/gas-lift): the work site's own hub, beside the home one
+# on other ports, with the pager pointed at the drill's stand-in. The pager's only target is Home Assistant's notify
+# service, so the field drill pages a stand-in shaped like it; a field has no Home Assistant.
+deployment: field
+site: northfield
+service: relay
+nats: {servers: ["nats://127.0.0.1:4223"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}            # empty: the drill pushes every piece's kinds when it onboards
+topology:
+  role: hub
+  sites: [northfield]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 1d}
+state: {heartbeat: 30s}
+http: {port: 8196}
+bridges:
+  - name: pager
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8223", token_env: DRILL_PAGER_TOKEN,
+             services: [oncall_operator]}
+    link: "http://127.0.0.1:8210/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
+      - match: control.*.command.requested
+        when: {state: pending}
+        title: "Approve a command at {site}"
+        message: "{action} on {target}: {reason}"
+        link: "http://127.0.0.1:8210/m/#/command/{command_id}"

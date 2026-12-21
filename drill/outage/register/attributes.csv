@@ -1,0 +1,5 @@
+element,attribute,tag,unit
+PANEL,mains_v,PANEL.mains_v,V
+UPS,battery,UPS.battery,%
+FREEZER,temperature,FREEZER.temperature,°C
+SUMP,level,SUMP.level,%

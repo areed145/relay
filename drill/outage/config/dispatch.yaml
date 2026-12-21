@@ -1,0 +1,32 @@
+# Dispatch at the lake hub for the outage drill: Adam is on call for both houses.
+site: lake
+service: dispatch
+store: "sqlite:///${STATE}/dispatch.db"
+nats: {servers: ["nats://127.0.0.1:4225"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8400}
+sla: {sweep: 5s}
+
+roles:
+  adam: [on-call, owner]
+
+processes:
+  house-alarm:
+    description: Triage a house alarm, brief it, respond, and close when it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m}
+      - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
+      - {name: respond, title: Do what the alarm's response says, sla: 2h}
+
+triggers:
+  - name: sigint-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: house-alarm
+    triage: true
+    feedback: data.alert_id
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
