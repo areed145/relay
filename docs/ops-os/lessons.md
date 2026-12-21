@@ -75,6 +75,53 @@ around the pieces.
 | Seer | Investigate when a case opens; glass-box answers; after-action reviews; learn by retrieval | [#67](https://github.com/areed145/relay/issues/67), [#58](https://github.com/areed145/relay/issues/58), [#59](https://github.com/areed145/relay/issues/59) |
 | Conn | Screens for the abnormal (ISA-101); phone first at home; show the loop's own health | [#60](https://github.com/areed145/relay/issues/60), [#61](https://github.com/areed145/relay/issues/61), [#64](https://github.com/areed145/relay/issues/64) |
 
+## Decision platforms
+
+Several products sell the same loop. They confirm the shape (a model of the world, events, typed actions and a
+record of decisions), but each keeps data, model, logic and apps in one platform. Ops OS keeps them as seven pieces
+with contracts, so a house runs without a platform and a plant keeps PI and SAP as they are.
+
+### Palantir Foundry and AIP
+
+Foundry's ontology has nouns (object types, properties, links with cardinality, and interfaces that several types
+share) and verbs (action types: parameters, rules, submission criteria, side effects and a log). Functions and
+LLM-backed AIP Logic return proposed edits; Automate runs them on conditions and either applies them or stages them
+as proposals a person accepts, with an agent decision log. Agents act through the same actions under a scope they
+inherit from a user. For Ops OS this means a **federated ontology**: Lattice holds the nouns and interfaces
+([#76](https://github.com/areed145/relay/issues/76)), Relay the live properties, Dispatch and Helm the typed verbs ([#75](https://github.com/areed145/relay/issues/75), [#81](https://github.com/areed145/relay/issues/81)), and Seer proposes
+actions staged for review ([#79](https://github.com/areed145/relay/issues/79)) under its own identity ([#80](https://github.com/areed145/relay/issues/80)), earning autonomy per decision type
+([#74](https://github.com/areed145/relay/issues/74)). Conn's entity view assembles one entity from all of them ([#32](https://github.com/areed145/relay/issues/32)).
+
+### Cognite Data Fusion
+
+Cognite's industrial knowledge graph separates functional locations (assets, in a hierarchy) from equipment, links
+time series, files, work orders and 3D to them, and records each record's source. Contextualization fills in the
+links: entity matching scoped by site, and diagram parsing that turns P&ID tags into annotations with a confidence
+and a status of suggested, approved or rejected. Atlas AI agents reason over the graph and cite their sources. For
+Ops OS: Sigint reads its hierarchy and tag map from Lattice ([#78](https://github.com/areed145/relay/issues/78)), Lattice ships an ISA-95 and ISO 14224 pack
+with functional locations and equipment ([#77](https://github.com/areed145/relay/issues/77)), and Seer's readers propose document links for Lattice's review
+queue ([#82](https://github.com/areed145/relay/issues/82)).
+
+### incident.io: the reference for upsets
+
+An alert opens an incident in triage; responders accept, decline or merge it, and the clock starts at accept.
+Statuses (how close to normal) are separate from severity (how bad) and kept few. Mitigate before fixing. An
+incident lead coordinates rather than debugs. Every transition is timestamped. A post-incident flow of owned,
+due, reminded tasks runs before the incident closes, and follow-ups outlive it. Its AI SRE investigates on declare
+and shows its evidence. For Ops OS this is Dispatch's lifecycle: triage that also teaches Sigint ([#84](https://github.com/areed145/relay/issues/84)),
+statuses, timestamps and the post-incident flow ([#85](https://github.com/areed145/relay/issues/85)), status updates to those affected ([#86](https://github.com/areed145/relay/issues/86)), roles
+([#55](https://github.com/areed145/relay/issues/55)) and Seer investigating each case ([#67](https://github.com/areed145/relay/issues/67)).
+
+### The others
+
+| Product | Borrow |
+|---|---|
+| Anduril Lattice (defense command and control; unrelated to Ops OS's Lattice despite the name) | One approval per tasking; store locally when links drop, which Relay's leaf nodes already do |
+| Aera Decision Cloud | Count decisions recommended, accepted and automated per type ([#74](https://github.com/areed145/relay/issues/74)) |
+| AVEVA Unified Operations Center, Honeywell Forge | KPI hierarchies from site to equipment on the overview ([#60](https://github.com/areed145/relay/issues/60)) |
+| ServiceNow AIOps | Impact from the dependency map, and grouping by shared cause ([#72](https://github.com/areed145/relay/issues/72)) |
+| Decision Model and Notation (OMG) | Decision tables as data beside BPMN ([#73](https://github.com/areed145/relay/issues/73)) |
+
 ## How it generalizes
 
 | Piece | Home | Oil and gas operations center | Mission control | Tower or airline operations |

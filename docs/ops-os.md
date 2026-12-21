@@ -1,49 +1,116 @@
 # Ops OS architecture
 
-**Ops OS** is a small operating system of services for running operations, at home and at work. The same code
-serves two houses and an oil and gas operations center. It has seven pieces, and each one owns exactly one question.
-A new capability goes in the first piece whose question it answers.
+**Ops OS** is a small operating system for running operations: a **decision system** that sits above a control
+layer and helps people sense, understand, decide, act and learn. The same code serves two houses and an oil and gas
+operations center, and the same shape fits mission control and an airport or airline operations center, because only
+configuration changes. It has seven pieces, and each one owns exactly one question. A new capability goes in the
+first piece whose question it answers.
 
-| Piece | Owns | Owns nothing about | Docs |
-|---|---|---|---|
-| **Lattice** (identity) | What things exist, which records are the same thing, and how they connect | What things do over time | [Lattice](https://areed145.github.io/lattice/) |
-| **Relay** (messages) | Getting a message from whoever said it to whoever cares, reliably | What the message means or what anyone does about it | [Relay](index.md) |
-| **Sigint** (behavior) | What's normal, what changed, why, and what comes next | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
-| **Dispatch** (work) | Who does what about it, and by when | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
-| **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
-| **Seer** (reasoning) | Reasoning over the other pieces, and memory of lessons | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
-| **Conn** (console) | One screen over all of it | Any data of its own | [Conn](https://areed145.github.io/conn/) |
+| Piece | Owns | Loop stage | Owns nothing about | Docs |
+|---|---|---|---|---|
+| **Lattice** (identity) | What things exist, which records are the same thing, and how they connect | Knowledge | What things do over time | [Lattice](https://areed145.github.io/lattice/) |
+| **Relay** (messages) | Getting a message from whoever said it to whoever cares, reliably | Sense | What the message means or what anyone does about it | [Relay](index.md) |
+| **Sigint** (behavior) | What's normal, what changed, why, and what comes next | Understand | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
+| **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
+| **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
+| **Seer** (reasoning) | Reasoning over the other pieces, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
+| **Conn** (console) | One screen over all of it | The person's window on every stage | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
-Ops OS is a decision system above the control layer. Its pieces form one loop, **sense, understand, decide, act,
-learn**: Relay senses, Sigint understands, Dispatch and a person decide with Seer advising, Helm (or a person doing a
-Dispatch task) acts, and Seer, Sigint and Dispatch learn, all over Lattice's shared knowledge, with Conn as the
-person's window on every stage. Reflexes and safety stay in the control layer below. See
-[Lessons](ops-os/lessons.md) for the frameworks and operations centers behind this.
+Three more layers are adopted, not built. The **control layer** (Home Assistant at home; the DCS, PLCs and safety
+systems at a plant; the certified ground or air traffic system in mission control or a tower) owns reflexes, safety
+and the operating mode. The **time series store** (PI and ADX at work, InfluxDB or TimescaleDB at home) owns what was
+measured and when. **Sign-in** (Microsoft at work, Authentik or Keycloak at home) owns who someone is, person or
+agent, and what they may touch.
 
-Two more layers are adopted, not built: the **time series store** (PI and ADX at work, InfluxDB or TimescaleDB at
-home) owns what was measured and when, and **sign-in** (Microsoft at work, Authentik or Keycloak at home) owns who
-someone is and what they may touch.
+[Lessons](ops-os/lessons.md) has the operations centers, standards and products this design draws on, and
+[Components](ops-os/components.md) has what each piece changes to fit it.
+
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph PEOPLE[People and agents]
+    P[Person on watch] --- A[Agents, as themselves]
+  end
+  subgraph OPS[Ops OS: the decision layer]
+    CONN[Conn: one screen]
+    LAT[Lattice] --- SIG[Sigint] --- DIS[Dispatch] --- HELM[Helm] --- SEER[Seer]
+    R{{Relay}}
+  end
+  subgraph CTRL[Control layer: reflexes, safety, the operating mode]
+    HA[Home Assistant] --- DCS[DCS, PLCs, safety systems] --- GS[Certified ground or ATC systems]
+  end
+  TS[(Historian)]
+  PEOPLE <--> CONN
+  CTRL -- state, readings, liveness --> R
+  CTRL -- readings --> TS --> SIG
+  HELM -- approved, confirmed commands --> CTRL
+```
+
+Ops OS never sits in a fast control loop and never replaces a safety system, a certified flight or air traffic
+system, or management of change. Anything that must work with the network down stays in the control layer. Losing
+Ops OS loses help, never safety. In mission control and a tower, Helm stays out of the commanding path and Ops OS
+serves the operations center around it.
+
+## The loop
+
+```mermaid
+flowchart LR
+  S["Sense<br/>Relay"] --> U["Understand<br/>Sigint"] --> D["Decide<br/>Dispatch and a person<br/>Seer proposes"] --> A["Act<br/>Helm, or a Dispatch task"] --> L["Learn<br/>Seer, Sigint, Dispatch"]
+  L -- lessons, tuned alarms, playbooks --> S
+  K[("Knowledge<br/>Lattice")] -.- S & U & D & A & L
+```
+
+The loop is MAPE-K (monitor, analyze, plan, execute over shared knowledge) with a person in the decide step and
+learn made explicit. Sense follows Sparkplug and OPC UA (liveness and quality on every value). Understand follows
+Endsley's situation awareness (what is happening, what it means, what happens next) and ISA-18.2 (every alarm has a
+response). Decide follows the decision ladder: playbooks and flight rules are the shortcuts experts take, written
+down, and a decision that wasn't pre-made is recorded. Act is confirmed, like an air traffic readback. Learn runs on
+every case, not only the bad ones.
+
+## The shared model: nouns and verbs
+
+Ops OS has an ontology the way Palantir Foundry and Cognite do, but it is federated: each piece owns its part, and
+Lattice ids join them.
+
+| | What | Owner |
+|---|---|---|
+| **Nouns** | Entities, their kinds, interfaces (`lockable`, `pump`) and relationships; functional locations and installed equipment | Lattice |
+| **Live properties** | Latest state with quality and time, liveness of each source, the operating mode | Relay, from the control layer |
+| **History** | Readings | The historian |
+| **Judgments** | Alerts, each tied to an alarm record (cause, consequence, response, time to respond, priority) | Sigint |
+| **Work** | Cases with status and severity, tasks, decisions, playbooks, on-call and shifts, handovers, deferrals | Dispatch |
+| **Verbs on people's work** | Claim, accept, decline, merge, shelve, defer, hand over, decide | Dispatch, as typed verbs |
+| **Verbs on the world** | Actions per interface (`lockable.lock`), with typed parameters, preconditions and the effect to confirm; holds | Helm's action catalog |
+| **Advice** | Hypotheses, answers and proposed actions, with evidence | Seer |
+| **Memory** | Lessons, linked documents | Seer, with links in Lattice |
+
+Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
+person or an agent, is typed: named parameters, who may, the checks that must pass, its side effects and a log entry
+on its owner. Agents use the same verbs under their own identity and a scope no wider than the person they work for.
 
 ## How the pieces fit
 
 ```mermaid
 flowchart TB
   TS[(Time series<br/>PI, ADX, InfluxDB)] -- readings --> SIG
-  HA[Home Assistant, MQTT,<br/>webhooks] -- bridges --> R
-  subgraph R[Relay: one envelope, subjects, schemas, sites]
+  HA[Home Assistant, MQTT,<br/>OPC UA, webhooks] -- bridges: state, quality, liveness --> R
+  subgraph R[Relay: one envelope, subjects, schemas, sites, last values]
     direction LR
     BUS{{NATS JetStream}}
   end
   LAT[Lattice<br/>identity] -- merges, review items --> R
   SIG[Sigint<br/>behavior] -- alerts --> R
   R -- events start cases --> DIS[Dispatch<br/>work]
-  DIS -- case and task changes --> R
-  DIS -- agent steps --> SEER[Seer<br/>reasoning]
+  DIS -- cases, tasks, decisions, handovers --> R
+  DIS -- triage labels --> SIG
+  DIS -- investigate --> SEER[Seer<br/>reasoning]
+  SEER -- proposed actions --> CONN
   DIS -- requested change --> HELM[Helm<br/>control]
-  SEER -- suggested change --> HELM
-  HELM -- approved command --> EQ[Equipment<br/>through adapters]
-  HELM -- command events --> R
-  SEER -- answers --> R
+  HELM -- approved command --> EQ[Control layer<br/>through adapters]
+  HELM -- commands, confirmations, holds --> R
+  SEER -- answers, hypotheses --> R
+  R -- updates, pages --> NOTIFY[Phones, Teams]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
 ```
@@ -53,21 +120,25 @@ use every piece. Only Helm's adapters touch equipment.
 
 ## One alert, end to end
 
-1. **Sigint** sees a compressor's discharge temperature drift and publishes `sigint.<site>.alert.opened` on Relay,
-   with the compressor's Lattice id in the envelope.
-2. **Relay** checks the payload against the kind's schema, stores it in the site's stream and forwards it to the hub.
-   If the site's link is down it buffers and catches up later.
-3. **Dispatch** has a trigger on `sigint.*.alert.opened`. It opens a triage case for that entity (ten alerts on one
-   compressor make one case, not ten) and publishes `work.<site>.case.opened`.
-4. An agent step goes to **Seer**, which reads the alert from Sigint, the asset from Lattice and its own lessons
-   about that compressor, and records an answer on the task.
-5. If the fix is a setpoint change, the step or Seer makes a **Helm** request. Helm checks policy, limits and
-   interlocks, can preview it with a dry run, waits for a person to approve, then sends it through an adapter and
-   writes an audit record. Each step goes out as `control.<site>.command.*`.
-6. **Conn** shows the alert, the case waiting on the person on shift and the command waiting for approval, and sends
-   their claim, complete or approve to the piece that owns it.
-7. When Sigint publishes `sigint.<site>.alert.closed`, Dispatch closes the case. The `correlation` field ties the
-   alert, the case and the command together.
+1. **Relay** carries the furnace's state and readings from Home Assistant, with quality, and knows the bridge is
+   alive. The house is in `away` mode.
+2. **Sigint** sees the furnace short-cycling. Its alarm record says: consequence, no heat; response, check the
+   filter and the flame sensor; respond within 2 hours; priority medium in `away`. It publishes
+   `sigint.<site>.alert.opened` with the furnace's Lattice id and the time until the house falls below 10 °C.
+3. **Dispatch** opens a case in triage, sets its impact from Lattice (the furnace heats the whole house), and pages
+   whoever is on call through the notify bridge. The person accepts it from their phone; time to accept starts there.
+4. **Seer** starts investigating as the case opens: recent commands, mode changes, past cases on this furnace and its
+   linked manual. It posts hypotheses marked validated or not, each with evidence, and proposes the playbook's next
+   step as a typed action.
+5. The person **decides**. Dispatch records the decision, its evidence and the playbook rule. If the fix is a
+   thermostat setback to protect the pipes, it is a **Helm** request: policy, limits, interlocks, a preview, a
+   person's approval, then the adapter. Helm watches Relay until the thermostat shows the new setpoint and marks the
+   command confirmed. Anyone on watch can call a hold.
+6. **Conn** shows all of it on one phone screen, with the case's timeline built from every event that shares its
+   `correlation`. Status updates go to the household on the severity's cadence.
+7. When Sigint publishes `sigint.<site>.alert.closed`, the case moves to monitoring, then to the post-incident flow:
+   Seer drafts the timeline, the person adds what happened, follow-ups become tasks, and a proposed lesson waits for
+   approval. A declined triage would instead have told Sigint the alarm was false.
 
 ## The rules that keep them separate
 
@@ -80,26 +151,35 @@ use every piece. Only Helm's adapters touch equipment.
    still writes alerts; with it, alerts become cases. Conn with a neighbor missing empties only that neighbor's
    panels.
 5. **One guiding sentence and a scope page** in each repo, with the same "first yes decides" test.
-6. **No domain in code.** Sites, kinds, ontologies, processes, policies and panels are configuration.
+6. **No domain in code.** Sites, kinds, ontologies, interfaces, alarm records, playbooks, processes, policies and
+   panels are configuration.
 7. **Plug-ins at the edges.** Bridges, connectors, sinks, triggers, process types, adapters, interlocks, providers
    and panels are plug-ins under entry-point groups, so a deployment adds what it needs without forking the core.
 8. **Same look, same ops.** Each piece ships docs and a console in the shared style, a container image, health
    checks, an HTTP API and an MCP server for agents.
+9. **Above the control layer.** Reflexes and safety stay below; Ops OS supervises, decides with people, and asks.
+10. **Typed verbs only.** Every change a person or an agent makes is a declared verb on its owner, checked and logged.
+11. **Advice is labeled, autonomy is earned.** Seer proposes with evidence; a person, or a rule a person wrote,
+    decides. A decision type runs without review only after a track record, and loses that on one overrule.
+12. **Done means confirmed.** A command is done when the world shows it took; a case is done when its review is.
 
 ## On the wire
 
 Every message carries the same [envelope](explanation/envelope.md): `id`, `source`, `kind`, `schema`, `time`,
-`entities` (Lattice ids), `correlation` and `data`. It follows the shape of CloudEvents.
+`entities` (Lattice ids), `correlation` and `data`. It follows the shape of CloudEvents. `time` is the source's
+time and `sent` is Relay's, so hosts keep time with NTP.
 
 Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.md)):
 
 | Piece | Publishes | Status |
 |---|---|---|
-| Lattice | `lattice.<namespace>.entity.*` (merges, splits, retirements), `lattice.<namespace>.review.added` | Planned. Today the events are served at `GET /api/ns/<ns>/events`. |
-| Sigint | `sigint.<site>.alert.*`, such as `alert.opened` and `alert.closed` | Planned. Today alerts leave through sinks (webhook, Kafka, MQTT, PI). |
+| Lattice | `lattice.<namespace>.entity.*` (merges, splits, retirements), `lattice.<namespace>.review.added` | Planned ([#9](https://github.com/areed145/relay/issues/9)). Today the events are served at `GET /api/ns/<ns>/events`. |
+| Sigint | `sigint.<site>.alert.*`, such as `alert.opened` and `alert.closed` | Planned ([#10](https://github.com/areed145/relay/issues/10)). Today alerts leave through sinks. |
 | Dispatch | `work.<site>.case.*`, `work.<site>.task.*` | Built |
-| Helm | `control.<site>.command.*` | Built |
-| Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built |
+| Dispatch | `work.<site>.decision.made`, `work.<site>.handover.accepted`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#50](https://github.com/areed145/relay/issues/50), [#86](https://github.com/areed145/relay/issues/86)) |
+| Helm | `control.<site>.command.*` | Built; `command.confirmed` and `hold.*` planned ([#56](https://github.com/areed145/relay/issues/56), [#69](https://github.com/areed145/relay/issues/69)) |
+| Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built; `hypothesis.posted` and `proposal.*` planned ([#67](https://github.com/areed145/relay/issues/67), [#79](https://github.com/areed145/relay/issues/79)) |
+| Relay | `relay.<site>.source.online`, `relay.<site>.source.offline`, and a last-value view of state | Planned ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45)) |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
 | Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks | Built |
 
@@ -123,25 +203,24 @@ and where each piece differs today.
 
 The plan for Ops OS as a whole lives beside this page:
 
-- [Plan](ops-os/plan.md): what Ops OS is for, the order it's built in, and the decisions already made.
+- [Plan](ops-os/plan.md): what Ops OS is for, the releases it's built in, and the decisions already made.
 - [Roadmap](ops-os/roadmap.md): the phases, where each piece stands, and the issues for each phase.
+- [Components](ops-os/components.md): what each of the seven pieces changes, with its issues.
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
-- [Lessons](ops-os/lessons.md): what mission control, air traffic control, airline operations, process control
-  rooms, incident response and Home Assistant teach Ops OS, mapped to each piece.
+- [Lessons](ops-os/lessons.md): what operations centers, standards and decision platforms teach Ops OS.
 
 Each piece's docs have the same three pages under Project, for its own share of the work.
 
 ## Roadmap
 
 One [milestone](https://github.com/areed145/relay/milestones) per phase in Relay's repo, with an issue for each
-piece of work, labeled with the repo where it lands. Phase 1 (Relay core) is built and phase 2 (Lattice and Sigint
-on Relay) is next. The last phase, Home on Ops OS, runs both houses on it for 30 days. See the
+piece of work, labeled with the repo where it lands. The phases come together in four releases: a thin loop at home,
+deciding well, the home on Ops OS for 30 days, and work. See the [plan](ops-os/plan.md#releases) and the
 [roadmap](ops-os/roadmap.md).
 
 ## Gaps
 
 The first four gaps are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run: Lattice
 and Sigint publishing on Relay, a home for schemas, a rule for passing `correlation` along, and a test that runs all
-seven together. Six more come from what proven operations centers do that Ops OS doesn't yet: data
-quality, operating modes, who is on watch, decision records, confirmed actions and measuring the loop. See
-[Gaps](ops-os/gaps.md) for all seventeen.
+seven together. The rest come from what proven operations centers and decision platforms do that Ops OS doesn't yet.
+See [Gaps](ops-os/gaps.md).

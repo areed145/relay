@@ -1,7 +1,7 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
-four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 17
+four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 20
 come from [what proven operations centers do](lessons.md) that Ops OS doesn't yet.
 
 ## Seams between pieces
@@ -48,6 +48,14 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
     not when the world changed, and no one can stop everything with one hold.
 17. **No one measures the loop.** ([#63](https://github.com/areed145/relay/issues/63) and [#64](https://github.com/areed145/relay/issues/64)) There is no alarm philosophy, no targets for alarm rate,
     time to acknowledge or handover, and no simulation site to drill on.
+
+18. **Verbs aren't typed, and the ontology isn't assembled anywhere.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32))
+    Each piece has its own operations, but nothing declares them as typed, checked, logged verbs per interface,
+    and no screen shows one entity from every owner.
+19. **Agents have no identity of their own.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Seer acts with a token, not as itself within a
+    scope, and its proposals have nowhere to wait for a person.
+20. **Triage teaches nothing.** ([#84](https://github.com/areed145/relay/issues/84) and [#85](https://github.com/areed145/relay/issues/85)) A case can't be declined or merged, so false alarms never
+    reach Sigint, and nothing holds a case open until its review is done.
 
 Open question: who owns an alarm's acknowledged and shelved state? The proposal is Dispatch, since acknowledging is
 claiming the work, with Sigint unchanged ([#54](https://github.com/areed145/relay/issues/54)).

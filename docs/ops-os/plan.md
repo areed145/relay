@@ -45,6 +45,21 @@ of record, a simulation site for drills, and an alarm philosophy with measures o
 Dispatch, Helm, Seer and Conn were built ahead of phase 2 as first cuts against stand-ins, so phase 2 is what turns
 them from tested code into a running system. See the [roadmap](roadmap.md) for where each stands.
 
+## Releases
+
+The phases are how the work is filed; the releases are the order it comes together, so that a whole loop runs early
+and gets deeper, rather than seven pieces finishing one at a time. Each release has a done-when test at home.
+
+| Release | Done when | Issues |
+|---|---|---|
+| **1. A thin loop at home** | A warm freezer at the lake house pages the phone; the case is accepted in Conn, closes when the alert clears, and a decline would teach Sigint the alarm was false | [#8](https://github.com/areed145/relay/issues/8), [#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#38](https://github.com/areed145/relay/issues/38), [#9](https://github.com/areed145/relay/issues/9), [#46](https://github.com/areed145/relay/issues/46), [#78](https://github.com/areed145/relay/issues/78), [#47](https://github.com/areed145/relay/issues/47), [#10](https://github.com/areed145/relay/issues/10), [#11](https://github.com/areed145/relay/issues/11), [#12](https://github.com/areed145/relay/issues/12), [#13](https://github.com/areed145/relay/issues/13), [#15](https://github.com/areed145/relay/issues/15), [#84](https://github.com/areed145/relay/issues/84), [#62](https://github.com/areed145/relay/issues/62), [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
+| **2. Deciding well** | The first ten home alarms run with modes, on-call, playbooks, decisions, handovers, confirmed commands and Seer investigating each case | [#48](https://github.com/areed145/relay/issues/48), [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51), [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73), [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68), [#55](https://github.com/areed145/relay/issues/55), [#85](https://github.com/areed145/relay/issues/85), [#86](https://github.com/areed145/relay/issues/86), [#72](https://github.com/areed145/relay/issues/72), [#19](https://github.com/areed145/relay/issues/19), [#20](https://github.com/areed145/relay/issues/20), [#21](https://github.com/areed145/relay/issues/21), [#56](https://github.com/areed145/relay/issues/56), [#57](https://github.com/areed145/relay/issues/57), [#69](https://github.com/areed145/relay/issues/69), [#81](https://github.com/areed145/relay/issues/81), [#76](https://github.com/areed145/relay/issues/76), [#26](https://github.com/areed145/relay/issues/26), [#27](https://github.com/areed145/relay/issues/27), [#67](https://github.com/areed145/relay/issues/67), [#58](https://github.com/areed145/relay/issues/58), [#79](https://github.com/areed145/relay/issues/79), [#31](https://github.com/areed145/relay/issues/31), [#32](https://github.com/areed145/relay/issues/32), [#60](https://github.com/areed145/relay/issues/60), [#64](https://github.com/areed145/relay/issues/64), [#65](https://github.com/areed145/relay/issues/65), [#35](https://github.com/areed145/relay/issues/35), [#80](https://github.com/areed145/relay/issues/80), [#83](https://github.com/areed145/relay/issues/83), [#14](https://github.com/areed145/relay/issues/14), [#37](https://github.com/areed145/relay/issues/37) |
+| **3. The home on Ops OS** | Both houses for 30 days, with the loop's measures inside the alarm philosophy's targets | [#66](https://github.com/areed145/relay/issues/66), [#59](https://github.com/areed145/relay/issues/59), [#28](https://github.com/areed145/relay/issues/28), [#74](https://github.com/areed145/relay/issues/74), [#82](https://github.com/areed145/relay/issues/82), [#29](https://github.com/areed145/relay/issues/29), [#30](https://github.com/areed145/relay/issues/30), [#63](https://github.com/areed145/relay/issues/63), [#75](https://github.com/areed145/relay/issues/75), [#23](https://github.com/areed145/relay/issues/23), [#33](https://github.com/areed145/relay/issues/33) |
+| **4. Work** | The alert flow runs in the operations center, behind sign-in, paging, the safety line and the plant's approval | [#18](https://github.com/areed145/relay/issues/18), [#16](https://github.com/areed145/relay/issues/16), [#77](https://github.com/areed145/relay/issues/77), [#24](https://github.com/areed145/relay/issues/24), [#25](https://github.com/areed145/relay/issues/25), [#39](https://github.com/areed145/relay/issues/39), [#36](https://github.com/areed145/relay/issues/36), [#22](https://github.com/areed145/relay/issues/22), [#17](https://github.com/areed145/relay/issues/17) |
+
+Release 1 is deliberately narrow: one alarm, one house, every piece touched once. It proves the seams before any
+piece goes deep.
+
 ## Decisions already made
 
 - **Names:** Lattice, Relay, Sigint, Dispatch, Helm, Seer, Conn. Together they're Ops OS.
@@ -74,6 +89,14 @@ them from tested code into a running system. See the [roadmap](roadmap.md) for w
 - **Advice is labeled as advice.** Seer recommends with its evidence; a person, or a rule a person wrote, decides.
 - **An action is done when its effect is confirmed,** not when it is sent.
 - **The operating mode lives in the control layer,** is changed through Helm and travels on Relay as state.
+- **A federated ontology.** Lattice holds the nouns (entities, interfaces, relationships), Relay the live properties,
+  Dispatch and Helm the verbs, Seer the advice. Conn assembles one entity from all of them. No piece becomes a
+  platform that holds everything.
+- **Every verb is typed,** for people and agents alike, and agents act under their own identity and a scope no wider
+  than the person they work for.
+- **Upsets follow incident.io's lifecycle:** triage (accept, decline, merge), statuses apart from severity, timestamps,
+  and a post-incident flow before a case closes.
+- **Autonomy is earned per decision type,** from a track record of accepted proposals, and lost on one overrule.
 
 ## Each piece's plan
 
