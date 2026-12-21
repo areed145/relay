@@ -142,14 +142,14 @@ Scripting commands print tables for a person and take `--json` for a program. Co
 
 ## Messages
 
-- **Envelope.** Every message on Relay uses the [envelope](how-it-works/envelope.md): `id`, `source`, `kind`,
+- **Envelope.** Every message on Relay uses the [envelope](explanation/envelope.md): `id`, `source`, `kind`,
   `schema`, `time`, `sent`, `entities`, `correlation` and `data`. Build it with `relay.envelope`; never write the
   JSON by hand.
-- **Subjects** are `<domain>.<site>.<kind>.<event>` ([Subjects](how-it-works/subjects.md)). Each piece publishes
+- **Subjects** are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.md)). Each piece publishes
   under one domain of its own: `lattice`, `sigint`, `work` (Dispatch), `control` (Helm) and `agents` (Seer). Events
   are past-tense verbs: `opened`, `closed`, `requested`, `approved`, `given`.
 - **Schemas.** Each kind a piece publishes has a Pydantic model and a registered JSON Schema version
-  ([Schemas](how-it-works/schemas.md)). A version never changes once something consumes it; a breaking change is a
+  ([Schemas](explanation/schemas.md)). A version never changes once something consumes it; a breaking change is a
   new version.
 - **Outbox.** Every change writes its event with `Outbox.record` in the same transaction as the change. A
   background task publishes the outbox to Relay and marks rows sent. Nothing publishes directly, so a change and its

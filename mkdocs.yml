@@ -64,36 +64,64 @@ markdown_extensions:
           class: diagram
           format: !!python/name:pymdownx.superfences.fence_code_format
 
+plugins:
+  - search
+  - redirects:
+      redirect_maps:
+        getting-started/index.md: tutorials/index.md
+        getting-started/install.md: how-to/install.md
+        getting-started/configuration.md: reference/configuration.md
+        getting-started/console.md: reference/console.md
+        getting-started/cli.md: reference/cli.md
+        operations/index.md: how-to/operate.md
+        operations/home.md: how-to/home-deployment.md
+        operations/security.md: how-to/security.md
+        how-it-works/index.md: explanation/index.md
+        how-it-works/scope.md: explanation/scope.md
+        how-it-works/envelope.md: explanation/envelope.md
+        how-it-works/subjects.md: explanation/subjects.md
+        how-it-works/schemas.md: explanation/schemas.md
+        how-it-works/topology.md: explanation/topology.md
+        how-it-works/bridges.md: explanation/bridges.md
+
 nav:
   - Home: index.md
   - Ops OS:
-      - ops-os.md
+      - Architecture: ops-os.md
+      - Plan: ops-os/plan.md
+      - Roadmap: ops-os/roadmap.md
+      - Gaps: ops-os/gaps.md
       - Conventions: conventions.md
-  - Getting started:
-      - getting-started/index.md
-      - Install: getting-started/install.md
-      - Configuration: getting-started/configuration.md
-      - The console: getting-started/console.md
-      - Command line: getting-started/cli.md
-  - Concepts:
-      - how-it-works/index.md
-      - Principle and scope: how-it-works/scope.md
-      - The envelope: how-it-works/envelope.md
-      - Subjects: how-it-works/subjects.md
-      - Schemas: how-it-works/schemas.md
-      - Sites and streams: how-it-works/topology.md
-      - Bridges: how-it-works/bridges.md
+  - Tutorials:
+      - tutorials/index.md
+  - How-to guides:
+      - how-to/index.md
+      - Install: how-to/install.md
+      - Run the home deployment: how-to/home-deployment.md
+      - Secure Relay: how-to/security.md
+      - Operate Relay: how-to/operate.md
+      - Write a bridge: how-to/write-a-bridge.md
   - Reference:
       - reference/index.md
+      - Configuration: reference/configuration.md
+      - Command line: reference/cli.md
+      - The console: reference/console.md
       - Python client: reference/client.md
       - HTTP API: reference/api.md
       - MCP server: reference/mcp.md
-  - Operations:
-      - operations/index.md
-      - The home deployment: operations/home.md
-      - Security: operations/security.md
+  - Explanation:
+      - explanation/index.md
+      - Principle and scope: explanation/scope.md
+      - The envelope: explanation/envelope.md
+      - Subjects: explanation/subjects.md
+      - Schemas: explanation/schemas.md
+      - Sites and streams: explanation/topology.md
+      - Bridges: explanation/bridges.md
   - Project:
       - project/index.md
+      - Plan: project/plan.md
+      - Roadmap: project/roadmap.md
+      - Gaps: project/gaps.md
 
 validation:
   anchors: warn

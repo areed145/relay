@@ -1,6 +1,6 @@
-# Operations
+# Operate Relay
 
-- [The home deployment](home.md): the hub on the lake NUC and a leaf node at the other house
+- [The home deployment](home-deployment.md): the hub on the lake NUC and a leaf node at the other house
 - [Security](security.md): accounts, per-site permissions and tokens
 
 ## What to watch

@@ -6,7 +6,7 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | Route | Does |
 |---|---|
 | `GET /healthz` | 200 when connected to NATS, 503 otherwise |
-| `GET /` | The [console](../getting-started/console.md) |
+| `GET /` | The [console](console.md) |
 | `GET /api/info` | Deployment, site, role, sites, domains, kinds, connection, message rate, bridges |
 | `GET /api/kinds` | Every kind with its schemas |
 | `GET /api/kinds/<kind>` | One kind |
@@ -19,7 +19,7 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
 | `GET /api/traffic` | Message counts and rejects per source and kind |
-| `POST /hooks/<name>` | A [webhook bridge](../how-it-works/bridges.md#webhooks) |
+| `POST /hooks/<name>` | A [webhook bridge](../explanation/bridges.md#webhooks) |
 
 ```bash
 curl -X POST localhost:8096/api/publish -H "Authorization: Bearer $RELAY_TOKEN" -H 'Content-Type: application/json' \

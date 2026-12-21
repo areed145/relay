@@ -34,7 +34,7 @@ the body: `Nats-Msg-Id` (the id), `Relay-Kind`, `Relay-Schema` and, when set, `R
 
 The envelope's `source.site` must match the site in the subject, and the client refuses to publish as another
 site. NATS permissions make sure a site's credentials can only publish that site's subjects
-(see [Security](../operations/security.md)), so `source` can be trusted.
+(see [Security](../how-to/security.md)), so `source` can be trusted.
 
 ## Correlation
 

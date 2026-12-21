@@ -26,7 +26,7 @@ adds the layer that makes it one system:
 > **Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what the
 > message means or what anyone does about it.**
 
-See [Principle and scope](docs/how-it-works/scope.md).
+See [Principle and scope](docs/explanation/scope.md).
 
 ## Part of Ops OS
 
@@ -74,15 +74,18 @@ async with Relay("sigint", site="lake", registry=Registry.from_paths(["examples/
 ## At home
 
 The hub runs on the lake NUC, with a leaf node at the other house, linked over Tailscale. `deploy/` has the NATS
-configs, Relay configs and compose files for both; see [The home deployment](docs/operations/home.md).
+configs, Relay configs and compose files for both; see [The home deployment](docs/how-to/home-deployment.md).
 `tests/test_topology.py` checks the phase 1 promise with real servers: events from both houses reach the hub and
 survive a link drop.
 
 ## Docs
 
-- [Overview](docs/index.md) · [Install](docs/getting-started/install.md) · [Configuration](docs/getting-started/configuration.md) · [The console](docs/getting-started/console.md) · [Command line](docs/getting-started/cli.md)
-- [How it works](docs/how-it-works/index.md) · [The envelope](docs/how-it-works/envelope.md) · [Subjects](docs/how-it-works/subjects.md) · [Schemas](docs/how-it-works/schemas.md) · [Sites and streams](docs/how-it-works/topology.md) · [Bridges](docs/how-it-works/bridges.md)
-- [Python client](docs/reference/client.md) · [HTTP API](docs/reference/api.md) · [MCP server](docs/reference/mcp.md)
+- **Ops OS:** [Architecture](docs/ops-os.md) · [Plan](docs/ops-os/plan.md) · [Roadmap](docs/ops-os/roadmap.md) · [Gaps](docs/ops-os/gaps.md)
+- **Tutorials:** [Getting started](docs/tutorials/index.md)
+- **How-to guides:** [Install](docs/how-to/install.md) · [Run the home deployment](docs/how-to/home-deployment.md) · [Secure Relay](docs/how-to/security.md) · [Operate Relay](docs/how-to/operate.md) · [Write a bridge](docs/how-to/write-a-bridge.md)
+- **Reference:** [Configuration](docs/reference/configuration.md) · [Command line](docs/reference/cli.md) · [The console](docs/reference/console.md) · [Python client](docs/reference/client.md) · [HTTP API](docs/reference/api.md) · [MCP server](docs/reference/mcp.md)
+- **Explanation:** [Principle and scope](docs/explanation/scope.md) · [The envelope](docs/explanation/envelope.md) · [Subjects](docs/explanation/subjects.md) · [Schemas](docs/explanation/schemas.md) · [Sites and streams](docs/explanation/topology.md) · [Bridges](docs/explanation/bridges.md)
+- **Project:** [Plan](docs/project/plan.md) · [Roadmap](docs/project/roadmap.md) · [Gaps](docs/project/gaps.md)
 
 The styled site is at [areed145.github.io/relay](https://areed145.github.io/relay/). Run `mkdocs serve` to preview it.
 
