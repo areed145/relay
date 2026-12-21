@@ -105,6 +105,7 @@ nav:
       - Secure Relay: how-to/security.md
       - Operate Relay: how-to/operate.md
       - Write a bridge: how-to/write-a-bridge.md
+      - Work on all seven repos: how-to/workspace.md
   - Reference:
       - reference/index.md
       - Configuration: reference/configuration.md

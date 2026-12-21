@@ -79,10 +79,12 @@ python tools/sync_devkit.py --siblings           # write the kit into the seven 
 python tools/sync_devkit.py --siblings --check   # exit 1 if any repo has drifted
 ```
 
+To set up a machine with all seven, see [Work on all seven repos](how-to/workspace.md).
+
 | Part | What it gives |
 |---|---|
 | `.devcontainer/` | Python 3.13, `nats-server`, NATS JetStream on `localhost:4222`, Postgres on `localhost:5432`, `uv`, pre-commit, the GitHub CLI and Claude Code. It mounts the folder that holds the repo, so the other repos cloned beside it are there too, and in a Codespace it clones them. |
-| `ops-os.code-workspace` | In Relay's repo: one VS Code window over all seven, with tasks that check every repo, report the conventions and sync the kit. |
+| `ops-os.code-workspace`, `tools/ops-os.sh` | In Relay's repo: one VS Code window over all seven, with tasks that clone and pull them, create each venv, run any Make target in every repo, run the drills, report the conventions and sync the kit. See [Work on all seven repos](how-to/workspace.md). |
 | `.vscode/` | The interpreter in `.venv`, ruff as formatter (formatting only the lines you changed until a repo is formatted), mypy, pytest, the YAML schema for `mkdocs.yml`, recommended extensions, a task per Make target and launch configs for `serve`, `demo` and the terminal console. |
 | `Makefile` | The targets under [Repository](#repository), plus `fix`, `serve-docs`, `serve`, `mcp` and `conventions` (this page's checker on the one repo). |
 | `.pre-commit-config.yaml` | `ruff check --fix` and `ruff format` on staged files, and basic file hygiene. |

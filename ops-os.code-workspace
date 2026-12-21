@@ -61,18 +61,113 @@
     "version": "2.0.0",
     "tasks": [
       {
-        "label": "ops-os: check all seven",
+        "label": "ops-os: status of all seven",
         "type": "shell",
-        "command": "for r in lattice relay sigint dispatch helm seer conn; do echo \"== $r\"; make -C ../$r check || true; done",
+        "command": "tools/ops-os.sh status",
         "options": {
           "cwd": "${workspaceFolder:relay}"
         },
         "problemMatcher": []
       },
       {
+        "label": "ops-os: clone and pull all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh clone",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: pull all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh pull",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: create missing venvs",
+        "type": "shell",
+        "command": "tools/ops-os.sh install --missing",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": [],
+        "runOptions": {
+          "runOn": "folderOpen"
+        }
+      },
+      {
+        "label": "ops-os: install all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh install",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: lint all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each lint",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: fix all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each fix",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: types all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each types",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: test all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each test",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": [],
+        "group": "test"
+      },
+      {
+        "label": "ops-os: docs all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each docs",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: check all seven",
+        "type": "shell",
+        "command": "tools/ops-os.sh each check",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": [],
+        "group": "build"
+      },
+      {
         "label": "ops-os: conventions report",
         "type": "shell",
-        "command": "python tools/check_conventions.py ../lattice ../relay ../sigint ../dispatch ../helm ../seer ../conn --report",
+        "command": "tools/ops-os.sh each conventions",
         "options": {
           "cwd": "${workspaceFolder:relay}"
         },
@@ -81,11 +176,62 @@
       {
         "label": "ops-os: sync the dev kit",
         "type": "shell",
-        "command": "python tools/sync_devkit.py --siblings",
+        "command": "tools/ops-os.sh sync",
         "options": {
           "cwd": "${workspaceFolder:relay}"
         },
         "problemMatcher": []
+      },
+      {
+        "label": "ops-os: check the dev kit is in sync",
+        "type": "shell",
+        "command": "tools/ops-os.sh sync --check",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: run a drill",
+        "type": "shell",
+        "command": "tools/ops-os.sh drill ${input:drill}",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "ops-os: run a drill and keep it up",
+        "type": "shell",
+        "command": "tools/ops-os.sh drill ${input:drill} --keep",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": [],
+        "isBackground": true
+      },
+      {
+        "label": "ops-os: run every drill",
+        "type": "shell",
+        "command": "tools/ops-os.sh drill all",
+        "options": {
+          "cwd": "${workspaceFolder:relay}"
+        },
+        "problemMatcher": []
+      }
+    ],
+    "inputs": [
+      {
+        "id": "drill",
+        "type": "pickString",
+        "description": "Which drill (relay/drill/)",
+        "options": [
+          "freezer",
+          "gas-lift",
+          "outage",
+          "shift-change",
+          "tower"
+        ]
       }
     ]
   }

@@ -8,3 +8,4 @@ Steps for a job you already know you want to do. To learn Relay from the start, 
 - [Secure Relay](security.md): accounts, sites, tokens and plant networks.
 - [Operate Relay](operate.md): what to watch, and backups.
 - [Write a bridge](write-a-bridge.md): carry messages from a new protocol or broker.
+- [Work on all seven repos](workspace.md): clone, install and test the seven Ops OS repos side by side in one VS Code window.
