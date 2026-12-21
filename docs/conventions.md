@@ -270,7 +270,7 @@ Color carries state (OK, warn, bad) and the selection; it never decorates.
 ### Terminal console
 
 Pieces that people work by hand ship a keyboard console in [Textual](https://textual.textualize.io), like Sigint's
-and Lattice's:
+and Lattice's. [Consoles](ops-os/consoles.md) shows mockups of all seven following these rules:
 
 - A **splash banner** at launch: the piece's terminal logo mark beside its name in figlet, in the logo's colors.
   This is the only place brand colors appear. `--no-splash` skips it, and nothing prints off a terminal or with
