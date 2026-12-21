@@ -24,7 +24,7 @@ kinds:
 ```
 
 Kinds can also be registered over HTTP (`PUT /api/kinds/<kind>`) and are kept in the store (SQLite, or Postgres at a
-hub). `examples/kinds/` holds the kinds for Home Assistant, Sigint's alerts and the demo.
+hub). `examples/kinds/` holds the kinds for Home Assistant, Sigint's alerts, Dispatch's work events and the demo.
 
 ## Versions
 
