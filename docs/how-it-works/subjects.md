@@ -4,10 +4,10 @@ Every message is published on `<domain>.<site>.<kind>.<event>`:
 
 | Subject | Domain | Site | Kind | Event |
 |---|---|---|---|---|
-| `lattice.crm.entity.merged` | lattice | crm | entity | merged |
-| `sigint.lake.alert.opened` | sigint | lake | alert | opened |
-| `ha.hewie.state.changed` | ha | hewie | state | changed |
-| `work.ioc.case.closed` | work | ioc | case | closed |
+| `lattice.crm.entity.merged` | `lattice` | `crm` | `entity` | `merged` |
+| `sigint.lake.alert.opened` | `sigint` | `lake` | `alert` | `opened` |
+| `ha.hewie.state.changed` | `ha` | `hewie` | `state` | `changed` |
+| `work.ioc.case.closed` | `work` | `ioc` | `case` | `closed` |
 
 A message's **kind** is the same name without the site, `<domain>.<kind>.<event>`. One registered kind is
 published from every site: `sigint.alert.opened` is `sigint.lake.alert.opened` at the lake house and
