@@ -1,6 +1,6 @@
 # Project
 
-Relay is phase 1 of a build plan for a small operating system of services, each owning one question: Lattice
+Relay is phase 1 of the build plan for Ops OS, a small operating system of services, each owning one question: Lattice
 (identity), Relay (messaging), Sigint (behavior), Dispatch (work), Helm (control), Seer (agents and knowledge) and
 Conn (console). The same code serves two houses and an oil and gas operations center.
 
@@ -18,8 +18,10 @@ Done when Home Assistant events from both houses arrive at the hub and survive a
 
 ## Next
 
-- **Phase 2:** Lattice's event stream (merges, splits, retirements, review items) and Sigint's outputs on Relay. Done
-  when a Sigint alert and a Lattice merge both show in the console with the right entity ids.
-- **Phase 3:** Dispatch, the work system, starting cases from Relay triggers.
-- Later: NATS auth callout to the shared sign-in, Sparkplug B, OPC UA, Kafka and Event Hubs bridges, and a terminal
-  console like Lattice's and Sigint's.
+Relay hosts the plan for all of Ops OS: one [milestone per phase](https://github.com/areed145/relay/milestones), with
+an issue for each piece of work. See the [roadmap](../ops-os.md#roadmap) on the architecture page. Relay's own share:
+
+- **Phase 2:** [serve kind schemas](https://github.com/areed145/relay/issues/11), [the correlation rule](https://github.com/areed145/relay/issues/12) and [version rules](https://github.com/areed145/relay/issues/14).
+- **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35) and [readings into the home
+  historian](https://github.com/areed145/relay/issues/38).
+- Later: Sparkplug B, OPC UA, Kafka and Event Hubs bridges, and a terminal console like Lattice's and Sigint's.
