@@ -1,0 +1,9 @@
+lessons:
+  - key: hewie-outage
+    title: When hewie loses power, the sump is the first thing that matters
+    body: >-
+      hewie's sump pump and freezer are on the main panel, the router on a small battery. In an outage turn on the
+      battery backup sump pump first; the freezer holds for about two hours with the lid shut. The fiber modem has
+      half an hour of battery, so expect the house to go quiet after that: no news from it is not good news.
+    tags: [outage, power, sump]
+    entities: [element=hewie/PANEL, element=hewie/SUMP, element=hewie/FREEZER]

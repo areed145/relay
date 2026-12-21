@@ -1,0 +1,18 @@
+# Seer's lessons and answers on Relay: agents.<site>.*. Copied from areed145/seer examples/kinds/agents.yaml.
+kinds:
+  - kind: agents.lesson.added
+    description: Seer remembered a lesson
+    versions:
+      1: {type: object, required: [lesson_id, title], properties: {lesson_id: {type: string}, title: {type: string}, tags: {type: array}, source: {type: [string, "null"]}}}
+  - kind: agents.lesson.updated
+    description: A lesson changed
+    versions:
+      1: {type: object, required: [lesson_id]}
+  - kind: agents.lesson.removed
+    description: A lesson was forgotten
+    versions:
+      1: {type: object, required: [lesson_id]}
+  - kind: agents.answer.given
+    description: Seer answered a question
+    versions:
+      1: {type: object, required: [answer_id, question, model], properties: {answer_id: {type: string}, question: {type: string}, lessons: {type: array}, case_id: {type: [string, "null"]}, model: {type: string}, tools: {type: array, items: {type: string}}}}

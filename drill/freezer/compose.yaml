@@ -1,0 +1,84 @@
+# Release 1 at the lake house: everything on the NUC except NATS and Relay, which run from deploy/docker-compose.hub.yml.
+# Clone the seven repos side by side (~/src/relay, ~/src/sigint, ...), then
+#   cp drill/freezer/home.env.example drill/freezer/home.env     # fill in the tokens
+#   docker compose -f deploy/docker-compose.hub.yml --env-file deploy/hub.env up -d
+#   docker compose -f drill/freezer/compose.yaml --env-file drill/freezer/home.env up -d
+#   docker compose -f drill/freezer/compose.yaml --env-file drill/freezer/home.env run --rm ha-registry   # whenever devices change
+services:
+  lattice:
+    build: ../../../lattice
+    env_file: home.env
+    ports: ["8095:8095"]
+    volumes: [lattice-data:/var/lib/lattice]
+    restart: unless-stopped
+
+  influxdb:            # the home historian; Relay's influxdb bridge writes it, Sigint reads it
+    image: influxdb:2.7
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: readings
+      DOCKER_INFLUXDB_INIT_RETENTION: 400d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+    ports: ["8086:8086"]
+    volumes: [influx-data:/var/lib/influxdb2]
+    restart: unless-stopped
+
+  sigint:
+    build: ../../../sigint
+    env_file: home.env
+    environment:
+      LATTICE_URL: http://lattice:8095
+      SIGINT_ALARMS: /etc/sigint/alarms.yaml
+      SIGINT_LATTICE_ASSETS: /etc/sigint/assets.yaml
+      SIGINT_INFLUX_TOKEN: ${INFLUX_TOKEN}
+      SIGINT_NATS_USER: lake
+      SIGINT_NATS_PASSWORD: ${LAKE_NATS_PASSWORD}
+      SIGINT_SINKS: "relay+nats://host.docker.internal:4222?site=lake"
+    command: ["sigint", "serve", "--host", "0.0.0.0", "--port", "8000", "--every", "5min",
+              "--source", "influx+http://influxdb:8086?org=home&bucket=readings"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./sigint:/etc/sigint:ro
+      - sigint-data:/data
+    depends_on: [lattice, influxdb]
+    restart: unless-stopped
+
+  dispatch:
+    build: ../../../dispatch
+    env_file: home.env
+    ports: ["8100:8100"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ../../../dispatch/deploy/dispatch.lake.yaml:/etc/dispatch/dispatch.yaml:ro
+      - ../../examples/kinds:/etc/dispatch/kinds:ro
+      - dispatch-data:/var/lib/dispatch
+    restart: unless-stopped
+
+  conn:
+    build: ../../../conn
+    command: ["conn", "serve"]
+    env_file: home.env
+    environment: {CONN_CONFIG: /etc/conn/conn.yaml}
+    ports: ["8110:8110"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["../../../conn/deploy/conn.lake.yaml:/etc/conn/conn.yaml:ro"]
+    restart: unless-stopped
+
+  ha-registry:         # one-shot: Home Assistant's registries into Lattice's home namespace
+    build: ..
+    profiles: [tools]
+    env_file: home.env
+    entrypoint: ["python", "/stack/ha_registry.py", "--house", "lake", "--ha", "ws://homeassistant.local:8123/api/websocket",
+                 "--lattice", "http://lattice:8095", "--ontology", "/stack/lattice/home.yaml"]
+    environment: {HA_TOKEN: "${LAKE_HA_TOKEN}"}
+    volumes: [".:/stack:ro"]
+    depends_on: [lattice]
+
+volumes:
+  lattice-data:
+  influx-data:
+  sigint-data:
+  dispatch-data:

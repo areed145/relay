@@ -1,0 +1,9 @@
+lessons:
+  - key: mw04-loading
+    title: MW-04 loads up on cold nights
+    body: >-
+      MW-04 makes a lot of water. On cold nights its plunger stops arriving and the well loads up over several hours:
+      the gas rate falls and the casing pressure climbs. An hour's shut-in builds enough casing pressure to unload it.
+      The night shift usually asks for the shut-in and the day shift sees it through.
+    tags: [gas-well, loading, plunger]
+    entities: [element=mesa/MW-04]

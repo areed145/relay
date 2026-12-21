@@ -1,0 +1,10 @@
+# Seer at the lake hub for the outage drill: the offline "echo" provider works agent:seer's brief step.
+site: lake
+service: seer
+store: "sqlite:///${STATE}/seer.db"
+nats: {servers: ["nats://127.0.0.1:4225"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8404}
+provider: {type: echo}
+lessons_per_answer: 5
+dispatch: {url: "http://127.0.0.1:8400", agent: seer, poll: 1s}

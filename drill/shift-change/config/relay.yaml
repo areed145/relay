@@ -1,0 +1,37 @@
+# Relay for the shift-change drill: the operations center's hub. The pager has two phones: the operator's console
+# and the shift supervisor's. Whoever is on shift carries them; the pager can't know who that is.
+deployment: ops-center
+site: mesa
+service: relay
+nats: {servers: ["nats://127.0.0.1:4227"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}            # empty: the drill pushes every piece's kinds when it onboards
+topology:
+  role: hub
+  sites: [mesa]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 1d}
+state: {heartbeat: 30s}
+http: {port: 8496}
+bridges:
+  - name: pager-operator
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8523", token_env: DRILL_PAGER_TOKEN, services: [operator_console]}
+    link: "http://127.0.0.1:8510/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
+  - name: pager-supervisor
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8523", token_env: DRILL_PAGER_TOKEN, services: [shift_supervisor]}
+    routes:
+      - {match: work.*.task.escalated, title: "Overdue at {site}", message: "A task is past due", link: "http://127.0.0.1:8510/m/#/case/{case_id}"}
+      - match: control.*.command.requested
+        when: {state: pending}
+        title: "Approve a command at {site}"
+        message: "{action} on {target}: {reason}"
+        link: "http://127.0.0.1:8510/m/#/command/{command_id}"

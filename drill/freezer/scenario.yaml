@@ -1,0 +1,8 @@
+# The freezer drill (Release 1's thin loop at the lake house): what drill/kit starts, and what it onboards.
+site: lake
+ports: {nats: 4222, lattice: 8095, relay: 8096, dispatch: 8100, conn: 8110, pager: 8123}
+lattice:
+  namespace: home
+  ontology: lattice/home.yaml
+  loader: ha_registry.py           # Home Assistant's saved registries
+  register: sample/ha-lake

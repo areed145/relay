@@ -1,0 +1,67 @@
+"""A site's asset register as one Lattice source: the generic loader the drills use when the site has no loader of
+its own (the freezer drill reads Home Assistant's registries, the gas lift drill a PI AF export).
+
+The register is two CSV files in a folder:
+
+- ``elements.csv``: ``element, kind, parent, description`` and one column per relation the ontology names (say
+  ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated.
+- ``attributes.csv``: ``element, attribute, tag, unit``: the historian tags on each element. A tag is named
+  ``<element>.<attribute>``, so Sigint takes its role from the part after the dot.
+
+Identifiers: the site (``site=<site>``), each element qualified with the site (``element=<site>/<element>``), and
+each tag by the historian's own name (``tag=<tag>``). Elements without a parent are part of the site.
+"""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+from typing import Any
+
+FIXED = {"element", "kind", "parent", "description", "name"}
+
+
+def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
+    with (folder / "elements.csv").open(newline="") as f:
+        elements = list(csv.DictReader(f))
+    with (folder / "attributes.csv").open(newline="") as f:
+        attributes = list(csv.DictReader(f))
+    src = f"register_{site}"
+    recs: list[dict[str, Any]] = [{"key": "site", "kind": "site", "name": label or site.title(), "identifiers": {"site": site}}]
+    rels: list[dict[str, Any]] = []
+
+    def rel(rtype: str, a: str, b: str) -> None:
+        rels.append({"type": rtype, "from": f"{src}:{a}", "to": f"{src}:{b}"})
+
+    known = {e["element"] for e in elements}
+    for e in elements:
+        key = f"element/{e['element']}"
+        attrs = {"description": e["description"]} if e.get("description") else {}
+        recs.append(
+            {
+                "key": key,
+                "kind": e["kind"],
+                "name": f"{site}/{e.get('name') or e['element']}",
+                "identifiers": {"element": f"{site}/{e['element']}"},
+                "attributes": attrs,
+            }
+        )
+        parent = e.get("parent") or ""
+        rel("part_of", key, f"element/{parent}" if parent in known else "site")
+        for col, val in e.items():
+            if col in FIXED or not val:
+                continue
+            for other in val.split(";"):
+                if other.strip() not in known:
+                    raise ValueError(f"element {e['element']}: {col} names {other!r}, which is not in elements.csv")
+                rel(col, key, f"element/{other.strip()}")
+    for a in attributes:
+        if a["element"] not in known:
+            raise ValueError(f"tag {a['tag']}: element {a['element']!r} is not in elements.csv")
+        key = f"tag/{a['tag']}"
+        attrs = {k: a[k] for k in ("attribute", "unit") if a.get(k)}
+        recs.append(
+            {"key": key, "kind": "tag", "name": f"{site}/{a['tag']}", "identifiers": {"tag": a["tag"]}, "attributes": attrs}
+        )
+        rel("part_of", key, f"element/{a['element']}")
+    return {"source": src, "records": recs, "relations": rels}

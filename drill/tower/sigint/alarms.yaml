@@ -1,0 +1,26 @@
+# Harbor tower's alarm records (Sigint's, ISA-18.2): what each facility alarm means, what the controller does, and
+# how fast. A glide slope out of tolerance gives a controller two minutes; Dispatch's process has its own SLA.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: glide-slope-out
+    match: {monitor: "limits:ddm", asset: "gs-*"}
+    summary: "{name} glide slope out of tolerance"
+    cause: The transmitter drifted, the monitor antenna is wet or blocked, or a vehicle is in the critical area
+    consequence: Aircraft on the ILS get a false glide path
+    severity: severe
+    response: Stop clearing ILS approaches to the runway (localizer only, or the other runway), tell approach, and ask tech ops to transfer to the standby transmitter
+    respond_within: 2min
+  - id: localizer-out
+    match: {monitor: "limits:ddm", asset: "loc-*"}
+    summary: "{name} localizer out of tolerance"
+    severity: severe
+    response: Stop clearing ILS approaches to the runway, tell approach, and ask tech ops to transfer to the standby transmitter
+    respond_within: 2min
+  - id: edge-lights-low
+    match: {monitor: "limits:current", asset: "ccr-*"}
+    summary: "{name} edge lights dim or partly out"
+    cause: A lamp or a series transformer on the loop failed, or the regulator dropped a step
+    consequence: Pilots may not see the runway's edges at night or in low visibility
+    severity: major
+    response: Tell tech ops; if it stays low, put the lights out of service on the ATIS and stop night operations on the runway
+    respond_within: 15min

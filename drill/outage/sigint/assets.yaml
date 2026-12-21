@@ -1,0 +1,10 @@
+# What Sigint watches at hewie, read from Lattice's house namespace. Sigint runs at the house (beside its NATS leaf
+# node), so it keeps watching while the house is cut off.
+lattice: {url: "${LATTICE_URL}", namespace: house, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - {entity: element=hewie/PANEL,   id: hewie-panel,   limits: {mains_v: {low: 200, on_delay: 2min}}}
+  - {entity: element=hewie/UPS,     id: hewie-ups,     limits: {battery: {low: 25, on_delay: 2min}}}
+  - {entity: element=hewie/FREEZER, id: hewie-freezer, limits: {temperature: {high: -10, on_delay: 10min}}}
+  - {entity: element=hewie/SUMP,    id: hewie-sump,    limits: {level: {high: 75, on_delay: 5min}}}

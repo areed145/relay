@@ -1,0 +1,10 @@
+# What Seer knows about Harbor's facilities before the drill. entities are Lattice identifiers.
+lessons:
+  - key: gs-rain
+    title: GS-28R alarms in heavy rain are usually its monitor, not its signal
+    body: >-
+      When GS-28R's DDM alarm comes up in heavy rain, it has twice been water on the near-field monitor antenna.
+      Transfer to the standby transmitter anyway: if the alarm clears within a minute it was the transmitter, if it
+      stays it is the monitor, and tech ops must flight-check before the ILS returns to service.
+    tags: [ils, glide-slope, navaid]
+    entities: [element=harbor/GS-28R]

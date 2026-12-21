@@ -1,0 +1,99 @@
+# Drills: one loop, five kinds of site
+
+Each drill runs all seven pieces of Ops OS end to end on one machine, on a site of its own, from an empty state,
+and replays a recorded fault through them. Five sites, chosen so that each tests something different rather than the
+same loop in a new setting:
+
+| Drill | Site | What it tests |
+|---|---|---|
+| [`freezer/`](freezer/README.md) | A house (`lake`) | The thin loop: one alarm, one person, accept or decline (Release 1) |
+| [`gas-lift/`](gas-lift/README.md) | A gas lift field (`northfield`) | A cascade: one compressor trip, 25 alarms, cause and symptoms, a two-person restart |
+| [`tower/`](tower/README.md) | An airport tower (`harbor`) | Positions, a relief mid-fault, time limits of a minute, no action without approval |
+| [`outage/`](outage/README.md) | Two houses (`lake` hub, `hewie` leaf) | Several faults from one cause, and the site going dark while it happens |
+| [`shift-change/`](shift-change/README.md) | An operations center (`mesa`) | A problem that builds for hours, and a case that crosses a shift handover |
+
+## Run one
+
+With the seven repos cloned side by side, `make install` run in each, and relay installed in Sigint's venv
+(`uv pip install -p sigint/.venv/bin/python -e relay`), and `nats-server` on the PATH:
+
+```bash
+sigint/.venv/bin/python relay/drill/tower/drill.py              # start, onboard, replay, check, stop
+sigint/.venv/bin/python relay/drill/tower/drill.py --keep       # and leave it running, to look at in Conn
+sigint/.venv/bin/python relay/drill/tower/drill.py --report tower.json   # and write the numbers and findings
+```
+
+Every drill uses its own ports (the freezer drill's plus 100 per drill), so they can run side by side, and its own
+temporary state folder, so it passes as many times as it is run. Lines marked `✓` are checks; lines marked `!` are
+findings: things that work but show where the design still assumes one kind of site. Exit 0 when every check passed.
+
+## How a drill is built
+
+Everything a drill needs is in its folder; nothing reads another repo's files:
+
+| In `drill/<scenario>/` | What the kit does with it |
+|---|---|
+| `scenario.yaml` | The site, the ports, the namespace and register; for `outage`, the leaf site and its uplink |
+| `config/` | Starts each piece with its file (`${STATE}` and `${KINDS}` filled in): the only way Dispatch and Helm take processes and policies |
+| `lattice/`, `register/` | **Onboards** Lattice: creates the namespace with the ontology, then syncs the register (the generic `kit/register.py`, or the site's own loader) |
+| `seer/lessons.yaml` | **Onboards** Seer: posts each lesson, its entities resolved to Lattice ids |
+| `sigint/assets.yaml`, `sigint/alarms.yaml` | **Onboards** Sigint: reads its assets and their tags from Lattice, and its alarm records |
+| `data/historian.csv.gz` | The recorded history the drill replays, shifted so it ends now (`data/generate.py` wrote the synthetic ones) |
+| `drill.py` | The steps, each through a piece's own API: Conn for what a person does, the owner's API for the rest |
+
+Every piece's kinds are pushed to Relay at the start from `examples/kinds`, where Relay keeps a copy of each piece's.
+Sigint runs inside the drill: it has no service yet that reads Lattice assets and a historian on its own, so the drill
+is its runner. The pager is a stand-in shaped like Home Assistant's notify service, the only target Relay's notify
+bridge has.
+
+`kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
+drill cuts, and the calls a drill makes.
+
+## What generalizes
+
+The gas lift drill found where Ops OS assumed a house ([#106](https://github.com/areed145/relay/issues/106), fixes
+[#98](https://github.com/areed145/relay/issues/98) to [#105](https://github.com/areed145/relay/issues/105)). The three
+new drills say which of those fixes are patterns every site needs and which belong to one domain.
+
+### Patterns every site needs
+
+| Pattern | Gas lift | Tower | Outage | Shift change | Issues |
+|---|---|---|---|---|---|
+| **Group symptoms under their cause, by what is upstream in Lattice.** The relation is the site's (`lift_gas_from`, `powered_by`, `online_via`, `serves`), never a word in code | 24 wells under one trip | | Freezer, sump and battery all on the panel | | [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72) |
+| **A case lives as long as its alerts, in any order they arrive** | Trip closed with 23 symptoms open | | The cause closed before its symptoms reached the hub; a close that beat its open left cases open forever | | [#99](https://github.com/areed145/relay/issues/99), [#108](https://github.com/areed145/relay/issues/108) |
+| **Paging is a policy: to whom, how many, how stale** | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
+| **Who is on, and handing over** | | Relief mid-fault: no hand-off in Conn, no briefing, the command stays with the relieved | | Escalation to the off-shift supervisor; handover one task at a time; the command doesn't move | | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) |
+| **Time limits come from the alarm, and someone hears when one is missed** | 15 min triage for a trip and a well alike | 1 min for a 2 min and a 15 min alarm alike; an expired approval nobody hears of | | | [#112](https://github.com/areed145/relay/issues/112), [#113](https://github.com/areed145/relay/issues/113) |
+| **Only people approve, and Helm knows who** | Two-person rule rests on a name | An agent approved under a policy with no roles | | A night operator's command runs after they leave | [#111](https://github.com/areed145/relay/issues/111), [#35](https://github.com/areed145/relay/issues/35) |
+| **Silence is a signal, and the edge keeps learning** | | | Nothing at the hub says the house went dark; triage never reaches the house's Sigint; a command to the dark house "succeeds" | | [#110](https://github.com/areed145/relay/issues/110), [#109](https://github.com/areed145/relay/issues/109), [#102](https://github.com/areed145/relay/issues/102) (permissives), [#89](https://github.com/areed145/relay/issues/89) |
+| **Sigint's assets from Lattice in a site's shape, trends included** | 28 entries, roles from tag names | 6 near-identical entries | | 6 identical entries; a decline 6 h before its limit | [#101](https://github.com/areed145/relay/issues/101), [#114](https://github.com/areed145/relay/issues/114) |
+| **A site is onboarded over each piece's API** | Every drill | Every drill | Every drill | Every drill | [#115](https://github.com/areed145/relay/issues/115), [#105](https://github.com/areed145/relay/issues/105) (done here) |
+| **Conn forwards an owner's answer unchanged** | Helm's 409 as a 502 | No hand-off action | Dispatch's 409 as a 502 | Seer's answer not on the case | [#103](https://github.com/areed145/relay/issues/103), [#50](https://github.com/areed145/relay/issues/50) |
+
+### Specific to one kind of site
+
+- **An industrial adapter and grouped commands** ([#102](https://github.com/areed145/relay/issues/102)): OPC UA or
+  Modbus, and shedding lift gas over many wells as one decision, are the field's. What carries across from #102 is
+  the permissive read from live state, now including "is the target's site reachable" (the outage drill).
+- **Lessons recalled by entity** ([#104](https://github.com/areed145/relay/issues/104)): the three new drills name
+  their lessons' entities and Seer cited the right ones; the miss showed only at the field, where one lesson's words
+  fit a neighbor's fault. Still right in principle, and lower in the order.
+- **ISA-18.2's flood count** (more than 10 alarms in 10 minutes): an industrial operator's measure. At home the same
+  pattern is four pages from one outage, still worth one page.
+
+### The order that pays off now
+
+1. [#108](https://github.com/areed145/relay/issues/108): cases that never close after any reconnect or replay.
+2. [#98](https://github.com/areed145/relay/issues/98) and [#72](https://github.com/areed145/relay/issues/72) with
+   the relation configurable per namespace, then [#99](https://github.com/areed145/relay/issues/99).
+3. [#100](https://github.com/areed145/relay/issues/100) and [#113](https://github.com/areed145/relay/issues/113):
+   one page per flood, saying when and whether still open; deadlines that reach someone.
+4. [#49](https://github.com/areed145/relay/issues/49) and [#50](https://github.com/areed145/relay/issues/50): who is
+   on, and a handover that moves cases, steps and commands together.
+5. [#111](https://github.com/areed145/relay/issues/111) and [#35](https://github.com/areed145/relay/issues/35).
+6. [#110](https://github.com/areed145/relay/issues/110) and [#109](https://github.com/areed145/relay/issues/109),
+   toward [#89](https://github.com/areed145/relay/issues/89).
+7. [#112](https://github.com/areed145/relay/issues/112), [#114](https://github.com/areed145/relay/issues/114),
+   [#101](https://github.com/areed145/relay/issues/101), [#115](https://github.com/areed145/relay/issues/115),
+   [#103](https://github.com/areed145/relay/issues/103); then [#102](https://github.com/areed145/relay/issues/102)
+   and [#104](https://github.com/areed145/relay/issues/104).

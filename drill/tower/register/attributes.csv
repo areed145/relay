@@ -1,0 +1,11 @@
+element,attribute,tag,unit
+LOC-28R,ddm,LOC-28R.ddm,uA
+LOC-28R,rf_power,LOC-28R.rf_power,%
+GS-28R,ddm,GS-28R.ddm,uA
+GS-28R,rf_power,GS-28R.rf_power,%
+LOC-28L,ddm,LOC-28L.ddm,uA
+LOC-28L,rf_power,LOC-28L.rf_power,%
+GS-28L,ddm,GS-28L.ddm,uA
+GS-28L,rf_power,GS-28L.rf_power,%
+CCR-28R,current,CCR-28R.current,A
+CCR-28L,current,CCR-28L.current,A

@@ -1,0 +1,9 @@
+element,kind,parent,powered_by,online_via,description
+PANEL,supply,,,,Utility feed and main panel
+UPS,ups,,PANEL,,Battery backup for the network closet
+ONT,network,,PANEL,,Fiber modem (its own 30 minute battery)
+ROUTER,network,,UPS,ONT,Router
+EDGE,computer,,UPS,ROUTER,The house's mini PC: NATS leaf node and Sigint
+FREEZER,appliance,,PANEL,,Chest freezer in the garage
+SUMP,pump,,PANEL,,Sump pump in the basement
+BACKUP-PUMP,pump,,UPS,,Battery backup sump pump on a smart plug

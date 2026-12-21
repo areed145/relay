@@ -1,0 +1,11 @@
+# The operations center's alarm records for its gas wells.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: well-rate-low
+    match: {monitor: "limits:gas_rate", asset: "mw-*"}
+    summary: "{name} gas rate is low"
+    cause: Liquid loading, a stuck plunger, a frozen choke, or high line pressure
+    consequence: The well makes less gas, and loads up until it dies if nothing is done
+    severity: major
+    response: Check the plunger's arrivals and the casing-tubing pressure; if it is loading, shut it in to build pressure and open it to unload
+    respond_within: 4h

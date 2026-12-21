@@ -1,0 +1,23 @@
+# Helm at the lake hub for the outage drill. At home Adam needs nobody's approval to switch a plug at either house.
+# The adapter is "log" (the drill has no Home Assistant): it records the command and reaches no house.
+site: lake
+service: helm
+store: "sqlite:///${STATE}/helm.db"
+nats: {servers: ["nats://127.0.0.1:4225"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8402}
+
+roles:
+  adam: [owner]
+
+adapters:
+  ha: {type: log}
+
+routes:
+  - {match: {action: "switch.*"}, adapter: ha}
+
+policies:
+  - name: house-switches
+    match: {action: "switch.*"}
+    approvals: 0
+    expires: 15m

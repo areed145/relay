@@ -1,0 +1,8 @@
+element,kind,parent,flows_to,description
+SALES,pipeline,,,Sales line to the gas plant
+MW-01,well,,SALES,Gas well MW-01 (plunger lift)
+MW-02,well,,SALES,Gas well MW-02 (plunger lift)
+MW-03,well,,SALES,Gas well MW-03 (plunger lift)
+MW-04,well,,SALES,Gas well MW-04 (plunger lift)
+MW-05,well,,SALES,Gas well MW-05 (plunger lift)
+MW-06,well,,SALES,Gas well MW-06 (plunger lift)

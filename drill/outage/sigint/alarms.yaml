@@ -1,0 +1,32 @@
+# hewie's alarm records. One cause (the power) raises all four; the records can't say so.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: power-out
+    match: {monitor: "limits:mains_v", asset: "*-panel"}
+    summary: "The power is out at {name}"
+    cause: A utility outage, or the main breaker tripped
+    consequence: The sump pump and the freezer stop; the internet goes when the fiber modem's battery runs out
+    severity: severe
+    response: Turn on the backup sump pump, check the utility's outage map, and keep the freezer shut
+    respond_within: 30min
+  - id: sump-high
+    match: {monitor: "limits:level", asset: "*-sump"}
+    summary: "{name} sump is filling"
+    consequence: The basement floods
+    severity: severe
+    response: Make sure a pump is running; get someone to the house if the level keeps rising
+    respond_within: 30min
+  - id: freezer-warm
+    match: {monitor: "limits:temperature", asset: "*-freezer"}
+    summary: "{name} is warm"
+    consequence: The food in it thaws and spoils
+    severity: major
+    response: Keep the lid shut; move the food if it stays above -10 °C
+    respond_within: 2h
+  - id: ups-low
+    match: {monitor: "limits:battery", asset: "*-ups"}
+    summary: "{name} battery is low"
+    consequence: The router and the house's computer go dark
+    severity: major
+    response: Shed what the battery feeds, or expect the house to go offline
+    respond_within: 30min

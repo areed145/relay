@@ -1,0 +1,37 @@
+# Dispatch for the field drill on one machine: the work site's on-call rota and its alarm process, local NATS and a
+# throwaway store.
+site: northfield
+service: dispatch
+store: "sqlite:///${STATE}/dispatch.db"
+nats: {servers: ["nats://127.0.0.1:4223"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8200}
+
+roles:
+  jo:  [on-call, operator]          # the field operator on call tonight
+  sam: [control-room, supervisor]   # the control room supervisor, who approves commands
+
+processes:
+  # An alarm is triaged by the on-call operator (paged), Seer gathers what is known about the entity, and whoever
+  # accepted it responds. It closes when Sigint clears the alarm.
+  lift-gas-alarm:
+    description: Triage a field alarm, brief it from past lessons, respond, and close when it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m, escalate_to: supervisor}
+      - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
+      - {name: respond, title: Do what the alarm's response says, sla: 1h, escalate_to: supervisor}
+
+triggers:
+  # Every alarm-class alert opens its own case, closed when Sigint closes the alert. A trip and the 24 well alarms it
+  # causes open 26 cases: the trigger keys on the alert, and nothing in a well's alert names the trip upstream.
+  - name: sigint-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: lift-gas-alarm
+    triage: true
+    feedback: data.alert_id
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

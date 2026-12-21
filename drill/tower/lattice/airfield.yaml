@@ -1,0 +1,32 @@
+# The airfield namespace: what a tower's facilities register says exists (runways, the navaids and lighting
+# regulators that serve them, the monitor readings on each), loaded by drill/kit/register.py. Element identifiers are
+# qualified with the site ("harbor/GS-28R"); monitor tags keep their own names ("GS-28R.ddm").
+label: Airfield
+description: Runways, the navaids and lighting that serve them, and the monitor readings on each.
+strict: true
+
+kinds:
+  site:     {label: Airport, color: "#8e7cc3"}
+  runway:   {label: Runway, color: "#e0a35b"}
+  navaid:   {label: Navaid, description: An ILS localizer or glide slope, color: "#5b8fe0"}
+  lighting: {label: Lighting circuit, description: A constant current regulator and the lights on its loop, color: "#e0d35b"}
+  tag:      {label: Monitor reading, description: One measured series from a facility's monitor, color: "#3fb6a8"}
+
+relations:
+  part_of: {label: Part of, from: [tag, navaid, lighting, runway], to: [navaid, lighting, site]}
+  serves:  {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
+
+identifiers:
+  element: {match: exact, unique: true}       # harbor/GS-28R
+  site:    {match: exact, unique: true}       # harbor
+  tag:     {match: exact, unique: true}       # GS-28R.ddm
+
+hierarchies:
+  equipment:
+    label: Facilities
+    relations: [part_of]
+    kinds:
+      tag:      {parents: [navaid, lighting], required: true}
+      navaid:   {parents: [site], required: true}
+      lighting: {parents: [site], required: true}
+      runway:   {parents: [site], required: true}

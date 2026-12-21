@@ -1,0 +1,38 @@
+# The house namespace: what a house's equipment register says exists and how it gets power and internet, loaded by
+# drill/kit/register.py. powered_by says what loses power with what; online_via what loses the internet with what.
+label: House
+description: A house's supply, backup power, network and appliances, how each is powered, and the readings on each.
+strict: true
+
+kinds:
+  site:      {label: House, color: "#8e7cc3"}
+  supply:    {label: Supply, description: The utility feed and the main panel, color: "#e07b5b"}
+  ups:       {label: Battery backup, color: "#e0a35b"}
+  network:   {label: Network device, color: "#5b8fe0"}
+  computer:  {label: Computer, color: "#5bc0e0"}
+  appliance: {label: Appliance, color: "#7cc35b"}
+  pump:      {label: Pump, color: "#3f8fb6"}
+  tag:       {label: Reading, color: "#3fb6a8"}
+
+relations:
+  part_of:    {label: Part of, from: [tag, supply, ups, network, computer, appliance, pump], to: [supply, ups, network, computer, appliance, pump, site]}
+  powered_by: {label: Powered by, from: [ups, network, computer, appliance, pump], to: [supply, ups]}
+  online_via: {label: Online via, from: [network, computer], to: [network]}
+
+identifiers:
+  element: {match: exact, unique: true}       # hewie/FREEZER
+  site:    {match: exact, unique: true}       # hewie
+  tag:     {match: exact, unique: true}       # FREEZER.temperature
+
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:       {parents: [supply, ups, network, computer, appliance, pump], required: true}
+      supply:    {parents: [site], required: true}
+      ups:       {parents: [site], required: true}
+      network:   {parents: [site], required: true}
+      computer:  {parents: [site], required: true}
+      appliance: {parents: [site], required: true}
+      pump:      {parents: [site], required: true}

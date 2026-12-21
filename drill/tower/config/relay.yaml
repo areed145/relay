@@ -1,0 +1,43 @@
+# Relay for the tower drill: the tower's own hub. Pages go to positions, not people: one stand-in phone at the local
+# control position, one at the controller in charge's desk, one in tech ops. The notify bridge's only target is Home
+# Assistant's notify service, so the stand-in is shaped like it; a tower has no Home Assistant.
+deployment: tower
+site: harbor
+service: relay
+nats: {servers: ["nats://127.0.0.1:4224"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}            # empty: the drill pushes every piece's kinds when it onboards
+topology:
+  role: hub
+  sites: [harbor]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 1d}
+state: {heartbeat: 30s}
+http: {port: 8296}
+bridges:
+  - name: pager-local
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [local_control]}
+    link: "http://127.0.0.1:8310/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "Facility alarm: tap to triage"}
+  - name: pager-cic
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [cic_desk]}
+    link: "http://127.0.0.1:8310/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.escalated, title: "Overdue at {site}: {title}", message: "Nobody answered in time"}
+  - name: pager-techops
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [techops]}
+    routes:
+      - match: control.*.command.requested
+        when: {state: pending}
+        title: "Approve a command at {site}"
+        message: "{action} on {target}: {reason}"
+        link: "http://127.0.0.1:8310/m/#/command/{command_id}"

@@ -1,0 +1,38 @@
+# The field namespace: what a gas lift field's asset register (PI AF, or any export shaped like it) says exists, and
+# how lift gas reaches each well. Loaded by drill/gas-lift/af_register.py; element identifiers are qualified with the
+# site ("northfield/GL-03"), historian tags are the historian's own names ("GL-03.casing_p").
+#
+# Sigint reads its assets from here (an asset is a station, a compressor or a well; its tags are the tag entities
+# that are part of it), Dispatch cases and Helm commands name these ids, and lift_gas_from says which wells lose lift
+# when a station's compressors trip.
+label: Field
+description: Gas lift wells, the compression station that supplies their lift gas, and the historian tags on each.
+strict: true
+
+kinds:
+  site:       {label: Field, color: "#8e7cc3"}
+  station:    {label: Compression station, description: Compresses lift gas into the injection header, color: "#e0a35b"}
+  compressor: {label: Compressor unit, description: One unit of a compression station, color: "#e07b5b"}
+  well:       {label: Well, description: A gas lift well, color: "#5b8fe0"}
+  tag:        {label: Historian tag, description: One measured series in the historian (a PI point), color: "#3fb6a8"}
+
+relations:
+  part_of:       {label: Part of, from: [tag, compressor, station, well], to: [compressor, station, well, site]}
+  lift_gas_from: {label: Lift gas from, description: The station whose header injects this well's lift gas,
+                  from: [well], to: [station]}
+
+identifiers:
+  af_element: {match: exact, unique: true}                         # northfield/GL-03
+  af_site:    {match: exact, unique: true}                         # northfield
+  scada_tag:  {match: exact, unique: true}                         # GL-03.casing_p
+
+hierarchies:
+  equipment:
+    label: Equipment
+    description: Each tag on its unit, station or well, and those on the field
+    relations: [part_of]
+    kinds:
+      tag:        {parents: [compressor, station, well], required: true}
+      compressor: {parents: [station], required: true}
+      station:    {parents: [site], required: true}
+      well:       {parents: [site], required: true}

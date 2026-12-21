@@ -1,0 +1,27 @@
+# The lake hub for the outage drill: the home's hub, with hewie as a leaf. Pages go to Adam's phone.
+deployment: home
+site: lake
+service: relay
+nats: {servers: ["nats://127.0.0.1:4225"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}            # empty: the drill pushes every piece's kinds when it onboards
+topology:
+  role: hub
+  sites: [lake, hewie]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 14d}
+state: {heartbeat: 30s}
+http: {port: 8396}
+bridges:
+  - name: pager
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8423", token_env: DRILL_PAGER_TOKEN,
+             services: [mobile_app_adams_phone]}
+    link: "http://127.0.0.1:8410/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
