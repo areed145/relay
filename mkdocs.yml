@@ -66,6 +66,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Ops OS: ops-os.md
   - Getting started:
       - getting-started/index.md
       - Install: getting-started/install.md
