@@ -193,6 +193,15 @@ Scripting commands print tables for a person and take `--json` for a program. Co
 - **Consuming.** A consumer is idempotent on the envelope `id`, reads `schema` before `data`, and ignores fields it
   doesn't know.
 
+## Names
+
+- **One word, one meaning.** The [glossary](ops-os/glossary.md) has every domain word, the piece that owns it, its
+  class or schema, its subjects and the words not to use. Name classes, fields, routes, subjects and screens from it.
+- **A new word gets a row first.** A new term, class in `models.py` or kind is added to the glossary in the same pull
+  request, owned by the piece whose question it answers.
+- **Qualify a shared word.** Where two pieces need one word, say whose: *entity kind* and *message kind*, *record
+  source* and *data source*, *command action* and *Conn action*.
+
 ## Ids and time
 
 - **Lattice ids are the only keys shared between pieces.** A message, alert, case, command and lesson point at
@@ -358,7 +367,9 @@ recorded in Relay's repo.
 `tools/check_conventions.py` in Relay's repo checks the parts of this page a script can see: the files above, the
 pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP routes, the docs folders, the
 [developer kit](#developer-kit), and that the "Part of Ops OS" section and CLAUDE.md's "Ops OS" and "Working here"
-sections match across the seven.
+sections match across the seven. It also checks names against the [glossary](ops-os/glossary.md): every kind a
+piece publishes is listed, every class in a piece's `models.py` is listed for that piece, no class is named after
+another piece's term or a word the glossary rules out, and CLAUDE.md points at the glossary.
 
 ```bash
 python tools/check_conventions.py ../lattice ../relay ../sigint ...   # local checkouts

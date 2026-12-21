@@ -5,13 +5,16 @@
     python tools/check_conventions.py --clone --markdown --report          # what the Conventions workflow runs
 
 It checks only what a script can see in the files: the repo's shape, pyproject settings, CI steps, the Dockerfile,
-the command's verbs, the HTTP routes, the docs folders, and that the shared Ops OS sections match across repos. The
-rest is in the page's "Where pieces differ today" table. Standard library only, so it runs anywhere.
+the command's verbs, the HTTP routes, the docs folders, that the shared Ops OS sections match across repos, and that
+names follow the glossary (docs/ops-os/glossary.md). The rest is in the page's "Where pieces differ today" table.
+Standard library only, so it runs anywhere.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
+import fnmatch
 import re
 import subprocess
 import sys
@@ -26,6 +29,8 @@ PIECES = ["lattice", "relay", "sigint", "dispatch", "helm", "seer", "conn"]
 NAMES = {p: p.capitalize() for p in PIECES}
 GITHUB = "https://github.com/areed145/{}.git"
 CONVENTIONS_URL = "https://areed145.github.io/relay/conventions/"
+GLOSSARY_URL = "https://areed145.github.io/relay/ops-os/glossary/"
+GLOSSARY_FILE = Path(__file__).resolve().parent.parent / "docs" / "ops-os" / "glossary.md"
 MAKE_TARGETS = ["install", "lint", "types", "test", "docs", "check", "demo"]
 CLI_VERBS = ["serve", "mcp", "demo", "check"]
 ROUTES = ["/healthz", "/readyz", "/metrics", "/api/info"]
@@ -224,6 +229,129 @@ def check_devkit(r: Repo) -> None:
     r.check("claude", '"Working here" in CLAUDE.md', "## Working here" in r.read("CLAUDE.md"), "no section")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Names: the glossary (docs/ops-os/glossary.md)
+
+
+@dataclass
+class Glossary:
+    """What the glossary's tables say, as far as a script needs it."""
+
+    classes: dict[str, set[str]] = field(default_factory=dict)  # class name -> pieces it is listed for ("all": any)
+    kinds: dict[str, str] = field(default_factory=dict)  # kind, or a pattern like control.hold.* -> owning piece
+    avoid: set[str] = field(default_factory=set)  # the bold words under Don't say: never in a class name
+    plumbing: set[str] = field(default_factory=set)  # names any piece may use
+
+    @classmethod
+    def parse(cls, text: str) -> Glossary:
+        g = cls()
+        terms: set[str] = set()
+        header: list[str] = []
+        for line in text.splitlines():
+            if not line.startswith("|"):
+                header = []
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not header:
+                header = [c.lower() for c in cells]
+                continue
+            if set("".join(cells)) <= set("-: "):
+                continue
+            row = dict(zip(header, cells, strict=False))
+            owners = _owners(row.get("owner", ""))
+            if "kind" in row:
+                for kind in re.findall(r"`([a-z0-9_*.-]+)`", row["kind"]):
+                    g.kinds[kind] = next(iter(owners), "")
+            if "term" in row:
+                terms.update(w.lower() for w in re.findall(r"[A-Za-z]+", row["term"]))
+                for name in re.findall(r"`([A-Z]\w*)`", row.get("class or schema", "")):
+                    g.classes.setdefault(name, set()).update(owners)
+                g.avoid.update(w.lower() for w in re.findall(r"\*\*([A-Za-z]+)\*\*", row.get("don't say", "")))
+        g.avoid -= terms
+        m = re.search(r"^## Names any piece may use\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        g.plumbing = set(re.findall(r"`([A-Z]\w*)`", m.group(1))) if m else set()
+        return g
+
+
+def _owners(cell: str) -> set[str]:
+    if cell.strip().lower() == "all":
+        return {"all"}
+    return {p for p in PIECES if re.search(rf"\b{NAMES[p]}\b", cell)}
+
+
+_glossary: dict[Path, Glossary | None] = {}
+
+
+def glossary() -> Glossary | None:
+    if GLOSSARY_FILE not in _glossary:
+        _glossary[GLOSSARY_FILE] = Glossary.parse(GLOSSARY_FILE.read_text()) if GLOSSARY_FILE.is_file() else None
+    return _glossary[GLOSSARY_FILE]
+
+
+def words(name: str) -> list[str]:
+    """``AlarmStateMachine`` -> ``["alarm", "state", "machine"]``."""
+    return [w.lower() for w in re.findall(r"[A-Z]+(?=[A-Z][a-z]|\d|\b)|[A-Z]?[a-z]+|\d+", name)]
+
+
+def public_classes(r: Repo) -> list[tuple[str, str]]:
+    """Every public top-level class in the package, as (name, path relative to the repo)."""
+    pkg = r.root / "src" / r.piece
+    out = []
+    for path in sorted(pkg.rglob("*.py")) if pkg.is_dir() else []:
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        rel = str(path.relative_to(r.root))
+        out += [(n.name, rel) for n in tree.body if isinstance(n, ast.ClassDef) and not n.name.startswith("_")]
+    return out
+
+
+def published_kinds(r: Repo) -> tuple[set[str], set[str]]:
+    """Kinds the repo registers (any kinds/*.yaml) and kinds it records through its own outbox."""
+    registered: set[str] = set()
+    for path in r.root.rglob("kinds/*.y*ml"):
+        if not any(part.startswith(".") or part in ("site", "node_modules") for part in path.relative_to(r.root).parts):
+            registered.update(re.findall(r"kind:\s*([a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)", path.read_text()))
+    src = r.src_text()
+    own: set[str] = set()
+    for domain in re.findall(r'Outbox\([^)]*domain="([a-z0-9_-]+)"', src):
+        own.update(f"{domain}.{k}" for k in re.findall(r'\.record\(\s*"([a-z0-9_-]+\.[a-z0-9_-]+)"', src))
+    return registered, own
+
+
+def check_names(r: Repo) -> None:
+    g = glossary()
+    r.check("names", "glossary found", g is not None, f"no {GLOSSARY_FILE}; pass --glossary")
+    r.check("claude", "points at the glossary", GLOSSARY_URL in r.read("CLAUDE.md"), "no link")
+    if g is None:
+        return
+
+    def listed(kind: str) -> str | None:
+        return next((owner for pat, owner in g.kinds.items() if fnmatch.fnmatchcase(kind, pat)), None)
+
+    registered, own = published_kinds(r)
+    unlisted = sorted(k for k in registered | own if listed(k) is None)
+    r.check("names", "kinds in the glossary", not unlisted, f"not listed: {', '.join(unlisted)}")
+    if r.piece != "relay":  # Relay's examples carry copies of the other pieces' kinds
+        foreign = sorted(k for k in registered | own if listed(k) not in (None, r.piece))
+        r.check("names", "kinds it owns", not foreign, f"owned by another piece: {', '.join(foreign)}")
+
+    classes = public_classes(r)
+    plumbing = g.plumbing | {c for c, _ in classes if re.search(r"(In|Body|Request|Patch|Update|Service)$", c)}
+    mine = {c for c, owners in g.classes.items() if owners & {r.piece, "all"}}
+    unlisted = sorted({c for c, path in classes if path.endswith("models.py") and c not in mine | plumbing})
+    r.check("names", "models.py classes in the glossary", not unlisted, f"not listed: {', '.join(unlisted)}")
+    taken = sorted(
+        f"{c} ({path}) is {'/'.join(NAMES[o] for o in sorted(g.classes[c]))}'s"
+        for c, path in classes
+        if c in g.classes and c not in mine | plumbing
+    )
+    r.check("names", "no other piece's class names", not taken, "; ".join(taken))
+    avoided = sorted(f"{c} ({', '.join(sorted(set(words(c)) & g.avoid))})" for c, _ in classes if set(words(c)) & g.avoid)
+    r.check("names", "no words the glossary rules out", not avoided, "; ".join(avoided))
+
+
 CHECKS: list[Callable[[Repo], None]] = [
     check_files,
     check_pyproject,
@@ -232,6 +360,7 @@ CHECKS: list[Callable[[Repo], None]] = [
     check_code,
     check_docs,
     check_devkit,
+    check_names,
 ]
 
 
@@ -352,12 +481,16 @@ def piece_of(path: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global GLOSSARY_FILE
     ap = argparse.ArgumentParser(description="Check Ops OS repos against docs/conventions.md.")
     ap.add_argument("repos", nargs="*", type=Path, help="local checkouts, one per piece")
     ap.add_argument("--clone", action="store_true", help="shallow-clone all seven from GitHub into a temporary folder")
     ap.add_argument("--markdown", action="store_true", help="write Markdown, for a workflow summary")
     ap.add_argument("--report", action="store_true", help="always exit 0; only report")
+    ap.add_argument("--glossary", type=Path, help=f"the glossary to check names against (default {GLOSSARY_FILE})")
     a = ap.parse_args(argv)
+    if a.glossary:
+        GLOSSARY_FILE = a.glossary.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         paths = clone(Path(tmp)) if a.clone else a.repos
         if not paths:
