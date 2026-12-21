@@ -1,0 +1,32 @@
+# The field's master alarm database (Sigint's alarm records, ISA-18.2). Only records with a response are alarms, and
+# only alarms open cases in Dispatch and page the on-call operator. Sigint reads it from SIGINT_ALARMS.
+#
+# One compressor trip raises all three of these at once: the unit, the header it feeds, and every well on the header.
+# The records can say what an alarm means, but not that a well's alarm is a consequence of an open trip upstream:
+# that is left to whoever triages (they merge each well's case into the trip's).
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: compressor-trip
+    match: {monitor: "limits:unit_*_speed", asset: "glc-unit-*"}
+    summary: "{name} tripped"
+    cause: A shutdown on the unit's panel (high discharge temperature, vibration, low suction), or a power loss
+    consequence: The injection header loses a third of its gas; every well on it loses lift and production falls
+    severity: severe
+    response: Read the shutdown reason on the unit's panel; if it is clear, request a restart through Helm
+    respond_within: 15min
+  - id: header-low
+    match: {monitor: "limits:header_p", asset: "glc"}
+    summary: "{name} injection header pressure is low"
+    cause: A compressor unit is down, suction pressure is low, or a header line is leaking
+    consequence: Wells take less lift gas than their setpoints, and the weakest start heading
+    severity: major
+    response: Find which unit or line is short of gas; restart or isolate it
+    respond_within: 1h
+  - id: well-lift-low
+    match: {monitor: "limits:casing_p", asset: "gl-*"}
+    summary: "{name} casing pressure is low"
+    cause: The header is short of gas, the injection choke has frozen (hydrate), or an unloading valve is stuck open
+    consequence: The well lifts less liquid, or dies
+    severity: major
+    response: Check the injection rate against its setpoint and the header; methanol the choke if it has frozen
+    respond_within: 4h
