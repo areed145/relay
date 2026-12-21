@@ -1,49 +1,100 @@
 # Ops OS conventions
 
 The [architecture](ops-os.md) says what each piece owns and how the pieces talk. This page says how each piece is
-built, so that all seven feel like one system to the person running them and to the agent changing them. It is
-written from how Sigint and Lattice already work, since those two have run longest on real data, and from the
-choices the five newer pieces made on top of them.
+built, so that all seven feel like one system to the person running them and to the agent changing them.
 
-A rule here is a default. A piece may break one for a reason, and says so in its own docs. When a convention
-changes, change this page first, then the pieces. [Where pieces differ today](#where-pieces-differ-today) lists the
-known gaps.
+It describes the target: clean, consistent code and one way of working across the seven, not a record of how any
+one piece happens to work today. It starts from what Sigint and Lattice proved on real data and the choices the five
+newer pieces made. Where a piece falls short, that is a gap to fix, not a reason to bend the rule.
+`tools/check_conventions.py` checks the parts a script can see (see [Checking a repo](#checking-a-repo)), and
+[Where pieces differ today](#where-pieces-differ-today) lists the rest.
+
+A piece may break a rule for a reason it writes down as a [decision record](#decisions). When a convention changes,
+change this page first, then the pieces.
+
+## Repository
+
+Every repo has the same shape:
+
+```text
+<piece>/
+├── src/<piece>/              the package, with py.typed
+│   ├── service.py            the one service class (see "One service, three doors")
+│   ├── app.py                HTTP API
+│   ├── mcp_server.py         MCP server
+│   ├── cli.py                the command
+│   ├── settings.py           configuration models
+│   ├── migrations/           numbered SQL migrations
+│   └── static/               the web console
+├── tests/
+├── docs/                     MkDocs site, organized by Diátaxis (see "Docs")
+├── examples/                 sample configs, one per deployment shape
+├── .github/
+│   ├── workflows/ci.yml      lint, types, tests, docs
+│   ├── workflows/docs.yml    publish the docs site
+│   ├── workflows/release.yml build and push the image on a tag
+│   ├── dependabot.yml
+│   ├── pull_request_template.md
+│   └── ISSUE_TEMPLATE/
+├── CLAUDE.md                 guiding principle, Ops OS section, the repo's own conventions
+├── README.md                 with the "Part of Ops OS" section
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── LICENSE
+├── Dockerfile
+├── Makefile
+├── .pre-commit-config.yaml
+├── mkdocs.yml
+└── pyproject.toml
+```
+
+- **Default branch** is `main`. Work happens on branches and lands by pull request.
+- **Make targets** are the same everywhere, so nobody has to learn a repo before working in it: `make install`
+  (editable install with `dev` and `docs`), `make lint` (`ruff check` and `ruff format --check`), `make types`
+  (`mypy`), `make test` (`pytest -q`), `make docs` (`mkdocs build --strict`), `make check` (all four) and
+  `make demo`. CI runs the same commands, never its own variants.
+- **Pre-commit** runs `ruff check --fix` and `ruff format` before every commit.
+- **README** has, in this order: the guiding sentence, what it does in a paragraph, a quick start (`pip install`
+  and `<piece> demo`), links to the docs, and "Part of Ops OS".
+- **Issues and pull requests** use the same templates in every repo. Labels are the shared set: `bug`,
+  `enhancement`, `documentation`, `roadmap`, and one label per piece (`lattice`, `relay` and so on) so Relay's
+  roadmap issues can name the repo where the work lands.
+- **CLAUDE.md** has the guiding principle, the Ops OS section (identical across the seven apart from the piece's own
+  paragraph) and the repo's own conventions, and points here for everything shared.
 
 ## Stack
 
 | Concern | Convention |
 |---|---|
-| Language | Python 3.11 or later, typed throughout. `mypy --strict` and `ruff` (line length 130, rules `E F W I B UP`) pass on every commit. |
+| Language | Python 3.11 or later, typed throughout. `mypy --strict` and `ruff` (line length 130, rules `E F W I B UP`, and `ruff format`) pass on every commit. |
 | HTTP | FastAPI on uvicorn. Request and response bodies are Pydantic models. |
 | Agents | An MCP server built with FastMCP, started with `<piece> mcp` (stdio by default, `--transport http` to serve it). |
 | Messages | Relay's client, the only code shared between pieces: `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`. |
-| Storage | One small database wrapper: SQLite for local runs and `memory` for tests, Postgres at a hub, picked by a URL such as `sqlite:///var/lib/<piece>/<piece>.db`. SQL is written once. |
-| Packaging | `pyproject.toml` with hatchling, a package under `src/<piece>`, a `py.typed` marker, one console script named after the piece, and optional extras (`dev`, `docs`, `tui`) for what a server doesn't need. |
+| Storage | One small database wrapper: SQLite for local runs and `memory` for tests, Postgres at a hub, picked by a URL such as `sqlite:///var/lib/<piece>/<piece>.db`. SQL is written once. See [Data](#data). |
+| Packaging | `pyproject.toml` with hatchling, a package under `src/<piece>`, a `py.typed` marker, one console script named after the piece, and extras (`dev`, `docs`, `tui`) for what a server doesn't need. |
 | Plug-ins | Anything a deployment adds at the edges is a plug-in under a `<piece>.<things>` entry-point group, such as `relay.bridges`, `dispatch.triggers`, `helm.adapters` and `conn.panels`. The core never imports a plug-in by name. |
-| Outbox | Every change writes its event with `Outbox.record` in the same transaction as the change. A background task publishes the outbox to Relay and marks rows sent. Nothing publishes directly, so a change and its event can't disagree. |
-| Tests | `pytest -q` runs without NATS or any neighbor. Neighbors are faked (httpx `MockTransport` for HTTP); tests that need a real `nats-server` skip without one. |
 | Domain | No plant, house or equipment knowledge in code. Sites, kinds, ontologies, processes, policies, routes and panels are configuration. |
 
 ## One service, three doors
 
 Each piece has one service class that holds every operation (`DispatchService`, `HelmService` and so on). The HTTP
 API, the MCP server, the command line and the consoles all call it and add nothing of their own, so an operation
-behaves the same whoever asks. Sigint's `service.core` (behind REST and MCP) and `ops` (behind the console and
-`/ops`) are the model for this.
+behaves the same whoever asks, and is tested once.
 
-A person-facing tool and a remote one use the same calls: the terminal console can run against a local store or,
-with `--connect URL` (`--url` in Lattice), against a running server over its HTTP API.
+A person-facing tool and a remote one use the same calls: the terminal console runs against a local store or, with
+`--url URL`, against a running server over its HTTP API.
 
 ## APIs
 
 ### HTTP
 
-- **Paths** live under `/api/`, are plural nouns in lower case with hyphens (`/api/cases`, `/api/cases/{id}/tasks`),
-  and take ids from Lattice or from the piece itself. Actions that aren't a create, read, update or delete are a
-  `POST` to a verb under the thing (`/api/commands/{id}/approve`). Lattice scopes everything under a namespace,
-  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. `/`, `/healthz`, `/docs` and static files
-  sit outside `/api/`.
-- **Fields** are `snake_case` in JSON, times are ISO 8601 in UTC with a `Z`, and ids are strings.
+- **Paths.** Everything a program calls lives under `/api/`: plural nouns in lower case with hyphens
+  (`/api/cases`, `/api/cases/{id}/tasks`). An action that isn't a create, read, update or delete is a `POST` to a
+  verb under the thing (`/api/commands/{id}/approve`). Lattice scopes everything under a namespace,
+  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/healthz`,
+  `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
+- **Fields** are `snake_case` in JSON. Times and ids follow [Ids and time](#ids-and-time).
 - **Errors** use FastAPI's shape, `{"detail": "..."}`, with a message a person can act on ("kind 'x.y' is not
   registered", not "KeyError"). Status codes:
 
@@ -59,14 +110,13 @@ with `--connect URL` (`--url` in Lattice), against a running server over its HTT
     | 502 | A neighbor this call needed failed |
     | 503 | Not ready, such as not connected to NATS |
 
-- **Paging** is `limit` with a default and a cap on every list (`Query(100, ge=1, le=1000)` is typical), and either
-  `offset` for tables a person pages through or `since` (a time or a sequence number) for feeds that are read in
-  order. A list that pages by offset also returns its `total`.
+- **Paging.** Every list takes `limit`, with a default and a cap (`Query(100, ge=1, le=1000)` is typical), and
+  either `offset` for tables a person pages through or `since` (a time or a sequence number) for feeds read in
+  order. A list that pages by offset returns `{"items": [...], "total": n}`.
 - **Versioning.** The HTTP API grows by adding: new fields, new routes, new optional parameters. A change that would
-  break a caller adds a new route alongside the old one, and the old one stays until no piece calls it.
-  `GET /api/info` returns the piece's `name`, `version` and public config. Message versions follow [Schemas](explanation/schemas.md#versions).
-- **Docs.** Every route has a summary and appears in the piece's API reference page and its OpenAPI page at
-  `/docs`.
+  break a caller adds a new route beside the old one, and the old one stays until no piece calls it.
+  `GET /api/info` returns the piece's `name`, `version` and public config.
+- **Docs.** Every route has a summary, shows in the OpenAPI page at `/docs`, and is in the piece's API reference.
 
 ### MCP
 
@@ -76,10 +126,19 @@ person's say, such as approving a Helm command, is not an MCP tool.
 
 ### Command line
 
-One command per piece. With no arguments it opens the terminal console where the piece has one; `serve` runs it
-headless; `mcp` serves agents; `demo` starts it with sample data and nothing else to set up; `check` validates a
-config file. Scripting commands print tables for a person and take `--json` for a program. Help uses
-rich-argparse.
+One command per piece, with the same verbs everywhere:
+
+| Command | What it does |
+|---|---|
+| `<piece>` | Opens the terminal console, where the piece has one; otherwise prints help |
+| `<piece> serve` | Runs headless: the HTTP API, the web console and background work |
+| `<piece> mcp` | Serves agents over MCP |
+| `<piece> demo` | Runs alone with an embedded store and sample data |
+| `<piece> check` | Validates a config file without starting anything |
+
+Scripting commands print tables for a person and take `--json` for a program. Commands that read a config take
+`--config` (`<PIECE>_CONFIG`), and commands that talk to a running piece take `--url` and `--token` (`<PIECE>_URL`,
+`<PIECE>_TOKEN`). Help uses rich-argparse in the shared colors.
 
 ## Messages
 
@@ -92,8 +151,9 @@ rich-argparse.
 - **Schemas.** Each kind a piece publishes has a Pydantic model and a registered JSON Schema version
   ([Schemas](explanation/schemas.md)). A version never changes once something consumes it; a breaking change is a
   new version.
-- **Entities.** `entities` holds the Lattice ids the message is about, and nothing else is used as a key between
-  pieces.
+- **Outbox.** Every change writes its event with `Outbox.record` in the same transaction as the change. A
+  background task publishes the outbox to Relay and marks rows sent. Nothing publishes directly, so a change and its
+  event can't disagree.
 - **Correlation.** A message caused by another carries the cause's `correlation`, or its `id` if it had none
   (`Envelope.reply()` does this). A piece that stores something started by a message stores that correlation with
   it and puts it on every message it publishes about that thing, so an alert, its case, the case's tasks, a Seer
@@ -101,26 +161,50 @@ rich-argparse.
 - **Consuming.** A consumer is idempotent on the envelope `id`, reads `schema` before `data`, and ignores fields it
   doesn't know.
 
+## Ids and time
+
+- **Lattice ids are the only keys shared between pieces.** A message, alert, case, command and lesson point at
+  entities by Lattice id, never by a tag name, a device id or a row number.
+- **A piece's own ids** are a short prefix and a ULID from `relay.new_id()`: `case_01JF...`, `cmd_01JF...`,
+  `ans_01JF...`. The prefix says what it is; the ULID sorts by time and needs no coordination.
+- **Times** are stored and sent in UTC, as ISO 8601 with a `Z` (`2026-12-20T20:41:07Z`). Only consoles convert to
+  local time, for display.
+- **Durations** in config are `30s`, `15m`, `12h`, `7d` or `2w`.
+
+## Data
+
+- **Migrations.** Schema changes are numbered SQL files in `src/<piece>/migrations/` (`0001_init.sql`,
+  `0002_add_due.sql`), written once for SQLite and Postgres with the wrapper's placeholders. The piece applies them
+  at start-up, in order, recording each in a `schema_migrations` table. A migration is never edited after it ships;
+  a fix is a new one.
+- **Outbox** as above: the event row and the change commit together.
+- **Retention.** Everything that grows has a limit in config, with a default. Operational rows (sent outbox rows,
+  finished runs, Relay streams) expire by age. A piece's record of what happened is kept: Lattice's history and
+  Helm's audit log are never pruned, only archived.
+- **Ownership.** A piece writes only its own tables. Another piece's data is read through its API.
+
 ## UI
 
 ### Docs
 
 MkDocs Material, built with `mkdocs build --strict`, in the shared areed145 style: Grafana dark grays, one cyan
 accent (`#36e8ff`), DM Sans for text and JetBrains Mono for code. The logo's own colors appear only on the logo and
-the wordmark, through `docs/stylesheets/brand.css`. Each site has the same sections, following
-[Diátaxis](https://diataxis.fr/), each in its own folder under `docs/`:
+the wordmark, through `docs/stylesheets/brand.css`. The home page shows the guiding sentence in a card under the
+logo and the "Part of Ops OS" section. Diagrams are Mermaid with pan and zoom.
 
-| Section | Folder | Holds |
+Content is organized by [Diátaxis](https://diataxis.fr), with the same folders and nav order in every repo:
+
+| Nav | Folder | Holds |
 |---|---|---|
-| Home | `index.md` | The guiding sentence in a card under the logo, and "Part of Ops OS" |
-| Tutorials | `tutorials/` | Lessons that take a newcomer from nothing to a working result, starting with Getting started |
-| How-to guides | `how-to/` | Steps for one job: install, deploy, connect, write a plug-in |
-| Reference | `reference/` | Facts to look up: configuration, command line, HTTP API, MCP tools, events |
-| Explanation | `explanation/` | Why it works the way it does, starting with the scope page (`explanation/scope.md`); decision records go in `explanation/decisions/` |
-| Project | `project/` | `plan.md`, `roadmap.md` and `gaps.md`, linked to Relay's milestones |
+| Home | `docs/index.md` | The guiding sentence, what the piece does, "Part of Ops OS" |
+| Tutorials | `docs/tutorials/` | Learning by doing, starting from `<piece> demo` |
+| How-to guides | `docs/how-to/` | Steps for one task: install, configure, deploy, operate |
+| Reference | `docs/reference/` | HTTP API, MCP tools, command line, configuration |
+| Explanation | `docs/explanation/` | How it works, the scope page (`scope.md`) and decision records (`decisions/`) |
+| Project | `docs/project/` | `index.md`, `plan.md`, `roadmap.md` and `gaps.md` |
 
-Relay also has the Ops OS section: the architecture (`ops-os.md`), the Ops OS plan, roadmap and gaps (`ops-os/`)
-and this page. Diagrams are Mermaid with pan and zoom.
+Relay's site also has the Ops OS section after Home: this page, the [architecture](ops-os.md) and the Ops OS-wide
+plan, roadmap and gaps.
 
 ### Web console
 
@@ -158,30 +242,110 @@ and Lattice's:
 
 The console reads through the same service or HTTP API as everything else and writes only the piece's own data.
 
+### Workflows
+
+A person does a task in as few steps as the task allows, in the same place every time: the work waiting on them is
+on the first tab or panel, the action is one key or one button on the selected row, and every action says what it
+did on the status line. Anything a person does often in a piece's own console they can also do in Conn, through
+the owner's API.
+
 ## Operations
 
 | Concern | Convention |
 |---|---|
 | Configuration | One YAML file per node, then `<PIECE>_*` environment variables, then command-line flags, each overriding the last. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
-| Secrets | Never in a config file. The file names them as `${ENV_VAR}` and the piece reads the environment when it loads. Startup logs say which secrets are missing, never their values. |
-| Sign-in | Today, a bearer token in `Authorization: Bearer ...` on every route but `/`, `/healthz` and webhooks (which carry their own), scoped per client to what it may read or write where a piece has several clients. With no token configured, a piece serves only loopback, as Sigint does, and its startup log says so. Shared sign-in (Microsoft at work, Authentik or Keycloak at home) is [planned](https://github.com/areed145/relay/issues/35) and will replace per-piece tokens. |
-| Logging | Standard `logging`, one logger per module named `<piece>.<module>`, to stderr, as `time level name: message`. Log what happened and to what (ids, not payloads), never a secret. |
-| Health | `GET /healthz` returns 200 when the piece can do its job and 503 with the reason when it can't (for example, no NATS). It needs no token. The image's `HEALTHCHECK` calls it. |
-| Container image | One `Dockerfile` per repo: `python:3.13-slim`, a non-root user named after the piece, the piece's own port, `HEALTHCHECK` on `/healthz`, and `CMD ["<piece>", "serve"]`. |
-| Ports | Lattice 8095, Relay 8096, Dispatch 8100, Helm 8102, Seer 8104, Conn 8090. Sigint serves on 8000 today. |
+| Container image | One `Dockerfile`: `python:3.13-slim`, a non-root user named after the piece, the piece's own port, `HEALTHCHECK` on `/healthz`, and `CMD ["<piece>", "serve"]`. |
+| Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104. |
 | Demo | `<piece> demo` runs the piece alone, with an embedded store and sample data, so anyone can try it in one command. |
-| Neighbors | Every neighbor is optional. A missing one is logged once and retried; the rest of the piece keeps working. |
+| Neighbors | Every neighbor is optional. A missing one is logged once and retried with backoff; the rest of the piece keeps working, and `/readyz` names it. |
+
+## Security
+
+- **Sign-in.** Today each piece takes a bearer token in `Authorization: Bearer ...` on every route but `/`,
+  `/healthz`, `/readyz` and webhooks (which carry their own), scoped per client to what it may read or write. With
+  no token configured a piece serves only loopback and says so in its start-up log. Shared sign-in (Microsoft at
+  work, Authentik or Keycloak at home) with one set of roles, `viewer`, `operator`, `approver` and `admin`, is
+  [planned](https://github.com/areed145/relay/issues/35) and replaces per-piece tokens; Dispatch roles and Helm
+  approvers will come from it.
+- **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
+  environment when it loads. Start-up logs say which secrets are missing, never their values.
+- **Scanning.** Dependabot keeps dependencies and actions current, `pip-audit` runs in CI, and GitHub secret
+  scanning with push protection is on.
+- **SECURITY.md** says how to report a problem privately and which versions get fixes.
+- **Equipment.** Only Helm's adapters write to equipment, and Helm never replaces safety instrumented systems or
+  management of change ([#24](https://github.com/areed145/relay/issues/24)).
+
+## Observability
+
+- **Logs.** Standard `logging`, one logger per module named `<piece>.<module>`, to stderr. Text for a person by
+  default (`time level name: message`); `<PIECE>_LOG_FORMAT=json` writes one JSON object per line with `time`,
+  `level`, `logger` and `message`, plus `correlation`, `entities` and the ids involved when there are any. Log what
+  happened and to what (ids, not payloads), never a secret.
+- **Health.** `GET /healthz` is liveness: 200 while the process can answer. `GET /readyz` is readiness: 200 when
+  the piece can do its job, 503 with `{"detail": ..., "checks": {...}}` naming what's missing (NATS, the database,
+  a required neighbor). Neither needs a token. The image's `HEALTHCHECK` calls `/healthz`, so a lost NATS link
+  doesn't restart the container.
+- **Metrics.** `GET /metrics` in Prometheus format. Names are `<piece>_<thing>_<unit>`, counters end in `_total`
+  and durations in `_seconds`: `relay_messages_published_total`, `dispatch_cases_open`,
+  `helm_command_duration_seconds`. Labels are `site` and a small, fixed set per metric; never an id.
+
+## Testing
+
+- `pytest -q` runs without NATS or any neighbor. Neighbors are faked (httpx `MockTransport` for HTTP); tests that
+  need a real `nats-server` skip without one.
+- **Coverage** of at least 80% of lines, enforced in CI with `--cov-fail-under`.
+- **Contract tests.** Every kind a piece publishes is checked against its registered schema, and every kind it
+  consumes is parsed from a sample that matches the producer's schema. Every HTTP route a neighbor calls has a test
+  that pins its shape.
+- **End to end.** The stack repo ([#13](https://github.com/areed145/relay/issues/13)) runs all seven together and
+  sends one alert through to a closed case.
+- Tests never call a real model, a real historian or real equipment.
+
+## Versioning and releases
+
+- **Semantic versions** in `pyproject.toml`, starting at `0.x` until a piece runs in production. The package
+  exposes `__version__` from the installed metadata.
+- **CHANGELOG.md** in [Keep a Changelog](https://keepachangelog.com) form, with an `Unreleased` section that each
+  pull request adds to.
+- **Releases** are a `vX.Y.Z` tag on `main`. The release workflow builds the image and pushes it as
+  `ghcr.io/areed145/<piece>:X.Y.Z` and `:latest`.
+- **Compatibility between pieces.** A consumer accepts the current and the previous schema version of every kind
+  it reads, so producers and consumers can upgrade one at a time. A piece's HTTP API keeps every route its
+  neighbors call until none does. Each piece's docs list the Relay client version and neighbor API versions it was
+  tested with ([#14](https://github.com/areed145/relay/issues/14)).
+
+## Decisions
+
+A choice that someone would later ask "why?" about gets a short decision record in
+`docs/explanation/decisions/NNNN-title.md`: the context, the decision, and what it costs. Records are numbered,
+never edited after they're accepted, and replaced by a newer record that says so. Choices that cross pieces are
+recorded in Relay's repo.
+
+## Checking a repo
+
+`tools/check_conventions.py` in Relay's repo checks the parts of this page a script can see: the files above, the
+pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP routes, the docs folders, and that
+the "Part of Ops OS" and CLAUDE.md Ops OS sections match across the seven.
+
+```bash
+python tools/check_conventions.py ../lattice ../relay ../sigint ...   # local checkouts
+python tools/check_conventions.py --clone                              # fetch all seven from GitHub
+```
+
+It prints a table per repo and exits non-zero if anything fails (`--report` only reports). The **Conventions**
+workflow in Relay runs it weekly and on demand against all seven and writes the table to the run's summary.
 
 ## Where pieces differ today
 
-Sigint and Lattice came first, and the newer pieces settled some choices differently. These are the gaps between
-this page and the code, to close as each piece is next worked on.
+Gaps in code that the checker can't see, to close as each piece is next worked on. The checker's report lists the
+missing files and settings.
 
-| Piece | Differs in |
+| Piece | Gap |
 |---|---|
-| Lattice | Starlette instead of FastAPI; errors as `{"error": "..."}`; no MCP server; setuptools; no `mypy --strict`; no `demo` command; info at `/api` rather than `/api/info` |
-| Sigint | Routes at the root rather than under `/api/`; no `/api/info`; health at `/health`; API key in `X-API-Key` as well as bearer; port 8000; no `mypy --strict`; the `mcp` SDK instead of FastMCP; terminal console uses green as its accent instead of the shared tokens |
-| Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
-| Lattice, Relay, Dispatch, Helm, Seer, Conn | With no token configured, serve anyone rather than only loopback |
-| Dispatch, Helm, Seer, Conn | No terminal console yet; lists page by `limit` only |
+| Lattice | Starlette instead of FastAPI; errors as `{"error": "..."}`; no MCP server; info at `/api` rather than `/api/info`; lists return their own key (`entities`, `records`) rather than `items`; the default branch on GitHub is not `main` |
+| Sigint | Routes at the root rather than under `/api/`; health at `/health`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098; `--connect` rather than `--url`; terminal console uses green as its accent instead of the shared tokens |
 | Lattice and Sigint | Terminal banners still draw the old logos; neither publishes on Relay yet ([phase 2](https://github.com/areed145/relay/milestone/2)) |
+| Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
+| Dispatch, Helm, Seer, Conn | No terminal console yet; lists page by `limit` only and return bare arrays |
+| Relay | `/healthz` returns 503 without NATS; that check moves to `/readyz` |
+| All seven | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback |
