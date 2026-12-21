@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to Relay. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+### Added
+
+- Last values: `RELAY_STATE` (NATS KV) keeps each entity's live state as components, each with its source, the
+  source's time, a quality and an expiry, fed from `state.routes`. Read with `relay state`, `GET /api/state`,
+  `Relay.state()` and the `get_state` MCP tool (#45, #87).
+- Liveness: bridges report their source online and offline, with a heartbeat, in `RELAY_SOURCES`, and say so live on
+  `relay.<site>.source.online` and `.offline`. Read with `relay sources`, `GET /api/sources` and the `sources` MCP
+  tool (#44).
+- Quality: Home Assistant states carry `component` and `quality`; values turn `uncertain` when older than their
+  expected interval or when their source is offline (#44).
+- Kind schemas: `GET /api/kinds/<kind>/schema` and the `get_schema` MCP tool serve a plain JSON Schema with `$id`;
+  `relay kinds --load PATH --push URL` and `relay.registry.push_kinds()` let each producer register its own kinds (#11).
+- The `influxdb` bridge writes readings to the home historian (#38).
+- The `notify` bridge pages phones through Home Assistant's phone app, with a link into Conn (#62).
+- The Lattice resolver takes `ref: "lake/{ref}"` for namespaces that qualify names by house.
+
+### Changed
+
+- The envelope page states the correlation rule, and which pieces follow it (#12).
+- The home deploy configs carry the `control` and `agents` domains, last values, the historian and the pager.

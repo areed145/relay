@@ -19,10 +19,12 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
   entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}
 ```
 
-`state_changed` becomes `ha.state.changed` (`entity_id`, `old_state`, `new_state`); any other event becomes
+`state_changed` becomes `ha.state.changed` (`entity_id`, `old_state`, `new_state`, plus `component`, the entity's
+`device_class` or domain, and `quality`, `bad` when the state is `unavailable` or `unknown`); any other event becomes
 `ha.event.fired` with its `event_type`. The envelope's `time` is Home Assistant's `time_fired`, and its correlation
 is Home Assistant's context id, so the events one automation causes share it. Publishes are durable: when the house's
-link drops they wait in the site stream.
+link drops they wait in the site stream. The bridge reports its source online and offline; see
+[Last values and liveness](state.md).
 
 ## MQTT
 
@@ -60,11 +62,61 @@ Each webhook is served at `POST /hooks/<name>` and turns a body into one envelop
 
 A body that is already a Relay CloudEvent is taken as it is.
 
+## Historian
+
+The historian owns what was measured and when; the `influxdb` bridge delivers readings to it. It reads its routes
+through a durable consumer, so a historian that was down catches up, and writes InfluxDB line protocol:
+
+```yaml
+- name: historian
+  type: influxdb
+  url: http://influxdb:8086
+  org: home
+  bucket: readings
+  token_env: INFLUX_TOKEN
+  routes:
+    - match: ha.*.state.changed
+      measurement: "{component}"          # a template over the payload's fields
+      ref: entity_id                      # dotted paths into the payload
+      value: new_state.state
+      unit: new_state.attributes.unit_of_measurement
+      quality: quality
+```
+
+Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
+envelope's `time`. A value that isn't a number is skipped. Sigint reads the same bucket for its monitors.
+
+## Pager
+
+The `notify` bridge turns chosen messages into pages on phones, with a link into Conn. Sending a notification is
+delivery; calling any other Home Assistant service is control, and belongs to Helm. The first target is Home
+Assistant's phone app, because its notifications already reach every phone in the house:
+
+```yaml
+- name: pager
+  type: notify
+  target: {type: homeassistant, url: "http://homeassistant.local:8123", token_env: LAKE_HA_TOKEN,
+           services: [mobile_app_adams_phone]}
+  link: "https://conn.lake.home/m/#/case/{case_id}"
+  routes:
+    - match: work.*.task.created
+      when: {step: triage}                # payload fields that must match; a list means any of them
+      title: "{site}: {title}"
+      message: "A new case needs triage"
+    - match: work.*.task.escalated
+      title: "{site}: overdue"
+      message: "Task {step} on case {case_id} is past its due time"
+```
+
+Templates name the payload's top-level fields and `site`, `kind`, `event`, `correlation` and `entity`. A page is
+tagged with the message's correlation, so a later page about the same case replaces it on the phone. ntfy and Teams
+are later targets of the same shape.
+
 ## Entity ids
 
 Bridges know a protocol's own names (an `entity_id`, a topic). The `entities:` option turns them into Lattice ids:
 either a fixed `map`, or a lookup against Lattice (`GET /api/ns/<namespace>/lookup?ref=<scheme>=<name>`), cached for
-ten minutes. If Lattice is down, messages go out without ids rather than not at all.
+ten minutes. When one namespace holds both houses, `ref: "lake/{ref}"` spells the name the way the namespace does. If Lattice is down, messages go out without ids rather than not at all.
 
 ## Writing a bridge
 

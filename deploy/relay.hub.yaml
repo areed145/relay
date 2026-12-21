@@ -19,7 +19,16 @@ topology:
     sigint: {max_age: 90d}
     lattice: {max_age: 90d}
     work: {max_age: 90d}
+    control: {max_age: 365d}
+    agents: {max_age: 90d}
   site_buffer: {max_age: 14d}
+state:                  # last values (relay state <entity>) and liveness (relay sources)
+  heartbeat: 30s
+  routes:
+    - match: ha.*.state.changed
+      components:
+        temperature: {stale_after: 15m, expire_after: 1h}   # the freezer sensor reports every few minutes
+        door: {stale_after: 12h, expire_after: 7d}           # doors report only when they change
 http:
   port: 8096
   # token: from RELAY_TOKEN
@@ -30,4 +39,29 @@ bridges:
     token_env: LAKE_HA_TOKEN
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
-    # entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}
+    entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
+               token_env: LATTICE_TOKEN}
+
+  # Readings into the home historian (InfluxDB), where Sigint reads them.
+  - name: historian
+    type: influxdb
+    url: http://influxdb:8086
+    org: home
+    bucket: readings
+    token_env: INFLUX_TOKEN
+    routes:
+      - {match: ha.*.state.changed, measurement: "{component}", ref: entity_id, value: new_state.state,
+         unit: new_state.attributes.unit_of_measurement, quality: quality}
+
+  # Pages to the on-call phone through Home Assistant's phone app, with a link into Conn.
+  - name: pager
+    type: notify
+    target:
+      type: homeassistant
+      url: http://homeassistant.local:8123
+      token_env: LAKE_HA_TOKEN
+      services: [mobile_app_adams_phone]        # notify.<service>: rename to match the phone in Home Assistant
+    link: "http://lake-nuc:8110/m/#/case/{case_id}"
+    routes:
+      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
+      - {match: work.*.task.escalated, title: "{site}: overdue", message: "A task on this case is past its due time"}

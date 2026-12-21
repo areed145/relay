@@ -16,6 +16,9 @@ TOKEN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 RESERVED_DOMAINS = frozenset({"relay", "rpc", "_inbox", "$js", "$sys", "$kv", "$o"})
 RPC_PREFIX = "rpc"
 DLQ_PREFIX = "relay.dlq"
+# Relay's own messages, the only kinds allowed in the reserved ``relay`` domain. They are live (not stored); the
+# lasting record is the RELAY_SOURCES bucket.
+SYSTEM_KINDS = frozenset({"relay.source.online", "relay.source.offline"})
 
 
 class SubjectError(ValueError):
@@ -44,7 +47,7 @@ class Kind:
         if len(parts) != 3:
             raise SubjectError(f"kind {text!r} must have three tokens: <domain>.<kind>.<event>")
         domain, noun, event = (check_token(p, name) for p, name in zip(parts, ("domain", "kind", "event"), strict=True))
-        if domain in RESERVED_DOMAINS:
+        if domain in RESERVED_DOMAINS and text not in SYSTEM_KINDS:
             raise SubjectError(f"domain {domain!r} is reserved")
         return cls(domain, noun, event)
 
@@ -71,10 +74,8 @@ class Subject:
             parts = parts[1:]
         if len(parts) != 4:
             raise SubjectError(f"subject {text!r} must have four tokens: <domain>.<site>.<kind>.<event>")
-        domain, site, noun, event = (
-            check_token(p, n) for p, n in zip(parts, ("domain", "site", "kind", "event"), strict=True)
-        )
-        if domain in RESERVED_DOMAINS:
+        domain, site, noun, event = (check_token(p, n) for p, n in zip(parts, ("domain", "site", "kind", "event"), strict=True))
+        if domain in RESERVED_DOMAINS and f"{domain}.{noun}.{event}" not in SYSTEM_KINDS:
             raise SubjectError(f"domain {domain!r} is reserved")
         return cls(domain, site, noun, event)
 
@@ -94,15 +95,14 @@ class Subject:
         return f"{self.domain}.{self.site}.{self.noun}.{self.event}"
 
 
-def pattern(
-    domain: str | None = None, site: str | None = None, kind: str | None = None, event: str | None = None
-) -> str:
+def pattern(domain: str | None = None, site: str | None = None, kind: str | None = None, event: str | None = None) -> str:
     """Build a subscription pattern; a missing token is ``*``.
 
     ``pattern("sigint", kind="alert")`` -> ``sigint.*.alert.*``
     """
-    return ".".join(check_token(t, n) if t else "*" for t, n in ((domain, "domain"), (site, "site"),
-                                                               (kind, "kind"), (event, "event")))
+    return ".".join(
+        check_token(t, n) if t else "*" for t, n in ((domain, "domain"), (site, "site"), (kind, "kind"), (event, "event"))
+    )
 
 
 def check_pattern(text: str) -> str:

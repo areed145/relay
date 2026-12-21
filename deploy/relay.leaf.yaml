@@ -19,6 +19,8 @@ topology:
     sigint: {max_age: 90d}
     lattice: {max_age: 90d}
     work: {max_age: 90d}
+    control: {max_age: 365d}
+    agents: {max_age: 90d}
   site_buffer: {max_age: 14d}
 http:
   port: 8096

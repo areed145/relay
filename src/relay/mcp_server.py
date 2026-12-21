@@ -50,13 +50,35 @@ def build_server(service: RelayService) -> Any:
         return k
 
     @mcp.tool
+    def get_schema(kind: str, version: int | None = None) -> dict[str, Any]:
+        """One version of a kind's JSON Schema (default the latest), with $id relay:<kind>/v<n>."""
+        s = svc.schema(kind, version)
+        if s is None:
+            raise ValueError(f"kind {kind!r} has no schema version {version or 'at all'}")
+        return s
+
+    @mcp.tool
+    async def get_state(entity: str, site: str | None = None) -> list[dict[str, Any]]:
+        """What an entity is now: its live components (value, quality, source, age) and any stale ones.
+        entity is a Lattice id or the source's own name for it, e.g. 'sensor.freezer_temperature'."""
+        await _ready()
+        return await svc.entity_state(entity, site)
+
+    @mcp.tool
+    async def sources(site: str | None = None) -> list[dict[str, Any]]:
+        """Each source's liveness (online or offline, since when). Values from an offline source are uncertain."""
+        await _ready()
+        return await svc.sources(site)
+
+    @mcp.tool
     def validate(kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
         """Check a payload against a kind's schema without publishing it."""
         return svc.validate(kind, data, schema)
 
     @mcp.tool
-    async def publish(kind: str, data: Any, entities: list[str] | None = None, correlation: str | None = None,
-                      service: str = "agent") -> dict[str, Any]:
+    async def publish(
+        kind: str, data: Any, entities: list[str] | None = None, correlation: str | None = None, service: str = "agent"
+    ) -> dict[str, Any]:
         """Publish one message at this node's site. The payload must fit the kind's latest schema."""
         await _ready()
         env = await svc.publish(kind, data, service=service, entities=entities or [], correlation=correlation)
@@ -66,8 +88,7 @@ def build_server(service: RelayService) -> Any:
     async def recent_messages(subject: str = ">", limit: int = 20, since: str | None = None) -> list[dict[str, Any]]:
         """Stored messages matching a subject pattern, newest last. since is an ISO 8601 time."""
         await _ready()
-        return await svc.messages(subject, since=datetime.fromisoformat(since) if since else None,
-                                  limit=max(1, min(limit, 500)))
+        return await svc.messages(subject, since=datetime.fromisoformat(since) if since else None, limit=max(1, min(limit, 500)))
 
     @mcp.tool
     async def streams() -> list[dict[str, Any]]:

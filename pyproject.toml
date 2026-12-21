@@ -47,6 +47,8 @@ relay = "relay.cli:main"
 webhook = "relay.bridges.webhook:WebhookBridge"
 mqtt = "relay.bridges.mqtt:MqttBridge"
 homeassistant = "relay.bridges.homeassistant:HomeAssistantBridge"
+influxdb = "relay.bridges.influxdb:InfluxDbBridge"
+notify = "relay.bridges.notify:NotifyBridge"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/relay"]
