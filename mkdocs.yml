@@ -90,7 +90,9 @@ nav:
       - Architecture: ops-os.md
       - Plan: ops-os/plan.md
       - Roadmap: ops-os/roadmap.md
+      - Components: ops-os/components.md
       - Gaps: ops-os/gaps.md
+      - Lessons: ops-os/lessons.md
       - Conventions: conventions.md
   - Tutorials:
       - tutorials/index.md

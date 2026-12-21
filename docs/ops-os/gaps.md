@@ -1,7 +1,8 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
-four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run.
+four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 22
+come from [what proven operations centers do](lessons.md) that Ops OS doesn't yet.
 
 ## Seams between pieces
 
@@ -31,6 +32,37 @@ four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to
 11. **The safety line isn't written down.** ([#24](https://github.com/areed145/relay/issues/24)) Helm should state that it never replaces safety instrumented systems or
     management of change, and that writes stay inside the approved network zones. Shared sign-in (5) and paging (7)
     come first too.
+
+## What proven operations centers have that Ops OS doesn't
+
+12. **No one can tell stale data from fresh.** ([#44](https://github.com/areed145/relay/issues/44) and [#45](https://github.com/areed145/relay/issues/45)) Values carry no quality and sources don't say
+    when they go quiet, so a decision can rest on a reading hours old. SCADA marks every value good, uncertain or bad,
+    and Sparkplug announces when a source goes offline.
+13. **No operating mode.** ([#48](https://github.com/areed145/relay/issues/48)) Alarms, routing and permissions can't change with home, away or shutdown.
+    The proposal: the mode lives in the control layer, is changed through Helm and travels on Relay.
+14. **No one is on watch.** ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) and [#51](https://github.com/areed145/relay/issues/51)) Escalation goes to a role, not a person, handoffs don't
+    need acceptance, and nothing is handed over at a shift change.
+15. **Decisions leave no record.** ([#52](https://github.com/areed145/relay/issues/52) and [#53](https://github.com/areed145/relay/issues/53)) A case closes with an outcome, not with what was decided, on
+    what evidence, by whom, or which playbook it followed. Nothing is decided ahead of time.
+16. **Actions aren't confirmed.** ([#56](https://github.com/areed145/relay/issues/56), [#57](https://github.com/areed145/relay/issues/57) and [#69](https://github.com/areed145/relay/issues/69)) A command counts as done when its adapter returns,
+    not when the world changed, and no one can stop everything with one hold.
+17. **No one measures the loop.** ([#63](https://github.com/areed145/relay/issues/63) and [#64](https://github.com/areed145/relay/issues/64)) There is no alarm philosophy, no targets for alarm rate,
+    time to acknowledge or handover, and no simulation site to drill on.
+
+18. **Verbs aren't typed, and the ontology isn't assembled anywhere.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32))
+    Each piece has its own operations, but nothing declares them as typed, checked, logged verbs per interface,
+    and no screen shows one entity from every owner.
+19. **Agents have no identity of their own.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Seer acts with a token, not as itself within a
+    scope, and its proposals have nowhere to wait for a person.
+20. **Triage teaches nothing.** ([#84](https://github.com/areed145/relay/issues/84) and [#85](https://github.com/areed145/relay/issues/85)) A case can't be declined or merged, so false alarms never
+    reach Sigint, and nothing holds a case open until its review is done.
+21. **One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but
+    sites can't reach each other without the hub, and Dispatch, Helm and Conn assume they can reach theirs.
+22. **Live state never expires, and work has no shared status words.** ([#87](https://github.com/areed145/relay/issues/87) and [#90](https://github.com/areed145/relay/issues/90)) A value with no
+    refresh looks current forever, and a person's task and a machine's command report progress differently.
+
+Open question: who owns an alarm's acknowledged and shelved state? The proposal is Dispatch, since acknowledging is
+claiming the work, with Sigint unchanged ([#54](https://github.com/areed145/relay/issues/54)).
 
 Each piece's own gaps, the ones inside its scope, are on its Project pages:
 [Lattice](https://areed145.github.io/lattice/project/gaps/), [Relay](../project/gaps.md),
