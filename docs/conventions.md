@@ -124,8 +124,8 @@ A person-facing tool and a remote one use the same calls: the terminal console r
 - **Paths.** Everything a program calls lives under `/api/`: plural nouns in lower case with hyphens
   (`/api/cases`, `/api/cases/{id}/tasks`). An action that isn't a create, read, update or delete is a `POST` to a
   verb under the thing (`/api/commands/{id}/approve`). Lattice scopes everything under a namespace,
-  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/healthz`,
-  `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
+  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/m/` (a phone
+  page, where a piece has one), `/healthz`, `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
 - **Fields** are `snake_case` in JSON. Times and ids follow [Ids and time](#ids-and-time).
 - **Errors** use FastAPI's shape, `{"detail": "..."}`, with a message a person can act on ("kind 'x.y' is not
   registered", not "KeyError"). Status codes:
@@ -240,7 +240,9 @@ plan, roadmap and gaps.
 
 ### Web console
 
-Each piece serves one page at `/` (`src/<piece>/static/console.html`) in the same tokens as the docs:
+Each piece serves one page at `/` (`src/<piece>/static/console.html`) in the same tokens as the docs. A piece a
+person reaches from a phone (Conn, where a page's link lands) may also serve `/m/` (`static/mobile.html`): one
+column, thumb-sized buttons, the same tokens, and hash routes such as `/m/#/case/<id>` so a link opens one thing.
 
 | Token | Value |
 |---|---|

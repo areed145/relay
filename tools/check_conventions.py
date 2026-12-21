@@ -171,7 +171,7 @@ def check_code(r: Repo) -> None:
     r.check(
         "http",
         "routes under /api/",
-        not re.search(r'@\w+\.(get|post|put|patch|delete)\("/(?!api/|healthz|readyz|metrics|docs|static|hooks/|")', src),
+        not re.search(r'@\w+\.(get|post|put|patch|delete)\("/(?!api/|healthz|readyz|metrics|docs|static|hooks/|m/?"|")', src),
         "routes outside /api/",
     )
     cli = r.read(f"src/{r.piece}/cli.py")
