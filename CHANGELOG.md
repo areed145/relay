@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+- The shift-change drill failed when run in the afternoon: it named plant times by the clock of the history shifted to end now, so after about 12:00 its 03:00 to 04:30 window missed MW-04's alarm. It now names them by the recorded clock (#117). A drill takes `--clock HH:MM` to run as if at that time of day.
+
 ### Added
 
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.

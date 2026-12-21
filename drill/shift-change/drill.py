@@ -43,11 +43,13 @@ def main(argv: list[str] | None = None) -> int:
 def drill(s: Stack) -> int:
     assert s.sigint
     sg, http, pager, report = s.sigint, s.http, s.pager, s.report
-    data, _ = s.history()
+    data, shift = s.history()
+    evening = (data.index[0] - shift).normalize()  # the recorded day the history starts, by the plant's own clock
 
     def at(clock: str, day: int = 1) -> pd.Timestamp:
-        """A plant time by its clock: day 0 is the evening the history starts, day 1 the morning after."""
-        return pd.Timestamp(data.index[0].normalize() + pd.Timedelta(days=day) + pd.Timedelta(clock + ":00"))
+        """A plant time by its recorded clock (day 0 the evening the history starts, day 1 the morning after), in the
+        shifted history. Never by the shifted clock: that one depends on the time of day the drill runs (#117)."""
+        return pd.Timestamp(evening + pd.Timedelta(days=day) + pd.Timedelta(clock + ":00") + shift)
 
     section("Sigint reads the wells from Lattice")
     sales = s.entity("element=mesa/SALES")
@@ -59,11 +61,11 @@ def drill(s: Stack) -> int:
     section("18:00 to 03:00: MW-04 loads up")
     assert not sg.replay(data, None, at("03:00")), "nothing alarms before 03:00"
     rate = data["MW-04.gas_rate"]
-    hourly = rate.resample("1h").mean()
+    hourly = rate.resample("1h", origin="start").mean()  # hours from the recorded 18:00, whatever the run's clock
     start = hourly[hourly < hourly.iloc[0] * 0.95].index[0]
     step(
         f"MW-04's gas rate fell from {hourly.iloc[0]:.0f} to {hourly.loc[: at('03:00')].iloc[-1]:.0f} Mscf/d since "
-        f"{start:%H:%M}; Sigint opened nothing"
+        f"{start - shift:%H:%M}; Sigint opened nothing"
     )
 
     # -- 2. the alarm --------------------------------------------------------------------------------------------------
@@ -73,7 +75,7 @@ def drill(s: Stack) -> int:
     alert = new[0]
     opened = _naive(alert.start)
     lead = (opened - start).total_seconds() / 3600
-    step(f"Sigint opened alert {alert.id[:12]} at {opened:%H:%M} ({alert.monitor})")
+    step(f"Sigint opened alert {alert.id[:12]} at {opened - shift:%H:%M} ({alert.monitor})")
     note(
         f"The decline was plain {lead:.0f} hours before the alarm: a Lattice asset's only monitor is a limit, so "
         f"Sigint's trend and forecast monitors can't be given to the wells it reads from Lattice"
@@ -181,7 +183,7 @@ def drill(s: Stack) -> int:
     assert closed_at is not None
     c = until("the case to close", lambda: (x := s.case(case["id"]))["state"] != "open" and x, 30)
     step(
-        f"MW-04 unloaded: Sigint closed the alert at {closed_at:%H:%M} and Dispatch the case ({c['state']}, "
+        f"MW-04 unloaded: Sigint closed the alert at {closed_at - shift:%H:%M} and Dispatch the case ({c['state']}, "
         f"{c.get('outcome')}), {(closed_at - opened).total_seconds() / 3600:.1f} h after it opened, on the next shift"
     )
     actors = sorted({str(x["by"]) for x in _timeline(s, case["id"]) if x.get("by") in ("kim", "ned", "lee", "sue")})
