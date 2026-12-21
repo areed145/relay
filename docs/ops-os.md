@@ -82,10 +82,10 @@ use every piece. Only Helm's adapters touch equipment.
 
 ## On the wire
 
-Every message carries the same [envelope](how-it-works/envelope.md): `id`, `source`, `kind`, `schema`, `time`,
+Every message carries the same [envelope](explanation/envelope.md): `id`, `source`, `kind`, `schema`, `time`,
 `entities` (Lattice ids), `correlation` and `data`. It follows the shape of CloudEvents.
 
-Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](how-it-works/subjects.md)):
+Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.md)):
 
 | Piece | Publishes | Status |
 |---|---|---|
@@ -102,7 +102,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](how-it-works/subjects.
 One hub in the center and a leaf node at each site: the lake NUC and the other house at home, a node per field site
 and a hub in the operations center at work. Leaf nodes keep working when their link drops and choose which subjects
 cross to the hub. Plant networks send data up and out through a DMZ; anything that writes back to equipment is a
-Helm command with its own approval, never an ordinary subscription. See [Sites and streams](how-it-works/topology.md).
+Helm command with its own approval, never an ordinary subscription. See [Sites and streams](explanation/topology.md).
 
 ## Shared stack
 
@@ -110,53 +110,24 @@ Python, typed throughout; FastAPI for HTTP; FastMCP for agents; nats-py for Rela
 kind; Postgres, or SQLite for local runs. Relay's broker is NATS, written in Go, so heavy routing never runs in
 Python.
 
+## Plan, roadmap and gaps
+
+The plan for Ops OS as a whole lives beside this page:
+
+- [Plan](ops-os/plan.md): what Ops OS is for, the order it's built in, and the decisions already made.
+- [Roadmap](ops-os/roadmap.md): the phases, where each piece stands, and the issues for each phase.
+- [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
+
+Each piece's docs have the same three pages under Project, for its own share of the work.
+
 ## Roadmap
 
-The buildout is tracked in Relay's repo: one [milestone](https://github.com/areed145/relay/milestones) per phase,
-with an issue for each piece of work, labeled with the repo where it lands. Each piece's own project page keeps its
-detailed next steps; the milestones are the order they happen in.
-
-| Phase | Done when | Status |
-|---|---|---|
-| [1. Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | Built; running at both houses is left |
-| [2. Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | Next |
-| [3. Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | Built, a first cut; waits on phase 2 |
-| [4. Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | Planned |
-| [5. Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | Built, a first cut |
-| [6. Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | Built, a first cut |
-| [7. Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | Built, a first cut |
-| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian and systems of record | Not started |
+One [milestone](https://github.com/areed145/relay/milestones) per phase in Relay's repo, with an issue for each
+piece of work, labeled with the repo where it lands. Phase 1 (Relay core) is built and phase 2 (Lattice and Sigint
+on Relay) is next. See the [roadmap](ops-os/roadmap.md).
 
 ## Gaps
 
-What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
-four are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run.
-
-### Seams between pieces
-
-1. **The main flow doesn't run end to end yet.** ([#9](https://github.com/areed145/relay/issues/9) and [#10](https://github.com/areed145/relay/issues/10)) Lattice and Sigint don't publish on Relay, so a Sigint alert can't
-   open a Dispatch case. This is phase 2.
-2. **No home for schemas.** ([#11](https://github.com/areed145/relay/issues/11)) Pieces don't import each other's code, but nothing says where a consumer gets a
-   producer's message shapes. Relay's registry could serve them over HTTP.
-3. **No rule for passing `correlation` along.** ([#12](https://github.com/areed145/relay/issues/12)) The envelope has the field, but nothing requires Dispatch and Helm to
-   copy it from the alert to the case and the command.
-4. **Nothing runs all seven together.** ([#13](https://github.com/areed145/relay/issues/13)) Each repo tests against fakes. A stack repo with one compose file and an
-   end-to-end test of the alert flow would catch a broken seam.
-5. **No shared sign-in.** ([#35](https://github.com/areed145/relay/issues/35)) Every piece has its own tokens, and Dispatch roles and Helm approvers don't come from one
-   place. That matters most for approving commands.
-6. **No version rules between pieces.** ([#14](https://github.com/areed145/relay/issues/14)) Nothing says which envelope and schema versions each piece accepts.
-
-### Jobs no piece owns
-
-7. **Getting a person's attention.** ([#36](https://github.com/areed145/relay/issues/36)) Dispatch escalates, but nothing sends the page, text or Teams message.
-8. **Watching Ops OS itself.** ([#37](https://github.com/areed145/relay/issues/37)) Conn shows each piece's health, but nothing raises an alarm when one goes down.
-9. **Readings into the historian at home.** ([#38](https://github.com/areed145/relay/issues/38)) Relay carries readings but doesn't keep them, and no bridge writes them
-   to InfluxDB or TimescaleDB.
-10. **Systems of record.** ([#39](https://github.com/areed145/relay/issues/39)) Raising SAP notifications and shift logs is planned as a Dispatch step through a connector,
-    but no connector exists.
-
-### Before Helm writes anything at work
-
-11. **The safety line isn't written down.** ([#24](https://github.com/areed145/relay/issues/24)) Helm should state that it never replaces safety instrumented systems or
-    management of change, and that writes stay inside the approved network zones. Shared sign-in (5) and paging (7)
-    come first too.
+The first four gaps are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run: Lattice
+and Sigint publishing on Relay, a home for schemas, a rule for passing `correlation` along, and a test that runs all
+seven together. See [Gaps](ops-os/gaps.md) for all eleven.

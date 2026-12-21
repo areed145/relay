@@ -14,7 +14,7 @@ async with Relay("sigint", site="lake", servers=["nats://127.0.0.1:4222"], regis
                               entities=["ent_01JBOILER"])
 ```
 
-`Relay.from_config(cfg, registry)` builds one from a [config file](../getting-started/configuration.md).
+`Relay.from_config(cfg, registry)` builds one from a [config file](configuration.md).
 
 ## Publishing
 
@@ -58,7 +58,7 @@ The reply is an envelope with the request's correlation. An exception in the res
 
 ## Envelope
 
-See [The envelope](../how-it-works/envelope.md). Useful members: `subject`, `encode()` / `decode()`, `headers()`,
+See [The envelope](../explanation/envelope.md). Useful members: `subject`, `encode()` / `decode()`, `headers()`,
 `reply(kind, data, source)`, `to_cloudevent()` / `from_cloudevent()`.
 
 ## Registry

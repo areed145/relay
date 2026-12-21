@@ -1,7 +1,7 @@
 """Configuration: one YAML file per node, with environment overrides.
 
 Every deployment defines its own sites and domains here, the way a Lattice namespace defines its ontology. See
-``deploy/relay.example.yaml`` and ``docs/getting-started/configuration.md``.
+``deploy/relay.example.yaml`` and ``docs/reference/configuration.md``.
 """
 
 from __future__ import annotations

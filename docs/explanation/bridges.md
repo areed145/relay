@@ -68,30 +68,8 @@ ten minutes. If Lattice is down, messages go out without ids rather than not at 
 
 ## Writing a bridge
 
-A bridge is a class with a `type` and an async `run()`; the base class gives it the connected client, its options
-and an entity resolver.
-
-```python
-from relay.bridges import Bridge
-from relay.envelope import Envelope, Source
-
-class OpcUaBridge(Bridge):
-    type = "opcua"
-
-    async def run(self) -> None:
-        async for node, value, ts in subscribe_opcua(self.options["endpoint"], self.options["nodes"]):
-            env = Envelope(source=Source(service=self.name, site=self.relay.source.site),
-                           kind="opcua.value.changed", time=ts, data={"node": node, "value": value},
-                           entities=await self.resolve(node))
-            await self.relay.publish_envelope(env)
-```
-
-Register it in the package's `pyproject.toml`, and `relay serve` finds it once the package is installed:
-
-```toml
-[project.entry-points."relay.bridges"]
-opcua = "my_bridges.opcua:OpcUaBridge"
-```
+A bridge type is a plug-in under the `relay.bridges` entry-point group; see [Write a bridge](../how-to/write-a-bridge.md).
+A bridge translates; it never writes to equipment.
 
 Planned for work: MQTT Sparkplug B, OPC UA, Kafka, and Azure Event Hubs into ADX and Fabric. Planned from the
 existing pieces: Sigint's webhook, Kafka and MQTT outputs, and Lattice's event stream.

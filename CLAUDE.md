@@ -5,7 +5,7 @@
 Relay owns getting a message from whoever said it to whoever cares, reliably. It owns nothing about what the
 message means or what anyone does about it.
 
-Before adding a capability, place it with the test in `docs/how-it-works/scope.md`. Envelopes, subjects, schemas,
+Before adding a capability, place it with the test in `docs/explanation/scope.md`. Envelopes, subjects, schemas,
 routing, buffering, replay, delivery guarantees, dead letters and protocol translation are in scope. Interpreting a
 message, deciding identity (Lattice), judging behavior (Sigint), assigning work (Dispatch) and acting on equipment
 (Helm) are not. Relay stays domain-free: sites, domains and kinds are configuration, never code.

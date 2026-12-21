@@ -1,0 +1,10 @@
+# How-to guides
+
+Steps for a job you already know you want to do. To learn Relay from the start, begin with
+[Getting started](../tutorials/index.md); for why it works the way it does, see [Explanation](../explanation/index.md).
+
+- [Install](install.md): the package, in a container, or as a service.
+- [Run the home deployment](home-deployment.md): a hub on the lake NUC and a leaf at the other house.
+- [Secure Relay](security.md): accounts, sites, tokens and plant networks.
+- [Operate Relay](operate.md): what to watch, and backups.
+- [Write a bridge](write-a-bridge.md): carry messages from a new protocol or broker.

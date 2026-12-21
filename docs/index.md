@@ -16,7 +16,7 @@
 **Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what the
 message means or what anyone does about it.**
 
-[The guiding principle and what's in scope](how-it-works/scope.md)
+[The guiding principle and what's in scope](explanation/scope.md)
 
 </div>
 
@@ -38,7 +38,7 @@ use, **a site topology** that keeps each house or field site working when its li
     Id, source, kind, schema version, event time, Lattice entity ids, correlation and data, on every message. It
     follows the shape of CloudEvents, so it maps onto Event Hubs and Kafka.
 
-    [The envelope](how-it-works/envelope.md)
+    [The envelope](explanation/envelope.md)
 
 -   :material-sitemap-outline: **Subjects you can guess**
 
@@ -47,7 +47,7 @@ use, **a site topology** that keeps each house or field site working when its li
     `<domain>.<site>.<kind>.<event>`, such as `sigint.lake.alert.opened`. Subscribe to `sigint.*.alert.>` for every
     site's alerts.
 
-    [Subjects](how-it-works/subjects.md)
+    [Subjects](explanation/subjects.md)
 
 -   :material-check-decagram-outline: **Schema checks**
 
@@ -56,7 +56,7 @@ use, **a site topology** that keeps each house or field site working when its li
     Each kind has numbered JSON Schemas. A payload that doesn't fit is refused before it is sent, so one bad
     producer can't quietly break its consumers.
 
-    [Schemas](how-it-works/schemas.md)
+    [Schemas](explanation/schemas.md)
 
 -   :material-access-point-network: **Store and forward**
 
@@ -65,7 +65,7 @@ use, **a site topology** that keeps each house or field site working when its li
     A hub and a leaf node per site. Each site keeps its own messages, and the hub catches up when a link comes back,
     in order and without duplicates.
 
-    [Sites and streams](how-it-works/topology.md)
+    [Sites and streams](explanation/topology.md)
 
 -   :material-power-plug-outline: **Bridges as plug-ins**
 
@@ -73,7 +73,7 @@ use, **a site topology** that keeps each house or field site working when its li
 
     Home Assistant, MQTT and webhooks ship with Relay. A new protocol is a package with an entry point, not a fork.
 
-    [Bridges](how-it-works/bridges.md)
+    [Bridges](explanation/bridges.md)
 
 -   :material-monitor-dashboard: **Console, API and MCP**
 
@@ -82,7 +82,7 @@ use, **a site topology** that keeps each house or field site working when its li
     Live traffic by subject, stream replay, consumer lag, the schema registry and dead letters, for people over
     HTTP and for agents over MCP.
 
-    [The console](getting-started/console.md)
+    [The console](reference/console.md)
 
 </div>
 
