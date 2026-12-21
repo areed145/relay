@@ -55,6 +55,13 @@ At the hub, `relay streams --status` should show `SITE_HEWIE` as a source of eac
 Each house's Relay runs a Home Assistant bridge with a long-lived access token from that house's Home Assistant
 (Profile, Security, Long-lived access tokens), in `LAKE_HA_TOKEN` or `HEWIE_HA_TOKEN`.
 
+## Helm
+
+Helm (phase 5) runs beside the hub on the lake NUC and publishes every command's steps as
+`control.<site>.command.*`. Its kinds are in `examples/kinds/control.yaml` (a copy of Helm's contract), and `control`
+is in `topology.domains` on both houses. After pulling this, restart Relay and run `relay streams --apply` at the hub.
+Helm also reads `ha.lake.state.changed` for its interlocks, as an ordinary durable consumer.
+
 ## Checking the link-drop promise
 
 Phase 1 is done when Home Assistant events from both houses arrive at the hub and survive a link drop. To see it:
