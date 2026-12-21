@@ -110,6 +110,9 @@ Python, typed throughout; FastAPI for HTTP; FastMCP for agents; nats-py for Rela
 kind; Postgres, or SQLite for local runs. Relay's broker is NATS, written in Go, so heavy routing never runs in
 Python.
 
+[Conventions](conventions.md) has the rest: the stack, the UI, APIs, messages and operations every piece follows,
+and where each piece differs today.
+
 ## Plan, roadmap and gaps
 
 The plan for Ops OS as a whole lives beside this page:
