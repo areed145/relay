@@ -14,6 +14,12 @@ A new capability goes in the first piece whose question it answers.
 | **Seer** (reasoning) | Reasoning over the other pieces, and memory of lessons | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
 | **Conn** (console) | One screen over all of it | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
+Ops OS is a decision system above the control layer. Its pieces form one loop, **sense, understand, decide, act,
+learn**: Relay senses, Sigint understands, Dispatch and a person decide with Seer advising, Helm (or a person doing a
+Dispatch task) acts, and Seer, Sigint and Dispatch learn, all over Lattice's shared knowledge, with Conn as the
+person's window on every stage. Reflexes and safety stay in the control layer below. See
+[Lessons](ops-os/lessons.md) for the frameworks and operations centers behind this.
+
 Two more layers are adopted, not built: the **time series store** (PI and ADX at work, InfluxDB or TimescaleDB at
 home) owns what was measured and when, and **sign-in** (Microsoft at work, Authentik or Keycloak at home) owns who
 someone is and what they may touch.
@@ -120,6 +126,8 @@ The plan for Ops OS as a whole lives beside this page:
 - [Plan](ops-os/plan.md): what Ops OS is for, the order it's built in, and the decisions already made.
 - [Roadmap](ops-os/roadmap.md): the phases, where each piece stands, and the issues for each phase.
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
+- [Lessons](ops-os/lessons.md): what mission control, air traffic control, airline operations, process control
+  rooms, incident response and Home Assistant teach Ops OS, mapped to each piece.
 
 Each piece's docs have the same three pages under Project, for its own share of the work.
 
@@ -127,10 +135,13 @@ Each piece's docs have the same three pages under Project, for its own share of 
 
 One [milestone](https://github.com/areed145/relay/milestones) per phase in Relay's repo, with an issue for each
 piece of work, labeled with the repo where it lands. Phase 1 (Relay core) is built and phase 2 (Lattice and Sigint
-on Relay) is next. See the [roadmap](ops-os/roadmap.md).
+on Relay) is next. The last phase, Home on Ops OS, runs both houses on it for 30 days. See the
+[roadmap](ops-os/roadmap.md).
 
 ## Gaps
 
 The first four gaps are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run: Lattice
 and Sigint publishing on Relay, a home for schemas, a rule for passing `correlation` along, and a test that runs all
-seven together. See [Gaps](ops-os/gaps.md) for all eleven.
+seven together. Six more come from what proven operations centers do that Ops OS doesn't yet: data
+quality, operating modes, who is on watch, decision records, confirmed actions and measuring the loop. See
+[Gaps](ops-os/gaps.md) for all seventeen.

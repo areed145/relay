@@ -91,6 +91,7 @@ nav:
       - Plan: ops-os/plan.md
       - Roadmap: ops-os/roadmap.md
       - Gaps: ops-os/gaps.md
+      - Lessons: ops-os/lessons.md
       - Conventions: conventions.md
   - Tutorials:
       - tutorials/index.md

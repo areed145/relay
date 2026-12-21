@@ -1,7 +1,8 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
-four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run.
+four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to-end) to actually run. Gaps 12 to 17
+come from [what proven operations centers do](lessons.md) that Ops OS doesn't yet.
 
 ## Seams between pieces
 
@@ -31,6 +32,25 @@ four are what it takes for [one alert, end to end](../ops-os.md#one-alert-end-to
 11. **The safety line isn't written down.** ([#24](https://github.com/areed145/relay/issues/24)) Helm should state that it never replaces safety instrumented systems or
     management of change, and that writes stay inside the approved network zones. Shared sign-in (5) and paging (7)
     come first too.
+
+## What proven operations centers have that Ops OS doesn't
+
+12. **No one can tell stale data from fresh.** ([#44](https://github.com/areed145/relay/issues/44) and [#45](https://github.com/areed145/relay/issues/45)) Values carry no quality and sources don't say
+    when they go quiet, so a decision can rest on a reading hours old. SCADA marks every value good, uncertain or bad,
+    and Sparkplug announces when a source goes offline.
+13. **No operating mode.** ([#48](https://github.com/areed145/relay/issues/48)) Alarms, routing and permissions can't change with home, away or shutdown.
+    The proposal: the mode lives in the control layer, is changed through Helm and travels on Relay.
+14. **No one is on watch.** ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) and [#51](https://github.com/areed145/relay/issues/51)) Escalation goes to a role, not a person, handoffs don't
+    need acceptance, and nothing is handed over at a shift change.
+15. **Decisions leave no record.** ([#52](https://github.com/areed145/relay/issues/52) and [#53](https://github.com/areed145/relay/issues/53)) A case closes with an outcome, not with what was decided, on
+    what evidence, by whom, or which playbook it followed. Nothing is decided ahead of time.
+16. **Actions aren't confirmed.** ([#56](https://github.com/areed145/relay/issues/56), [#57](https://github.com/areed145/relay/issues/57) and [#69](https://github.com/areed145/relay/issues/69)) A command counts as done when its adapter returns,
+    not when the world changed, and no one can stop everything with one hold.
+17. **No one measures the loop.** ([#63](https://github.com/areed145/relay/issues/63) and [#64](https://github.com/areed145/relay/issues/64)) There is no alarm philosophy, no targets for alarm rate,
+    time to acknowledge or handover, and no simulation site to drill on.
+
+Open question: who owns an alarm's acknowledged and shelved state? The proposal is Dispatch, since acknowledging is
+claiming the work, with Sigint unchanged ([#54](https://github.com/areed145/relay/issues/54)).
 
 Each piece's own gaps, the ones inside its scope, are on its Project pages:
 [Lattice](https://areed145.github.io/lattice/project/gaps/), [Relay](../project/gaps.md),
