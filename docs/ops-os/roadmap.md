@@ -20,6 +20,7 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 | Priority | Type | Issue | Lands in | Phase |
 |---|---|---|---|---|
 | P0 | bug | [#108](https://github.com/areed145/relay/issues/108) Dispatch: a close that beats its open after a backlog leaves the case open forever | dispatch | Drill fixes |
+| P0 | bug | [#117](https://github.com/areed145/relay/issues/117) The shift-change drill fails on main: MW-04 never alarms | sigint, stack | Drill fixes |
 | P1 | bug | [#99](https://github.com/areed145/relay/issues/99) A case with merged alerts stays open until they clear | dispatch | Drill fixes |
 | P1 | bug | [#109](https://github.com/areed145/relay/issues/109) Sigint at a leaf site never hears triage | relay, sigint | Drill fixes |
 | P1 | bug | [#111](https://github.com/areed145/relay/issues/111) Helm refuses an agent's approval under every policy | helm | Drill fixes |
@@ -35,13 +36,25 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 
 ## Epics
 
-No open epics.
+One epic per fix pattern; the findings it fixes are its sub-issues, and it is done when they are.
+
+| Priority | Epic | Sub-issues done | Phase |
+|---|---|---|---|
+| P0 | [#120](https://github.com/areed145/relay/issues/120) Epic: One ordered life per case | 0 of 2 | Drill fixes |
+| P1 | [#119](https://github.com/areed145/relay/issues/119) Epic: Consequence chains | 0 of 4 | Drill fixes |
+| P1 | [#121](https://github.com/areed145/relay/issues/121) Epic: Notification policy | 0 of 3 | Drill fixes |
+| P1 | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | 0 of 3 | Drill fixes |
+| P1 | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | 0 of 5 | Drill fixes |
+| P1 | [#125](https://github.com/areed145/relay/issues/125) Epic: Time to respond from the alarm | 0 of 1 | Drill fixes |
+| P2 | [#122](https://github.com/areed145/relay/issues/122) Epic: Handover | 0 of 2 | Drill fixes |
+| P2 | [#126](https://github.com/areed145/relay/issues/126) Epic: Monitors from the asset model | 0 of 2 | Drill fixes |
+| P2 | [#127](https://github.com/areed145/relay/issues/127) Epic: Onboarding through APIs | 0 of 1 | Drill fixes |
 
 ## Phases
 
 | Phase | Done when | Issues closed |
 |---|---|---|
-| [Drill fixes](https://github.com/areed145/relay/milestone/10) | All five drills in relay/drill/ pass, with each finding they raised turned into a check | 1 of 15 |
+| [Drill fixes](https://github.com/areed145/relay/milestone/10) | All five drills in relay/drill/ pass, with each finding they raised turned into a check | 1 of 25 |
 | [Phase 1: Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | 0 of 5 |
 | [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 0 of 12 |
 | [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 0 of 20 |
@@ -61,6 +74,8 @@ Open issues in Relay's repo, each phase highest priority first.
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
 | P0 | bug | [#108](https://github.com/areed145/relay/issues/108) Dispatch: a close that beats its open after a backlog leaves the case open forever | dispatch |
+| P0 | bug | [#117](https://github.com/areed145/relay/issues/117) The shift-change drill fails on main: MW-04 never alarms | sigint, stack |
+| P0 | pattern | [#120](https://github.com/areed145/relay/issues/120) Epic: One ordered life per case | dispatch, relay |
 | P1 | bug | [#99](https://github.com/areed145/relay/issues/99) A case with merged alerts stays open until they clear | dispatch |
 | P1 | bug | [#109](https://github.com/areed145/relay/issues/109) Sigint at a leaf site never hears triage | relay, sigint |
 | P1 | bug | [#111](https://github.com/areed145/relay/issues/111) Helm refuses an agent's approval under every policy | helm |
@@ -68,12 +83,20 @@ Open issues in Relay's repo, each phase highest priority first.
 | P1 | gap | [#98](https://github.com/areed145/relay/issues/98) Sigint marks consequential alarms from Lattice relationships | lattice, sigint |
 | P1 | gap | [#100](https://github.com/areed145/relay/issues/100) Pager: a work-site target and one page per flood | relay |
 | P1 | gap | [#110](https://github.com/areed145/relay/issues/110) The hub notices when a site goes quiet | relay |
+| P1 | pattern | [#119](https://github.com/areed145/relay/issues/119) Epic: Consequence chains | conn, dispatch, lattice, seer, sigint |
+| P1 | pattern | [#121](https://github.com/areed145/relay/issues/121) Epic: Notification policy | dispatch, relay |
+| P1 | pattern | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | conn, helm, relay, seer, stack |
+| P1 | pattern | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | dispatch, helm, relay, sigint |
+| P1 | pattern | [#125](https://github.com/areed145/relay/issues/125) Epic: Time to respond from the alarm | dispatch, sigint |
 | P2 | bug | [#103](https://github.com/areed145/relay/issues/103) Conn forwards refusals unchanged and shows a cascade on the case page | conn |
 | P2 | gap | [#101](https://github.com/areed145/relay/issues/101) Sigint's Lattice assets for a work site: selectors, roles, defaults | sigint |
 | P2 | gap | [#106](https://github.com/areed145/relay/issues/106) Generalize past the home: findings from the gas lift cascade drill | stack |
 | P2 | gap | [#112](https://github.com/areed145/relay/issues/112) A case's time limits come from its alarm's time to respond | dispatch, sigint |
 | P2 | gap | [#114](https://github.com/areed145/relay/issues/114) Sigint's Lattice assets can watch trends, not only limits | sigint |
 | P2 | gap | [#115](https://github.com/areed145/relay/issues/115) Onboard a site through each piece's API | dispatch, helm, sigint |
+| P2 | pattern | [#122](https://github.com/areed145/relay/issues/122) Epic: Handover | conn, dispatch, helm |
+| P2 | pattern | [#126](https://github.com/areed145/relay/issues/126) Epic: Monitors from the asset model | sigint |
+| P2 | pattern | [#127](https://github.com/areed145/relay/issues/127) Epic: Onboarding through APIs | dispatch, helm, lattice, relay, seer, sigint |
 
 ### Phase 1: Relay core
 
