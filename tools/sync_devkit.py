@@ -112,6 +112,56 @@ def mcp_json(p: Piece) -> str:
     return json.dumps({"mcpServers": servers}, indent=2) + "\n"
 
 
+def drills() -> list[str]:
+    return sorted(d.parent.name for d in (HERE.parent / "drill").glob("*/drill.py"))
+
+
+def workspace_tasks() -> list[dict[str, object]]:
+    """The workspace's tasks: each one a line of ``tools/ops-os.sh``, run from Relay's folder."""
+
+    def task(
+        label: str, args: str, group: str | None = None, background: bool = False, on_open: bool = False
+    ) -> dict[str, object]:
+        t: dict[str, object] = {
+            "label": f"ops-os: {label}",
+            "type": "shell",
+            "command": f"tools/ops-os.sh {args}",
+            "options": {"cwd": "${workspaceFolder:relay}"},
+            "problemMatcher": [],
+        }
+        if group:
+            t["group"] = group
+        if background:
+            t["isBackground"] = True
+        if on_open:
+            t["runOptions"] = {"runOn": "folderOpen"}
+        return t
+
+    return [
+        task("status of all seven", "status"),
+        task("clone and pull all seven", "clone"),
+        task("pull all seven", "pull"),
+        task("create missing venvs", "install --missing", on_open=True),
+        task("install all seven", "install"),
+        task("lint all seven", "each lint"),
+        task("fix all seven", "each fix"),
+        task("types all seven", "each types"),
+        task("test all seven", "each test", group="test"),
+        task("docs all seven", "each docs"),
+        task("check all seven", "each check", group="build"),
+        task("conventions report", "each conventions"),
+        task("sync the dev kit", "sync"),
+        task("check the dev kit is in sync", "sync --check"),
+        task("run a drill", "drill ${input:drill}"),
+        task("run a drill and keep it up", "drill ${input:drill} --keep", background=True),
+        task("run every drill", "drill all"),
+    ]
+
+
+def workspace_inputs() -> list[dict[str, object]]:
+    return [{"id": "drill", "type": "pickString", "description": "Which drill (relay/drill/)", "options": drills()}]
+
+
 def workspace_json() -> str:
     extensions = json.loads(_strip_comments((FILES / ".vscode/extensions.json").read_text()))["recommendations"]
     folders = [{"name": p.name, "path": "." if p.name == "relay" else f"../{p.name}"} for p in PIECES.values()]
@@ -123,32 +173,7 @@ def workspace_json() -> str:
             "python.terminal.activateEnvironment": True,
         },
         "extensions": {"recommendations": extensions},
-        "tasks": {
-            "version": "2.0.0",
-            "tasks": [
-                {
-                    "label": "ops-os: check all seven",
-                    "type": "shell",
-                    "command": "for r in " + " ".join(PIECES) + '; do echo "== $r"; make -C ../$r check || true; done',
-                    "options": {"cwd": "${workspaceFolder:relay}"},
-                    "problemMatcher": [],
-                },
-                {
-                    "label": "ops-os: conventions report",
-                    "type": "shell",
-                    "command": "python tools/check_conventions.py " + " ".join(f"../{p}" for p in PIECES) + " --report",
-                    "options": {"cwd": "${workspaceFolder:relay}"},
-                    "problemMatcher": [],
-                },
-                {
-                    "label": "ops-os: sync the dev kit",
-                    "type": "shell",
-                    "command": "python tools/sync_devkit.py --siblings",
-                    "options": {"cwd": "${workspaceFolder:relay}"},
-                    "problemMatcher": [],
-                },
-            ],
-        },
+        "tasks": {"version": "2.0.0", "tasks": workspace_tasks(), "inputs": workspace_inputs()},
     }
     return json.dumps(data, indent=2) + "\n"
 
