@@ -8,6 +8,7 @@ config, the Claude GitHub workflows, and the "Working here" section of CLAUDE.md
     python tools/sync_devkit.py ../lattice ../relay ../sigint ../dispatch ../helm ../seer ../conn
     python tools/sync_devkit.py --siblings            # the six repos cloned beside this one, and this one
     python tools/sync_devkit.py --siblings --check    # exit 1 if any repo has drifted from the kit
+    python tools/sync_devkit.py --workspace           # ../ops-os.code-workspace, beside the seven
 
 Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`` and ``{{mypy_paths}}`` from
 ``PIECES`` below. That table is the only per-piece knowledge here, and it is about how each repo is built, never
@@ -28,6 +29,7 @@ KIT = HERE / "devkit"
 FILES = KIT / "files"
 SECTION = KIT / "claude-section.md"
 SECTION_HEADING = "## Working here"
+WORKSPACE = "ops-os.code-workspace"
 GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/", ".nats/", ".claude/settings.local.json"]
 EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
 
@@ -164,7 +166,9 @@ def workspace_inputs() -> list[dict[str, object]]:
 
 def workspace_json() -> str:
     extensions = json.loads(_strip_comments((FILES / ".vscode/extensions.json").read_text()))["recommendations"]
-    folders = [{"name": p.name, "path": "." if p.name == "relay" else f"../{p.name}"} for p in PIECES.values()]
+    # Written to the folder that holds the seven, not into a repo: every folder is then a subfolder of the
+    # workspace's own, and no repo's .devcontainer offers to reopen the whole workspace in a container.
+    folders = [{"name": p.name, "path": p.name} for p in PIECES.values()]
     data = {
         "folders": folders,
         "settings": {
@@ -208,8 +212,6 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
     out[".mcp.json"] = mcp_json(p)
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
     out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
-    if p.name == "relay":
-        out["ops-os.code-workspace"] = workspace_json()
     return out
 
 
@@ -241,7 +243,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("repos", nargs="*", type=Path, help="repo checkouts, each folder named after its piece")
     ap.add_argument("--siblings", action="store_true", help="this repo and the other six cloned beside it")
     ap.add_argument("--check", action="store_true", help="change nothing; exit 1 if any repo differs from the kit")
+    ap.add_argument("--workspace", action="store_true", help=f"write only {WORKSPACE}, into the folder that holds the seven")
     a = ap.parse_args(argv)
+    if a.workspace:
+        path = HERE.parent.parent / WORKSPACE
+        text = workspace_json()
+        if path.exists() and path.read_text() == text:
+            print(f"{path}: up to date")
+        elif a.check:
+            print(f"{path}: differs")
+            return 1
+        else:
+            path.write_text(text)
+            print(f"{path}: wrote")
+        return 0
     repos = list(a.repos)
     if a.siblings:
         root = HERE.parent.parent

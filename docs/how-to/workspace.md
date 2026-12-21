@@ -1,7 +1,7 @@
 # Work on all seven repos
 
-The seven pieces of Ops OS are seven repos. Clone them side by side in one folder and open Relay's
-`ops-os.code-workspace`, and VS Code shows all seven in one window, with tasks that build, test and lint every repo,
+The seven pieces of Ops OS are seven repos. Clone them side by side in one folder and open the
+`ops-os.code-workspace` that `setup` writes beside them, and VS Code shows all seven in one window, with tasks that build, test and lint every repo,
 run the drills and keep the [developer kit](../conventions.md#developer-kit) and each repo's venv current.
 `tools/ops-os.sh` does the work; the tasks call it, and it runs the same from a terminal.
 
@@ -20,15 +20,24 @@ Then, in the folder that should hold the seven (here `~/projects`):
 ```bash
 cd ~/projects
 curl -fsSL https://raw.githubusercontent.com/areed145/relay/main/tools/ops-os.sh | bash -s -- setup
-code relay/ops-os.code-workspace
+code ops-os.code-workspace
 ```
 
 `setup` clones the repos that aren't there yet, leaving any folder that is alone, pulls each one, runs
 `make install` in each (which creates its `.venv` and installs it with its extras, ruff, mypy and pip-audit),
-installs Relay into Sigint's venv for the drills, and checks that every repo matches the kit.
+installs Relay into Sigint's venv for the drills, writes `ops-os.code-workspace` into the folder, and checks that every
+repo matches the kit.
 
-If VS Code says it can't resolve `${workspaceFolder}/.venv/bin/python`, that repo has no venv yet: run the
-**ops-os: create missing venvs** task, or `relay/tools/ops-os.sh install --missing`, then reload the window. The
+The workspace file sits beside the seven, not in a repo, so every folder in it is a subfolder of its own folder. Each
+folder gets its own Python: with no interpreter path set, VS Code picks the folder's `.venv`. If it still reports an
+invalid interpreter from an earlier setting, run **Python: Clear Workspace Interpreter Setting** (or **Python: Select
+Interpreter** and pick the folder's `.venv`) once.
+
+The dev container is for one repo at a time: open a repo's folder (not the workspace) and choose **Reopen in
+Container**. It mounts the folder that holds the seven, and writes `/workspaces/ops-os.code-workspace` to open from
+inside it.
+
+If a folder has no `.venv` yet, run the **ops-os: create missing venvs** task, or `relay/tools/ops-os.sh install --missing`, then reload the window. The
 workspace runs that task when it opens (VS Code asks once whether to allow automatic tasks).
 
 ## Keep them current
@@ -69,5 +78,5 @@ drill, such as `drill shift-change --clock 14:40`.
 
 ## Change the workspace
 
-`ops-os.code-workspace` is written by `tools/sync_devkit.py` (`workspace_json` and `workspace_tasks`), like the rest of
-the kit: change it there and run `ops-os.sh sync`, never by hand. The list of drills comes from `drill/*/drill.py`.
+`ops-os.code-workspace` is written by `tools/sync_devkit.py --workspace` (`workspace_json` and `workspace_tasks`), like
+the rest of the kit: change it there and run `ops-os.sh workspace` (`sync` writes it too), never by hand. The list of drills comes from `drill/*/drill.py`.
