@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Config strings can read the environment as `${VAR}` or `${VAR:-default}`. The hub and leaf configs take each house's Home Assistant address from `LAKE_HA_HOST` and `HEWIE_HA_HOST` (in `hub.env`, `leaf.env`), falling back to `homeassistant.local`, which the lake's Relay container can't resolve.
+
 - `tools/ops-os.sh` and more tasks in `ops-os.code-workspace`, for working on the seven repos side by side: clone and pull them, create each venv (on its own when the workspace opens), run lint, types, tests, docs or any Make target in all seven, run one drill or all five, and sync the dev kit. The workspace's tasks no longer call `python`, which macOS lacks. See [Work on all seven repos](docs/how-to/workspace.md) (#130).
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
 - `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.
