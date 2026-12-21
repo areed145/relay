@@ -20,9 +20,10 @@ from nats.js import api as js_api
 from nats.js.errors import NotFoundError
 
 from .client import Reject, Relay
-from .config import Config, Role
+from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source
 from .registry import Registry
+from .state import StateKeeper, StateView
 from .store import open_store
 from .subjects import Kind, Subject, SubjectError, check_pattern
 from .topology import apply as apply_streams
@@ -53,8 +54,10 @@ class Traffic:
         return sum(1 for t in self.recent if t >= cutoff) / window
 
     def table(self) -> list[dict[str, Any]]:
-        return [{"source": s, "kind": k, "count": n, "rejected": self.rejected.get((s, k), 0),
-                 "last": self.last_seen.get((s, k))} for (s, k), n in self.counts.most_common()]
+        return [
+            {"source": s, "kind": k, "count": n, "rejected": self.rejected.get((s, k), 0), "last": self.last_seen.get((s, k))}
+            for (s, k), n in self.counts.most_common()
+        ]
 
 
 class RelayService:
@@ -65,6 +68,8 @@ class RelayService:
             self.registry.load_files(cfg.registry.paths)
         self.relay = Relay.from_config(cfg, self.registry)
         self.traffic = Traffic()
+        self.state = StateView(self.relay)
+        self.keeper = StateKeeper(self.relay, cfg, self.state)
         self._guard_tasks: list[asyncio.Task[None]] = []
         self.started = time.time()
 
@@ -75,20 +80,26 @@ class RelayService:
             await apply_streams(self.relay.js, self.cfg)
         if guard:
             await self.start_guard()
+        if self.cfg.state.enabled and streams:
+            await self.keeper.start()
 
     async def stop(self) -> None:
-        for t in self._guard_tasks:
+        for t in self._guard_tasks + self.keeper.tasks:
             t.cancel()
         await self.relay.close()
 
     async def start_guard(self) -> None:
         """Check every stored message against the registry; park the ones that fail on the dead-letter stream."""
-        streams = ([domain_stream(d) for d in sorted(self.cfg.topology.domains)]
-                   if self.cfg.topology.role is not Role.LEAF else [site_stream(self.cfg.site)])
+        streams = (
+            [domain_stream(d) for d in sorted(self.cfg.topology.domains)]
+            if self.cfg.topology.role is not Role.LEAF
+            else [site_stream(self.cfg.site)]
+        )
         for name in streams:
             pattern = ">" if name.startswith("RELAY_") else f"*.{self.cfg.site}.*.*"
-            self._guard_tasks.append(await self.relay.consume(
-                pattern, f"relay-guard-{self.cfg.site}", self._guard, stream=name, deliver="new"))
+            self._guard_tasks.append(
+                await self.relay.consume(pattern, f"relay-guard-{self.cfg.site}", self._guard, stream=name, deliver="new")
+            )
 
     async def _guard(self, env: Envelope) -> None:
         errors = self.registry.errors(env)
@@ -101,9 +112,13 @@ class RelayService:
     # -- info ------------------------------------------------------------------------------------------------
     def info(self) -> dict[str, Any]:
         return {
-            "deployment": self.cfg.deployment, "site": self.cfg.site, "role": self.cfg.topology.role.value,
-            "sites": self.cfg.topology.sites, "domains": sorted(self.cfg.topology.domains),
-            "registry_mode": self.registry.mode.value, "kinds": len(self.registry.kinds()),
+            "deployment": self.cfg.deployment,
+            "site": self.cfg.site,
+            "role": self.cfg.topology.role.value,
+            "sites": self.cfg.topology.sites,
+            "domains": sorted(self.cfg.topology.domains),
+            "registry_mode": self.registry.mode.value,
+            "kinds": len(self.registry.kinds()),
             "nats": {"servers": self.cfg.nats.servers, "connected": self.relay.connected},
             "uptime_s": round(time.time() - self.started),
             "rate_per_s": round(self.traffic.rate(), 3),
@@ -117,27 +132,65 @@ class RelayService:
         kd = self.registry.get(kind)
         return kd.as_dict() if kd else None
 
+    def schema(self, kind: str, version: int | None = None) -> dict[str, Any] | None:
+        kd = self.registry.get(kind)
+        return kd.json_schema(version) if kd else None
+
     def register_kind(self, kind: str, version: int, schema: dict[str, Any], description: str = "") -> dict[str, Any]:
         return self.registry.register(kind, version, schema, description).as_dict()
 
     def validate(self, kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
-        env = Envelope(source=Source(service="check", site=self.cfg.site), kind=kind, data=data,
-                       schema_version=schema or self.registry.latest(kind) or 1)
+        env = Envelope(
+            source=Source(service="check", site=self.cfg.site),
+            kind=kind,
+            data=data,
+            schema_version=schema or self.registry.latest(kind) or 1,
+        )
         errors = self.registry.errors(env)
         return {"ok": not errors, "kind": kind, "schema": env.schema_version, "errors": errors}
 
     # -- messages --------------------------------------------------------------------------------------------
-    async def publish(self, kind: str, data: Any, *, service: str = "http", entities: list[str] | None = None,
-                      correlation: str | None = None, time: datetime | None = None, schema: int | None = None,
-                      durable: bool = True) -> Envelope:
+    async def publish(
+        self,
+        kind: str,
+        data: Any,
+        *,
+        service: str = "http",
+        entities: list[str] | None = None,
+        correlation: str | None = None,
+        causation: str | None = None,
+        time: datetime | None = None,
+        schema: int | None = None,
+        durable: bool = True,
+    ) -> Envelope:
         Kind.parse(kind)
-        env = Envelope(source=Source(service=service, site=self.cfg.site), kind=kind, data=data,
-                       entities=entities or [], correlation=correlation, schema_version=schema or
-                       self.registry.latest(kind) or 1, **({"time": time} if time else {}))
+        env = Envelope(
+            source=Source(service=service, site=self.cfg.site),
+            kind=kind,
+            data=data,
+            entities=entities or [],
+            correlation=correlation,
+            causation=causation,
+            schema_version=schema or self.registry.latest(kind) or 1,
+            **({"time": time} if time else {}),
+        )
         return await self.relay.publish_envelope(env, durable=durable)
 
-    async def messages(self, pattern: str = ">", *, since: datetime | None = None, limit: int = 100,
-                       last: bool = True) -> list[dict[str, Any]]:
+    async def messages(
+        self,
+        pattern: str = ">",
+        *,
+        since: datetime | None = None,
+        limit: int = 100,
+        last: bool = True,
+        correlation: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
+        one whose id started it, among the newest 1000 (an alert, its case, its page and its commands)."""
+        if correlation:
+            rows = await self.messages(pattern, since=since, limit=max(limit, 1000), last=last)
+            chain = [m for m in rows if m.get("correlation") == correlation or m.get("id") == correlation]
+            return chain[-limit:] if last else chain[:limit]
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
             envs: list[Envelope] = []
@@ -161,9 +214,19 @@ class RelayService:
                 continue
             st = si.state
             sources = [{"name": s.name, "lag": s.lag, "active_s": s.active} for s in (si.sources or [])]
-            out.append({"name": p.name, "exists": True, "plan": p.describe(), "messages": st.messages,
-                        "bytes": st.bytes, "first_seq": st.first_seq, "last_seq": st.last_seq,
-                        "consumers": st.consumer_count, "sources": sources})
+            out.append(
+                {
+                    "name": p.name,
+                    "exists": True,
+                    "plan": p.describe(),
+                    "messages": st.messages,
+                    "bytes": st.bytes,
+                    "first_seq": st.first_seq,
+                    "last_seq": st.last_seq,
+                    "consumers": st.consumer_count,
+                    "sources": sources,
+                }
+            )
         return out
 
     async def consumers(self) -> list[dict[str, Any]]:
@@ -175,11 +238,18 @@ class RelayService:
                 c = ci.config
                 if not c.durable_name:  # replays and console reads, not consumers anyone runs
                     continue
-                out.append({
-                    "stream": s["name"], "name": ci.name, "filter": c.filter_subject,
-                    "pending": ci.num_pending, "ack_pending": ci.num_ack_pending, "redelivered": ci.num_redelivered,
-                    "waiting": ci.num_waiting, "delivered_seq": ci.delivered.stream_seq if ci.delivered else None,
-                })
+                out.append(
+                    {
+                        "stream": s["name"],
+                        "name": ci.name,
+                        "filter": c.filter_subject,
+                        "pending": ci.num_pending,
+                        "ack_pending": ci.num_ack_pending,
+                        "redelivered": ci.num_redelivered,
+                        "waiting": ci.num_waiting,
+                        "delivered_seq": ci.delivered.stream_seq if ci.delivered else None,
+                    }
+                )
         return sorted(out, key=lambda c: -int(c["pending"] or 0))
 
     async def dead_letters(self, limit: int = 50) -> list[dict[str, Any]]:
@@ -191,9 +261,16 @@ class RelayService:
         start = max(1, info.state.last_seq - limit + 1)
         if not info.state.messages:
             return []
-        sub = await self.relay.js.pull_subscribe(">", stream=name, config=js_api.ConsumerConfig(
-            deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE, opt_start_seq=start,
-            ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0))
+        sub = await self.relay.js.pull_subscribe(
+            ">",
+            stream=name,
+            config=js_api.ConsumerConfig(
+                deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
+                opt_start_seq=start,
+                ack_policy=js_api.AckPolicy.NONE,
+                inactive_threshold=30.0,
+            ),
+        )
         out: list[dict[str, Any]] = []
         try:
             while len(out) < limit:
@@ -203,11 +280,18 @@ class RelayService:
                     break
                 for m in msgs:
                     h = m.headers or {}
-                    out.append({"seq": m.metadata.sequence.stream, "subject": h.get("Relay-Dlq-Subject"),
-                                "reason": h.get("Relay-Dlq-Reason"), "consumer": h.get("Relay-Dlq-Consumer"),
-                                "site": h.get("Relay-Dlq-Site"), "id": h.get("Relay-Dlq-Id"),
-                                "time": m.metadata.timestamp.isoformat() if m.metadata.timestamp else None,
-                                "body": m.data.decode(errors="replace")[:4000]})
+                    out.append(
+                        {
+                            "seq": m.metadata.sequence.stream,
+                            "subject": h.get("Relay-Dlq-Subject"),
+                            "reason": h.get("Relay-Dlq-Reason"),
+                            "consumer": h.get("Relay-Dlq-Consumer"),
+                            "site": h.get("Relay-Dlq-Site"),
+                            "id": h.get("Relay-Dlq-Id"),
+                            "time": m.metadata.timestamp.isoformat() if m.metadata.timestamp else None,
+                            "body": m.data.decode(errors="replace")[:4000],
+                        }
+                    )
                 if msgs and msgs[-1].metadata.num_pending == 0:
                     break
         finally:
@@ -215,10 +299,32 @@ class RelayService:
                 await sub.unsubscribe()
         return list(reversed(out))
 
+    # -- last values and liveness ----------------------------------------------------------------------------
+    @property
+    def heartbeat(self) -> float:
+        return parse_duration(self.cfg.state.heartbeat).total_seconds()
+
+    async def entity_state(self, entity: str, site: str | None = None) -> list[dict[str, Any]]:
+        """One entity's live components (and stale ones), by Lattice id or by the source's own name for it."""
+        return await self.state.entity(entity, site)
+
+    async def entities_state(self, site: str | None = None) -> list[dict[str, Any]]:
+        return await self.state.entities(site)
+
+    async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
+        """Every source's liveness: online or offline, since when, and its last heartbeat."""
+        return await self.state.sources(site)
+
+    async def report_source(self, service: str, status: str, reason: str | None = None) -> dict[str, Any]:
+        """Record a source going online or offline (or a heartbeat), and say so live on ``relay.<site>.source.*``."""
+        st = await self.state.set_source(self.cfg.site, service, status, interval=self.heartbeat, reason=reason)
+        if st.since == st.last_seen:  # a change, not a heartbeat
+            with contextlib.suppress(Exception):
+                await self.relay.publish(f"relay.source.{status}", {"source": service, "reason": reason}, durable=False)
+        return st.view(st.last_seen)
+
     def subject_of(self, kind: str, site: str | None = None) -> str:
         try:
             return str(Kind.parse(kind).subject(site or self.cfg.site))
         except SubjectError:
             return str(Subject.parse(kind))
-
-

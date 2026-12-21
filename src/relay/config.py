@@ -103,6 +103,58 @@ class HttpConfig(Model):
     token: str | None = None
 
 
+class ComponentLimits(Model):
+    stale_after: str = "1h"
+    expire_after: str = "6h"
+
+    @field_validator("stale_after", "expire_after")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        parse_duration(v)
+        return v
+
+
+class StateRoute(Model):
+    """Which messages set components, and where in the payload each part is (dotted paths)."""
+
+    match: str = "ha.*.state.changed"
+    ref: str = "entity_id"
+    value: str = "new_state.state"
+    component: str = "component"
+    quality: str = "quality"
+    attributes: str | None = "new_state.attributes"
+    default_component: str = "state"
+    stale_after: str = "1h"
+    expire_after: str = "6h"
+    components: dict[str, ComponentLimits] = Field(default_factory=dict)
+
+    @field_validator("stale_after", "expire_after")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        parse_duration(v)
+        return v
+
+    def limits(self, component: str) -> tuple[float, float]:
+        """``(stale_after, expire_after)`` in seconds for one component."""
+        c = self.components.get(component)
+        stale, expire = (c.stale_after, c.expire_after) if c else (self.stale_after, self.expire_after)
+        return parse_duration(stale).total_seconds(), parse_duration(expire).total_seconds()
+
+
+class StateConfig(Model):
+    """The last-value view (``RELAY_STATE``) and source liveness (``RELAY_SOURCES``)."""
+
+    enabled: bool = True
+    routes: list[StateRoute] = Field(default_factory=lambda: [StateRoute()])
+    heartbeat: str = "30s"
+
+    @field_validator("heartbeat")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        parse_duration(v)
+        return v
+
+
 class BridgeConfig(BaseModel):
     """One bridge instance. ``type`` names the plug-in; every other key is the plug-in's own."""
 
@@ -126,6 +178,7 @@ class Config(Model):
     registry: RegistryConfig = Field(default_factory=RegistryConfig)
     topology: Topology = Field(default_factory=Topology)
     http: HttpConfig = Field(default_factory=HttpConfig)
+    state: StateConfig = Field(default_factory=StateConfig)
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")

@@ -10,15 +10,19 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | `GET /api/info` | Deployment, site, role, sites, domains, kinds, connection, message rate, bridges |
 | `GET /api/kinds` | Every kind with its schemas |
 | `GET /api/kinds/<kind>` | One kind |
+| `GET /api/kinds/<kind>/schema?version=` | One version's JSON Schema (default the latest), with `$id` `relay:<kind>/v<n>`, for consumers that don't share the producer's code |
 | `PUT /api/kinds/<kind>` `{version, schema, description}` | Register a version |
 | `POST /api/validate` `{kind, data, schema?}` | `{ok, errors}` without publishing |
-| `POST /api/publish` `{kind, data, service?, entities?, correlation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
-| `GET /api/messages?subject=&since=&limit=` | Stored messages, newest last |
+| `POST /api/publish` `{kind, data, service?, entities?, correlation?, causation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
+| `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, among the newest 1000 |
 | `GET /api/tail?subject=` | Live messages as server-sent events |
 | `GET /api/streams` | Streams, counts and source lag |
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
 | `GET /api/traffic` | Message counts and rejects per source and kind |
+| `GET /api/state?site=` | Every entity's [live components](../explanation/state.md), with quality and age, and any that expired (`stale`) |
+| `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
+| `GET /api/sources?site=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
 | `POST /hooks/<name>` | A [webhook bridge](../explanation/bridges.md#webhooks) |
 
 ```bash

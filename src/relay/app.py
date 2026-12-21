@@ -43,6 +43,7 @@ class PublishIn(BaseModel):
     service: str = "http"
     entities: list[str] = Field(default_factory=list)
     correlation: str | None = None
+    causation: str | None = Field(default=None, description="The id of the message that directly caused this one")
     time: datetime | None = None
     schema_version: int | None = Field(default=None, alias="schema")
     durable: bool = True
@@ -75,18 +76,41 @@ class Runtime:
             if not bc.enabled or not bridges:
                 continue
             b = build(self.service.relay, bc)
+            b.liveness = self._liveness
             self.bridges[bc.name] = b
             self.tasks.append(asyncio.create_task(self._run(b), name=f"bridge-{bc.name}"))
+        if self.bridges and self.cfg.state.enabled:
+            self.tasks.append(asyncio.create_task(self._heartbeat(), name="bridge-heartbeat"))
+
+    async def _liveness(self, service: str, status: str, reason: str | None) -> None:
+        try:
+            await self.service.report_source(service, status, reason)
+        except Exception as e:  # liveness must never stop a bridge
+            log.warning("could not record %s as %s: %s", service, status, e)
+
+    async def _heartbeat(self) -> None:
+        """Refresh every online bridge's heartbeat; a source that stops being refreshed reads as offline."""
+        while True:
+            await asyncio.sleep(self.service.heartbeat)
+            for b in self.bridges.values():
+                if b.status == "online":
+                    await self._liveness(b.service, "online", None)
 
     async def _run(self, b: Bridge) -> None:
+        if not b.reports_liveness:
+            await b.online()
         try:
             await b.run()
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as e:
             log.exception("bridge %s stopped", b.name)
+            await b.offline(f"stopped: {e}"[:200])
 
     async def stop(self) -> None:
+        for b in self.bridges.values():
+            if b.status == "online":
+                await b.offline("relay stopped")
         for t in self.tasks:
             t.cancel()
         for t in self.tasks:
@@ -108,8 +132,12 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             if start:
                 await rt.stop()
 
-    app = FastAPI(title="Relay", version=__version__, lifespan=lifespan,
-                  description="The messaging layer: envelopes, subjects, schemas and bridges on NATS JetStream.")
+    app = FastAPI(
+        title="Relay",
+        version=__version__,
+        lifespan=lifespan,
+        description="The messaging layer: envelopes, subjects, schemas and bridges on NATS JetStream.",
+    )
     app.state.runtime = rt
     svc = rt.service
 
@@ -156,6 +184,14 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(404, f"kind {kind!r} is not registered")
         return k
 
+    @app.get("/api/kinds/{kind}/schema", dependencies=guarded)
+    async def kind_schema(kind: str, version: int | None = Query(None, ge=1)) -> dict[str, Any]:
+        """One version's JSON Schema (default the latest), with ``$id`` ``relay:<kind>/v<n>``."""
+        s = svc.schema(kind, version)
+        if s is None:
+            raise HTTPException(404, f"kind {kind!r} has no schema version {version or 'at all'}")
+        return s
+
     @app.put("/api/kinds/{kind}", dependencies=guarded)
     async def register(kind: str, body: KindIn) -> dict[str, Any]:
         try:
@@ -174,9 +210,17 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     @app.post("/api/publish", dependencies=guarded)
     async def publish(body: PublishIn) -> dict[str, Any]:
         try:
-            env = await svc.publish(body.kind, body.data, service=body.service, entities=body.entities,
-                                    correlation=body.correlation, time=body.time, schema=body.schema_version,
-                                    durable=body.durable)
+            env = await svc.publish(
+                body.kind,
+                body.data,
+                service=body.service,
+                entities=body.entities,
+                correlation=body.correlation,
+                causation=body.causation,
+                time=body.time,
+                schema=body.schema_version,
+                durable=body.durable,
+            )
         except ValidationFailed as e:
             raise HTTPException(422, {"kind": e.kind, "errors": e.errors}) from e
         except (ValueError, SubjectError) as e:
@@ -186,10 +230,14 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         return {"id": env.id, "subject": str(env.subject), "schema": env.schema_version}
 
     @app.get("/api/messages", dependencies=guarded)
-    async def messages(subject: str = ">", since: datetime | None = None,
-                       limit: int = Query(100, ge=1, le=1000)) -> list[dict[str, Any]]:
+    async def messages(
+        subject: str = ">",
+        since: datetime | None = None,
+        limit: int = Query(100, ge=1, le=1000),
+        correlation: str | None = Query(None, description="Only one chain: the messages that carry this correlation"),
+    ) -> list[dict[str, Any]]:
         try:
-            return await svc.messages(subject, since=since, limit=limit)
+            return await svc.messages(subject, since=since, limit=limit, correlation=correlation)
         except SubjectError as e:
             raise HTTPException(422, str(e)) from e
 
@@ -223,8 +271,28 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
                 with contextlib.suppress(Exception):
                     await sub.unsubscribe()
 
-        return StreamingResponse(events(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return StreamingResponse(
+            events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+        )
+
+    # -- last values and liveness --
+    @app.get("/api/state", dependencies=guarded)
+    async def state(site: str | None = None) -> list[dict[str, Any]]:
+        """Every entity's live components, with quality, and any that expired (``stale``)."""
+        return await svc.entities_state(site)
+
+    @app.get("/api/state/{entity}", dependencies=guarded)
+    async def entity_state(entity: str, site: str | None = None) -> list[dict[str, Any]]:
+        """One entity, by Lattice id or by its source's own name (``sensor.freezer_temperature``)."""
+        found = await svc.entity_state(entity, site)
+        if not found:
+            raise HTTPException(404, f"no state for {entity!r}")
+        return found
+
+    @app.get("/api/sources", dependencies=guarded)
+    async def sources(site: str | None = None) -> list[dict[str, Any]]:
+        """Every source's liveness."""
+        return await svc.sources(site)
 
     # -- streams, consumers, dead letters, traffic --
     @app.get("/api/streams", dependencies=guarded)

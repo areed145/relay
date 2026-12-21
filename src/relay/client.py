@@ -5,6 +5,7 @@ async with Relay("sigint", site="lake", servers=["nats://hub:4222"], registry=re
     await relay.publish("sigint.alert.opened", {"monitor": "m1", "score": 7.2}, entities=["ent_01..."])
     await relay.subscribe("sigint.*.alert.>", on_alert)                  # live, nothing stored
     await relay.consume("sigint.*.alert.>", "dispatch-triage", handle)    # durable: catches up after downtime
+    await relay.state("sensor.freezer_temperature")                       # last value, quality and age
 ```
 
 Publishing checks the payload against the registry before anything is sent, so one bad producer can't quietly break
@@ -76,16 +77,28 @@ class Relay:
 
     @classmethod
     def from_config(cls, cfg: Any, registry: Registry | None = None, service: str | None = None) -> Relay:
-        opts = {k: v for k, v in {"user_credentials": cfg.nats.creds, "user": cfg.nats.user,
-                                   "password": cfg.nats.password, "token": cfg.nats.token}.items() if v}
+        opts = {
+            k: v
+            for k, v in {
+                "user_credentials": cfg.nats.creds,
+                "user": cfg.nats.user,
+                "password": cfg.nats.password,
+                "token": cfg.nats.token,
+            }.items()
+            if v
+        }
         return cls(service or cfg.service, cfg.site, servers=cfg.nats.servers, registry=registry, connect_options=opts)
 
     # -- connection ------------------------------------------------------------------------------------------
     async def connect(self, wait: float | None = 10.0) -> Relay:
         """Connect, retrying for up to ``wait`` seconds (``None``: until NATS is up). Once connected, reconnects forever."""
         if self._nc is None:
-            opts: dict[str, Any] = {"name": str(self.source), "max_reconnect_attempts": -1, "connect_timeout": 2,
-                                    **self.connect_options}
+            opts: dict[str, Any] = {
+                "name": str(self.source),
+                "max_reconnect_attempts": -1,
+                "connect_timeout": 2,
+                **self.connect_options,
+            }
             try:
                 self._nc = await asyncio.wait_for(nats.connect(servers=self.servers, **opts), wait)
             except TimeoutError as e:
@@ -137,13 +150,22 @@ class Relay:
         *,
         entities: list[str] | tuple[str, ...] = (),
         correlation: str | None = None,
+        causation: str | None = None,
         time: datetime | None = None,
         schema: int | None = None,
     ) -> Envelope:
         if schema is None:
             schema = (self.registry.latest(kind) if self.registry else None) or 1
-        return Envelope(source=self.source, kind=kind, data=data, entities=list(entities), correlation=correlation,
-                        time=time or utcnow(), schema_version=schema)
+        return Envelope(
+            source=self.source,
+            kind=kind,
+            data=data,
+            entities=list(entities),
+            correlation=correlation,
+            causation=causation,
+            time=time or utcnow(),
+            schema_version=schema,
+        )
 
     def check(self, env: Envelope) -> None:
         """Raise if this node may not publish ``env``: a site other than its own, or a payload that fails its schema."""
@@ -164,8 +186,10 @@ class Relay:
             try:
                 await self.js.publish(subject, env.encode(), headers=env.headers(), timeout=timeout)
             except (NoRespondersError, NoStreamResponseError) as e:
-                raise RelayError(f"no stream stores {subject}: is {env.subject.domain!r} in topology.domains, "
-                                 "and has 'relay streams --apply' run on this node?") from e
+                raise RelayError(
+                    f"no stream stores {subject}: is {env.subject.domain!r} in topology.domains, "
+                    "and has 'relay streams --apply' run on this node?"
+                ) from e
         else:
             await self.nc.publish(subject, env.encode(), headers=env.headers())
         return env
@@ -223,12 +247,17 @@ class Relay:
         """
         check_pattern(pattern)
         stream = stream or await self.stream_for(pattern)
-        policy = {"new": js_api.DeliverPolicy.NEW, "all": js_api.DeliverPolicy.ALL,
-                  "since": js_api.DeliverPolicy.BY_START_TIME}[deliver]
+        policy = {"new": js_api.DeliverPolicy.NEW, "all": js_api.DeliverPolicy.ALL, "since": js_api.DeliverPolicy.BY_START_TIME}[
+            deliver
+        ]
         cfg = js_api.ConsumerConfig(
-            durable_name=durable, filter_subject=pattern, ack_policy=js_api.AckPolicy.EXPLICIT,
-            deliver_policy=policy, opt_start_time=since,
-            max_deliver=max_deliver, ack_wait=ack_wait,
+            durable_name=durable,
+            filter_subject=pattern,
+            ack_policy=js_api.AckPolicy.EXPLICIT,
+            deliver_policy=policy,
+            opt_start_time=since,
+            max_deliver=max_deliver,
+            ack_wait=ack_wait,
         )
         sub = await self.js.pull_subscribe(pattern, durable=durable, stream=stream, config=cfg)
 
@@ -275,7 +304,7 @@ class Relay:
                 await self.dead_letter(msg, f"{type(e).__name__}: {e}", consumer=durable)
                 await msg.term()
             else:
-                await msg.nak(delay=min(2.0 ** deliveries, 60.0))
+                await msg.nak(delay=min(2.0**deliveries, 60.0))
             return
         await msg.ack()
 
@@ -310,14 +339,21 @@ class Relay:
         if last:
             info = await self.js.stream_info(stream, subjects_filter=None)
             start = max(1, info.state.last_seq - limit * 4 + 1) if info.state.last_seq else 1
-            cfg = js_api.ConsumerConfig(deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE, opt_start_seq=start,
-                                        filter_subject=pattern, ack_policy=js_api.AckPolicy.NONE,
-                                        inactive_threshold=30.0)
+            cfg = js_api.ConsumerConfig(
+                deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
+                opt_start_seq=start,
+                filter_subject=pattern,
+                ack_policy=js_api.AckPolicy.NONE,
+                inactive_threshold=30.0,
+            )
         else:
             cfg = js_api.ConsumerConfig(
                 deliver_policy=js_api.DeliverPolicy.BY_START_TIME if since else js_api.DeliverPolicy.ALL,
-                opt_start_time=since, filter_subject=pattern,
-                ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0)
+                opt_start_time=since,
+                filter_subject=pattern,
+                ack_policy=js_api.AckPolicy.NONE,
+                inactive_threshold=30.0,
+            )
         sub = await self.js.pull_subscribe(pattern, stream=stream, config=cfg)
         out: list[Envelope] = []
         try:
@@ -335,9 +371,22 @@ class Relay:
                 await sub.unsubscribe()
         return out[-limit:] if last else out
 
+    # -- last values ----------------------------------------------------------------------------------------
+    async def state(self, entity: str | None = None, *, site: str | None = None) -> list[dict[str, Any]]:
+        """What an entity is now (or every entity): live components with quality, and stale ones. Reads NATS KV."""
+        from .state import StateView
+
+        view = StateView(self)
+        return await (view.entity(entity, site) if entity else view.entities(site))
+
+    async def sources(self, *, site: str | None = None) -> list[dict[str, Any]]:
+        """Each source's liveness: online or offline, since when, and its last heartbeat."""
+        from .state import StateView
+
+        return await StateView(self).sources(site)
+
     # -- request / reply -------------------------------------------------------------------------------------
-    async def request(self, kind: str, data: Any = None, *, site: str | None = None, timeout: float = 5.0,
-                      **kw: Any) -> Envelope:
+    async def request(self, kind: str, data: Any = None, *, site: str | None = None, timeout: float = 5.0, **kw: Any) -> Envelope:
         """Ask the service that ``serve``s ``kind`` at ``site`` (default this site), and wait for its answer."""
         env = self.envelope(kind, data, **kw)
         self.check(env)
@@ -351,8 +400,7 @@ class Relay:
             raise RemoteError(msg.headers["Relay-Error"])
         return Envelope.decode(msg.data)
 
-    async def serve(self, kind: str, handler: Responder, *, site: str | None = None,
-                    queue: str | None = None) -> Subscription:
+    async def serve(self, kind: str, handler: Responder, *, site: str | None = None, queue: str | None = None) -> Subscription:
         """Answer requests for ``kind``. The handler's return value is the reply's ``data``."""
         subject = Kind.parse(kind).subject(site or self.source.site).rpc
 

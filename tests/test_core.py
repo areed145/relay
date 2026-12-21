@@ -76,14 +76,15 @@ def test_reply_carries_correlation_and_entities() -> None:
     assert case.correlation == alert.id and case.entities == ["e1"]
     again = case.reply("helm.command.requested", {}, Source(service="dispatch", site="lake"))
     assert again.correlation == alert.id
+    assert (case.causation, again.causation) == (alert.id, case.id)  # each names the one that directly caused it
 
 
 def test_cloudevents_round_trip() -> None:
     env = Envelope(source=SRC, kind="sigint.alert.opened", schema=2, data={"x": 1}, entities=["e1", "e2"],
-                   correlation="c1", sent=datetime.now(UTC))
+                   correlation="c1", causation="m0", sent=datetime.now(UTC))
     ce = env.to_cloudevent()
     assert ce["type"] == "sigint.alert.opened" and ce["source"] == "/relay/lake/sigint"
-    assert ce["dataschema"] == "relay:sigint.alert.opened/v2"
+    assert ce["dataschema"] == "relay:sigint.alert.opened/v2" and ce["relaycausation"] == "m0"
     back = Envelope.from_cloudevent(ce)
     assert back.model_dump() == env.model_dump()
 

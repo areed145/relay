@@ -22,6 +22,19 @@ topology:
     sigint: {max_age: 90d}
   defaults: {max_age: 7d}        # for domains without their own
   site_buffer: {max_age: 14d}    # how long a site can be cut off without losing anything
+state:                           # last values and liveness (NATS KV), see Explanation > Last values
+  enabled: true
+  heartbeat: 30s                 # a source with no heartbeat for two of these reads as offline
+  routes:                        # which messages set components; the default reads ha.*.state.changed
+    - match: ha.*.state.changed
+      ref: entity_id             # dotted paths into the payload
+      value: new_state.state
+      component: component
+      quality: quality
+      stale_after: 1h            # older than this: good becomes uncertain
+      expire_after: 6h           # not refreshed by then: the component drops out (stale)
+      components:                # per component
+        temperature: {stale_after: 15m, expire_after: 1h}
 http:
   host: 0.0.0.0
   port: 8096
@@ -40,6 +53,9 @@ bridges:
 | `topology.domains` | none | The domains this deployment carries. A domain not listed has no stream, and durable publishes to it fail. |
 | `registry.mode` | `strict` | Whether unregistered kinds are refused |
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
+| `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |
+| `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
+| `state.routes` | Home Assistant states | Which messages set components and where the parts are; `default_component` names the component when the payload doesn't |
 
 ## Environment
 

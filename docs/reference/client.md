@@ -20,7 +20,7 @@ async with Relay("sigint", site="lake", servers=["nats://127.0.0.1:4222"], regis
 
 | Method | Does |
 |---|---|
-| `publish(kind, data, *, entities=(), correlation=None, time=None, schema=None, durable=True)` | Build, check and publish. Durable waits for the site's stream to store it; `durable=False` is fire and forget. Returns the envelope. |
+| `publish(kind, data, *, entities=(), correlation=None, causation=None, time=None, schema=None, durable=True)` | Build, check and publish. Durable waits for the site's stream to store it; `durable=False` is fire and forget. Returns the envelope. |
 | `publish_envelope(env, durable=True)` | Publish an envelope you built (bridges do this) |
 | `envelope(kind, data, ...)` | Build an envelope from this client's source, with the kind's latest schema version |
 
@@ -42,6 +42,13 @@ envs = await relay.replay("ha.hewie.state.changed", since=yesterday, limit=500)
 `consume` runs the handler for every message under a named durable consumer, which picks up where it left off after
 a restart. A handler that raises is retried with backoff; after `max_deliver` tries (default 5) the message goes to
 dead letters with the error. Raise `relay.Reject` for a message that will never succeed, to skip the retries.
+
+## Last values
+
+| Method | Does |
+|---|---|
+| `state(entity=None, *, site=None)` | What an entity is now (by Lattice id or the source's name), or every entity: live components and stale ones. See [Last values and liveness](../explanation/state.md). |
+| `sources(*, site=None)` | Each source's liveness |
 
 ## Request and reply
 
@@ -70,6 +77,8 @@ See [The envelope](../explanation/envelope.md). Useful members: `subject`, `enco
 | `register(kind, version, schema, description="")` | Add or replace a version |
 | `errors(env)` / `check(env)` | List what's wrong / raise `ValidationFailed` |
 | `kinds()`, `get(kind)`, `latest(kind)` | Read the registry |
+| `get(kind).json_schema(version=None)` | One version's JSON Schema with `$id` `relay:<kind>/v<n>` |
+| `relay.registry.push_kinds(url, paths, token=None)` | Register a producer's own kind files with a running Relay over HTTP |
 
 ## Subjects
 

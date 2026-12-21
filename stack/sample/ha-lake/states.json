@@ -1,0 +1,53 @@
+[
+ {
+  "entity_id": "sensor.chest_freezer_temperature",
+  "state": "-18.2",
+  "attributes": {
+   "device_class": "temperature",
+   "unit_of_measurement": "°C",
+   "friendly_name": "Chest Freezer Temperature"
+  }
+ },
+ {
+  "entity_id": "sensor.chest_freezer_battery",
+  "state": "on",
+  "attributes": {
+   "device_class": "battery",
+   "unit_of_measurement": "%",
+   "friendly_name": "Chest Freezer Battery"
+  }
+ },
+ {
+  "entity_id": "sensor.kitchen_fridge_temperature",
+  "state": "3.1",
+  "attributes": {
+   "device_class": "temperature",
+   "unit_of_measurement": "°C",
+   "friendly_name": "Kitchen Fridge Temperature"
+  }
+ },
+ {
+  "entity_id": "sensor.sump_pump_power",
+  "state": "on",
+  "attributes": {
+   "device_class": "power",
+   "unit_of_measurement": "W",
+   "friendly_name": "Sump Pump Power"
+  }
+ },
+ {
+  "entity_id": "switch.sump_pump",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Sump Pump"
+  }
+ },
+ {
+  "entity_id": "sensor.sun_next_dawn",
+  "state": "on",
+  "attributes": {
+   "device_class": "timestamp",
+   "friendly_name": "Next dawn"
+  }
+ }
+]

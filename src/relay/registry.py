@@ -31,7 +31,7 @@ from jsonschema.exceptions import SchemaError
 
 from .envelope import Envelope
 from .store import KindRow, Store, open_store
-from .subjects import Kind
+from .subjects import SYSTEM_KINDS, Kind
 
 
 class Mode(StrEnum):
@@ -56,9 +56,26 @@ class KindDef:
     def latest(self) -> int:
         return max(self.versions) if self.versions else 0
 
+    def json_schema(self, version: int | None = None) -> dict[str, Any] | None:
+        """One version's JSON Schema, stamped with an ``$id`` a consumer can cite (``relay:<kind>/v<n>``)."""
+        v = version or self.latest
+        if v not in self.versions:
+            return None
+        return {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": f"relay:{self.kind}/v{v}",
+            "title": self.kind,
+            "description": self.description,
+            **self.versions[v],
+        }
+
     def as_dict(self) -> dict[str, Any]:
-        return {"kind": self.kind, "description": self.description, "latest": self.latest,
-                "versions": {str(v): s for v, s in sorted(self.versions.items())}}
+        return {
+            "kind": self.kind,
+            "description": self.description,
+            "latest": self.latest,
+            "versions": {str(v): s for v, s in sorted(self.versions.items())},
+        }
 
 
 class Registry:
@@ -110,16 +127,10 @@ class Registry:
     def load_files(self, paths: Iterable[str | Path]) -> list[str]:
         """Register every kind in these files or directories (``*.yaml``, ``*.yml``, ``*.json``)."""
         loaded: list[str] = []
-        for p in paths:
-            path = Path(p)
-            files = sorted(f for ext in ("*.yaml", "*.yml", "*.json") for f in path.rglob(ext)) if path.is_dir() \
-                else [path]
-            for f in files:
-                doc = yaml.safe_load(f.read_text()) if f.suffix != ".json" else json.loads(f.read_text())
-                for spec in doc.get("kinds", [doc]) if isinstance(doc, dict) else doc:
-                    for v, schema in spec.get("versions", {}).items():
-                        self.register(spec["kind"], int(v), schema, spec.get("description", ""))
-                    loaded.append(spec["kind"])
+        for spec in read_kind_files(paths):
+            for v, schema in spec.get("versions", {}).items():
+                self.register(spec["kind"], int(v), schema, spec.get("description", ""))
+            loaded.append(spec["kind"])
         return loaded
 
     # -- reading ---------------------------------------------------------------------------------------------
@@ -149,15 +160,59 @@ class Registry:
     def errors(self, env: Envelope) -> list[str]:
         """Everything wrong with this message's payload; an empty list means it passes."""
         kd = self.get(env.kind)
+        if kd is None and env.kind in SYSTEM_KINDS:
+            return []
         if kd is None:
             return [] if self.mode is Mode.OPEN else [f"kind {env.kind!r} is not registered"]
         v = self._validator(env.kind, env.schema_version)
         if v is None:
             return [f"{env.kind} has no schema version {env.schema_version} (known: {sorted(kd.versions)})"]
-        return [f"{'/'.join(map(str, e.absolute_path)) or '(data)'}: {e.message}"
-                for e in sorted(v.iter_errors(env.data), key=lambda e: list(map(str, e.absolute_path)))]
+        return [
+            f"{'/'.join(map(str, e.absolute_path)) or '(data)'}: {e.message}"
+            for e in sorted(v.iter_errors(env.data), key=lambda e: list(map(str, e.absolute_path)))
+        ]
 
     def check(self, env: Envelope) -> None:
         errs = self.errors(env)
         if errs:
             raise ValidationFailed(env.kind, errs)
+
+
+def read_kind_files(paths: Iterable[str | Path]) -> list[dict[str, Any]]:
+    """Every kind spec in these files or directories, as ``{kind, description, versions}``."""
+    specs: list[dict[str, Any]] = []
+    for p in paths:
+        path = Path(p)
+        files = sorted(f for ext in ("*.yaml", "*.yml", "*.json") for f in path.rglob(ext)) if path.is_dir() else [path]
+        for f in files:
+            doc = yaml.safe_load(f.read_text()) if f.suffix != ".json" else json.loads(f.read_text())
+            specs.extend(doc.get("kinds", [doc]) if isinstance(doc, dict) else doc)
+    return specs
+
+
+def push_kinds(url: str, paths: Iterable[str | Path], *, token: str | None = None, client: Any = None) -> list[str]:
+    """Register a producer's own kind files with a running Relay over HTTP (``PUT /api/kinds/<kind>``).
+
+    Each piece keeps the kinds it publishes in its own repo and pushes them at deploy time, so consumers can read
+    the schemas from Relay without importing the producer's code. Returns ``kind vN`` for each version pushed.
+    """
+    import httpx
+
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    own = client is None
+    http = client or httpx.Client(base_url=url.rstrip("/"), headers=headers, timeout=10.0)
+    pushed: list[str] = []
+    try:
+        for spec in read_kind_files(paths):
+            for v, schema in sorted(spec.get("versions", {}).items(), key=lambda kv: int(kv[0])):
+                r = http.put(
+                    f"/api/kinds/{spec['kind']}",
+                    json={"version": int(v), "schema": schema, "description": spec.get("description", "")},
+                    headers=headers,
+                )
+                r.raise_for_status()
+                pushed.append(f"{spec['kind']} v{v}")
+    finally:
+        if own:
+            http.close()
+    return pushed

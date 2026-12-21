@@ -36,4 +36,5 @@ Read on:
 - [The envelope](envelope.md) and [subjects](subjects.md)
 - [Schemas](schemas.md): the registry and its checks
 - [Sites and streams](topology.md): hubs, leaf nodes and store and forward
-- [Bridges](bridges.md): Home Assistant, MQTT, webhooks and your own
+- [Bridges](bridges.md): Home Assistant, MQTT, webhooks, the historian, the pager and your own
+- [Last values and liveness](state.md): what each entity is now, with quality, and which sources are alive

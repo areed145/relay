@@ -47,8 +47,7 @@ def _since(text: str | None) -> datetime | None:
 def _line(env: Envelope) -> str:
     ents = f" [cyan]{' '.join(env.entities)}[/]" if env.entities else ""
     data = json.dumps(env.data, default=str)
-    return (f"[dim]{env.time.astimezone().strftime('%H:%M:%S')}[/] [bold]{env.subject}[/] "
-            f"[dim]{env.source}[/]{ents} {data[:200]}")
+    return f"[dim]{env.time.astimezone().strftime('%H:%M:%S')}[/] [bold]{env.subject}[/] [dim]{env.source}[/]{ents} {data[:200]}"
 
 
 # -- commands ------------------------------------------------------------------------------------------------
@@ -89,6 +88,17 @@ async def cmd_streams(cfg: Config, a: argparse.Namespace) -> int:
 
 
 def cmd_kinds(cfg: Config, a: argparse.Namespace) -> int:
+    if a.push:
+        import os
+
+        from .registry import push_kinds
+
+        if not a.load:
+            err.print("[red]--push needs --load with the kind files to push[/]")
+            return 1
+        for k in push_kinds(a.push, a.load, token=os.environ.get("RELAY_TOKEN")):
+            out.print(f"  pushed {k}")
+        return 0
     reg = _registry(cfg)
     if a.load:
         for k in reg.load_files(a.load):
@@ -112,8 +122,9 @@ async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
     data: Any = json.loads(a.data) if a.data else None
     async with Relay(a.service, cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
         try:
-            env = await relay.publish(a.kind, data, entities=a.entity or [], correlation=a.correlation,
-                                      durable=not a.live)
+            env = await relay.publish(
+                a.kind, data, entities=a.entity or [], correlation=a.correlation, causation=a.causation, durable=not a.live
+            )
         except ValidationFailed as e:
             err.print(f"[red]rejected:[/] {e}")
             return 2
@@ -123,6 +134,7 @@ async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
 
 async def cmd_sub(cfg: Config, a: argparse.Namespace) -> int:
     async with Relay(a.service, cfg.site, servers=cfg.nats.servers) as relay:
+
         async def show(env: Envelope) -> None:
             out.print(_line(env), markup=True, highlight=False, soft_wrap=True)
 
@@ -143,6 +155,44 @@ async def cmd_replay(cfg: Config, a: argparse.Namespace) -> int:
                 print(env.encode().decode())
             else:
                 out.print(_line(env), highlight=False, soft_wrap=True)
+    return 0
+
+
+async def cmd_state(cfg: Config, a: argparse.Namespace) -> int:
+    from .state import StateView
+
+    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+        view = StateView(relay)
+        rows = await (view.entity(a.entity, a.at_site) if a.entity else view.entities(a.at_site))
+    if a.json:
+        print(json.dumps(rows, indent=2, default=str))
+        return 0
+    if not rows:
+        err.print(f"[yellow]no state for {a.entity or 'any entity'}[/]")
+        return 1
+    colors = {"good": "green", "uncertain": "yellow", "bad": "red"}
+    t = Table("site", "entity", "component", "value", "quality", "age", "source", box=None, header_style="dim")
+    for e in rows:
+        name = e["entity"] + (f" ({', '.join(e['refs'])})" if e["refs"] and e["refs"] != [e["entity"]] else "")
+        for comp, v in e["components"].items():
+            q = v["quality"]
+            t.add_row(e["site"], name, comp, str(v["value"]), f"[{colors[q]}]{q}[/]", f"{v['age_s']:.0f}s", v["source"])
+        for comp, v in e["stale"].items():
+            t.add_row(e["site"], name, comp, str(v["value"]), "[red]stale[/]", f"{v['age_s']:.0f}s", v["source"])
+    out.print(t)
+    return 0
+
+
+async def cmd_sources(cfg: Config, a: argparse.Namespace) -> int:
+    from .state import StateView
+
+    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+        rows = await StateView(relay).sources(a.at_site)
+    t = Table("site", "source", "status", "since", "last heartbeat", "reason", box=None, header_style="dim")
+    for r in rows:
+        color = "green" if r["status"] == "online" else "red"
+        t.add_row(r["site"], r["source"], f"[{color}]{r['status']}[/]", r["since"], r["last_seen"], r["reason"] or "")
+    out.print(t)
     return 0
 
 
@@ -188,13 +238,17 @@ async def cmd_demo(cfg: Config, a: argparse.Namespace) -> int:
 
 async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
     reg = _registry(cfg)
-    out.print(f"[bold]{cfg.deployment}[/] site [bold]{cfg.site}[/] ({cfg.topology.role.value}), "
-              f"{len(reg.kinds())} kinds, domains {', '.join(sorted(cfg.topology.domains)) or 'none'}")
+    out.print(
+        f"[bold]{cfg.deployment}[/] site [bold]{cfg.site}[/] ({cfg.topology.role.value}), "
+        f"{len(reg.kinds())} kinds, domains {', '.join(sorted(cfg.topology.domains)) or 'none'}"
+    )
     try:
         async with await Relay.from_config(cfg, reg).connect(wait=3) as relay:
             acct = await relay.js.account_info()
-            out.print(f"[green]connected[/] to {relay.nc.connected_url.netloc if relay.nc.connected_url else '?'}; "
-                      f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams")
+            out.print(
+                f"[green]connected[/] to {relay.nc.connected_url.netloc if relay.nc.connected_url else '?'}; "
+                f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams"
+            )
     except Exception as e:
         err.print(f"[red]cannot reach NATS at {', '.join(cfg.nats.servers)}:[/] {e}")
         return 1
@@ -203,21 +257,26 @@ async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
 
 # -- parser --------------------------------------------------------------------------------------------------
 def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="relay", formatter_class=RichHelpFormatter,
-                                description="Relay: getting a message from whoever said it to whoever cares, reliably.")
+    p = argparse.ArgumentParser(
+        prog="relay",
+        formatter_class=RichHelpFormatter,
+        description="Relay: getting a message from whoever said it to whoever cares, reliably.",
+    )
     p.add_argument("-c", "--config", help="config file (default $RELAY_CONFIG)")
     p.add_argument("--site", help="override the config's site")
     p.add_argument("--version", action="version", version=f"relay {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("serve", help="run this node: streams, guard, bridges, HTTP API and console",
-                       formatter_class=RichHelpFormatter)
+    s = sub.add_parser(
+        "serve", help="run this node: streams, guard, bridges, HTTP API and console", formatter_class=RichHelpFormatter
+    )
     s.add_argument("--host")
     s.add_argument("--port", type=int)
     s.add_argument("--no-bridges", action="store_true")
 
-    s = sub.add_parser("streams", help="show this node's streams; --apply creates or updates them",
-                       formatter_class=RichHelpFormatter)
+    s = sub.add_parser(
+        "streams", help="show this node's streams; --apply creates or updates them", formatter_class=RichHelpFormatter
+    )
     s.add_argument("--apply", action="store_true")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--status", action="store_true", help="also show live counts and source lag")
@@ -225,17 +284,26 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("kinds", help="list registered kinds, show one, or load files", formatter_class=RichHelpFormatter)
     s.add_argument("kind", nargs="?")
     s.add_argument("--load", nargs="+", metavar="PATH")
+    s.add_argument("--push", metavar="URL", help="with --load, register the files with the Relay at URL over HTTP")
+
+    s = sub.add_parser("state", help="what an entity is now: its components, quality and age", formatter_class=RichHelpFormatter)
+    s.add_argument("entity", nargs="?", help="Lattice id or the source's name for it (default: every entity)")
+    s.add_argument("--at", dest="at_site", metavar="SITE", help="only this site")
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("sources", help="which sources are online", formatter_class=RichHelpFormatter)
+    s.add_argument("--at", dest="at_site", metavar="SITE", help="only this site")
 
     s = sub.add_parser("pub", help="publish one message", formatter_class=RichHelpFormatter)
     s.add_argument("kind")
     s.add_argument("data", nargs="?", help="JSON payload")
     s.add_argument("--entity", action="append")
     s.add_argument("--correlation")
+    s.add_argument("--causation", help="the id of the message that caused this one")
     s.add_argument("--service", default="cli")
     s.add_argument("--live", action="store_true", help="fire and forget, not stored")
 
-    s = sub.add_parser("sub", help="tail messages live, or through a durable consumer",
-                       formatter_class=RichHelpFormatter)
+    s = sub.add_parser("sub", help="tail messages live, or through a durable consumer", formatter_class=RichHelpFormatter)
     s.add_argument("pattern", nargs="?", default=">")
     s.add_argument("--durable", help="consumer name: resumes where it left off")
     s.add_argument("--all", action="store_true", help="with --durable, start from the beginning")
@@ -263,8 +331,20 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
-COMMANDS = {"serve": cmd_serve, "streams": cmd_streams, "kinds": cmd_kinds, "pub": cmd_pub, "sub": cmd_sub,
-            "replay": cmd_replay, "bridge": cmd_bridge, "mcp": cmd_mcp, "demo": cmd_demo, "check": cmd_check}
+COMMANDS = {
+    "serve": cmd_serve,
+    "streams": cmd_streams,
+    "kinds": cmd_kinds,
+    "pub": cmd_pub,
+    "sub": cmd_sub,
+    "replay": cmd_replay,
+    "state": cmd_state,
+    "sources": cmd_sources,
+    "bridge": cmd_bridge,
+    "mcp": cmd_mcp,
+    "demo": cmd_demo,
+    "check": cmd_check,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

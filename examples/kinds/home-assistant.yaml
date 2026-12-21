@@ -10,6 +10,8 @@ kinds:
           entity_id: {type: string, pattern: "^[a-z_]+\\.[a-z0-9_]+$"}
           old_state: {type: [object, "null"]}
           new_state: {type: [object, "null"]}
+          component: {type: string, description: "The kind of fact: device_class, else the entity_id's domain"}
+          quality: {enum: [good, uncertain, bad]}
   - kind: ha.event.fired
     description: Any other Home Assistant event, by event_type
     versions:

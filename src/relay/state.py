@@ -1,0 +1,390 @@
+"""Last values: what each entity is now, and whether each source is alive, kept in NATS KV.
+
+Two buckets per node, both fed from what Relay already carries:
+
+``RELAY_STATE``
+    Each entity's live state as a set of *components*, one per kind of fact (temperature, door, power), keyed
+    ``<site>.<entity>.<component>``. The entity is its Lattice id when the message names one, otherwise the source's
+    own name for it (a Home Assistant ``entity_id``). Each component keeps its value, its source, the source's time, a
+    quality and when it expires. Two sources can contribute their own components to one Lattice id.
+
+``RELAY_SOURCES``
+    Each source's liveness, keyed ``<site>.<service>``: online or offline, since when, and its last heartbeat.
+    A source whose heartbeats stop reads as offline after two intervals, the way an MQTT last will or a Sparkplug
+    death certificate would say it.
+
+Quality follows OPC UA and SCADA practice: ``good``, ``uncertain`` or ``bad``. A source says ``bad`` itself (Home
+Assistant's ``unavailable``); Relay downgrades ``good`` to ``uncertain`` once a value is older than its expected
+interval or its source is offline. A component past its expiry drops out of the entity and is listed as stale.
+
+Keeping the last value is buffering, so it is Relay's; deciding what a value means is not.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import logging
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from nats.js import api as js_api
+from nats.js.errors import BucketNotFoundError, KeyNotFoundError, NoKeysError
+from nats.js.kv import KeyValue
+
+from .envelope import Envelope, utcnow
+from .subjects import matches
+
+if TYPE_CHECKING:
+    from .client import Relay
+    from .config import Config, StateRoute
+
+log = logging.getLogger("relay.state")
+
+STATE_BUCKET = "RELAY_STATE"
+SOURCES_BUCKET = "RELAY_SOURCES"
+QUALITIES = ("good", "uncertain", "bad")
+_KEY_SAFE = re.compile(r"[^-/_=a-zA-Z0-9]")
+
+
+def key_token(text: str) -> str:
+    """One KV key token: dots become ``/`` (``sensor.freezer`` -> ``sensor/freezer``), anything else unsafe ``_``."""
+    return _KEY_SAFE.sub("_", text.replace(".", "/")) or "_"
+
+
+def lookup(data: Any, path: str | None) -> Any:
+    """``new_state.state`` -> ``data["new_state"]["state"]``; a missing step is ``None``."""
+    if not path:
+        return None
+    node = data
+    for part in path.split("."):
+        if not isinstance(node, dict):
+            return None
+        node = node.get(part)
+    return node
+
+
+def _iso(t: datetime) -> str:
+    return t.astimezone(UTC).isoformat()
+
+
+def _parse(t: str | None) -> datetime | None:
+    return datetime.fromisoformat(t) if t else None
+
+
+@dataclass(frozen=True, slots=True)
+class Component:
+    """One fact about one entity, as the last message said it."""
+
+    site: str
+    entity: str
+    component: str
+    value: Any
+    source: str
+    time: datetime
+    quality: str
+    stale_after: float
+    expires: datetime
+    ref: str | None = None
+    entities: tuple[str, ...] = ()
+    attributes: dict[str, Any] | None = None
+    message: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.site}.{key_token(self.entity)}.{key_token(self.component)}"
+
+    def encode(self) -> bytes:
+        return json.dumps(
+            {
+                "site": self.site,
+                "entity": self.entity,
+                "component": self.component,
+                "value": self.value,
+                "source": self.source,
+                "time": _iso(self.time),
+                "quality": self.quality,
+                "stale_after": self.stale_after,
+                "expires": _iso(self.expires),
+                "ref": self.ref,
+                "entities": list(self.entities),
+                "attributes": self.attributes,
+                "message": self.message,
+            },
+            default=str,
+        ).encode()
+
+    @classmethod
+    def decode(cls, raw: bytes) -> Component:
+        d = json.loads(raw)
+        return cls(
+            site=d["site"],
+            entity=d["entity"],
+            component=d["component"],
+            value=d.get("value"),
+            source=d["source"],
+            time=datetime.fromisoformat(d["time"]),
+            quality=d.get("quality", "good"),
+            stale_after=float(d.get("stale_after", 0)),
+            expires=datetime.fromisoformat(d["expires"]),
+            ref=d.get("ref"),
+            entities=tuple(d.get("entities") or ()),
+            attributes=d.get("attributes"),
+            message=d.get("message"),
+        )
+
+    def view(self, now: datetime, source_online: bool | None = None) -> dict[str, Any]:
+        """As a reader sees it now: quality downgraded for age or a dead source, and its age in seconds."""
+        age = (now - self.time).total_seconds()
+        quality, why = self.quality, None
+        if quality == "good" and self.stale_after and age > self.stale_after:
+            quality, why = "uncertain", f"older than its expected interval of {self.stale_after:.0f}s"
+        if quality == "good" and source_online is False:
+            quality, why = "uncertain", f"source {self.source} is offline"
+        out: dict[str, Any] = {
+            "value": self.value,
+            "quality": quality,
+            "source": self.source,
+            "time": _iso(self.time),
+            "age_s": round(age, 1),
+            "expires": _iso(self.expires),
+        }
+        if why:
+            out["why"] = why
+        if self.ref:
+            out["ref"] = self.ref
+        if self.attributes:
+            out["attributes"] = self.attributes
+        if self.message:
+            out["message"] = self.message
+        return out
+
+
+def components_from(env: Envelope, route: StateRoute, now: datetime | None = None) -> list[Component]:
+    """The components one message sets, by the route's paths into its payload. Empty when it sets none."""
+    data = env.data if isinstance(env.data, dict) else {}
+    ref = lookup(data, route.ref)
+    value = lookup(data, route.value)
+    if value is None and ref is None:
+        return []
+    component = str(lookup(data, route.component) or route.default_component)
+    quality = lookup(data, route.quality) or "good"
+    if quality not in QUALITIES:
+        quality = "uncertain"
+    attributes = lookup(data, route.attributes) if route.attributes else None
+    limits = route.limits(component)
+    expires = env.time + timedelta(seconds=limits[1])
+    if expires < (now or utcnow()):
+        return []  # already expired on arrival: a late replay must not look current
+    ids = env.entities or ([str(ref)] if ref is not None else [])
+    return [
+        Component(
+            site=env.source.site,
+            entity=e,
+            component=component,
+            value=value,
+            source=env.source.service,
+            time=env.time,
+            quality=str(quality),
+            stale_after=limits[0],
+            expires=expires,
+            ref=str(ref) if ref is not None else None,
+            entities=tuple(env.entities),
+            attributes=attributes if isinstance(attributes, dict) else None,
+            message=env.id,
+        )
+        for e in ids
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceStatus:
+    site: str
+    source: str
+    status: str  # online or offline
+    since: datetime
+    last_seen: datetime
+    interval: float
+    reason: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.site}.{key_token(self.source)}"
+
+    def encode(self) -> bytes:
+        return json.dumps(
+            {
+                "site": self.site,
+                "source": self.source,
+                "status": self.status,
+                "since": _iso(self.since),
+                "last_seen": _iso(self.last_seen),
+                "interval": self.interval,
+                "reason": self.reason,
+            }
+        ).encode()
+
+    @classmethod
+    def decode(cls, raw: bytes) -> SourceStatus:
+        d = json.loads(raw)
+        return cls(
+            site=d["site"],
+            source=d["source"],
+            status=d["status"],
+            since=datetime.fromisoformat(d["since"]),
+            last_seen=datetime.fromisoformat(d["last_seen"]),
+            interval=float(d["interval"]),
+            reason=d.get("reason"),
+        )
+
+    def online_at(self, now: datetime) -> bool:
+        """Online, and heard from within two heartbeats."""
+        return self.status == "online" and (now - self.last_seen).total_seconds() <= 2 * self.interval
+
+    def view(self, now: datetime) -> dict[str, Any]:
+        online = self.online_at(now)
+        reason = self.reason
+        if self.status == "online" and not online:
+            reason = f"no heartbeat for {(now - self.last_seen).total_seconds():.0f}s"
+        return {
+            "site": self.site,
+            "source": self.source,
+            "status": "online" if online else "offline",
+            "since": _iso(self.since if online or self.status == "offline" else self.last_seen),
+            "last_seen": _iso(self.last_seen),
+            "interval_s": self.interval,
+            "reason": reason,
+        }
+
+
+async def _bucket(relay: Relay, name: str, description: str) -> KeyValue:
+    try:
+        return await relay.js.key_value(name)
+    except BucketNotFoundError:
+        return await relay.js.create_key_value(
+            js_api.KeyValueConfig(bucket=name, description=description, history=1, storage=js_api.StorageType.FILE)
+        )
+
+
+class StateView:
+    """Reads and writes both buckets. The writer is ``StateKeeper``; anyone with a connection can read."""
+
+    def __init__(self, relay: Relay) -> None:
+        self.relay = relay
+        self._state: KeyValue | None = None
+        self._sources: KeyValue | None = None
+
+    async def state_bucket(self) -> KeyValue:
+        if self._state is None:
+            self._state = await _bucket(self.relay, STATE_BUCKET, "Relay: last value of each entity's components")
+        return self._state
+
+    async def sources_bucket(self) -> KeyValue:
+        if self._sources is None:
+            self._sources = await _bucket(self.relay, SOURCES_BUCKET, "Relay: liveness of each source")
+        return self._sources
+
+    # -- writing ---------------------------------------------------------------------------------------------
+    async def put(self, c: Component) -> bool:
+        """Keep ``c`` unless what is stored is newer (messages can arrive out of order after a link drop)."""
+        kv = await self.state_bucket()
+        with contextlib.suppress(KeyNotFoundError):
+            old = await kv.get(c.key)
+            if old.value and Component.decode(old.value).time > c.time:
+                return False
+        await kv.put(c.key, c.encode())
+        return True
+
+    async def set_source(
+        self, site: str, source: str, status: str, *, interval: float, reason: str | None = None
+    ) -> SourceStatus:
+        kv = await self.sources_bucket()
+        now = utcnow()
+        key = f"{site}.{key_token(source)}"
+        since = now
+        with contextlib.suppress(KeyNotFoundError):
+            entry = await kv.get(key)
+            if entry.value:
+                old = SourceStatus.decode(entry.value)
+                if old.status == status and old.online_at(now) == (status == "online"):
+                    since = old.since
+        st = SourceStatus(site, source, status, since, now, interval, reason)
+        await kv.put(key, st.encode())
+        return st
+
+    # -- reading ---------------------------------------------------------------------------------------------
+    async def _all(self, kv: KeyValue, pattern: str) -> list[bytes]:
+        try:
+            keys = [k for k in await kv.keys() if matches(pattern, k)]
+        except NoKeysError:
+            return []
+        out = []
+        for k in keys:
+            with contextlib.suppress(KeyNotFoundError):
+                e = await kv.get(k)
+                if e.value:
+                    out.append(e.value)
+        return out
+
+    async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
+        now = utcnow()
+        rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), f"{site or '*'}.*")]
+        return sorted((s.view(now) for s in rows), key=lambda s: (s["site"], s["source"]))
+
+    async def _online(self) -> dict[tuple[str, str], bool]:
+        now = utcnow()
+        rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), "*.*")]
+        return {(s.site, s.source): s.online_at(now) for s in rows}
+
+    async def components(self, site: str | None = None) -> list[Component]:
+        return [Component.decode(v) for v in await self._all(await self.state_bucket(), f"{site or '*'}.*.*")]
+
+    async def entity(self, entity: str, site: str | None = None) -> list[dict[str, Any]]:
+        """One entity's live components and its stale ones, per site. Found by Lattice id or by the source's ref."""
+        kv = await self.state_bucket()
+        rows = [Component.decode(v) for v in await self._all(kv, f"{site or '*'}.{key_token(entity)}.*")]
+        if not rows:  # a ref whose messages carried Lattice ids: find it by the ref they recorded
+            rows = [c for c in await self.components(site) if c.ref == entity]
+        return self._group(rows, await self._online())
+
+    async def entities(self, site: str | None = None) -> list[dict[str, Any]]:
+        return self._group(await self.components(site), await self._online())
+
+    @staticmethod
+    def _group(rows: list[Component], online: dict[tuple[str, str], bool]) -> list[dict[str, Any]]:
+        now = utcnow()
+        out: dict[tuple[str, str], dict[str, Any]] = {}
+        for c in sorted(rows, key=lambda c: (c.site, c.entity, c.component)):
+            e = out.setdefault(
+                (c.site, c.entity), {"site": c.site, "entity": c.entity, "refs": [], "components": {}, "stale": {}}
+            )
+            if c.ref and c.ref not in e["refs"]:
+                e["refs"].append(c.ref)
+            v = c.view(now, online.get((c.site, c.source)))
+            (e["stale"] if now > c.expires else e["components"])[c.component] = v
+        return list(out.values())
+
+
+class StateKeeper:
+    """Runs inside ``relay serve``: keeps ``RELAY_STATE`` current from the configured routes."""
+
+    def __init__(self, relay: Relay, cfg: Config, view: StateView | None = None) -> None:
+        self.relay = relay
+        self.cfg = cfg
+        self.view = view or StateView(relay)
+        self.tasks: list[asyncio.Task[None]] = []
+
+    async def start(self) -> None:
+        for i, route in enumerate(self.cfg.state.routes):
+            durable = f"relay-state-{self.cfg.site}-{i}"
+            self.tasks.append(await self.relay.consume(route.match, durable, self._handler(route), deliver="all"))
+
+    def _handler(self, route: StateRoute) -> Any:
+        async def handle(env: Envelope) -> None:
+            for c in components_from(env, route):
+                await self.view.put(c)
+
+        return handle

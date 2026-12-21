@@ -1,0 +1,380 @@
+"""Last values, liveness and quality (#44, #45, #87), kind schemas (#11), and the historian and pager bridges (#38, #62)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from conftest import Server, eventually, standalone_config
+
+from relay import Envelope, Registry, Source
+from relay.app import Runtime, create_app
+from relay.bridges import available, build
+from relay.bridges.homeassistant import component_of, quality_of
+from relay.bridges.influxdb import InfluxDbBridge, line
+from relay.bridges.notify import NotifyBridge
+from relay.bridges.templating import fields, fill, wanted
+from relay.config import BridgeConfig, StateRoute
+from relay.registry import push_kinds
+from relay.service import RelayService
+from relay.state import Component, SourceStatus, components_from, key_token
+from relay.subjects import Kind
+
+NOW = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
+
+
+def ha(
+    entity_id: str,
+    state: str,
+    *,
+    at: datetime = NOW,
+    device_class: str | None = None,
+    entities: list[str] | None = None,
+    site: str = "lake",
+) -> Envelope:
+    attrs = {"device_class": device_class, "unit_of_measurement": "°C"} if device_class else {}
+    new = {"state": state, "attributes": attrs}
+    return Envelope(
+        source=Source(service="home-assistant", site=site),
+        kind="ha.state.changed",
+        time=at,
+        entities=entities or [],
+        data={"entity_id": entity_id, "new_state": new, "component": component_of(entity_id, new), "quality": quality_of(new)},
+    )
+
+
+# -- pure functions --------------------------------------------------------------------------------------------
+def test_home_assistant_states_carry_component_and_quality() -> None:
+    assert component_of("sensor.freezer_temperature", {"attributes": {"device_class": "temperature"}}) == "temperature"
+    assert component_of("lock.front_door", {"state": "locked"}) == "lock"
+    assert quality_of({"state": "unavailable"}) == "bad" and quality_of(None) == "bad"
+    assert quality_of({"state": "-18.5"}) == "good"
+
+
+def test_components_from_a_message() -> None:
+    route = StateRoute(components={"temperature": {"stale_after": "10m", "expire_after": "30m"}})
+    [c] = components_from(
+        ha("sensor.freezer_temperature", "-18.5", device_class="temperature", entities=["ent_FREEZER"]), route, now=NOW
+    )
+    assert (c.entity, c.component, c.value, c.quality, c.ref) == (
+        "ent_FREEZER",
+        "temperature",
+        "-18.5",
+        "good",
+        "sensor.freezer_temperature",
+    )
+    assert c.stale_after == 600 and c.expires == NOW + timedelta(minutes=30)
+    assert c.key == "lake.ent_FREEZER.temperature"
+    assert Component.decode(c.encode()) == c
+    # No Lattice id: the source's own name is the entity. A late replay that has already expired sets nothing.
+    [c] = components_from(ha("binary_sensor.front_door", "on"), route, now=NOW)
+    assert c.entity == "binary_sensor.front_door" and key_token(c.entity) == "binary_sensor/front_door"
+    assert components_from(ha("binary_sensor.front_door", "on"), route, now=NOW + timedelta(days=1)) == []
+
+
+def test_quality_downgrades_with_age_and_a_dead_source() -> None:
+    [c] = components_from(
+        ha("sensor.freezer_temperature", "-18", device_class="temperature"),
+        StateRoute(stale_after="10m", expire_after="1h"),
+        now=NOW,
+    )
+    assert c.view(NOW + timedelta(minutes=5))["quality"] == "good"
+    late = c.view(NOW + timedelta(minutes=11))
+    assert late["quality"] == "uncertain" and "expected interval" in late["why"]
+    assert c.view(NOW, source_online=False)["quality"] == "uncertain"
+    [bad] = components_from(ha("sensor.freezer_temperature", "unavailable"), StateRoute(), now=NOW)
+    assert bad.view(NOW + timedelta(hours=2))["quality"] == "bad"  # bad stays bad, never "uncertain"
+
+
+def test_a_source_without_heartbeats_reads_offline() -> None:
+    st = SourceStatus("lake", "home-assistant", "online", NOW, NOW, 30.0)
+    assert st.view(NOW + timedelta(seconds=59))["status"] == "online"
+    gone = st.view(NOW + timedelta(seconds=61))
+    assert gone["status"] == "offline" and "no heartbeat" in gone["reason"]
+
+
+def test_relay_owns_only_its_source_kinds() -> None:
+    assert str(Kind.parse("relay.source.online")) == "relay.source.online"
+    with pytest.raises(ValueError):
+        Kind.parse("relay.source.renamed")
+
+
+def test_templates() -> None:
+    env = Envelope(
+        source=Source(service="dispatch", site="lake"),
+        kind="work.task.created",
+        correlation="c1",
+        entities=["ent_F"],
+        data={"case_id": "case_1", "step": "triage", "title": "Freezer warm"},
+    )
+    v = fields(env)
+    assert fill("{site}: {title} {missing}", v) == "lake: Freezer warm "
+    assert fill("{correlation}/{entity}/{event}", v) == "c1/ent_F/created"
+    assert wanted({"step": "triage"}, v) and wanted({"step": ["triage", "review"]}, v)
+    assert not wanted({"step": "review"}, v)
+
+
+def test_historian_line_protocol() -> None:
+    bridge_cfg = {
+        "match": "ha.*.state.changed",
+        "measurement": "{component}",
+        "ref": "entity_id",
+        "value": "new_state.state",
+        "unit": "new_state.attributes.unit_of_measurement",
+        "quality": "quality",
+    }
+    from relay.bridges.influxdb import HistorianRoute
+
+    route = HistorianRoute(**bridge_cfg)
+    p = line(ha("sensor.freezer_temperature", "-18.5", device_class="temperature", entities=["ent_F"]), route)
+    assert p == (
+        "temperature,entity=ent_F,quality=good,ref=sensor.freezer_temperature,site=lake,unit=°C "
+        f"value=-18.5 {int(NOW.timestamp() * 1e9)}"
+    )
+    assert line(ha("binary_sensor.front_door", "on"), route) is None  # not a number: not a reading
+
+
+# -- bridges over HTTP ---------------------------------------------------------------------------------------
+def _bridge(cls: Any, spec: dict[str, Any], handler: Any) -> Any:
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://far")
+    return cls(None, BridgeConfig.model_validate(spec), client=client)
+
+
+async def test_historian_writes_points() -> None:
+    got: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        got.append(req)
+        return httpx.Response(204)
+
+    b = _bridge(
+        InfluxDbBridge,
+        {
+            "name": "historian",
+            "type": "influxdb",
+            "org": "home",
+            "bucket": "readings",
+            "routes": [
+                {"match": "ha.*.state.changed", "measurement": "{component}", "ref": "entity_id", "value": "new_state.state"}
+            ],
+        },
+        handler,
+    )
+    assert await b.write(ha("sensor.freezer_temperature", "-18", device_class="temperature")) == 1
+    assert await b.write(ha("binary_sensor.front_door", "on")) == 0
+    [req] = got
+    assert req.url.path == "/api/v2/write" and req.url.params["bucket"] == "readings"
+    assert req.content.decode().startswith("temperature,quality=good,ref=sensor.freezer_temperature,site=lake")
+
+
+async def test_pager_sends_a_linked_page() -> None:
+    got: list[dict[str, Any]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        got.append({"path": req.url.path, **json.loads(req.content)})
+        return httpx.Response(200, json=[])
+
+    b = _bridge(
+        NotifyBridge,
+        {
+            "name": "pager",
+            "type": "notify",
+            "link": "https://conn.lake/m/#/case/{case_id}",
+            "target": {"type": "homeassistant", "services": ["mobile_app_phone"]},
+            "routes": [
+                {
+                    "match": "work.*.task.created",
+                    "when": {"step": "triage"},
+                    "title": "{site}: {title}",
+                    "message": "A new case needs triage",
+                }
+            ],
+        },
+        handler,
+    )
+    env = Envelope(
+        source=Source(service="dispatch", site="lake"),
+        kind="work.task.created",
+        correlation="corr1",
+        data={"case_id": "case_9", "task_id": "t1", "step": "triage", "title": "Freezer warm"},
+    )
+    await b.handle(env)
+    await b.handle(env.model_copy(update={"data": {**env.data, "step": "review"}}))  # not a triage task: no page
+    assert got == [
+        {
+            "path": "/api/services/notify/mobile_app_phone",
+            "title": "lake: Freezer warm",
+            "message": "A new case needs triage",
+            "data": {
+                "tag": "corr1",
+                "group": "ops-os",
+                "url": "https://conn.lake/m/#/case/case_9",
+                "clickAction": "https://conn.lake/m/#/case/case_9",
+            },
+        }
+    ]
+
+
+def test_new_bridges_are_plugins() -> None:
+    assert {"influxdb", "notify"} <= set(available())
+
+
+def test_push_kinds_over_http(tmp_path: Any) -> None:
+    (tmp_path / "mine.yaml").write_text(
+        "kinds:\n  - kind: sigint.alert.opened\n    description: d\n"
+        "    versions: {1: {type: object}, 2: {type: object, required: [alert_id]}}\n"
+    )
+    seen: list[tuple[str, int]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        seen.append((req.url.path, body["version"]))
+        assert req.headers["authorization"] == "Bearer s3cret"
+        return httpx.Response(200, json={})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="http://relay")
+    assert push_kinds("http://relay", [tmp_path], token="s3cret", client=client) == [
+        "sigint.alert.opened v1",
+        "sigint.alert.opened v2",
+    ]
+    assert seen == [("/api/kinds/sigint.alert.opened", 1), ("/api/kinds/sigint.alert.opened", 2)]
+
+
+# -- against NATS --------------------------------------------------------------------------------------------
+async def test_state_keeper_keeps_last_values(nats_server: Server, registry: Registry) -> None:
+    cfg = standalone_config(nats_server.url)
+    svc = RelayService(cfg, registry)
+    await svc.start(guard=False)
+    try:
+        now = datetime.now(UTC)
+        old = ha(
+            "sensor.freezer_temperature",
+            "-19",
+            at=now - timedelta(minutes=2),
+            device_class="temperature",
+            entities=["ent_FREEZER"],
+        )
+        new = ha("sensor.freezer_temperature", "-8.5", at=now, device_class="temperature", entities=["ent_FREEZER"])
+        door = ha("binary_sensor.front_door", "on", at=now, device_class="door")
+        for env in (new, old, door):  # out of order: the older value must not win
+            await svc.relay.publish_envelope(env)
+
+        async def kept() -> bool:
+            return len(await svc.entities_state()) == 2
+
+        await eventually(kept)
+        [freezer] = await svc.entity_state("ent_FREEZER")
+        assert freezer["components"]["temperature"]["value"] == "-8.5"
+        assert freezer["components"]["temperature"]["quality"] == "good"
+        assert freezer["refs"] == ["sensor.freezer_temperature"]
+        assert await svc.entity_state("sensor.freezer_temperature") == [freezer]  # found by its ref too
+        [front] = await svc.relay.state("binary_sensor.front_door")
+        assert front["components"]["door"]["value"] == "on"
+
+        # Liveness: the source goes offline, and its values turn uncertain.
+        await svc.report_source("home-assistant", "online")
+        assert {s["source"]: s["status"] for s in await svc.sources()}["home-assistant"] == "online"
+        await svc.report_source("home-assistant", "offline", "connection lost")
+        [src] = [s for s in await svc.relay.sources() if s["source"] == "home-assistant"]
+        assert (src["status"], src["reason"]) == ("offline", "connection lost")
+        [freezer] = await svc.entity_state("ent_FREEZER")
+        assert freezer["components"]["temperature"]["quality"] == "uncertain"
+    finally:
+        await svc.stop()
+
+
+async def test_bridges_report_liveness_and_state_is_served(nats_server: Server, registry: Registry) -> None:
+    cfg = standalone_config(nats_server.url)
+    cfg.bridges = [BridgeConfig.model_validate({"name": "sensors", "type": "webhook", "kind": "demo.reading.taken"})]
+    rt = Runtime(cfg, RelayService(cfg, registry))
+    await rt.start()
+    app = create_app(cfg, rt, start=False)
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://relay") as client:
+
+            async def online() -> bool:
+                r = (await client.get("/api/sources")).json()
+                return bool(r) and r[0]["status"] == "online"
+
+            await eventually(online)
+            [src] = (await client.get("/api/sources")).json()
+            assert src["source"] == "sensors" and src["site"] == "lake"
+            info = (await client.get("/api/info")).json()
+            assert info["bridges"][0]["status"] == "online"
+
+            await rt.service.relay.publish_envelope(
+                ha("sensor.freezer_temperature", "-18", at=datetime.now(UTC), device_class="temperature")
+            )
+
+            async def has_state() -> bool:
+                return (await client.get("/api/state/sensor.freezer_temperature")).status_code == 200
+
+            await eventually(has_state)
+            [e] = (await client.get("/api/state")).json()
+            assert e["components"]["temperature"]["value"] == "-18"
+            assert (await client.get("/api/state/nothing.here")).status_code == 404
+
+            s = (await client.get("/api/kinds/demo.reading.taken/schema")).json()
+            assert s["$id"] == "relay:demo.reading.taken/v2" and "unit" in s["required"]
+            s1 = (await client.get("/api/kinds/demo.reading.taken/schema", params={"version": 1})).json()
+            assert s1["$id"] == "relay:demo.reading.taken/v1"
+            assert (await client.get("/api/kinds/demo.reading.taken/schema", params={"version": 9})).status_code == 404
+    finally:
+        await rt.stop()
+    # Stopping says so: the source is offline, not merely quiet.
+    svc = RelayService(cfg, registry)
+    await svc.relay.connect()
+    try:
+        [src] = await svc.sources()
+        assert (src["status"], src["reason"]) == ("offline", "relay stopped")
+    finally:
+        await svc.relay.close()
+
+
+async def test_state_and_schema_mcp_tools(nats_server: Server, registry: Registry) -> None:
+    from fastmcp import Client
+
+    from relay.mcp_server import build_server
+
+    svc = RelayService(standalone_config(nats_server.url), registry)
+    await svc.start(guard=False)
+    try:
+        await svc.relay.publish_envelope(ha("lock.front_door", "locked", at=datetime.now(UTC)))
+
+        async def kept() -> bool:
+            return bool(await svc.entities_state())
+
+        await eventually(kept)
+        async with Client(build_server(svc)) as mcp:
+            names = {t.name for t in await mcp.list_tools()}
+            assert {"get_state", "sources", "get_schema"} <= names
+            r = await mcp.call_tool("get_state", {"entity": "lock.front_door"})
+            assert r.structured_content["result"][0]["components"]["lock"]["value"] == "locked"
+            r = await mcp.call_tool("get_schema", {"kind": "ha.state.changed"})
+            assert r.data["$id"] == "relay:ha.state.changed/v1"
+    finally:
+        await svc.stop()
+
+
+def test_build_rejects_unknown_targets() -> None:
+    with pytest.raises(ValueError, match="not supported"):
+        build(None, BridgeConfig.model_validate({"name": "p", "type": "notify", "target": {"type": "carrier-pigeon"}}))
+
+
+async def test_lattice_resolver_qualifies_refs() -> None:
+    from relay.entities import LatticeResolver
+
+    asked: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        asked.append(req.url.params["ref"])
+        return httpx.Response(200, json={"entities": ["ent_FREEZER"]})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://lattice")
+    resolve = LatticeResolver("http://lattice", "home", "ha_entity", ref="lake/{ref}", client=client)
+    assert await resolve("sensor.freezer_temperature") == ["ent_FREEZER"]
+    assert await resolve("sensor.freezer_temperature") == ["ent_FREEZER"]  # cached
+    assert asked == ["ha_entity=lake/sensor.freezer_temperature"]

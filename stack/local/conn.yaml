@@ -1,0 +1,9 @@
+# Conn for the drill on one machine, on the port the pager's link points at.
+site: lake
+viewer: adam
+http: {port: 8110}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8095"}
+  relay:    {url: "http://127.0.0.1:8096"}
+  dispatch: {url: "http://127.0.0.1:8100"}
+panels: [triage, health, sources, state, work, cases, alerts]

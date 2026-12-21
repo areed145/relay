@@ -26,6 +26,21 @@ kinds:
 Kinds can also be registered over HTTP (`PUT /api/kinds/<kind>`) and are kept in the store (SQLite, or Postgres at a
 hub). `examples/kinds/` holds the kinds for Home Assistant, Sigint's alerts, Dispatch's work events and the demo.
 
+## Each producer owns its kinds
+
+Pieces don't import each other's code, so Relay is where a consumer reads a producer's message shapes. Each producer
+keeps the kinds it publishes in its own repo (Sigint's `sigint.alert.*`, Dispatch's `work.*`, Lattice's
+`lattice.entity.*`) and registers them at deploy time:
+
+```console
+$ relay kinds --load ../sigint/kinds --push http://relay:8096      # RELAY_TOKEN from the environment
+  pushed sigint.alert.opened v2
+```
+
+or from Python with `relay.registry.push_kinds(url, paths)`. A consumer reads them back over HTTP
+(`GET /api/kinds/<kind>/schema`, a plain JSON Schema with `$id` `relay:<kind>/v<n>`) or MCP (`get_schema`), and can
+check its own fixtures against them in its contract tests. The copies in `examples/kinds/` are for Relay's own tests.
+
 ## Versions
 
 A version is never changed in place once something consumes it. A change that could break a consumer is a new
