@@ -121,3 +121,37 @@ Python.
 | 5 | Helm: commands with approvals, interlocks, limits, audit | Built |
 | 6 | Seer: lessons, answers, agent steps | Built |
 | 7 | Conn: one screen over all of it | Built, a first cut |
+
+## Gaps
+
+What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. The first
+four are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run.
+
+### Seams between pieces
+
+1. **The main flow doesn't run end to end yet.** Lattice and Sigint don't publish on Relay, so a Sigint alert can't
+   open a Dispatch case. This is phase 2.
+2. **No home for schemas.** Pieces don't import each other's code, but nothing says where a consumer gets a
+   producer's message shapes. Relay's registry could serve them over HTTP.
+3. **No rule for passing `correlation` along.** The envelope has the field, but nothing requires Dispatch and Helm to
+   copy it from the alert to the case and the command.
+4. **Nothing runs all seven together.** Each repo tests against fakes. A stack repo with one compose file and an
+   end-to-end test of the alert flow would catch a broken seam.
+5. **No shared sign-in.** Every piece has its own tokens, and Dispatch roles and Helm approvers don't come from one
+   place. That matters most for approving commands.
+6. **No version rules between pieces.** Nothing says which envelope and schema versions each piece accepts.
+
+### Jobs no piece owns
+
+7. **Getting a person's attention.** Dispatch escalates, but nothing sends the page, text or Teams message.
+8. **Watching Ops OS itself.** Conn shows each piece's health, but nothing raises an alarm when one goes down.
+9. **Readings into the historian at home.** Relay carries readings but doesn't keep them, and no bridge writes them
+   to InfluxDB or TimescaleDB.
+10. **Systems of record.** Raising SAP notifications and shift logs is planned as a Dispatch step through a connector,
+    but no connector exists.
+
+### Before Helm writes anything at work
+
+11. **The safety line isn't written down.** Helm should state that it never replaces safety instrumented systems or
+    management of change, and that writes stay inside the approved network zones. Shared sign-in (5) and paging (7)
+    come first too.
