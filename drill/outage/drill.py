@@ -192,15 +192,8 @@ def drill(s: Stack) -> int:
     for a, c in got.items():
         if a not in stuck:
             step(f"{a}'s case is {s.case(c['id'])['state']}")
-    if stuck:
-        note(
-            f"{len(stuck)} case(s) never close ({', '.join(stuck)}): their alerts cleared while hewie was cut off, and "
-            f"in the backlog Dispatch's close consumer handled 'closed' before its open consumer had made the case, "
-            f"so the close matched nothing and was dropped. Open and close are two consumers with no order between them"
-        )
-        for c in stuck.values():
-            http.patch(f"{s.url('dispatch')}/cases/{c['id']}", json={"actor": "adam", "close": "cleared while offline"})
-        step("Adam closes them by hand (in Dispatch: Conn has no close action)")
+    # relay#108: an alert's open and close are one stream, read in order, so no case is left open after the backlog
+    assert not stuck, f"{len(stuck)} case(s) never closed after the link returned: {', '.join(stuck)}"
     report["cases_stuck_open"] = sorted(stuck)
     kpis(s)
     print("The outage drill works.")
