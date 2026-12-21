@@ -13,7 +13,7 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | `GET /api/kinds/<kind>/schema?version=` | One version's JSON Schema (default the latest), with `$id` `relay:<kind>/v<n>`, for consumers that don't share the producer's code |
 | `PUT /api/kinds/<kind>` `{version, schema, description}` | Register a version |
 | `POST /api/validate` `{kind, data, schema?}` | `{ok, errors}` without publishing |
-| `POST /api/publish` `{kind, data, service?, entities?, correlation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
+| `POST /api/publish` `{kind, data, service?, entities?, correlation?, causation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
 | `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, among the newest 1000 |
 | `GET /api/tail?subject=` | Live messages as server-sent events |
 | `GET /api/streams` | Streams, counts and source lag |

@@ -43,6 +43,7 @@ class PublishIn(BaseModel):
     service: str = "http"
     entities: list[str] = Field(default_factory=list)
     correlation: str | None = None
+    causation: str | None = Field(default=None, description="The id of the message that directly caused this one")
     time: datetime | None = None
     schema_version: int | None = Field(default=None, alias="schema")
     durable: bool = True
@@ -215,6 +216,7 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
                 service=body.service,
                 entities=body.entities,
                 correlation=body.correlation,
+                causation=body.causation,
                 time=body.time,
                 schema=body.schema_version,
                 durable=body.durable,

@@ -122,7 +122,9 @@ async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
     data: Any = json.loads(a.data) if a.data else None
     async with Relay(a.service, cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
         try:
-            env = await relay.publish(a.kind, data, entities=a.entity or [], correlation=a.correlation, durable=not a.live)
+            env = await relay.publish(
+                a.kind, data, entities=a.entity or [], correlation=a.correlation, causation=a.causation, durable=not a.live
+            )
         except ValidationFailed as e:
             err.print(f"[red]rejected:[/] {e}")
             return 2
@@ -297,6 +299,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("data", nargs="?", help="JSON payload")
     s.add_argument("--entity", action="append")
     s.add_argument("--correlation")
+    s.add_argument("--causation", help="the id of the message that caused this one")
     s.add_argument("--service", default="cli")
     s.add_argument("--live", action="store_true", help="fire and forget, not stored")
 

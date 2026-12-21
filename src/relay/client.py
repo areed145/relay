@@ -150,6 +150,7 @@ class Relay:
         *,
         entities: list[str] | tuple[str, ...] = (),
         correlation: str | None = None,
+        causation: str | None = None,
         time: datetime | None = None,
         schema: int | None = None,
     ) -> Envelope:
@@ -161,6 +162,7 @@ class Relay:
             data=data,
             entities=list(entities),
             correlation=correlation,
+            causation=causation,
             time=time or utcnow(),
             schema_version=schema,
         )

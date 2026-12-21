@@ -74,6 +74,7 @@ class Envelope(BaseModel):
     sent: datetime | None = Field(default=None, description="When it was published, set by the client")
     entities: list[str] = Field(default_factory=list, description="Lattice entity ids the message is about")
     correlation: str | None = Field(default=None, description="Ties a chain of messages together")
+    causation: str | None = Field(default=None, description="The id of the message that directly caused this one")
     data: Any = Field(default=None, description="The payload")
 
     @field_validator("kind")
@@ -102,6 +103,8 @@ class Envelope(BaseModel):
         h = {"Nats-Msg-Id": self.id, "Relay-Kind": self.kind, "Relay-Schema": str(self.schema_version)}
         if self.correlation:
             h["Relay-Correlation"] = self.correlation
+        if self.causation:
+            h["Relay-Causation"] = self.causation
         return h
 
     def encode(self) -> bytes:
@@ -112,8 +115,9 @@ class Envelope(BaseModel):
         return cls.model_validate_json(body)
 
     def reply(self, kind: str, data: Any, source: Source, **kw: Any) -> Envelope:
-        """A message caused by this one: same entities, and the same correlation (or this id)."""
+        """A message caused by this one: same entities, the same correlation (or this id), and this id as its cause."""
         kw.setdefault("entities", list(self.entities))
+        kw.setdefault("causation", self.id)
         return Envelope(source=source, kind=kind, data=data, correlation=self.correlation or self.id, **kw)
 
     # CloudEvents 1.0 (JSON format), for Event Hubs, Kafka and anything else that speaks it.
@@ -133,6 +137,8 @@ class Envelope(BaseModel):
             ce["relayentities"] = " ".join(self.entities)
         if self.correlation:
             ce["relaycorrelation"] = self.correlation
+        if self.causation:
+            ce["relaycausation"] = self.causation
         if self.sent:
             ce["relaysent"] = self.sent.isoformat()
         return ce
@@ -157,6 +163,7 @@ class Envelope(BaseModel):
             sent=ce.get("relaysent"),
             entities=str(ce.get("relayentities", "")).split(),
             correlation=ce.get("relaycorrelation"),
+            causation=ce.get("relaycausation"),
             data=ce.get("data"),
         )
 

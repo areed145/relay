@@ -158,6 +158,7 @@ class RelayService:
         service: str = "http",
         entities: list[str] | None = None,
         correlation: str | None = None,
+        causation: str | None = None,
         time: datetime | None = None,
         schema: int | None = None,
         durable: bool = True,
@@ -169,6 +170,7 @@ class RelayService:
             data=data,
             entities=entities or [],
             correlation=correlation,
+            causation=causation,
             schema_version=schema or self.registry.latest(kind) or 1,
             **({"time": time} if time else {}),
         )

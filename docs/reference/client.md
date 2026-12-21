@@ -20,7 +20,7 @@ async with Relay("sigint", site="lake", servers=["nats://127.0.0.1:4222"], regis
 
 | Method | Does |
 |---|---|
-| `publish(kind, data, *, entities=(), correlation=None, time=None, schema=None, durable=True)` | Build, check and publish. Durable waits for the site's stream to store it; `durable=False` is fire and forget. Returns the envelope. |
+| `publish(kind, data, *, entities=(), correlation=None, causation=None, time=None, schema=None, durable=True)` | Build, check and publish. Durable waits for the site's stream to store it; `durable=False` is fire and forget. Returns the envelope. |
 | `publish_envelope(env, durable=True)` | Publish an envelope you built (bridges do this) |
 | `envelope(kind, data, ...)` | Build an envelope from this client's source, with the kind's latest schema version |
 

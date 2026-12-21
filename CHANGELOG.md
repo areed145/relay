@@ -20,6 +20,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The `influxdb` bridge writes readings to the home historian (#38).
 - The `notify` bridge pages phones through Home Assistant's phone app, with a link into Conn (#62).
 - The Lattice resolver takes `ref: "lake/{ref}"` for namespaces that qualify names by house.
+- Causation: the envelope's `causation` names the message that directly caused this one (`Relay-Causation` header,
+  `relaycausation` in CloudEvents), set by `reply()` and accepted by the client, `POST /api/publish`, MCP and
+  `relay pub`. The envelope page states the rule and what each piece sets.
 - `GET /api/messages?correlation=` returns one chain: an alert, its case, its page and its commands (#12).
 - The home stack in `stack/`: Lattice's home ontology, the Home Assistant registry loader (#46), Sigint's alarm
   records and assets, a compose file for the NUC, and `drill.py`, the end-to-end warm-freezer test (#13, #15).

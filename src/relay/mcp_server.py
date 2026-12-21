@@ -77,11 +77,18 @@ def build_server(service: RelayService) -> Any:
 
     @mcp.tool
     async def publish(
-        kind: str, data: Any, entities: list[str] | None = None, correlation: str | None = None, service: str = "agent"
+        kind: str,
+        data: Any,
+        entities: list[str] | None = None,
+        correlation: str | None = None,
+        service: str = "agent",
+        causation: str | None = None,
     ) -> dict[str, Any]:
         """Publish one message at this node's site. The payload must fit the kind's latest schema."""
         await _ready()
-        env = await svc.publish(kind, data, service=service, entities=entities or [], correlation=correlation)
+        env = await svc.publish(
+            kind, data, service=service, entities=entities or [], correlation=correlation, causation=causation
+        )
         return {"id": env.id, "subject": str(env.subject)}
 
     @mcp.tool
