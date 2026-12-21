@@ -94,6 +94,7 @@ nav:
       - Gaps: ops-os/gaps.md
       - Lessons: ops-os/lessons.md
       - Glossary: ops-os/glossary.md
+      - Consoles: ops-os/consoles.md
       - Conventions: conventions.md
   - Tutorials:
       - tutorials/index.md

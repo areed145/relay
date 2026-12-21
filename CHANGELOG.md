@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The field stack (`stack/field/`): a gas lift field's asset register loaded into Lattice, its alarms and limits,
   all seven pieces on the home ports + 100, and a drill that replays Sigint's gas lift demo, a compressor trip that
   cascades to 24 wells, through Sigint, Dispatch, the pager, Conn, Seer and Helm.
+- Console mockups: Textual mock consoles for all seven pieces, telling one gas lift compressor starvation story, in
+  `tools/console_mockups/`, with screenshots on the new [Consoles](docs/ops-os/consoles.md) page. Reference only.
 - Last values: `RELAY_STATE` (NATS KV) keeps each entity's live state as components, each with its source, the
   source's time, a quality and an expiry, fed from `state.routes`. Read with `relay state`, `GET /api/state`,
   `Relay.state()` and the `get_state` MCP tool (#45, #87).
