@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
+- `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.
+- *Work tracking* in the conventions: issues as the only record, labels, triage, epics, one issue per pull request, failing checks first for bugs, and the drills as regression tests.
 - Three more drills, each testing something a house and a field didn't, in `drill/`: an airport tower (positions, a
   relief mid-fault, one-minute time limits, approvals only), a power outage at the other house (several faults from
   one cause, and the house's leaf link cut while it happens), and an operations center's shift change (a well loading

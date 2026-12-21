@@ -1,13 +1,20 @@
 name: Publish docs
 
 # Builds the MkDocs site and pushes it to the gh-pages branch, like Lattice's and Sigint's docs.
-# Runs on every push to the default branch, whatever it is called.
+# Runs on every push to the default branch, whatever it is called. The roadmap's backlog part is generated from the
+# issues first (tools/backlog.py), so the site also rebuilds when Relay's issues change and daily for the other repos'.
 on:
   push:
+  issues:
+    types: [opened, edited, closed, reopened, deleted, labeled, unlabeled, milestoned, demilestoned]
+  milestone:
+  schedule:
+    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: read
 
 concurrency:
   group: docs-pages
@@ -23,6 +30,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install ".[docs]"
+      - name: Generate the roadmap from the issues
+        run: python tools/backlog.py roadmap
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: mkdocs gh-deploy --strict --force
         env:
           NO_MKDOCS_2_WARNING: "1"

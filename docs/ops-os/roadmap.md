@@ -1,23 +1,248 @@
 # Ops OS roadmap
 
-The buildout is tracked in Relay's repo: one [milestone](https://github.com/areed145/relay/milestones) per phase,
-with an issue for each piece of work, labeled with the repo where it lands. Each piece's own roadmap page keeps its
-detailed next steps; the milestones are the order they happen in.
+The roadmap is a view of the backlog, never a separate list. Every piece of work is a GitHub issue: Ops OS work in
+[Relay's repo](https://github.com/areed145/relay/issues), with one [milestone](https://github.com/areed145/relay/milestones)
+per phase and a label for each repo where it lands, and work inside one piece in that piece's repo. Each issue has a
+type (bug, gap, feature, or pattern for an epic) and a priority, and drill-found bugs go ahead of new features. How
+issues are filed, triaged and closed is in the [conventions](../conventions.md#work-tracking).
+
+The part of this page between the markers below is generated from the issues by `tools/backlog.py roadmap`, and the
+docs build runs it, so the published page is never older than a day. To change the roadmap, change the issues.
+
+<!-- backlog:start -->
+
+*Generated from the issues on 2026-12-21 by `tools/backlog.py roadmap`. Change an issue, its labels or its milestone, not this part of the page; the docs build regenerates it.*
+
+## Fix first
+
+Open bugs and everything at priority P0 or P1, in all seven repos, highest first. Drill-found bugs go ahead of new features.
+
+| Priority | Type | Issue | Lands in | Phase |
+|---|---|---|---|---|
+| P0 | bug | [#108](https://github.com/areed145/relay/issues/108) Dispatch: a close that beats its open after a backlog leaves the case open forever | dispatch | Drill fixes |
+| P0 | bug | [#117](https://github.com/areed145/relay/issues/117) The shift-change drill fails on main: MW-04 never alarms | sigint, stack | Drill fixes |
+| P1 | bug | [#99](https://github.com/areed145/relay/issues/99) A case with merged alerts stays open until they clear | dispatch | Drill fixes |
+| P1 | bug | [#109](https://github.com/areed145/relay/issues/109) Sigint at a leaf site never hears triage | relay, sigint | Drill fixes |
+| P1 | bug | [#111](https://github.com/areed145/relay/issues/111) Helm refuses an agent's approval under every policy | helm | Drill fixes |
+| P1 | bug | [#113](https://github.com/areed145/relay/issues/113) Escalations and expired commands reach someone who can act | dispatch, helm, relay | Drill fixes |
+| P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack | Shared foundations |
+| P1 | feature | [#49](https://github.com/areed145/relay/issues/49) On-call schedules and shifts | dispatch | Phase 3: Dispatch |
+| P1 | feature | [#50](https://github.com/areed145/relay/issues/50) Shift handover | conn, dispatch | Phase 3: Dispatch |
+| P1 | feature | [#72](https://github.com/areed145/relay/issues/72) Impact from Lattice relationships | dispatch, lattice | Phase 3: Dispatch |
+| P1 | gap | [#98](https://github.com/areed145/relay/issues/98) Sigint marks consequential alarms from Lattice relationships | lattice, sigint | Drill fixes |
+| P1 | gap | [#100](https://github.com/areed145/relay/issues/100) Pager: a work-site target and one page per flood | relay | Drill fixes |
+| P1 | gap | [#110](https://github.com/areed145/relay/issues/110) The hub notices when a site goes quiet | relay | Drill fixes |
+| P2 | bug | [#103](https://github.com/areed145/relay/issues/103) Conn forwards refusals unchanged and shows a cascade on the case page | conn | Drill fixes |
+
+## Epics
+
+One epic per fix pattern; the findings it fixes are its sub-issues, and it is done when they are.
+
+| Priority | Epic | Sub-issues done | Phase |
+|---|---|---|---|
+| P0 | [#120](https://github.com/areed145/relay/issues/120) Epic: One ordered life per case | 0 of 2 | Drill fixes |
+| P1 | [#119](https://github.com/areed145/relay/issues/119) Epic: Consequence chains | 0 of 4 | Drill fixes |
+| P1 | [#121](https://github.com/areed145/relay/issues/121) Epic: Notification policy | 0 of 3 | Drill fixes |
+| P1 | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | 0 of 3 | Drill fixes |
+| P1 | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | 0 of 5 | Drill fixes |
+| P1 | [#125](https://github.com/areed145/relay/issues/125) Epic: Time to respond from the alarm | 0 of 1 | Drill fixes |
+| P2 | [#122](https://github.com/areed145/relay/issues/122) Epic: Handover | 0 of 2 | Drill fixes |
+| P2 | [#126](https://github.com/areed145/relay/issues/126) Epic: Monitors from the asset model | 0 of 2 | Drill fixes |
+| P2 | [#127](https://github.com/areed145/relay/issues/127) Epic: Onboarding through APIs | 0 of 1 | Drill fixes |
 
 ## Phases
 
-| Phase | Done when | Status |
+| Phase | Done when | Issues closed |
 |---|---|---|
-| [1. Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | Built; running at both houses is left |
-| [2. Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | Next |
-| [3. Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | Built, a first cut; waits on phase 2 |
-| [4. Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | Planned |
-| [5. Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | Built, a first cut |
-| [6. Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | Built, a first cut |
-| [7. Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | Built, a first cut |
-| [8. Home on Ops OS](https://github.com/areed145/relay/milestone/9) | Both houses run on Ops OS for 30 days: every alarm has a written response, every page is acknowledged, every handover accepted, every command confirmed | Planned |
-| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | Not started |
+| [Drill fixes](https://github.com/areed145/relay/milestone/10) | All five drills in relay/drill/ pass, with each finding they raised turned into a check | 1 of 25 |
+| [Phase 1: Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | 0 of 5 |
+| [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 0 of 12 |
+| [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 0 of 20 |
+| [Phase 4: Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | 0 of 1 |
+| [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 0 of 12 |
+| [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 0 of 13 |
+| [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 0 of 5 |
+| [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | Both houses run on Ops OS for 30 days: every alarm has a written response, every page is acknowledged, every handover accepted, every command confirmed | 0 of 2 |
+| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 0 of 12 |
 
+## Issues by phase
+
+Open issues in Relay's repo, each phase highest priority first.
+
+### Drill fixes
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P0 | bug | [#108](https://github.com/areed145/relay/issues/108) Dispatch: a close that beats its open after a backlog leaves the case open forever | dispatch |
+| P0 | bug | [#117](https://github.com/areed145/relay/issues/117) The shift-change drill fails on main: MW-04 never alarms | sigint, stack |
+| P0 | pattern | [#120](https://github.com/areed145/relay/issues/120) Epic: One ordered life per case | dispatch, relay |
+| P1 | bug | [#99](https://github.com/areed145/relay/issues/99) A case with merged alerts stays open until they clear | dispatch |
+| P1 | bug | [#109](https://github.com/areed145/relay/issues/109) Sigint at a leaf site never hears triage | relay, sigint |
+| P1 | bug | [#111](https://github.com/areed145/relay/issues/111) Helm refuses an agent's approval under every policy | helm |
+| P1 | bug | [#113](https://github.com/areed145/relay/issues/113) Escalations and expired commands reach someone who can act | dispatch, helm, relay |
+| P1 | gap | [#98](https://github.com/areed145/relay/issues/98) Sigint marks consequential alarms from Lattice relationships | lattice, sigint |
+| P1 | gap | [#100](https://github.com/areed145/relay/issues/100) Pager: a work-site target and one page per flood | relay |
+| P1 | gap | [#110](https://github.com/areed145/relay/issues/110) The hub notices when a site goes quiet | relay |
+| P1 | pattern | [#119](https://github.com/areed145/relay/issues/119) Epic: Consequence chains | conn, dispatch, lattice, seer, sigint |
+| P1 | pattern | [#121](https://github.com/areed145/relay/issues/121) Epic: Notification policy | dispatch, relay |
+| P1 | pattern | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | conn, helm, relay, seer, stack |
+| P1 | pattern | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | dispatch, helm, relay, sigint |
+| P1 | pattern | [#125](https://github.com/areed145/relay/issues/125) Epic: Time to respond from the alarm | dispatch, sigint |
+| P2 | bug | [#103](https://github.com/areed145/relay/issues/103) Conn forwards refusals unchanged and shows a cascade on the case page | conn |
+| P2 | gap | [#101](https://github.com/areed145/relay/issues/101) Sigint's Lattice assets for a work site: selectors, roles, defaults | sigint |
+| P2 | gap | [#106](https://github.com/areed145/relay/issues/106) Generalize past the home: findings from the gas lift cascade drill | stack |
+| P2 | gap | [#112](https://github.com/areed145/relay/issues/112) A case's time limits come from its alarm's time to respond | dispatch, sigint |
+| P2 | gap | [#114](https://github.com/areed145/relay/issues/114) Sigint's Lattice assets can watch trends, not only limits | sigint |
+| P2 | gap | [#115](https://github.com/areed145/relay/issues/115) Onboard a site through each piece's API | dispatch, helm, sigint |
+| P2 | pattern | [#122](https://github.com/areed145/relay/issues/122) Epic: Handover | conn, dispatch, helm |
+| P2 | pattern | [#126](https://github.com/areed145/relay/issues/126) Epic: Monitors from the asset model | sigint |
+| P2 | pattern | [#127](https://github.com/areed145/relay/issues/127) Epic: Onboarding through APIs | dispatch, helm, lattice, relay, seer, sigint |
+
+### Phase 1: Relay core
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P2 | feature | [#8](https://github.com/areed145/relay/issues/8) Run Relay at both houses | relay |
+| P2 | feature | [#44](https://github.com/areed145/relay/issues/44) Source liveness and data quality on Relay | relay |
+| P2 | feature | [#45](https://github.com/areed145/relay/issues/45) Last-value view of state on Relay | conn, helm, relay |
+| P2 | feature | [#87](https://github.com/areed145/relay/issues/87) Live state as components with provenance and expiry | relay |
+| P2 | feature | [#88](https://github.com/areed145/relay/issues/88) Relay as a mesh: no single hub | relay |
+
+### Phase 2: Lattice and Sigint on Relay
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P2 | feature | [#9](https://github.com/areed145/relay/issues/9) Publish Lattice's events on Relay | lattice |
+| P2 | feature | [#10](https://github.com/areed145/relay/issues/10) Publish Sigint's alerts on Relay | sigint |
+| P2 | feature | [#11](https://github.com/areed145/relay/issues/11) Serve kind schemas from Relay's registry | relay |
+| P2 | feature | [#12](https://github.com/areed145/relay/issues/12) Write the correlation rule and follow it | dispatch, helm, relay |
+| P2 | feature | [#13](https://github.com/areed145/relay/issues/13) Stack repo with an end-to-end alert test | stack |
+| P2 | feature | [#14](https://github.com/areed145/relay/issues/14) Version rules between pieces | relay |
+| P2 | feature | [#46](https://github.com/areed145/relay/issues/46) Load Home Assistant's registry into Lattice | lattice, stack |
+| P2 | feature | [#47](https://github.com/areed145/relay/issues/47) Rationalized alarms: response, consequence, time to respond | sigint |
+| P2 | feature | [#48](https://github.com/areed145/relay/issues/48) Operating modes and mode-aware alarms | helm, sigint |
+| P2 | feature | [#76](https://github.com/areed145/relay/issues/76) Interfaces in Lattice ontologies | lattice |
+| P2 | feature | [#77](https://github.com/areed145/relay/issues/77) Functional locations and equipment | lattice |
+| P2 | feature | [#78](https://github.com/areed145/relay/issues/78) Sigint reads its asset hierarchy and tag map from Lattice | lattice, sigint |
+
+### Phase 3: Dispatch
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P1 | feature | [#49](https://github.com/areed145/relay/issues/49) On-call schedules and shifts | dispatch |
+| P1 | feature | [#50](https://github.com/areed145/relay/issues/50) Shift handover | conn, dispatch |
+| P1 | feature | [#72](https://github.com/areed145/relay/issues/72) Impact from Lattice relationships | dispatch, lattice |
+| P3 | feature | [#15](https://github.com/areed145/relay/issues/15) Run the alert-to-case flow at home | dispatch |
+| P3 | feature | [#16](https://github.com/areed145/relay/issues/16) BPMN process type | dispatch |
+| P3 | feature | [#17](https://github.com/areed145/relay/issues/17) Dispatch console: claim, complete, hand off | dispatch |
+| P3 | feature | [#51](https://github.com/areed145/relay/issues/51) Handoffs that need acceptance | dispatch |
+| P3 | feature | [#52](https://github.com/areed145/relay/issues/52) Decision records on cases | dispatch, seer |
+| P3 | feature | [#53](https://github.com/areed145/relay/issues/53) Playbooks: decisions made ahead of time | dispatch, seer |
+| P3 | feature | [#54](https://github.com/areed145/relay/issues/54) Acknowledge and shelve alerts | conn, dispatch, sigint |
+| P3 | feature | [#55](https://github.com/areed145/relay/issues/55) Incident roles and severity | dispatch |
+| P3 | feature | [#68](https://github.com/areed145/relay/issues/68) Deferred defects: running with known faults | dispatch, sigint |
+| P3 | feature | [#73](https://github.com/areed145/relay/issues/73) Decision tables (DMN) for playbooks | dispatch |
+| P3 | feature | [#84](https://github.com/areed145/relay/issues/84) Triage: accept, decline or merge, and teach Sigint | dispatch, sigint |
+| P3 | feature | [#85](https://github.com/areed145/relay/issues/85) Case lifecycle: statuses, timestamps and the post-incident flow | conn, dispatch |
+| P3 | feature | [#86](https://github.com/areed145/relay/issues/86) Status updates to the people affected | conn, dispatch, relay |
+| P3 | feature | [#90](https://github.com/areed145/relay/issues/90) One task status vocabulary and capability catalogs | dispatch, helm |
+| P3 | feature | [#91](https://github.com/areed145/relay/issues/91) Intent on playbooks and cases | dispatch, seer |
+| P3 | feature | [#92](https://github.com/areed145/relay/issues/92) Critical information requirements | conn, dispatch |
+| P3 | feature | [#93](https://github.com/areed145/relay/issues/93) A battle rhythm: briefs on a schedule | conn, dispatch, seer |
+
+### Phase 4: Fuzer onto the shared pieces
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P3 | feature | [#18](https://github.com/areed145/relay/issues/18) Move Fuzer's work onto Dispatch | dispatch |
+
+### Phase 5: Helm
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P3 | feature | [#19](https://github.com/areed145/relay/issues/19) Home Assistant adapter at the lake house | helm |
+| P3 | feature | [#20](https://github.com/areed145/relay/issues/20) Map Helm targets from Lattice | helm |
+| P3 | feature | [#21](https://github.com/areed145/relay/issues/21) State interlock from Relay | helm |
+| P3 | feature | [#22](https://github.com/areed145/relay/issues/22) Command requests over Relay | helm |
+| P3 | feature | [#23](https://github.com/areed145/relay/issues/23) Approvals as Dispatch tasks and in Conn | conn, dispatch, helm |
+| P3 | feature | [#24](https://github.com/areed145/relay/issues/24) Write down Helm's safety line at work | helm |
+| P3 | feature | [#25](https://github.com/areed145/relay/issues/25) OPC UA write adapter at work | helm |
+| P3 | feature | [#56](https://github.com/areed145/relay/issues/56) Confirm that a command took effect | helm |
+| P3 | feature | [#57](https://github.com/areed145/relay/issues/57) Respect manual and local control | helm |
+| P3 | feature | [#69](https://github.com/areed145/relay/issues/69) Anyone on watch can call a hold | conn, helm |
+| P3 | feature | [#81](https://github.com/areed145/relay/issues/81) Helm action catalog per interface | helm, lattice |
+| P3 | gap | [#102](https://github.com/areed145/relay/issues/102) Helm at a work site: an industrial adapter, live permissives, grouped commands | helm |
+
+### Phase 6: Seer
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P3 | feature | [#26](https://github.com/areed145/relay/issues/26) Lattice MCP server | lattice |
+| P3 | feature | [#27](https://github.com/areed145/relay/issues/27) Run Seer's tool loop against the real pieces | seer |
+| P3 | feature | [#28](https://github.com/areed145/relay/issues/28) Propose lessons from closed cases | seer |
+| P3 | feature | [#29](https://github.com/areed145/relay/issues/29) Embeddings retrieval and document readers | seer |
+| P3 | feature | [#30](https://github.com/areed145/relay/issues/30) Seer evals | seer |
+| P3 | feature | [#31](https://github.com/areed145/relay/issues/31) Run Seer at home | seer |
+| P3 | feature | [#58](https://github.com/areed145/relay/issues/58) Answers that show evidence, confidence and the rule used | seer |
+| P3 | feature | [#59](https://github.com/areed145/relay/issues/59) After-action reviews | dispatch, seer |
+| P3 | feature | [#67](https://github.com/areed145/relay/issues/67) Seer starts investigating when a case opens | dispatch, seer |
+| P3 | feature | [#74](https://github.com/areed145/relay/issues/74) Graduated autonomy per decision type | dispatch, helm, seer |
+| P3 | feature | [#79](https://github.com/areed145/relay/issues/79) Seer proposes typed actions, staged for review | conn, dispatch, seer |
+| P3 | feature | [#82](https://github.com/areed145/relay/issues/82) Documents linked to entities | lattice, seer |
+| P3 | gap | [#104](https://github.com/areed145/relay/issues/104) Seer recalls lessons by entity and relationship, not only words | seer |
+
+### Phase 7: Conn
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P3 | feature | [#32](https://github.com/areed145/relay/issues/32) Entities in Conn | conn |
+| P3 | feature | [#33](https://github.com/areed145/relay/issues/33) Forms in Conn | conn |
+| P3 | feature | [#34](https://github.com/areed145/relay/issues/34) Run Conn at home and at the hub | conn |
+| P3 | feature | [#60](https://github.com/areed145/relay/issues/60) Screens for the abnormal (ISA-101) | conn |
+| P3 | feature | [#61](https://github.com/areed145/relay/issues/61) Conn on the phone at home | conn |
+
+### Home on Ops OS
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P2 | feature | [#65](https://github.com/areed145/relay/issues/65) The first ten home alarms | sigint, stack |
+| P3 | feature | [#66](https://github.com/areed145/relay/issues/66) Thirty days on Ops OS at both houses | stack |
+
+### Shared foundations
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack |
+| P2 | feature | [#38](https://github.com/areed145/relay/issues/38) Readings into the home historian | relay |
+| P2 | feature | [#64](https://github.com/areed145/relay/issues/64) An alarm philosophy and the loop's own measures | stack |
+| P3 | feature | [#36](https://github.com/areed145/relay/issues/36) Paging and notifications | stack |
+| P3 | feature | [#37](https://github.com/areed145/relay/issues/37) Watch Ops OS itself | stack |
+| P3 | feature | [#39](https://github.com/areed145/relay/issues/39) Connectors to systems of record | dispatch |
+| P3 | feature | [#62](https://github.com/areed145/relay/issues/62) Home pager through Home Assistant's phone app | relay |
+| P3 | feature | [#63](https://github.com/areed145/relay/issues/63) Simulation site and drills | relay, stack |
+| P3 | feature | [#75](https://github.com/areed145/relay/issues/75) Person actions as typed verbs | conn, relay |
+| P3 | feature | [#80](https://github.com/areed145/relay/issues/80) Agent identities and scopes | relay, seer, stack |
+| P3 | feature | [#83](https://github.com/areed145/relay/issues/83) Lattice and Sigint as standard Ops OS pieces | lattice, sigint, stack |
+| P3 | feature | [#89](https://github.com/areed145/relay/issues/89) Every site runs the loop disconnected | conn, dispatch, helm, relay, stack |
+
+## Each piece's own backlog
+
+Work inside one piece that no Ops OS phase waits on stays in that piece's repo.
+
+| Repo | Open | P0 and P1 | Needs triage |
+|---|---|---|---|
+| [lattice](https://github.com/areed145/lattice/issues) | 13 | 0 | 0 |
+| [sigint](https://github.com/areed145/sigint/issues) | 4 | 0 | 0 |
+| [dispatch](https://github.com/areed145/dispatch/issues) | 0 | 0 | 0 |
+| [helm](https://github.com/areed145/helm/issues) | 0 | 0 | 0 |
+| [seer](https://github.com/areed145/seer/issues) | 0 | 0 | 0 |
+| [conn](https://github.com/areed145/conn/issues) | 1 | 0 | 0 |
+
+## Needs triage
+
+Nothing waiting.
+
+<!-- backlog:end -->
 
 ## Where each piece stands
 
@@ -33,22 +258,6 @@ and Conn are tested first versions, so far only tested against stand-ins. None o
 | Helm | First cut, tested; Home Assistant only against a fake server | [Helm](https://areed145.github.io/helm/project/roadmap/) |
 | Seer | First cut, tested; never run against a real model | [Seer](https://areed145.github.io/seer/project/roadmap/) |
 | Conn | First cut, tested against fakes and the real Dispatch, Helm and Seer | [Conn](https://areed145.github.io/conn/project/roadmap/) |
-
-## Issues by phase
-
-The [plan](plan.md#releases) groups these issues into four releases, the order they come together in.
-
-| Phase | Issues |
-|---|---|
-| 1. Relay core | [#8](https://github.com/areed145/relay/issues/8) Run Relay at both houses, [#44](https://github.com/areed145/relay/issues/44) source liveness and data quality, [#45](https://github.com/areed145/relay/issues/45) a last-value view of state, [#87](https://github.com/areed145/relay/issues/87) live state as components with provenance and expiry, [#88](https://github.com/areed145/relay/issues/88) Relay as a mesh |
-| 2. Lattice and Sigint on Relay | [#9](https://github.com/areed145/relay/issues/9) Lattice's events on Relay, [#10](https://github.com/areed145/relay/issues/10) Sigint's alerts on Relay, [#11](https://github.com/areed145/relay/issues/11) serve kind schemas, [#12](https://github.com/areed145/relay/issues/12) the correlation rule, [#13](https://github.com/areed145/relay/issues/13) a stack repo with an end-to-end alert test, [#14](https://github.com/areed145/relay/issues/14) version rules, [#46](https://github.com/areed145/relay/issues/46) Home Assistant's registry into Lattice, [#47](https://github.com/areed145/relay/issues/47) rationalized alarms, [#48](https://github.com/areed145/relay/issues/48) operating modes and mode-aware alarms, [#76](https://github.com/areed145/relay/issues/76) interfaces in ontologies, [#77](https://github.com/areed145/relay/issues/77) functional locations and equipment, [#78](https://github.com/areed145/relay/issues/78) Sigint's hierarchy from Lattice |
-| 3. Dispatch | [#15](https://github.com/areed145/relay/issues/15) the alert-to-case flow at home, [#16](https://github.com/areed145/relay/issues/16) BPMN process type, [#17](https://github.com/areed145/relay/issues/17) the console, [#49](https://github.com/areed145/relay/issues/49) on call and shifts, [#50](https://github.com/areed145/relay/issues/50) shift handover, [#51](https://github.com/areed145/relay/issues/51) handoffs on acceptance, [#52](https://github.com/areed145/relay/issues/52) decision records, [#53](https://github.com/areed145/relay/issues/53) playbooks, [#54](https://github.com/areed145/relay/issues/54) acknowledge and shelve, [#55](https://github.com/areed145/relay/issues/55) incident roles and severity, [#68](https://github.com/areed145/relay/issues/68) deferred defects, [#72](https://github.com/areed145/relay/issues/72) impact from Lattice, [#73](https://github.com/areed145/relay/issues/73) DMN decision tables, [#84](https://github.com/areed145/relay/issues/84) triage, [#85](https://github.com/areed145/relay/issues/85) case lifecycle and post-incident flow, [#86](https://github.com/areed145/relay/issues/86) status updates, [#90](https://github.com/areed145/relay/issues/90) one task status vocabulary, [#91](https://github.com/areed145/relay/issues/91) intent, [#92](https://github.com/areed145/relay/issues/92) critical information requirements, [#93](https://github.com/areed145/relay/issues/93) a battle rhythm |
-| 4. Fuzer onto the shared pieces | [#18](https://github.com/areed145/relay/issues/18) Fuzer's work onto Dispatch |
-| 5. Helm | [#19](https://github.com/areed145/relay/issues/19) Home Assistant at the lake house, [#20](https://github.com/areed145/relay/issues/20) targets from Lattice, [#21](https://github.com/areed145/relay/issues/21) a state interlock, [#22](https://github.com/areed145/relay/issues/22) requests over Relay, [#23](https://github.com/areed145/relay/issues/23) approvals as Dispatch tasks and in Conn, [#24](https://github.com/areed145/relay/issues/24) the safety line, [#25](https://github.com/areed145/relay/issues/25) OPC UA write at work, [#56](https://github.com/areed145/relay/issues/56) confirm the effect, [#57](https://github.com/areed145/relay/issues/57) manual and local control, [#69](https://github.com/areed145/relay/issues/69) anyone on watch can call a hold, [#81](https://github.com/areed145/relay/issues/81) an action catalog per interface |
-| 6. Seer | [#26](https://github.com/areed145/relay/issues/26) Lattice MCP server, [#27](https://github.com/areed145/relay/issues/27) the tool loop against the real pieces, [#28](https://github.com/areed145/relay/issues/28) lessons from closed cases, [#29](https://github.com/areed145/relay/issues/29) embeddings and readers, [#30](https://github.com/areed145/relay/issues/30) evals, [#31](https://github.com/areed145/relay/issues/31) run at home, [#58](https://github.com/areed145/relay/issues/58) glass-box answers, [#59](https://github.com/areed145/relay/issues/59) after-action reviews, [#67](https://github.com/areed145/relay/issues/67) investigate when a case opens, [#74](https://github.com/areed145/relay/issues/74) autonomy per decision type, [#79](https://github.com/areed145/relay/issues/79) proposed actions staged for review, [#82](https://github.com/areed145/relay/issues/82) documents linked to entities |
-| 7. Conn | [#32](https://github.com/areed145/relay/issues/32) entities, [#33](https://github.com/areed145/relay/issues/33) forms, [#34](https://github.com/areed145/relay/issues/34) run at home and at the hub, [#60](https://github.com/areed145/relay/issues/60) screens for the abnormal, [#61](https://github.com/areed145/relay/issues/61) the phone at home |
-| 8. Home on Ops OS | [#65](https://github.com/areed145/relay/issues/65) the first ten home alarms, [#66](https://github.com/areed145/relay/issues/66) thirty days at both houses |
-| Shared foundations | [#35](https://github.com/areed145/relay/issues/35) shared sign-in, [#36](https://github.com/areed145/relay/issues/36) paging, [#37](https://github.com/areed145/relay/issues/37) watching Ops OS, [#38](https://github.com/areed145/relay/issues/38) readings into the home historian, [#39](https://github.com/areed145/relay/issues/39) connectors to systems of record, [#62](https://github.com/areed145/relay/issues/62) a home pager through Home Assistant's phone app, [#63](https://github.com/areed145/relay/issues/63) a simulation site and drills, [#64](https://github.com/areed145/relay/issues/64) an alarm philosophy and the loop's measures, [#75](https://github.com/areed145/relay/issues/75) person actions as typed verbs, [#80](https://github.com/areed145/relay/issues/80) agent identities and scopes, [#83](https://github.com/areed145/relay/issues/83) Lattice and Sigint as standard pieces, [#89](https://github.com/areed145/relay/issues/89) every site runs the loop disconnected |
 
 ## The path to running the home
 
