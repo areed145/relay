@@ -89,7 +89,9 @@ python tools/sync_devkit.py --siblings --check   # exit 1 if any repo has drifte
 | `.claude/settings.json` | Hooks: after Claude edits a Python file, ruff applies its safe fixes and reports what's left; before `git commit`, ruff, mypy and pytest must pass or the commit is blocked. Permissions allow the Make targets without a prompt. |
 | `.claude/skills/` | `/check`, `/ship` (the definition of done and the pull request), `/release`, `/add-route` (one service, three doors), `/add-subject` (a new event on Relay) and `/new-plugin`. |
 | `.mcp.json` | The piece's own MCP server over stdio from `.venv`, so Claude can read real state while it builds. |
-| `CLAUDE.md` | The "Working here" section: setup, commands, definition of done, hooks, skills and MCP, the same in all seven. |
+| `CLAUDE.md` | The "Working here" section: a short list of the commands, the definition of done and how work is tracked, pointing here for the rest; the same in all seven. |
+| `.github/ISSUE_TEMPLATE/`, `pull_request_template.md` | Bug and gap forms that ask for where it was seen and when it is done, and a pull request template that links its issue and checks the definition of done. |
+| `.github/workflows/triage.yml` | Labels a new issue `needs triage` and takes the label off once it has a type and a priority (see [Work tracking](#work-tracking)). |
 | `.github/workflows/claude.yml`, `claude-review.yml` | `@claude` in an issue or pull request answers or makes the change, and every pull request gets a review against `CLAUDE.md` and this page. Both need the Claude GitHub App on the repo and a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret, and skip without one. |
 
 The hooks and the commit check apply ruff and mypy only where `pyproject.toml` configures them, so a repo that
@@ -340,6 +342,8 @@ the owner's API.
 - **Contract tests.** Every kind a piece publishes is checked against its registered schema, and every kind it
   consumes is parsed from a sample that matches the producer's schema. Every HTTP route a neighbor calls has a test
   that pins its shape.
+- **Drills.** The five drills in `relay/drill/` run every piece end to end on a site of its own; the **Drills**
+  workflow in Relay runs them on every pull request there and nightly against all seven `main` branches.
 - **End to end.** The stack repo ([#13](https://github.com/areed145/relay/issues/13)) runs all seven together and
   sends one alert through to a closed case.
 - Tests never call a real model, a real historian or real equipment.
@@ -357,12 +361,59 @@ the owner's API.
   neighbors call until none does. Each piece's docs list the Relay client version and neighbor API versions it was
   tested with ([#14](https://github.com/areed145/relay/issues/14)).
 
+## Work tracking
+
+GitHub issues are the only record of work. Drills, reviews, plans and threads file issues; nothing else keeps a list.
+The [roadmap](ops-os/roadmap.md) is generated from the issues, so it can't drift from them.
+
+- **Where an issue goes.** Work that crosses pieces, or that an Ops OS phase waits on, is an issue in Relay's repo,
+  with a label for each repo where it lands and the phase as its milestone. Work inside one piece is an issue in that
+  piece's repo.
+- **Labels.** Every open issue has one type and one priority, the same in all seven repos:
+
+    | Label | Means |
+    |---|---|
+    | `type: bug` | Ops OS does something wrong: found by a drill, a test or in use |
+    | `type: gap` | A site needs something Ops OS can't do yet |
+    | `type: feature` | Planned new capability from the roadmap |
+    | `type: pattern` | An epic: one general fix for findings across sites, with the findings as its sub-issues |
+    | `priority: P0` | Loses work or breaks safety; fix before anything else |
+    | `priority: P1` | Drill-found bugs and what the next release needs; before new features |
+    | `priority: P2` | Next on the roadmap |
+    | `priority: P3` | Later |
+    | `source: drill` | Found by a drill in `relay/drill/` |
+    | `needs triage` | New, not yet given a type, a priority and a phase |
+
+    `tools/backlog.py labels --apply` writes this set into the seven repos and `milestones --apply` the phases.
+- **Reliability first.** Bugs that drills find go ahead of new features: the "Drill fixes" phase comes before the
+  numbered phases, and a P0 or P1 bug is worked before a feature of the same priority.
+- **Writing an issue.** One problem per issue, in the templates' shape: what happens, where it was seen (the drill
+  and its step, or the command), the lesson if there is one, and **Done when**, a check someone can run.
+- **Triage.** A new issue gets `needs triage` until it has a type, a priority and (in Relay's repo) a phase, or is
+  closed as a duplicate or won't fix with a line saying why. A weekly run triages what is waiting, and
+  `tools/backlog.py untriaged` lists it.
+- **Epics.** A fix plan becomes one `type: pattern` issue per fix pattern, with each finding it fixes as a GitHub
+  sub-issue. The epic closes when its sub-issues do.
+- **Pull requests.** One issue per pull request and one repo per pull request, small enough to review on a phone.
+  Its description says `Fixes areed145/relay#N` (or `Part of` for a step), so merging closes the issue. Work with no
+  issue gets one first.
+- **Bugs start with a failing check.** A bug's pull request first adds the test or drill check that fails without
+  the fix, then the fix.
+- **Drills are regression tests.** A change to how pieces work together (an API a neighbor calls, an event, a
+  trigger, a policy) keeps all five drills in `relay/drill/` passing. A new drill finding comes back as an issue
+  with `source: drill`.
+- **Main stays green.** A test that fails on `main` is fixed the same day or has a P0 issue; a test is never skipped
+  to get a pull request through.
+- **Review.** Every pull request gets a review from someone who didn't write it (the Claude review workflow or a
+  person) before it merges, and branch protection requires CI to pass.
+
 ## Decisions
 
 A choice that someone would later ask "why?" about gets a short decision record in
 `docs/explanation/decisions/NNNN-title.md`: the context, the decision, and what it costs. Records are numbered,
 never edited after they're accepted, and replaced by a newer record that says so. Choices that cross pieces are
-recorded in Relay's repo.
+recorded in Relay's repo. Write one when a design choice is settled (how a hub fails over, who may approve), and
+read the records before reopening a question: a settled choice changes only by a new record.
 
 ## Checking a repo
 
