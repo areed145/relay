@@ -29,4 +29,5 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The envelope page states the correlation rule, and which pieces follow it (#12).
+- Conventions: a piece a person reaches from a phone may serve a phone page at `/m/`.
 - The home deploy configs carry the `control` and `agents` domains, last values, the historian and the pager.
