@@ -35,3 +35,5 @@ triggers:
     key: [data.alert_id]
     title: "{data[summary]}"
     priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
+    # the alarm's time to respond (#112), MW-04's 4 h as 90 s: a night is minutes here
+    sla_from: {field: data.respond_within_s, steps: [respond], scale: 0.00625}
