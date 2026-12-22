@@ -15,14 +15,19 @@ links and corrections. Loading the registry alone would ask that person to make 
   things for as long as it runs, and Lattice gets the result.
 - **Each device or guest is a record beside its thing.** The entity service's own ids can change when a thing is merged
   or named by hand. The members hold the Lattice id steady through that.
-- **Home Assistant's registry stays a second source.** It has the device classes and units Sigint's limits need. The two
-  join on Home Assistant's ids, and the entity service's names win.
+- **Home Assistant's registry only adds what the export lacks.** It has the device classes and units Sigint's limits
+  need, an area's named sensors, areas with nothing in them, and what the entity service hides. The two join on Home
+  Assistant's ids. Where a thing is and what it is part of comes from the entity service alone, and so do the names.
+  A house without the entity service still loads its registry whole.
+- **Lattice takes the entity service's place in the end** ([#213](https://github.com/areed145/relay/issues/213)). Until
+  then this load is how its work is kept.
 - **The links carry no `impact`.** `connects_to` and `runs_on` say what connects, not which way a failure travels, so no
   alarm joins another's case because of them ([decision 2](0002-one-failure-one-case.md)).
 
 ## What it costs
 
 - Lattice is as fresh as the last load, until the loader runs on a schedule.
-- A thing whose devices are in different areas is in all of them once the registry is loaded too. Lattice lists it as
-  an issue.
+- The registry has to be loaded again after each load of the export. Something the export has dropped is nowhere until
+  then, and a Sigint limit on its area can't find it.
+- A thing whose devices are in different areas is in the one the entity service gives it.
 - `mac` and `zigbee` are no longer `unique` in the `home` ontology, because one thing can have several.

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 
@@ -177,6 +178,44 @@ def test_an_export_missing_a_house_is_refused(tmp_path: Path, capsys: pytest.Cap
     assert es.main(["--from", str(saved)]) == 1 and "hewie ha: error: timed out" in capsys.readouterr().err
     assert es.main(["--from", str(saved), "--partial"]) == 0
     assert es.not_read(es.slim({"status": {"sites": {}}, "things": [], "edges": []}))  # the service just started
+
+
+def test_the_registry_leaves_places_to_the_entity_service() -> None:
+    ha = _loader()
+    reg = ha.read_dir(DRILL / "freezer" / "sample" / "ha-lake")
+    area = next(a for a in reg["area_registry"] if a["area_id"] == "kitchen")
+    area["temperature_entity_id"] = "sensor.kitchen_temperature"
+    freezer = "sensor.chest_freezer_temperature"
+    next(e for e in reg["entity_registry"] if e["entity_id"] == freezer)["area_id"] = "utility"
+    device = next(d for d in reg["device_registry"] if d["name"] == "Chest Freezer")["id"]
+    placed = {("ha_device", f"lake/{device}"), ("ha_entity", f"lake/{freezer}"), ("area_name", "lake/Kitchen")}
+    whole, added = ha.records("lake", reg), ha.records("lake", reg, placed=placed)
+    assert added["records"] == whole["records"]  # every id and attribute is still there
+    gone = [r for r in whole["relations"] if r not in added["relations"]]
+    assert {(r["type"], r["from"].split(":", 1)[1]) for r in gone} == {
+        ("located_in", f"device/{device}"),
+        ("part_of", f"entity/{freezer}"),
+        ("part_of", "area/kitchen"),
+    }
+    left = {(r["type"], r["from"].split(":", 1)[1], r["to"].split(":", 1)[1]) for r in added["relations"]}
+    assert ("located_in", f"entity/{freezer}", "area/utility") in left  # its own area, which only Home Assistant has
+    assert ("measures", "entity/sensor.kitchen_temperature", "area/kitchen") in left
+
+
+def test_what_the_entity_service_places_is_read_from_lattice() -> None:
+    ha = _loader()
+    recs = [{"identifiers": [["ha_device", f"lake/{i}"]]} for i in range(3)]
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if "/new/" in request.url.path:
+            return httpx.Response(404)
+        assert request.url.params["source"] == "entity_service"
+        start = int(request.url.params["offset"])
+        return httpx.Response(200, json={"total": 3, "records": recs[start : start + 2]})  # a server with smaller pages
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as c:
+        assert ha.placed_by("http://lattice", "home", client=c) == {("ha_device", f"lake/{i}") for i in range(3)}
+        assert ha.placed_by("http://lattice", "new", client=c) == set()
 
 
 def _field_loader():  # type: ignore[no-untyped-def]

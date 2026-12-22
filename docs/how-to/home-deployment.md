@@ -81,14 +81,15 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     them and what each connects to. It is refused while the entity service can't read one of its sources. The dry run
     creates the empty namespace if it isn't there.
 
-    Then load the lake's Home Assistant registry, which adds the device classes and units Sigint's limits need:
+    Then load the lake's Home Assistant registry. It adds what the export lacks, such as the device classes and units
+    Sigint's limits need, and leaves where each thing is to the entity service:
 
     ```bash
     docker compose -f docker-compose.hub.yml --env-file hub.env run --rm ha-registry
     ```
 
     It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT`. Both write only to Lattice, and their records join on
-    Home Assistant's ids. Run them again whenever devices change; a second run with no changes adds nothing. A house
+    Home Assistant's ids. Run them again whenever devices change, in this order; a second run with no changes adds nothing. A house
     without the entity service can load the registry alone.
 
 3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
