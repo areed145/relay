@@ -1,5 +1,22 @@
 [
  {
+  "id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+  "name": "Kitchen Sensor",
+  "name_by_user": null,
+  "area_id": "kitchen",
+  "manufacturer": "ecobee Inc.",
+  "model": "EBERS41",
+  "connections": [],
+  "identifiers": [
+   [
+    "ecobee",
+    "kitchen"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
   "id": "d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f",
   "name": "Chest Freezer",
   "name_by_user": null,

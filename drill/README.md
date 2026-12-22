@@ -6,7 +6,7 @@ same loop in a new setting:
 
 | Drill | Site | What it tests |
 |---|---|---|
-| [`freezer/`](freezer/README.md) | A house (`lake`) | The thin loop: one alarm, one person, accept or decline (Release 1) |
+| [`freezer/`](freezer/README.md) | A house (`lake`) | The thin loop on a cold kitchen: one alarm, one person, accept or decline (Release 1) |
 | [`gas-lift/`](gas-lift/README.md) | A gas lift field (`northfield`) | A cascade: one compressor trip, 25 alarms, cause and symptoms, a two-person restart |
 | [`tower/`](tower/README.md) | An airport tower (`harbor`) | Positions, a relief mid-fault, time limits of a minute, no action without approval |
 | [`outage/`](outage/README.md) | Two houses (`lake` hub, `hewie` leaf) | Several faults from one cause, and the site going dark while it happens |
