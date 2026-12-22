@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from conftest import KINDS, Server
+from conftest import KINDS, NATS_BIN, Server, free_port, needs_nats, write_conf
 
-from relay.cli import main
+from relay.cli import COMMANDS, cmd_sub, main, parser
+from relay.config import load_config
 
 
 def write_cfg(tmp_path: Path, url: str = "nats://127.0.0.1:1") -> Path:
@@ -44,3 +47,44 @@ def test_pub_and_replay(tmp_path: Path, nats_server: Server, capsys: pytest.Capt
     capsys.readouterr()
     assert main(["-c", cfg, "replay", "demo.>", "--json"]) == 0
     assert '"sensor":"a"' in capsys.readouterr().out
+
+
+@pytest.fixture
+def guarded_server(tmp_path: Path) -> Iterator[Server]:
+    """A broker that lets in only who signs in, as deploy/nats/*.conf do."""
+    if NATS_BIN is None:
+        pytest.skip("nats-server not on PATH (set NATS_SERVER)")
+    port = free_port()
+    users = "authorization { users: [ { user: relay, password: s3cret } ] }"
+    srv = Server("guarded", write_conf(tmp_path, "guarded", port, "lake", users), port).start()
+    yield srv
+    srv.stop()
+
+
+@needs_nats
+def test_every_command_signs_in_to_the_broker(
+    tmp_path: Path, guarded_server: Server, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """relay#147: replay, pub, sub, state, sources, sites and demo left out the credentials that check signs in with."""
+    cfg = str(write_cfg(tmp_path, guarded_server.url))
+    monkeypatch.setenv("RELAY_NATS_USER", "relay")
+    monkeypatch.setenv("RELAY_NATS_PASSWORD", "s3cret")
+    reading = ["pub", "demo.reading.taken", '{"sensor": "a", "value": 1, "unit": "C"}']
+    ran = [["streams", "--apply"], ["check"], reading, ["replay", "demo.>", "--json"], ["sources"], ["state"], ["sites"],
+           ["demo", "--count", "1", "--every", "0"]]
+    for args in ran:
+        code = main(["-c", cfg, *args])
+        said = capsys.readouterr()
+        # an empty broker has no state and no sites to show, which those two say and exit with 1
+        assert code == 0 or (args[0] in ("state", "sites") and "no s" in said.err), (args, said.err)
+        if args[0] == "replay":
+            assert '"sensor":"a"' in said.out
+
+    async def listen() -> None:
+        await asyncio.wait_for(cmd_sub(load_config(cfg), parser().parse_args(["sub", "demo.>"])), 1.5)
+
+    with pytest.raises(TimeoutError):  # it listens until it is stopped
+        asyncio.run(listen())
+    assert "listening on demo.>" in capsys.readouterr().err
+    others = {None, "serve", "kinds", "bridge", "mcp"}  # these don't connect, or sign in through Relay.from_config
+    assert {a[0] for a in ran} | {"sub"} | others == set(COMMANDS)  # a new command belongs in one of them
