@@ -1,0 +1,35 @@
+# 11. An alarm made on a screen is kept beside the site's folder
+
+Accepted December 2026. Issues: [#199](https://github.com/areed145/relay/issues/199),
+[#200](https://github.com/areed145/relay/issues/200).
+
+## Context
+
+[Decision 8](0008-a-site-is-sent-to-its-owners.md) made a site a folder that is sent whole, and the folder the truth. That
+suits a person with an editor and Git. A person who adds one alarm on a phone would have to send the whole site: two people
+saving at once would lose one change, and the next onboarding would remove any alarm the folder doesn't have.
+
+## Decision
+
+- **An alarm can be saved on its own**, in two halves, each with its owner. Sigint takes what it watches and what it means
+  (`PUT /ops/alarms/<id>`). Dispatch takes who hears about it (`PUT /api/recipients/<name>`), a rule that names the alarm by
+  its record.
+- **It is kept by its owner, beside the folder's part.** Sending the folder again neither changes nor removes it. The folder
+  is the truth about what is in the folder, and a name belongs to one or the other.
+- **A change names the version it changes.** The owner refuses one that someone else overtook, with 409, and keeps what it
+  has. The same change sent twice changes nothing.
+- **An alarm that can't work is refused before it is saved**: one on a thing Lattice doesn't have, or that nobody would hear.
+- **Who hears belongs to the trigger that is there.** A second trigger for the same alarm would open a second case.
+
+## What it costs
+
+- The folder no longer says everything about a site. `GET /ops/alarms` and `GET /api/recipients` list the rest, and
+  backing up a site means backing up both stores.
+- Two saves to two pieces are not one transaction. The alarm is saved first: until its rule is there, it goes to whoever the
+  site's trigger says, so a half-finished save is heard by someone.
+
+## Alternatives
+
+- **Write it back to the folder in Git.** One truth, but a phone would then need Git's credentials and every save would wait
+  for a review or a push. An export to the folder can come later.
+- **Keep it in Conn.** Conn stores nothing, and Sigint would have to ask it what to watch.
