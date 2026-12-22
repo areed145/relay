@@ -1,5 +1,33 @@
 [
  {
+  "entity_id": "sensor.bedroom_temperature",
+  "device_id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+  "area_id": null,
+  "platform": "zha",
+  "original_device_class": "temperature",
+  "device_class": null,
+  "unique_id": "bedroom_temperature",
+  "name": null,
+  "original_name": "Bedroom Temperature",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
+  "entity_id": "sensor.bedroom_battery",
+  "device_id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+  "area_id": null,
+  "platform": "zha",
+  "original_device_class": "battery",
+  "device_class": null,
+  "unique_id": "bedroom_battery",
+  "name": null,
+  "original_name": "Bedroom Battery",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
   "entity_id": "sensor.chest_freezer_temperature",
   "device_id": "d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f",
   "area_id": null,

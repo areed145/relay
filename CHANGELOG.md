@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- The lake house's first alarm is the bedroom below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
+
 ### Fixed
 
 - The tower and shift-change drills take each case's respond step time limit from its alarm's time to respond (Dispatch's `sla_from`, #112), and assert it: 2 min for the glide slope, 15 min for the edge lights, and MW-04's 4 h scaled to 90 s.

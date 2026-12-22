@@ -1,24 +1,24 @@
-"""The freezer drill (Release 1, issue #13): a warm freezer at the lake house, end to end.
+"""The lake house drill (Release 1, issue #13): a cold bedroom at the lake house, end to end.
 
     sigint/.venv/bin/python relay/drill/freezer/drill.py        # starts the stack, onboards it, runs, stops
 
 It starts the lake house's stack from nothing (drill/kit): NATS, Lattice, Relay, Dispatch and Conn. Then it onboards
 it: every piece's kinds to Relay, the home ontology and the house's Home Assistant registry (``sample/ha-lake``) to
-Lattice, and the freezer's limits and alarm records to Sigint. What it checks, in order, twice (once accepted, once
+Lattice, and the bedroom's limits and alarm records to Sigint. What it checks, in order, twice (once accepted, once
 declined):
 
-1. Sigint reads the freezer from Lattice (an HA device and the entities that are part of it) and its limit.
-2. The freezer warms past -10 °C for longer than the limit's delay: Sigint opens an alert and publishes it on Relay
-   as ``sigint.lake.alert.opened``, an alarm by its record (``sigint/alarms.yaml``).
+1. Sigint reads the bedroom's sensor from Lattice (an HA device and the entities that are part of it) and its limit.
+2. The bedroom drops below 60 °F: a short dip opens nothing, and once it lasts longer than the limit's delay Sigint
+   opens an alert and publishes it on Relay as ``sigint.lake.alert.opened``, an alarm by its record (``sigint/alarms.yaml``).
 3. Dispatch's trigger opens a triage case for it, and Relay's pager posts to Home Assistant's notify service (here a
    stand-in) with a link to the case on Conn's phone page.
 4. The case's page in Conn shows the chain: the alert and the case share one correlation.
 5. The person accepts it (or declines it as a false alarm) through Conn; Dispatch tells Sigint, which labels the
    alert's event ``true`` (or ``false``).
-6. The freezer cools: Sigint closes the alert, and Dispatch closes the case.
+6. The bedroom warms up: Sigint closes the alert, and Dispatch closes the case.
 
-At the end the alarm KPIs show one true and one false alarm on the freezer's record. Exit 0 when every step passed.
-To drill the real house, open the freezer lid for ten minutes (``README.md``).
+At the end the alarm KPIs show one true and one false alarm on the bedroom's record. Exit 0 when every step passed.
+To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
 """
 
 from __future__ import annotations
@@ -44,13 +44,13 @@ def main(argv: list[str] | None = None) -> int:
 def drill(s: Stack) -> int:
     assert s.sigint
     sg, http, PAGES = s.sigint, s.http, s.pager.pages
-    section("Sigint reads the freezer from Lattice")
-    fz = sg.la.registry.get("lake-chest-freezer")
-    assert fz is not None and fz.status == "active"
-    tag = fz.tags["temperature"]
-    step(f"lake-chest-freezer is {fz.entity} ({fz.name}); its temperature is {tag}")
+    section("Sigint reads the bedroom from Lattice")
+    room = sg.la.registry.get("lake-bedroom")
+    assert room is not None and room.status == "active"
+    tag = room.tags["temperature"]
+    step(f"lake-bedroom is {room.entity} ({room.name}); its temperature is {tag}")
     log = sg.log
-    t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=8)
+    t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=10)
 
     def run(minutes: list[tuple[int, float]], start: pd.Timestamp) -> None:
         vals = np.concatenate([np.full(n, v) for n, v in minutes])
@@ -58,11 +58,11 @@ def drill(s: Stack) -> int:
         sg.replay(pd.DataFrame({tag: vals}, index=idx), None, None)
 
     def drill(n: int, decide: str, start: pd.Timestamp) -> str:
-        section(f"Drill {n}: the freezer warms, and the page is {decide}")
+        section(f"Drill {n}: the bedroom gets cold, and the page is {decide}")
         before = {e.id for e in log.all()}
-        run([(20, -18.0), (25, -4.0)], start)  # 25 minutes above -10 °C, past the 10 minute delay, still warm
+        run([(20, 68.0), (25, 57.0)], start)  # 25 minutes below 60 °F, past the 15 minute delay, still cold
         ev = next(e for e in log.all() if e.id not in before)
-        assert ev.open and ev.entity == fz.entity
+        assert ev.open and ev.entity == room.entity
         step(f"Sigint opened alert {ev.id[:12]} on {ev.monitor}")
 
         case = until(
@@ -100,7 +100,7 @@ def drill(s: Stack) -> int:
                     "action": "decline_case",
                     "target": case["id"],
                     "viewer": "adam",
-                    "fields": {"reason": "the lid was propped open on purpose"},
+                    "fields": {"reason": "the window was open on purpose"},
                 },
             )
         r.raise_for_status()
@@ -108,8 +108,8 @@ def drill(s: Stack) -> int:
         until(f"Sigint's label {want}", lambda: (e := log.get(ev.id)) is not None and e.label == want)
         step(f"{decide} in Conn; Sigint labelled the alert {want}: {log.get(ev.id).label_note}")
 
-        run([(30, -18.0)], start + pd.Timedelta(minutes=45))
-        step("the freezer is cold again: Sigint closed the alert")
+        run([(30, 68.0)], start + pd.Timedelta(minutes=45))
+        step("the bedroom is warm again: Sigint closed the alert")
         closed = until(
             "Dispatch to close the case",
             lambda: (c := http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()) and c["state"] != "open" and c,
@@ -117,16 +117,21 @@ def drill(s: Stack) -> int:
         step(f"Dispatch's case is {closed['state']} ({closed.get('outcome') or closed.get('triage')})")
         return str(case["id"])
 
-    drill(1, "accepted", t0)
-    drill(2, "declined", t0 + pd.Timedelta(hours=3))
+    section("The edges of the limit: 60 °F itself, and a short dip")
+    run([(20, 68.0), (30, 60.0), (10, 57.0), (20, 68.0)], t0)
+    assert not log.all(), [e.id for e in log.all()]
+    step("30 minutes at exactly 60 °F and 10 minutes at 57 °F open no alert")
+
+    drill(1, "accepted", t0 + pd.Timedelta(hours=2))
+    drill(2, "declined", t0 + pd.Timedelta(hours=5))
 
     section("Alarm KPIs")
     k = sg.kpis()
-    fw = next(r for r in k["records"] if r["record"] == "freezer-warm")
-    assert (fw["true"], fw["false"]) == (1, 1), fw
+    bc = next(r for r in k["records"] if r["record"] == "bedroom-cold")
+    assert (bc["true"], bc["false"]) == (1, 1), bc
     step(
-        f"freezer-warm: {fw['events']} alarms, {fw['true']} true, {fw['false']} false "
-        f"(false-alarm rate {fw['false_alarm_rate']:.0%})"
+        f"bedroom-cold: {bc['events']} alarms, {bc['true']} true, {bc['false']} false "
+        f"(false-alarm rate {bc['false_alarm_rate']:.0%})"
     )
     print("The thin loop works.")
     return 0

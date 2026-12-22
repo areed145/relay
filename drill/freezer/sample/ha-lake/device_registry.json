@@ -1,5 +1,22 @@
 [
  {
+  "id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+  "name": "Bedroom Climate",
+  "name_by_user": null,
+  "area_id": "bedroom",
+  "manufacturer": "LUMI",
+  "model": "WSDCGQ11LM",
+  "connections": [],
+  "identifiers": [
+   [
+    "zha",
+    "0x00158d0001b7c8d9"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
   "id": "d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f",
   "name": "Chest Freezer",
   "name_by_user": null,

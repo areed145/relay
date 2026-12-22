@@ -6,10 +6,10 @@ lattice: {url: "${LATTICE_URL}", namespace: home, token_env: LATTICE_TOKEN}
 tag_scheme: ha_entity
 refresh: 1h
 assets:
-  - entity: ha_device=lake/d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f      # the chest freezer in the garage
-    id: lake-chest-freezer
+  - entity: ha_device=lake/b7c8d9e0f1a2b3c4d5e6f708192a3b4c      # the bedroom's temperature sensor
+    id: lake-bedroom
     limits:
-      temperature: {high: -10, on_delay: 10min}
+      temperature: {low: 60, on_delay: 15min}      # in the unit Home Assistant reports, here °F
       battery: {low: 15}
   - entity: ha_device=lake/a1b2c3d4e5f60718293a4b5c6d7e8f90      # the kitchen fridge
     id: lake-kitchen-fridge

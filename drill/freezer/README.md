@@ -1,6 +1,7 @@
-# The freezer drill: Release 1's thin loop at the lake house
+# The lake house drill: Release 1's thin loop
 
-Everything that runs Ops OS at the lake house, and the drill that proves the loop works. It lives in Relay's repo for
+Everything that runs Ops OS at the lake house, and the drill that proves the loop works. The alarm is the bedroom dropping below 60 °F, the lake house's first; the folder keeps the name
+of the freezer alarm it started with. It lives in Relay's repo for
 now (Release 1 planned a separate stack repo, issue #13); it can move out whole when that repo exists. The other
 drills are beside it in `drill/` ([README](../README.md)).
 
@@ -15,13 +16,13 @@ Home Assistant ─▶ Relay (hub) ─▶ InfluxDB ─▶ Sigint ─▶ Relay ─
 |---|---|
 | `lattice/home.yaml` | The `home` namespace's ontology: houses, floors, areas, devices and HA entities |
 | `ha_registry.py` | Loads a house's Home Assistant registries into Lattice (#46) |
-| `sample/ha-lake/` | A small recorded registry (a chest freezer, a fridge, a sump pump), for the drill and the tests |
+| `sample/ha-lake/` | A small recorded registry (a bedroom sensor, a chest freezer, a fridge, a sump pump), for the drill and the tests |
 | `sigint/alarms.yaml` | The home's alarm records: what each alarm means, what to do, and how fast (#47) |
 | `sigint/assets.yaml` | Which Lattice devices Sigint watches, and their limits (#78) |
 | `scenario.yaml` | The site and ports the drill kit starts, and what it onboards |
 | `config/` | Relay, Dispatch and Conn for the drill on one machine |
 | `compose.yaml`, `home.env.example` | Lattice, InfluxDB, Sigint, Dispatch and Conn on the NUC, beside `deploy/docker-compose.hub.yml` |
-| `drill.py` | The end-to-end test: a warm freezer pages the phone, is accepted or declined in Conn, and closes when it cools (#13) |
+| `drill.py` | The end-to-end test: a cold bedroom pages the phone, is accepted or declined in Conn, and closes when it warms up (#13) |
 
 ## Run the drill on one machine
 
@@ -32,10 +33,10 @@ sigint/.venv/bin/python relay/drill/freezer/drill.py     # starts NATS, Lattice,
 ```
 
 It starts from an empty state folder, onboards the house (every piece's kinds to Relay, the home ontology and the
-sample registry to Lattice, the freezer's limits and alarm records to Sigint), and stops everything at the end. The
-drill warms the freezer twice. The first page is accepted and the second declined, and it checks every hop:
-the alert on Relay, the triage case, the page with its link, the chain on Conn's case page, the label back in Sigint,
-and the case closing when the freezer cools. It ends with the alarm KPIs: one true and one false alarm.
+sample registry to Lattice, the bedroom's limits and alarm records to Sigint), and stops everything at the end. The
+drill first checks that 60 °F itself and a 10 minute dip open nothing, then cools the bedroom twice. The first page is
+accepted and the second declined, and it checks every hop: the alert on Relay, the triage case, the page with its
+link, the chain on Conn's case page, the label back in Sigint, and the case closing when the bedroom warms up. It ends with the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
 
@@ -45,7 +46,9 @@ and the case closing when the freezer cools. It ends with the alarm KPIs: one tr
    Lattice's `kinds/`), or keep the copies in `examples/kinds`.
 3. `docker compose -f drill/freezer/compose.yaml --env-file drill/freezer/home.env up -d`, then load the registry
    with `docker compose -f drill/freezer/compose.yaml --env-file drill/freezer/home.env run --rm ha-registry`.
-4. Put the real freezer's device id in `sigint/assets.yaml` (Home Assistant, Settings > Devices, the id in the
-   address), and check its limit.
+4. Put the real bedroom sensor's device id in `sigint/assets.yaml` (Home Assistant, Settings > Devices, the id in the
+   address). Its limit is in the unit Home Assistant reports: 60 for °F, 15.6 for °C. Take out the assets the house
+   doesn't have, such as the sample fridge.
 5. Open `http://lake-nuc:8110/m/` on the phone once and give it Conn's token.
-6. Drill it for real: open the freezer lid for ten minutes.
+6. Drill it for real: set the limit a few degrees above the room's temperature, wait for the page (15 minutes, and at
+   least two readings below the limit), then put it back to 60.
