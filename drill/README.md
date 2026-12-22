@@ -50,7 +50,8 @@ on the same state store: it replays hours of history faster than any schedule. T
 service for the houses and the operations center, ntfy at the tower, and ntfy, Teams and a mail server at the field.
 
 `kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
-drill cuts, and the calls a drill makes.
+drill cuts, and the calls a drill makes. Every drill ends with its check that each task that has ended has one event saying
+how, `work.task.completed` or `work.task.cancelled`.
 
 ## What generalizes
 

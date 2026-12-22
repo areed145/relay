@@ -48,7 +48,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, load_module, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, load_module, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -287,6 +287,7 @@ def drill(s: Stack) -> int:
     assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
     step(f"no alarm reads it, so one quiet page and no case: '{page['message']}'")
 
+    ended(s)
     section("Alarm KPIs")
     k = sg.kpis()
     kc = next(r for r in k["records"] if r["record"] == "kitchen-cold")

@@ -40,7 +40,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, kpis, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -246,6 +246,7 @@ def drill(s: Stack) -> int:
     kinds = s.chain(case["id"])
     step(f"Conn's page for the glide slope shows one chain: {', '.join(kinds)}")
     report["chain_kinds"] = kinds
+    ended(s)
     kpis(s)
     print("The tower drill works.")
     return 0

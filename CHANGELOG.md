@@ -35,6 +35,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Every drill checks that each task that has ended has one event saying so, and Relay's copy of Dispatch's kinds and the
+  glossary have `work.task.cancelled`, for a step whose case ended first (#211).
 - An empty `RELAY_TOKEN`, such as a blank line in an env file, no longer turns off the `http.token` in the config file and leaves the API open (areed145/relay#220). With no token in the file, Relay runs open as before. Relay won't start when `http.token` is a `${VAR}` that is unset or empty, where the text itself was the token or there was none.
 - With the homelab entity service's export loaded, Home Assistant's own names, makers, models and house are no longer
   listed as conflicts with it in Lattice's `home` namespace (#214).
