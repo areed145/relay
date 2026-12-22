@@ -310,13 +310,20 @@ the owner's API.
 
 ## Security
 
-- **Sign-in.** Today each piece takes a bearer token in `Authorization: Bearer ...` on every route but `/`,
-  `/healthz`, `/readyz` and webhooks (which carry their own), scoped per client to what it may read or write. With
-  no token configured a piece serves only loopback and says so in its start-up log. Shared sign-in through OpenID
-  Connect (Microsoft at work, [Pocket ID](https://pocket-id.org) at home) with one set of roles, `viewer`, `operator`, `approver` and `admin`, is
-  [planned](https://github.com/areed145/relay/issues/35) and replaces per-piece tokens; Dispatch roles and Helm
-  approvers will come from it. People sign in on the web and, through the device flow, in the terminal console;
-  services and agents keep their own tokens or NATS credentials.
+- **Sign-in.** Every route but `/`, `/healthz`, `/readyz` and webhooks (which carry their own) takes
+  `Authorization: Bearer ...`, once a piece is given a token or a sign-in. With neither, a piece serves only loopback
+  and says so in its start-up log. Who is asking is settled the same way everywhere
+  ([decision 6](explanation/decisions/0006-who-is-asking.md)):
+    - **People** sign in through OpenID Connect (Microsoft at work, [Pocket ID](https://pocket-id.org) at home) with
+      `sign_in`, which is optional. Conn passes the person's own token on, and the owner checks it itself. Roles come
+      from their groups.
+    - **Agents and services** each have their own token under `http.callers`, named `agent:<name>` or `service:<name>`.
+    - **A verified caller is only itself**, whatever name the request gives. The shared token says nothing about who is
+      asking, so with `sign_in` on it may only read.
+
+    Helm and Conn do this today, except that with neither set they still listen everywhere and log nothing about it.
+    Dispatch, Seer, Relay, Lattice, Sigint and the terminal consoles are
+    [still to come](https://github.com/areed145/relay/issues/35).
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
   environment when it loads. Start-up logs say which secrets are missing, never their values.
 - **Scanning.** Dependabot keeps dependencies and actions current, `pip-audit` runs in CI, and GitHub secret
