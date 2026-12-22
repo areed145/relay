@@ -86,8 +86,8 @@ class SiteKeeper:
             await self._keep(replace(old, grace=grace))
 
     async def _keep(self, st: SiteStatus) -> None:
+        self.sites[st.site] = st  # first, so an event just published isn't said again when the bucket refuses this
         await (await self.view.sites_bucket()).put(st.site, st.encode())
-        self.sites[st.site] = st
 
     # -- this site's heartbeat -------------------------------------------------------------------------------
     async def _beat(self) -> None:
@@ -125,7 +125,7 @@ class SiteKeeper:
                 )
                 log.info("site %s is back after %.0fs", site, gap or 0)
             await self._keep(st)
-            if isinstance(data.get("space"), dict):  # a Relay older than this says nothing of its room
+            if isinstance(data.get("space"), dict):  # else it doesn't know, or is older than this
                 await self._room(st, data["space"])
 
     async def _room(self, st: SiteStatus, space: dict[str, Any]) -> None:

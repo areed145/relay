@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections import namedtuple
 from collections.abc import Awaitable, Callable
@@ -46,8 +47,8 @@ def test_sizes(text: str | int, n: int) -> None:
     assert parse_size(text) == n == Retention.model_validate({"max_bytes": text}).max_bytes
 
 
-@pytest.mark.parametrize("text", ["3 gigs", "GB", "", "0", "-5"])
-def test_a_size_that_is_not_one_is_refused(text: str) -> None:
+@pytest.mark.parametrize("text", ["3 gigs", "GB", "", "0", "-5", None, 3e9])
+def test_a_size_that_is_not_one_is_refused(text: Any) -> None:
     with pytest.raises(ValueError, match="max_bytes|must look like"):
         Retention.model_validate({"max_bytes": text})
 
@@ -61,9 +62,10 @@ def test_low_is_said_early_and_does_not_flap() -> None:
     assert both.low == ("disk", "store")
     assert both.summary == ("is running out of room: has 1.0 GB of disk left (warns under 2.0 GB) and has used 9.0 GB of the "
                             "10.0 GB its messages may take")
-    assert judge(c, 2_100_000_000, 7_500_000_000, both.low).low == both.low  # a little better isn't enough
-    assert judge(c, 2_300_000_000, 7 * GB, both.low).low == ()
-    assert judge(c, None, None, both.low).low == both.low and judge(c, None, None).low == ()  # unread: as it was
+    assert judge(c, 2_100_000_000, 7_500_000_000, both).low == both.low  # a little better isn't enough
+    assert judge(c, 2_300_000_000, 7 * GB, both).low == ()
+    unread = judge(c, None, None, both)
+    assert (unread.low, unread.summary) == (both.low, both.summary)  # as it was, in the same words
     assert judge(SpaceConfig.model_validate({"min_free": 0}), 0, 10**15).low == ()
 
 
@@ -82,6 +84,18 @@ def test_the_lake_gives_way_readings_only_and_fits_its_store() -> None:
 def test_relay_and_nats_agree_on_the_store(node: str) -> None:
     conf = re.search(r"max_file_store: (\S+)", (ROOT / "deploy" / "nats" / f"{node}.conf").read_text())
     assert conf and parse_size(conf.group(1)) == shipped(node).space.max_store
+
+
+def test_a_node_that_just_started_does_not_say_it_is_fine_before_it_knows() -> None:
+    c = SpaceConfig.model_validate({"min_free": "2GB", "max_store": "10GB"})
+    for free, used in ((2_100_000_000, GB), (None, GB), (5 * GB, None), (5 * GB, 7_500_000_000)):
+        first = judge(c, free, used)
+        assert first.low == () and first.unsure and first.view() is None, (free, used)
+        assert judge(c, free, used, first).view() is None  # still not known
+        fine = judge(c, 5 * GB, GB, first).view()
+        assert fine and fine["low"] == []
+    low = judge(c, GB, None).view()  # one part known to be low is enough
+    assert low and low["low"] == ["disk"]
 
 
 # -- against NATS ------------------------------------------------------------------------------------------------
@@ -184,10 +198,13 @@ async def test_the_hub_says_once_that_a_site_is_low_and_once_that_it_is_not(
         assert heard[1].data["site"] == "lake"
 
         await hub.stop()  # a restart neither says it again nor forgets what it said
+        left["lake"] = 2_100_000_000  # better, by too little to say so, while nobody was looking
         hub = RelayService(lake)
         await hub.start(guard=False)
         heard.clear()
         await hub.relay.consume("relay.*.space.*", "test-space", on)
+        await asyncio.sleep(2.5)  # two heartbeats
+        assert not heard and (await low(hub, "lake")())
         left["hewie"] = left["lake"] = 5 * GB
         await eventually(lambda: len(heard) == 2, timeout=15)
         assert {(e.kind, e.data["site"]) for e in heard} == {("relay.space.ok", "hewie"), ("relay.space.ok", "lake")}
@@ -217,7 +234,18 @@ async def test_a_low_that_could_not_be_said_is_said_at_the_next_heartbeat(
         with pytest.raises(RuntimeError):
             await svc.site_keeper.heard(beat)
         monkeypatch.setattr(svc.relay, "publish", real)
-        await svc.site_keeper.heard(beat)
+        kv = await svc.state.sites_bucket()
+        put, puts = kv.put, []
+
+        async def second_fails(*a: Any, **kw: Any) -> int:
+            puts.append(a)
+            if len(puts) == 2:
+                raise RuntimeError("no room")
+            return await put(*a, **kw)
+
+        monkeypatch.setattr(kv, "put", second_fails)
+        with pytest.raises(RuntimeError):  # said, and what it said not kept: it isn't said again
+            await svc.site_keeper.heard(beat)
         await svc.site_keeper.heard(beat)
         assert [m["kind"] for m in await svc.messages("relay.*.space.*")] == ["relay.space.low"]
         # a Relay from before this says nothing of its room, which is not that it has any

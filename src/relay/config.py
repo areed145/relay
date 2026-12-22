@@ -36,10 +36,12 @@ def parse_duration(text: str | int | float) -> timedelta:
 _SIZE = re.compile(r"^(\d+(?:\.\d+)?)\s*(B|K|KB|KIB|M|MB|MIB|G|GB|GIB|T|TB|TIB)?$")
 
 
-def parse_size(text: str | int) -> int:
+def parse_size(text: object) -> int:
     """``500MB``, ``3GB``, ``1.5G`` (thousands, as NATS's own ``G``), ``2GiB`` (1024s), or a number of bytes."""
     if isinstance(text, int):
         return text
+    if not isinstance(text, str):
+        raise ValueError(f"size {text!r} must look like 500MB, 3GB or 2GiB, or be a number of bytes")
     if text.strip() == "-1":  # no limit
         return -1
     m = _SIZE.match(text.strip().upper())
@@ -76,7 +78,7 @@ class Retention(Model):
 
     @field_validator("max_bytes", mode="before")
     @classmethod
-    def _size(cls, v: str | int) -> int:
+    def _size(cls, v: object) -> int:
         n = parse_size(v)
         if n < 1 and n != -1:
             raise ValueError("max_bytes must be more than zero, or -1 for no limit")
@@ -241,7 +243,7 @@ class SpaceConfig(Model):
 
     @field_validator("min_free", "max_store", mode="before")
     @classmethod
-    def _size(cls, v: str | int | None) -> int | None:
+    def _size(cls, v: object) -> int | None:
         if v is None:
             return None
         n = parse_size(v)
