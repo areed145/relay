@@ -39,13 +39,17 @@ records:
     summary: "It is below 40 °F outside: check the heat, and drip the taps if it will freeze"
     severity: minor                       # no response, so an alert: Dispatch sends it as a quiet page
   - id: sensor-silent
-    match: {monitor: "silent:*"}
+    match: {monitor: "silent:*", asset: "*-kitchen"}      # a sensor an alarm above depends on; name others the same way
     summary: "{name} sensor has stopped reporting"
     cause: Its battery is dead, it lost its hub or thermostat, or the sensor left Home Assistant
     consequence: The alarm that reads it can't go off
     severity: minor
     response: Check the sensor in Home Assistant; replace its battery, or name another sensor for the room
     respond_within: 24h
+  - id: sensor-quiet
+    match: {monitor: "silent:*"}          # any other sensor
+    summary: "{name} sensor has stopped reporting: replace its battery or pair it again"
+    severity: minor                       # no response, so an alert: Dispatch sends it as a quiet page
   - id: battery-low
     match: {monitor: "limits:battery"}
     summary: "{name} battery is low"

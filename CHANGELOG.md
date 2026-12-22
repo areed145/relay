@@ -49,7 +49,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The lake house alarms on a door left open for 10 minutes, on the UPS running on battery and on a room sensor gone silent, and sends a quiet page when a door opens or closes and on a night below 40 °F. The lake drill checks them. Needs Sigint's `holds` (areed145/sigint#65) and Dispatch's `quiet` (areed145/dispatch#47) (#202).
+- The lake house alarms on a door left open for 10 minutes, and on the UPS running on battery, and sends a quiet page when a door opens or closes, on a night below 40 °F and when a room sensor that no alarm reads goes silent. The lake drill checks them. Needs Sigint's `holds` (areed145/sigint#65) and Dispatch's `quiet` (areed145/dispatch#47) (#202).
 - `values` on an `influxdb` route writes words as numbers, such as `"on": 1`, so on/off states reach the historian (#202).
 - `reread` on the `homeassistant` bridge: the components or entities to read again on each connection, so a door that closed while the connection was down doesn't look open (#202).
 - `tools/onboard.py` onboards a site from one folder: kinds, entities, processes, policies, assets, alarm records and lessons, each to the piece that owns it over its own API. It checks with every piece first, and can be run again. A how-to, decision record 8, *setup* in the glossary, and `ops-os.sh onboard` (#115).

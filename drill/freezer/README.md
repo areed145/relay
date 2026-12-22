@@ -44,9 +44,10 @@ the two, the kitchen gets cold again within the hour, which must open a second c
 Then the sensor goes silent for six hours, which pages too. Last, the drill swaps the kitchen's sensor in the registry,
 and the alarm follows with no change to Sigint's files.
 
-Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10
-minutes though it sends nothing more. The UPS on battery alarms after 2 minutes, and a night below 40 °F is a quiet
-page. It ends with the alarm KPIs: one true and one false alarm.
+Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10 minutes
+though it sends nothing more. The UPS on battery alarms after 2 minutes, and a night below 40 °F is a quiet page. So is
+the bedroom's sensor going silent: only a sensor that an alarm reads, like the kitchen's, pages out loud. It ends with
+the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
 

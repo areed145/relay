@@ -28,7 +28,8 @@ Lattice entity, alarms on the new one.
 
 Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
 sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS on
-battery alarms the same way. A cold night outside is a quiet page with no case.
+battery alarms the same way. A cold night outside is a quiet page with no case, and so is the bedroom's
+sensor going silent, because no alarm reads it.
 
 At the end the alarm KPIs show one true and one false alarm on the kitchen's record. Exit 0 when every step passed.
 To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
@@ -272,6 +273,17 @@ def drill(s: Stack) -> int:
     ev = next(e for e in log.all() if e.asset == "lake-outside")
     assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
     step(f"one quiet page and no case: '{page['message']}'")
+
+    section("The bedroom's sensor goes silent")
+    n = len(PAGES)
+    bedroom = sg.registry.get("lake-bedroom")
+    began = pd.Timestamp(bedroom.watched_since or bedroom.created, unit="s", tz="UTC")  # it never had a reading
+    assert check_silence(bedroom, began + pd.Timedelta(hours=5.5), log) == []
+    assert check_silence(bedroom, began + pd.Timedelta(hours=6.1), log) == ["temperature"]
+    page = quiet("A sensor went quiet at lake")
+    ev = next(e for e in log.all() if e.asset == "lake-bedroom")
+    assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
+    step(f"no alarm reads it, so one quiet page and no case: '{page['message']}'")
 
     section("Alarm KPIs")
     k = sg.kpis()
