@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
 - `ha-registry` in the hub's compose file loads the lake's Home Assistant registry into Lattice, at the address in `hub.env`, so the
   Lattice lookup can be switched on. The home deployment page has the steps (#151).
 - A bridge's `entities` lookup takes `enabled`, and the hub config switches the InfluxDB historian and the Lattice lookup with `LAKE_HISTORIAN` and `LAKE_LATTICE`, so a house without those services can turn them off in `hub.env` instead of filling the log with retries. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long the hub keeps Home Assistant events and its site buffer (default 30d and 14d); `relay streams --apply` puts a change into effect.

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -51,6 +53,129 @@ def test_every_relation_type_is_in_the_ontology() -> None:
     assert {r["type"] for r in src["relations"]} <= set(onto["relations"])
     schemes = {s for r in src["records"] for s in r.get("identifiers", {})}
     assert schemes <= set(onto["identifiers"])
+
+
+def _entity_loader():  # type: ignore[no-untyped-def]
+    _loader()  # it sends with the registry loader's client
+    spec = importlib.util.spec_from_file_location("entity_service", DRILL / "freezer" / "entity_service.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["entity_service"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _entity_state() -> dict[str, Any]:
+    """What the entity service's /api/state answers, cut down: a camera two integrations report, its server, a VM of the
+    same name at the other house, and the internet."""
+
+    def thing(tid: str, label: str, site: str, members: list[tuple[str, str, str]], ents: list[dict[str, Any]], **kw: Any) -> Any:
+        m = [{"source": s, "site": h, "key": k, "name": k, "area": ""} for s, h, k in members]
+        base = {"area": "(no area)", "floor": "", "floor_level": None, "integration": "x", "manufacturer": "", "model": ""}
+        return {**base, "id": tid, "label": label, "site": site, "kind": "device", "members": m, "entity_list": ents, **kw}
+
+    def ent(eid: str, device: str, display: str, **kw: Any) -> dict[str, Any]:
+        return {"entity_id": eid, "device": device, "display": display, "state": "secret", "former": [], **kw}
+
+    return {
+        "status": {"sites": {"lake": {"ha": "ok: 2 devices", "proxmox": "ok: 1"}, "hewie": {"ha": "ok: 1", "proxmox": "ok"}}},
+        "things": [
+            thing(
+                "d:cam1",
+                "Yard Camera",
+                "lake",
+                [("ha_device", "lake", "cam1"), ("ha_device", "lake", "cam2")],
+                [
+                    ent("camera.yard", "cam1", "Yard Camera", former=["camera.old", "sensor.yard_wifi"]),
+                    ent("sensor.yard_wifi", "cam2", "Yard Camera · Wi-Fi"),
+                ],
+                area="Yard",
+                floor="Outside",
+                floor_level=0,
+            ),
+            thing("nuc", "Server", "lake", [("proxmox", "lake", "pve")], [], kind="infrastructure"),
+            thing("pve:hewie:pve", "pve", "hewie", [("proxmox", "hewie", "pve")], []),
+            thing(
+                "internet",
+                "Internet",
+                "shared",
+                [("ha_device", "lake", "ping1"), ("ha_device", "hewie", "ping2")],
+                [
+                    ent("sensor.ping", "ping1", "Internet · Ping"),
+                    ent("sensor.ping", "ping2", "Internet · Ping"),
+                    ent("binary_sensor.down", "", "Internet · Down", key="hewie:binary_sensor.down"),
+                    ent("binary_sensor.down", "", "Internet · Down", key="binary_sensor.down"),
+                ],
+            ),
+        ],
+        "edges": [
+            {"s": "d:cam1", "t": "internet", "conn": "cloud", "why": "model link"},
+            {"s": "d:cam1", "t": "internet", "conn": "wi-fi", "why": "set here"},
+            {"s": "d:cam1", "t": "nuc", "conn": "runs on", "why": "model link"},
+        ],
+    }
+
+
+def test_the_entity_services_things_become_lattice_records() -> None:
+    es = _entity_loader()
+    things, members = es.records(es.slim(_entity_state()))
+    recs = {r["key"]: r for r in things["records"]}
+    cam = recs["thing/d:cam1"]
+    assert cam["name"] == "lake/Yard Camera"
+    assert cam["identifiers"] == {"entity_service": ["d:cam1"], "ha_device": ["lake/cam1", "lake/cam2"]}
+    assert recs["thing/nuc"]["identifiers"]["proxmox"] == ["lake/pve"]
+    assert recs["thing/pve:hewie:pve"]["identifiers"]["proxmox"] == ["hewie/pve"]  # the same name, another house's server
+    assert recs["thing/internet"]["name"] == "Internet"  # in neither house
+    assert {r["key"]: r["identifiers"] for r in members["records"]}["ha_device/lake/cam2"] == {"ha_device": "lake/cam2"}
+    rels = {(r["type"], r["from"].split(":", 1)[1], r["to"].split(":", 1)[1]) for r in things["relations"]}
+    assert ("part_of", "entity/lake/camera.yard", "thing/d:cam1") in rels
+    assert ("located_in", "thing/d:cam1", "area/lake/Yard") in rels and (
+        "part_of",
+        "area/lake/Yard",
+        "floor/lake/Outside",
+    ) in rels
+    assert ("runs_on", "thing/d:cam1", "thing/nuc") in rels
+    links = [r for r in things["relations"] if r["type"] == "connects_to"]
+    assert {r["attributes"]["connection"] for r in links} == {"cloud", "wi-fi"} and len({r["key"] for r in links}) == 2
+
+
+def test_home_assistant_ids_keep_their_house_and_their_history() -> None:
+    es = _entity_loader()
+    things, _ = es.records(es.slim(_entity_state()))
+    recs = {r["key"]: r for r in things["records"]}
+    found = {r["identifiers"]["ha_entity"] for r in things["records"] if r["kind"] == "entity"}
+    both = {f"{house}/{eid}" for house in ("lake", "hewie") for eid in ("sensor.ping", "binary_sensor.down")}
+    assert found == both | {"lake/camera.yard", "lake/sensor.yard_wifi"}
+    yard = recs["entity/lake/camera.yard"]
+    assert yard["identifiers"]["ha_entity_former"] == ["lake/camera.old"]  # not the id another entity has now
+    assert yard["previous_keys"] == ["entity/lake/camera.old"]
+
+
+def test_the_entity_services_records_fit_the_home_ontology() -> None:
+    es = _entity_loader()
+    onto = yaml.safe_load((DRILL / "freezer" / "lattice" / "home.yaml").read_text())
+    sources = es.records(es.slim(_entity_state()))
+    recs = [r for s in sources for r in s["records"]]
+    assert {s for r in recs for s in r["identifiers"]} <= set(onto["identifiers"])
+    kind = {f"{s['source']}:{r['key']}": r["kind"] for s in sources for r in s["records"]}
+    for r in sources[0]["relations"]:
+        spec = onto["relations"][r["type"]]
+        assert kind[r["from"]] in spec["from"] and kind[r["to"]] in spec["to"], r
+
+
+def test_an_export_missing_a_house_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    es = _entity_loader()
+    state = _entity_state()
+    export = es.slim(state)
+    assert "secret" not in json.dumps(export) and es.not_read(export) == []  # no house's states in a saved export
+    state["status"]["sites"]["hewie"] = {"ha": "no token in entities.env yet", "proxmox": "nothing in bucket yet"}
+    assert es.not_read(es.slim(state)) == []  # a house nobody has set up
+    state["status"]["sites"]["hewie"]["ha"] = "error: timed out"
+    saved = tmp_path / "export.json"
+    saved.write_text(json.dumps(es.slim(state)))
+    assert es.main(["--from", str(saved)]) == 1 and "hewie ha: error: timed out" in capsys.readouterr().err
+    assert es.main(["--from", str(saved), "--partial"]) == 0
+    assert es.not_read(es.slim({"status": {"sites": {}}, "things": [], "edges": []}))  # the service just started
 
 
 def _field_loader():  # type: ignore[no-untyped-def]
