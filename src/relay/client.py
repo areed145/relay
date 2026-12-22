@@ -204,6 +204,8 @@ class Relay:
         check_pattern(pattern)
 
         async def cb(msg: Msg) -> None:
+            if msg.reply.startswith("$JS.ACK."):  # a stored copy on its way to some consumer's inbox, which ">" matches
+                return
             env = _decode(msg)
             if env is not None:
                 try:

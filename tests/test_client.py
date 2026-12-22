@@ -158,3 +158,28 @@ async def test_service_views(nats_server: Server, registry: Registry) -> None:
 
 async def _noop(env: Envelope) -> None:
     return None
+
+
+async def test_everything_live_is_heard_once_whoever_else_reads_it(nats_server: Server, registry: Registry) -> None:
+    """relay#162: `>` also matches the inboxes the broker delivers to, so each consumer and replay repeated a message."""
+    heard: list[str] = []
+    worked: list[str] = []
+
+    async def hear(env: Envelope) -> None:
+        heard.append(env.id)
+
+    async def work(env: Envelope) -> None:
+        worked.append(env.id)
+
+    async with await node(nats_server, registry) as relay:
+        await relay.consume("demo.>", "one", work)
+        await relay.consume("demo.*.reading.>", "two", work)
+        reading = {"sensor": "a", "value": 1, "unit": "C"}
+        old = await relay.publish("demo.reading.taken", reading)
+        await relay.subscribe(">", hear)
+        stored = await relay.publish("demo.reading.taken", reading)
+        await eventually(lambda: worked.count(stored.id) == 2)
+        assert {e.id for e in await relay.replay("demo.>")} == {old.id, stored.id}
+        live = await relay.publish("demo.reading.taken", reading, durable=False)
+        await eventually(lambda: live.id in heard)
+        assert heard == [stored.id, live.id]
