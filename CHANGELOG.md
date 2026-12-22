@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
 - Pages go to people, not phones (#121, #100). A `page: true` route on the `notify` bridge delivers Dispatch's
   `work.<site>.page.*`: to each person's own phones (`target.phones`), quietly for an update or a "cleared" note, with a link by
