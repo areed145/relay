@@ -188,6 +188,51 @@ async def test_home_assistant_bridge(nats_server: Server, registry: Registry, mo
         await svc.stop()
 
 
+async def test_home_assistant_bridge_reads_doors_again_on_each_connection(
+    nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A door that closed while the connection was down: Home Assistant never sends that change."""
+    import websockets
+
+    def door(state: str, changed: str) -> dict[str, Any]:
+        return {"entity_id": "binary_sensor.front_door", "state": state, "attributes": {"device_class": "door"},
+                "last_changed": changed, "context": {"id": f"ctx-{state}"}}
+
+    other = {"entity_id": "sensor.power", "state": "5", "attributes": {}, "last_changed": "2026-12-20T19:00:00+00:00"}
+    answers = [door("on", "2026-12-20T20:00:00+00:00"), door("off", "2026-12-20T20:07:00+00:00")]
+
+    async def fake_ha(ws: Any) -> None:
+        await ws.send(json.dumps({"type": "auth_required"}))
+        await ws.recv()
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        sub, ask = json.loads(await ws.recv()), json.loads(await ws.recv())
+        assert (sub["type"], ask["type"]) == ("subscribe_events", "get_states") and ask["id"] > sub["id"]
+        await ws.send(json.dumps({"id": sub["id"], "type": "result", "success": True, "result": None}))
+        await ws.send(json.dumps({"id": ask["id"], "type": "result", "success": True, "result": [other, answers.pop(0)]}))
+        if answers:
+            return  # the connection drops, and the door closes meanwhile
+        await asyncio.sleep(10)
+
+    async with websockets.serve(fake_ha, "127.0.0.1", 0) as ha:
+        monkeypatch.setenv("HA_TOKEN", "ha-secret")
+        svc = RelayService(standalone_config(nats_server.url), registry)
+        await svc.start(guard=False)
+        port = next(iter(ha.sockets)).getsockname()[1]
+        spec = {"name": "lake-ha", "type": "homeassistant", "url": f"ws://127.0.0.1:{port}", "reread": ["door"]}
+        task = asyncio.create_task(build(svc.relay, BridgeConfig.model_validate(spec)).run())
+
+        async def two() -> bool:
+            return len(await svc.messages("ha.>")) == 2
+
+        await eventually(two)
+        task.cancel()
+        was, now = await svc.messages("ha.>")
+        assert (was["data"]["new_state"]["state"], now["data"]["new_state"]["state"]) == ("on", "off")
+        assert now["data"]["old_state"] is None and now["data"]["component"] == "door"
+        assert now["time"].startswith("2026-12-20T20:07:00")  # when it closed, not when Relay found out
+        await svc.stop()
+
+
 def test_bridge_plugins_are_discovered() -> None:
     assert {"webhook", "mqtt", "homeassistant"} <= set(available())
 

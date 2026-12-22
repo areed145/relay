@@ -61,6 +61,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake house alarms on a door left open for 10 minutes, and on the UPS running on battery, and sends a quiet page when a door opens or closes, on a night below 40 °F and when a room sensor that no alarm reads goes silent. The lake drill checks them. Needs Sigint's `holds` (areed145/sigint#65) and Dispatch's `quiet` (areed145/dispatch#47) (#202).
+- `values` on an `influxdb` route writes words as numbers, such as `"on": 1`, so on/off states reach the historian, and `words` does it for one word among others, such as a UPS's `OB` (#202).
+- `reread` on the `homeassistant` bridge: the components or entities to read again on each connection, so a door that closed while the connection was down doesn't look open (#202).
 - `tools/onboard.py` onboards a site from one folder: kinds, entities, processes, policies, assets, alarm records and lessons, each to the piece that owns it over its own API. It checks with every piece first, and can be run again. A how-to, decision record 8, *setup* in the glossary, and `ops-os.sh onboard` (#115).
 - Relay's copies of Dispatch's and Helm's kinds have `work.setup.*` and `control.setup.*` (#115).
 - The shift-change drill's wells have a `forecast` as well as a limit: the drill asserts that MW-04's alarm opens within an hour of a plain decline and before midnight, and that the limit crossed hours later joins its case and pages nobody (#114).

@@ -16,6 +16,7 @@ consumer, so a historian that was down catches up, and writes InfluxDB line prot
           value: new_state.state
           unit: new_state.attributes.unit_of_measurement
           quality: quality
+          values: {"on": 1, "off": 0, locked: 1, unlocked: 0}   # words that are written as numbers
         - match: demo.*.reading.taken
           measurement: reading
           ref: sensor
@@ -23,7 +24,11 @@ consumer, so a historian that was down catches up, and writes InfluxDB line prot
           unit: unit
 
 Each point is tagged with ``site``, ``ref``, ``entity`` (the first Lattice id), ``unit`` and ``quality``, and stamped
-with the envelope's ``time`` (when it was measured, not when it arrived). A value that isn't a number is skipped.
+with the envelope's ``time`` (when it was measured, not when it arrived). A value that isn't a number is skipped,
+unless the route's ``values`` says which number the word stands for; quote ``"on"`` and ``"off"``, or YAML reads them as
+true and false. ``words`` does the same for a state made of several words in any order, by the first of its own that is
+one of them: with ``words: {OB: 0, OL: 1}`` a UPS that says ``ALARM OB DISCHRG RB`` is 0. A state that neither names, such
+as ``unavailable``, is still skipped.
 TimescaleDB and others are other bridges of the same shape.
 """
 
@@ -32,7 +37,7 @@ from __future__ import annotations
 import asyncio
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -71,12 +76,36 @@ class HistorianRoute:
     value: str = "value"
     unit: str | None = None
     quality: str | None = "quality"
+    values: dict[str, float] = field(default_factory=dict)
+    words: dict[str, float] = field(default_factory=dict)
+
+    def number(self, raw: Any) -> float | None:
+        """The number ``raw`` is, or stands for."""
+        if isinstance(raw, str):
+            if raw in self.values:
+                return self.values[raw]
+            said = raw.split()
+            if (word := next((w for w in self.words if w in said), None)) is not None:
+                return self.words[word]
+        return number(raw)
+
+
+def _values(name: str, given: Any, key: str = "values") -> dict[str, float]:
+    """A route's ``values`` or ``words``, checked: an unquoted ``on`` would match no word, and never say so."""
+    out: dict[str, float] = {}
+    for word, n in dict(given or {}).items():
+        if not isinstance(word, str):
+            raise ValueError(f'bridge {name!r}: {key} has {word!r} for a word; quote it, as in "on": 1')
+        if (v := number(n)) is None:
+            raise ValueError(f"bridge {name!r}: {key}.{word} must be a number, not {n!r}")
+        out[word] = v
+    return out
 
 
 def line(env: Envelope, route: HistorianRoute) -> str | None:
     """One point of line protocol for ``env``, or ``None`` when it carries no number."""
     data = env.data if isinstance(env.data, dict) else {}
-    value = number(lookup(data, route.value))
+    value = route.number(lookup(data, route.value))
     if value is None:
         return None
     tags = {"site": env.source.site}
@@ -105,6 +134,8 @@ class InfluxDbBridge(Bridge):
                 r.get("value", "value"),
                 r.get("unit"),
                 r.get("quality", "quality"),
+                _values(self.name, r.get("values")),
+                _values(self.name, r.get("words"), "words"),
             )
             for r in self.options.get("routes", [])
         ]

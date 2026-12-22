@@ -58,5 +58,47 @@
    "device_class": "timestamp",
    "friendly_name": "Next dawn"
   }
+ },
+ {
+  "entity_id": "binary_sensor.front_door",
+  "state": "off",
+  "attributes": {
+   "device_class": "door",
+   "friendly_name": "Front Door"
+  }
+ },
+ {
+  "entity_id": "sensor.outdoor_temperature",
+  "state": "48.2",
+  "attributes": {
+   "device_class": "temperature",
+   "unit_of_measurement": "°F",
+   "friendly_name": "Outdoor Temperature"
+  }
+ },
+ {
+  "entity_id": "sensor.outdoor_dew_point",
+  "state": "41.0",
+  "attributes": {
+   "device_class": "temperature",
+   "unit_of_measurement": "°F",
+   "friendly_name": "Outdoor Dew Point"
+  }
+ },
+ {
+  "entity_id": "sensor.bedroom_temperature",
+  "state": "unknown",
+  "attributes": {
+   "device_class": "temperature",
+   "unit_of_measurement": "°F",
+   "friendly_name": "Bedroom Temperature"
+  }
+ },
+ {
+  "entity_id": "sensor.ups_status_data",
+  "state": "OL",
+  "attributes": {
+   "friendly_name": "UPS Status data"
+  }
  }
 ]

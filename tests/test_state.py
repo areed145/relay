@@ -138,6 +138,23 @@ def test_historian_line_protocol() -> None:
     assert line(ha("binary_sensor.front_door", "on"), route) is None  # not a number: not a reading
 
 
+def test_historian_writes_words_as_the_numbers_they_stand_for() -> None:
+    route = {"match": "ha.*.state.changed", "measurement": "{component}", "ref": "entity_id", "value": "new_state.state"}
+    b = _bridge(
+        InfluxDbBridge,
+        {"name": "historian", "type": "influxdb", "routes": [route | {"values": {"on": 1, "off": 0, "unlocked": 0}}]},
+        lambda req: httpx.Response(204),
+    )
+    said = {s: b.lines(ha("binary_sensor.front_door", s, device_class="door")) for s in ("on", "off", "unavailable", "7")}
+    assert [" value=1.0 " in said["on"][0], " value=0.0 " in said["off"][0], " value=7.0 " in said["7"][0]] == [True] * 3
+    assert said["unavailable"] == []  # neither open nor shut
+    for bad in ({True: 1}, {"on": "yes"}):  # YAML reads an unquoted on as true
+        with pytest.raises(ValueError, match="values"):
+            _bridge(InfluxDbBridge, {"name": "h", "type": "influxdb", "routes": [route | {"values": bad}]}, None)
+        with pytest.raises(ValueError, match="words"):
+            _bridge(InfluxDbBridge, {"name": "h", "type": "influxdb", "routes": [route | {"words": bad}]}, None)
+
+
 # -- bridges over HTTP ---------------------------------------------------------------------------------------
 def _bridge(cls: Any, spec: dict[str, Any], handler: Any) -> Any:
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://far")

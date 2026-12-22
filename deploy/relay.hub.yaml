@@ -44,6 +44,8 @@ bridges:
     token_env: LAKE_HA_TOKEN
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
+    # what these are now, read again on each connection: a close or a return of power missed meanwhile would mislead
+    reread: [door, garage_door, opening, window, lock, sensor.ups_status_data]
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
                token_env: LATTICE_TOKEN}
 
@@ -57,7 +59,11 @@ bridges:
     token_env: INFLUX_TOKEN
     routes:
       - {match: ha.*.state.changed, measurement: "{component}", ref: entity_id, value: new_state.state,
-         unit: new_state.attributes.unit_of_measurement, quality: quality}
+         unit: new_state.attributes.unit_of_measurement, quality: quality,
+         # on/off states as Home Assistant numbers them, so Sigint can judge a door left open
+         values: {"on": 1, "off": 0, open: 1, closed: 0, locked: 1, unlocked: 0},
+         # a UPS as NUT words it, among other words in any order (ALARM OB DISCHRG RB): OB is on battery, OL on mains
+         words: {OB: 0, OL: 1}}
 
   # Pages to people's phones through Home Assistant's phone app, with a link into Conn. Dispatch decides who is paged
   # and what it says (its config's on_call and paging); this maps each person to their phone.

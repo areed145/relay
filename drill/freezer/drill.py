@@ -26,6 +26,11 @@ Then the sensor is swapped in Home Assistant's registry, and the alarm follows i
 second sensor changes nothing until it is named as the area's temperature sensor, and then the kitchen, still the same
 Lattice entity, alarms on the new one.
 
+Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
+sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS on
+battery alarms the same way. A cold night outside is a quiet page with no case, and so is the bedroom's
+sensor going silent, because no alarm reads it.
+
 At the end the alarm KPIs show one true and one false alarm on the kitchen's record. Exit 0 when every step passed.
 To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
 """
@@ -36,6 +41,7 @@ import copy
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -199,7 +205,87 @@ def drill(s: Stack) -> int:
     run([(20, 68.0), (25, 57.0)], t0 + pd.Timedelta(hours=14), new)
     ev = next(e for e in log.all() if e.id not in before)
     assert ev.open and ev.asset == "lake-kitchen" and ev.entity == room.entity
+    swapped = s.case_for(ev.id)
+    until("its page", lambda: next((x for x in PAGES if swapped["id"] in json.dumps(x)), None))
     step("the kitchen gets cold again: the same alarm opens, on the same Lattice entity")
+
+    section("The front door opens and closes")
+    n = len(PAGES)
+
+    def says(old: str, new: str) -> None:  # what Relay's Home Assistant bridge publishes
+        attrs = {"device_class": "door", "friendly_name": "Front Door"}
+        data = {
+            "entity_id": "binary_sensor.front_door",
+            "old_state": {"state": old},
+            "new_state": {"state": new, "attributes": attrs},
+            "component": "door",
+            "quality": "bad" if new == "unavailable" else "good",
+        }
+        http.post(f"{s.url('relay')}/api/publish", json={"kind": "ha.state.changed", "data": data}).raise_for_status()
+
+    def quiet(title: str) -> dict[str, Any]:
+        page = until(f"'{title}'", lambda: next((x for x in PAGES[n:] if x.get("title") == title), None))
+        assert page["data"]["push"] == {"interruption-level": "passive"}, page
+        return dict(page)
+
+    opened = len(http.get(f"{s.url('dispatch')}/cases").json())
+    for old, new in (("off", "unavailable"), ("unavailable", "off"), ("off", "on"), ("on", "off")):
+        says(old, new)
+    first_page, last_page = quiet("Front Door opened"), quiet("Front Door closed")
+    assert first_page["data"]["tag"] != last_page["data"]["tag"]  # the second doesn't replace the first
+    assert len(PAGES) == n + 2 and len(http.get(f"{s.url('dispatch')}/cases").json()) == opened
+    step("one quiet page each and no case; the sensor dropping out and coming back sent nothing")
+
+    from sigint.assets import check_held
+
+    def left(asset: str, tag: str, away: float, back: float, hours: float, minutes: int) -> str:
+        """The tag says ``away`` once and no more; its alarm opens after ``minutes``, and closes when it says ``back``."""
+        t = t0 + pd.Timedelta(hours=hours)
+        have = len(PAGES)
+        before = {e.id for e in log.all()}
+        sg.replay(pd.DataFrame({tag: [back, away]}, index=[t - pd.Timedelta(hours=1), t]), None, None)
+
+        def later(m: float) -> None:  # what Sigint's runner does on every pass
+            a = sg.registry.get(asset)
+            check_held(a, t + pd.Timedelta(minutes=m), log)
+            sg.registry.put(a)
+
+        later(minutes - 1)
+        assert not [e for e in log.all() if e.id not in before]
+        later(minutes + 1)
+        ev = next(e for e in log.all() if e.id not in before)
+        case = s.case_for(ev.id)
+        page = until("its page", lambda: next((x for x in PAGES[have:] if case["id"] in json.dumps(x)), None))
+        assert page["data"]["push"]["interruption-level"] != "passive", page
+        sg.replay(pd.DataFrame({tag: [back]}, index=[t + pd.Timedelta(minutes=minutes + 5)]), None, None)
+        until("the case to close", lambda: http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()["state"] != "open")
+        return str(page["title"])
+
+    title = left("lake-front-door", "lake/binary_sensor.front_door", 1, 0, 15, 10)
+    step(f"left open, with no other reading: after 10 minutes the phone rang with '{title}', and shutting it closed the case")
+
+    section("The power goes out")
+    title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
+    step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
+
+    section("A cold night outside")
+    n = len(PAGES)
+    run([(20, 45.0), (40, 38.0)], t0 + pd.Timedelta(hours=16), "lake/sensor.outdoor_temperature")
+    page = quiet("Cold outside at lake")
+    ev = next(e for e in log.all() if e.asset == "lake-outside")
+    assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
+    step(f"one quiet page and no case: '{page['message']}'")
+
+    section("The bedroom's sensor goes silent")
+    n = len(PAGES)
+    bedroom = sg.registry.get("lake-bedroom")
+    began = pd.Timestamp(bedroom.watched_since or bedroom.created, unit="s", tz="UTC")  # it never had a reading
+    assert check_silence(bedroom, began + pd.Timedelta(hours=5.5), log) == []
+    assert check_silence(bedroom, began + pd.Timedelta(hours=6.1), log) == ["temperature"]
+    page = quiet("A sensor went quiet at lake")
+    ev = next(e for e in log.all() if e.asset == "lake-bedroom")
+    assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
+    step(f"no alarm reads it, so one quiet page and no case: '{page['message']}'")
 
     section("Alarm KPIs")
     k = sg.kpis()
