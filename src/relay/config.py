@@ -33,6 +33,23 @@ def parse_duration(text: str | int | float) -> timedelta:
     return timedelta(**{_UNITS[m.group(2)]: int(m.group(1))})
 
 
+_SIZE = re.compile(r"^(\d+(?:\.\d+)?)\s*(B|K|KB|KIB|M|MB|MIB|G|GB|GIB|T|TB|TIB)?$")
+
+
+def parse_size(text: str | int) -> int:
+    """``500MB``, ``3GB``, ``1.5G`` (thousands, as NATS's own ``G``), ``2GiB`` (1024s), or a number of bytes."""
+    if isinstance(text, int):
+        return text
+    if text.strip() == "-1":  # no limit
+        return -1
+    m = _SIZE.match(text.strip().upper())
+    if not m:
+        raise ValueError(f"size {text!r} must look like 500MB, 3GB or 2GiB, or be a number of bytes")
+    unit = m.group(2) or "B"
+    base = 1024 if unit.endswith("IB") else 1000
+    return int(float(m.group(1)) * float(base ** "BKMGT".index(unit[0])))
+
+
 class Role(StrEnum):
     HUB = "hub"
     LEAF = "leaf"
@@ -54,8 +71,16 @@ class NatsConfig(Model):
 
 class Retention(Model):
     max_age: str = "7d"
-    max_bytes: int = -1
+    max_bytes: int = -1  # no limit; past it the stream drops its own oldest messages. A size such as 3GB is fine
     replicas: int = 1
+
+    @field_validator("max_bytes", mode="before")
+    @classmethod
+    def _size(cls, v: str | int) -> int:
+        n = parse_size(v)
+        if n < 1 and n != -1:
+            raise ValueError("max_bytes must be more than zero, or -1 for no limit")
+        return n
 
     @field_validator("max_age")
     @classmethod
@@ -73,6 +98,8 @@ class Topology(Model):
     domains: dict[str, Retention] = Field(default_factory=dict)
     defaults: Retention = Field(default_factory=Retention)
     site_buffer: Retention = Field(default_factory=lambda: Retention(max_age="14d"))
+    # Dead letters, at a site and at the hub; without it they keep the site buffer's and the defaults' limits
+    dead_letters: Retention | None = None
     # A leaf only: what it also keeps from the hub, as ``<domain>.*.<kind>.<event>`` patterns
     from_hub: list[str] = Field(default_factory=list)
 
@@ -205,6 +232,24 @@ class LivenessConfig(Model):
         return parse_duration(s.interval or self.interval).total_seconds(), s.grace or self.grace
 
 
+class SpaceConfig(Model):
+    """When this node says it is running out of room, while messages are still being stored."""
+
+    path: str = "."  # any folder on the disk NATS keeps its streams on
+    min_free: int = 1_000_000_000  # say so when the disk has less than this left; 0 never does
+    max_store: int | None = None  # NATS's max_file_store, which Relay can't read; say so at 80% of it
+
+    @field_validator("min_free", "max_store", mode="before")
+    @classmethod
+    def _size(cls, v: str | int | None) -> int | None:
+        if v is None:
+            return None
+        n = parse_size(v)
+        if n < 0:
+            raise ValueError("a size can't be less than zero")
+        return n
+
+
 def _positive(v: str) -> None:
     if parse_duration(v).total_seconds() <= 0:
         raise ValueError(f"duration {v!r} must be more than zero")
@@ -235,6 +280,7 @@ class Config(Model):
     http: HttpConfig = Field(default_factory=HttpConfig)
     state: StateConfig = Field(default_factory=StateConfig)
     liveness: LivenessConfig = Field(default_factory=LivenessConfig)
+    space: SpaceConfig = Field(default_factory=SpaceConfig)
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")

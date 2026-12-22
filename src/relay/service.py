@@ -24,6 +24,7 @@ from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
 from .registry import Registry
 from .sites import SiteKeeper
+from .space import SpaceWatch
 from .state import StateKeeper, StateView
 from .store import open_store
 from .subjects import Kind, Subject, SubjectError, check_pattern
@@ -81,7 +82,8 @@ class RelayService:
         self._chains = asyncio.Lock()
         self.state = StateView(self.relay)
         self.keeper = StateKeeper(self.relay, cfg, self.state)
-        self.site_keeper = SiteKeeper(self.relay, cfg, self.state)
+        self.space = SpaceWatch(self.relay, cfg.space)
+        self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space)
         self._guard_tasks: list[asyncio.Task[None]] = []
         self.started = time.time()
 
@@ -229,7 +231,7 @@ class RelayService:
         first, _, rest = pattern.partition(".")
         if first not in ("*", ">"):
             return [pattern]
-        own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
+        own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # what the hub says about its sites
         return [f"{d}.{rest or '>'}" for d in sorted([*self.cfg.topology.domains, *own])]
 
     async def _chain(self, pattern: str, correlation: str, since: datetime | None, asked: bool) -> list[Envelope]:
@@ -289,6 +291,7 @@ class RelayService:
                     "plan": p.describe(),
                     "messages": st.messages,
                     "bytes": st.bytes,
+                    "max_bytes": si.config.max_bytes if (si.config.max_bytes or 0) > 0 else None,
                     "first_seq": st.first_seq,
                     "last_seq": st.last_seq,
                     "consumers": st.consumer_count,

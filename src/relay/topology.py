@@ -12,7 +12,7 @@ from where it stopped, in order and without duplicates::
 
     RELAY_<DOMAIN>   sources SITE_<site> filtered to <domain>.>, for every site
     RELAY_DLQ        sources DLQ_<site>, for every site
-    RELAY_RELAY      captures relay.<hub>.site.quiet and .back, the hub's word on its sites
+    RELAY_RELAY      captures relay.<hub>.site.quiet and .back, .space.low and .ok, the hub's word on its sites
 
 A leaf can keep chosen messages from the hub too (``topology.from_hub``), such as the triage decisions that a detector
 at the site learns from. It gets the domain's stream under the same name as at the hub, holding its own messages and
@@ -105,7 +105,7 @@ def plan(cfg: Config) -> list[Planned]:
             **_limits(t.site_buffer))),  # type: ignore[arg-type]
         Planned(dlq_stream(site), js_api.StreamConfig(
             name=dlq_stream(site), subjects=[f"{DLQ_PREFIX}.{site}.>"],
-            description=f"Relay: dead letters from consumers at {site}", **_limits(t.site_buffer))),  # type: ignore[arg-type]
+            description=f"Relay: dead letters from consumers at {site}", **_limits(t.dead_letters or t.site_buffer))),  # type: ignore[arg-type]
     ]
     if t.role is Role.LEAF:
         for domain in sorted({p.split(".")[0] for p in t.from_hub}):
@@ -121,7 +121,7 @@ def plan(cfg: Config) -> list[Planned]:
         return out
     out.append(Planned(domain_stream("relay"), js_api.StreamConfig(
         name=domain_stream("relay"), subjects=sorted(str(Kind.parse(k).subject(site)) for k in STORED_SYSTEM_KINDS),
-        description="Relay: sites going quiet and coming back", **_limits(t.defaults))))  # type: ignore[arg-type]
+        description="Relay: sites going quiet or running out of room, and recovering", **_limits(t.defaults))))  # type: ignore[arg-type]
     for domain in sorted(t.domains):
         out.append(Planned(domain_stream(domain), js_api.StreamConfig(
             name=domain_stream(domain), description=f"Relay: every {domain} message from every site",
@@ -129,14 +129,20 @@ def plan(cfg: Config) -> list[Planned]:
             **_limits(t.retention(domain)))))  # type: ignore[arg-type]
     out.append(Planned(dlq_stream(), js_api.StreamConfig(
         name=dlq_stream(), description="Relay: dead letters from every site",
-        sources=[_source(dlq_stream(s), s, site, None) for s in t.sites], **_limits(t.defaults))))  # type: ignore[arg-type]
+        sources=[_source(dlq_stream(s), s, site, None) for s in t.sites],
+        **_limits(t.dead_letters or t.defaults))))  # type: ignore[arg-type]
     return out
 
 
 async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> list[tuple[str, str]]:
     """Create or update this node's streams. Returns ``(name, "created" | "updated" | "would create" ...)``."""
     done: list[tuple[str, str]] = []
-    for p in plan(cfg):
+    planned = plan(cfg)
+    capped = sum(max(p.config.max_bytes or 0, 0) for p in planned)
+    if cfg.space.max_store and capped > cfg.space.max_store:  # NATS sets each limit aside, and would refuse the last ones
+        raise ValueError(f"the streams' max_bytes add up to {capped / 1e9:.1f} GB, more than space.max_store "
+                         f"({cfg.space.max_store / 1e9:.1f} GB): lower them, or raise it with NATS's max_file_store")
+    for p in planned:
         try:
             await js.stream_info(p.name)
             exists = True

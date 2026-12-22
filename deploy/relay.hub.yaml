@@ -13,15 +13,22 @@ registry:
 topology:
   role: hub
   sites: [lake, hewie]
+  # Readings have a size limit and what happened has none, so on a small disk the oldest readings give way and an alert
+  # never does. NATS sets each limit aside: together they must fit in max_file_store (nats/hub.conf) with room to spare.
   domains:              # every node of the deployment lists the same domains
-    ha: {max_age: "${LAKE_HA_RETENTION:-30d}"}
-    z2m: {max_age: 7d}
+    ha: {max_age: "${LAKE_HA_RETENTION:-30d}", max_bytes: "${LAKE_HA_MAX_BYTES:-3GB}"}
+    z2m: {max_age: 7d, max_bytes: 500MB}
     sigint: {max_age: 1825d}
     lattice: {max_age: 90d}
     work: {max_age: 1825d}
     control: {max_age: 1825d}
     agents: {max_age: 1825d}
-  site_buffer: {max_age: "${LAKE_SITE_BUFFER:-14d}"}
+  site_buffer: {max_age: "${LAKE_SITE_BUFFER:-14d}", max_bytes: "${LAKE_SITE_BUFFER_MAX_BYTES:-3GB}"}
+  dead_letters: {max_age: "${LAKE_SITE_BUFFER:-14d}", max_bytes: 250MB}
+space:                  # Relay says it is running out of room before NATS refuses new messages, alerts among them
+  path: /var/lib/relay  # on the same disk as NATS's streams
+  min_free: "${LAKE_MIN_FREE:-2GB}"
+  max_store: 10GB       # max_file_store in nats/hub.conf: change them together
 state:                  # last values (relay state <entity>) and liveness (relay sources)
   heartbeat: 30s
   routes:

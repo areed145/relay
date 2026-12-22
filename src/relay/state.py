@@ -279,6 +279,8 @@ class SiteStatus:
     interval: float
     grace: int
     event: str | None = None  # the relay.site.quiet message, while quiet
+    space: str | None = None  # what the site last said of its room, while that is low
+    space_event: str | None = None  # the relay.space.low message, while low
 
     def encode(self) -> bytes:
         return json.dumps(
@@ -290,6 +292,8 @@ class SiteStatus:
                 "interval": self.interval,
                 "grace": self.grace,
                 "event": self.event,
+                "space": self.space,
+                "space_event": self.space_event,
             }
         ).encode()
 
@@ -304,6 +308,8 @@ class SiteStatus:
             interval=float(d["interval"]),
             grace=int(d["grace"]),
             event=d.get("event"),
+            space=d.get("space"),
+            space_event=d.get("space_event"),
         )
 
     @property
@@ -329,6 +335,7 @@ class SiteStatus:
             "interval_s": self.interval,
             "grace": self.grace,
             "reason": reason,
+            "low_space": self.space,
         }
 
 

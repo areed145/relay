@@ -18,10 +18,11 @@ topology:
   role: hub                      # hub, leaf or standalone
   sites: [lake, hewie]
   domains:                       # retention at the hub, per domain
-    ha: {max_age: 30d}
+    ha: {max_age: 30d, max_bytes: 3GB}   # past 3 GB its oldest messages go, however new
     sigint: {max_age: 1825d}     # five years
   defaults: {max_age: 7d}        # for domains without their own
   site_buffer: {max_age: 14d}    # how long a site can be cut off without losing anything
+  dead_letters: {max_age: 14d, max_bytes: 250MB}   # without it: site_buffer at a site, defaults at the hub
 state:                           # last values and liveness (NATS KV), see Explanation > Last values
   enabled: true
   heartbeat: 30s                 # a source with no heartbeat for two of these reads as offline
@@ -41,6 +42,10 @@ liveness:                        # every node says it is there; the hub notices 
   grace: 2                       # heartbeats in a row that may be missed before the site is quiet
   sites:                         # one site's own values, such as a satellite link's
     hewie: {interval: 1m, grace: 3}
+space:                           # say it while there is still room for messages
+  path: /var/lib/relay           # any folder on the disk NATS's streams are on
+  min_free: 2GB                  # less than this left on it is low
+  max_store: 10GB                # NATS's max_file_store, which Relay can't read; 80% of it is low
 http:
   host: 0.0.0.0
   port: 8096
@@ -69,6 +74,11 @@ bridges:
 | `liveness.interval` | `20s` | How often this site says it is there. The heartbeat carries it, so the hub follows each site's own pace. |
 | `liveness.grace` | `2` | At a hub: how many heartbeats in a row may be missed before it publishes `relay.<hub>.site.quiet` |
 | `liveness.sites` | none | `interval` and `grace` for one site, where they differ |
+| `topology.*.max_bytes` | `-1`, no limit | The most a stream may hold, in bytes or as `500MB`, `3GB` (thousands) or `2GiB` (1024s). NATS sets it aside, so all of them must fit in `max_file_store`. A stream over a new limit drops the excess at once. |
+| `topology.dead_letters` | none | Retention of `DLQ_<SITE>` and `RELAY_DLQ`. Without it they use `site_buffer` and `defaults`. |
+| `space.path` | `.` | A folder on the disk to watch |
+| `space.min_free` | `1GB` | Less free space than this is low: `/healthz` says so, and the hub publishes `relay.<hub>.space.low`. `0` never is. See [When it runs out of room](../how-to/operate.md#when-it-runs-out-of-room). |
+| `space.max_store` | none | NATS's `max_file_store`; 80% used is low. Unset: not watched. |
 | `state.routes` | Home Assistant states | Which messages set components and where the parts are; `default_component` names the component when the payload doesn't |
 
 ## Environment
@@ -94,4 +104,5 @@ The same way, a house can switch off a piece of the config until what it talks t
 `enabled` in a bridge's `entities` lookup, take `false` (or `0`, `no`, `off`): `enabled: ${LAKE_HISTORIAN:-true}`.
 The lake's `hub.env` turns off the InfluxDB historian with `LAKE_HISTORIAN=false` and the Lattice lookup with
 `LAKE_LATTICE=false`. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long it keeps Home Assistant events and its
-site buffer, such as `7d` while testing; run `relay streams --apply` after changing them.
+site buffer, such as `7d` while testing. `LAKE_HA_MAX_BYTES` and `LAKE_SITE_BUFFER_MAX_BYTES` set how large each may get, and
+`LAKE_MIN_FREE` how much free disk is too little; run `relay streams --apply` after changing them.

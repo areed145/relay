@@ -180,10 +180,10 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, Any]:
-        ok = svc.relay.connected
-        if not ok:
+        if not svc.relay.connected:
             raise HTTPException(503, "not connected to NATS")
-        return {"ok": True, "site": cfg.site}
+        room = await svc.space.look()  # still 200 when low: it works, and a restart would not help
+        return {"ok": not room.low, "site": cfg.site} | ({"detail": room.summary} if room.low else {})
 
     @app.get("/web", response_class=HTMLResponse, include_in_schema=False)
     async def web() -> str:
