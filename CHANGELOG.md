@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- People can say how they are reached themselves (#223). `PUT /api/reach/<person>` keeps their own ways beside the site's config,
+  `POST /api/reach/<person>/test` sends them a test page one way, and `/arrived` is them saying it came. `GET /api/reach`, `relay reach`
+  and the MCP tool `reachable` say who has no working way. Nobody can change another person's, and no agent can change any.
+  `choose` on a channel says whether people may put themselves on it: yes, unless it is a `webhook`. Link `reach` in the
+  `notify` bridge's `links` opens the test page in Conn.
 - The conventions say how Sigint knows who is calling, and decision record 11 why an agent may only draft an alarm (#222).
 - The drills run Sigint with an API key, as the lake does. Conn at the lake had none, which no drill noticed (#200).
 - The lake house drill runs a new alarm on trial, where it goes off and nobody is told, before turning it on. *Draft* and *trial*
@@ -35,6 +40,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- After a page, its "cleared" note and withdrawal follow it to every phone it rang, even when its person has changed how they
+  are reached since (#223).
+- Relay connects to Postgres again after it restarts, where every read and write failed until Relay did (#223).
 - At the lake, readings, the site buffer and dead letters have a size limit and drop their oldest messages at it, so a full store no longer refuses alerts. NATS's `max_file_store` there is 10 GB, down from 20 GB (#235).
 - The houses' deploy files keep `sigint`, `work`, `control` and `agents` messages for five years, up from 90 days (365 for `control`), so an alert, its case and its commands can be compared across seasons. The topology page says how long everything is kept, and decision record 12 why (#212).
 - The plan, the components page and the roadmap's path to running the home include alarm rules over several things, trying an alarm on past data, changing one alarm at a time, and an alarm designer in Conn (#200).

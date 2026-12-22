@@ -13,11 +13,11 @@ import hmac
 import json
 import logging
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib.resources import files
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
@@ -25,10 +25,12 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .bridges import Bridge, build
+from .bridges.notify import NotifyBridge
 from .bridges.webhook import WebhookBridge
 from .client import RelayError
 from .config import Config
 from .envelope import Envelope
+from .reach import Changed, NoAnswer, TooSoon
 from .registry import ValidationFailed
 from .service import RelayService
 from .subjects import SubjectError, check_pattern
@@ -63,6 +65,27 @@ class ValidateIn(BaseModel):
     schema_version: int | None = Field(default=None, alias="schema")
 
 
+class WayIn(BaseModel):
+    channel: str = Field(examples=["ntfy"])
+    address: str = Field(max_length=200, examples=["northfield-jo"])
+    when: str = Field("always", description="`always`, `failed` (no way above took it) or `unanswered` (nobody answered)")
+
+
+class WaysIn(BaseModel):
+    ways: list[WayIn]
+
+
+class ReachTestIn(BaseModel):
+    by: str
+    channel: str
+    address: str
+
+
+class ArrivedIn(BaseModel):
+    by: str
+    test: str
+
+
 class Runtime:
     """What a running node holds: the service, its bridges and their tasks."""
 
@@ -79,6 +102,9 @@ class Runtime:
                 continue
             b = build(self.service.relay, bc)
             b.liveness = self._liveness
+            b.store = self.service.registry.store
+            if isinstance(b, NotifyBridge) and self.service.pager is None and any(r.page for r in b.routes):
+                self.service.pager = b
             self.bridges[bc.name] = b
             self.tasks.append(asyncio.create_task(self._run(b), name=f"bridge-{bc.name}"))
         if self.bridges and self.cfg.state.enabled:
@@ -118,7 +144,12 @@ class Runtime:
         for t in self.tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await t
-        await self.service.stop()
+        try:
+            await self.service.stop()  # lets a page that is being sent finish
+        finally:
+            for b in self.bridges.values():
+                if isinstance(b, NotifyBridge):
+                    b.close()
 
 
 def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
@@ -228,7 +259,8 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     @app.put("/api/kinds/{kind}", dependencies=guarded)
     async def register(kind: str, body: KindIn) -> dict[str, Any]:
         try:
-            return svc.register_kind(kind, body.version, body.schema_, body.description)
+            # off the loop: a store that doesn't answer must not stop the messages
+            return await asyncio.to_thread(svc.register_kind, kind, body.version, body.schema_, body.description)
         except (ValueError, SubjectError) as e:
             raise HTTPException(422, str(e)) from e
 
@@ -331,6 +363,65 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     async def sites() -> list[dict[str, Any]]:
         """Every site's liveness, as this hub hears it: ``online``, ``quiet`` or ``unknown``. Empty at a leaf."""
         return await svc.sites()
+
+    # -- how people are reached --
+    @contextlib.contextmanager
+    def refusals() -> Iterator[None]:
+        try:
+            yield
+        except LookupError as e:
+            raise HTTPException(404, str(e)) from e
+        except PermissionError as e:
+            raise HTTPException(403, str(e)) from e
+        except Changed as e:
+            raise HTTPException(409, str(e)) from e
+        except TooSoon as e:
+            raise HTTPException(429, str(e)) from e
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except NoAnswer as e:
+            raise HTTPException(503, str(e)) from e
+
+    @app.get("/api/reach", dependencies=guarded)
+    async def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:
+        """Whether each person has a working way to be reached (default: everyone with a way). Never an address."""
+        with refusals():
+            r = svc.reach()
+            return await r.ask(lambda: r.people(person))
+
+    @app.get("/api/reach/{person}", dependencies=guarded)
+    async def reach(person: str) -> dict[str, Any]:
+        """One person's ways, how each is doing, and the channels they can choose from."""
+        with refusals():
+            return await svc.reach().person(person)
+
+    @app.put("/api/reach/{person}", dependencies=guarded)
+    async def set_reach(person: str, body: WaysIn, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+        """A person's own ways, in place of the site's. ``version`` is the one they change: 409 if it is an old one."""
+        with refusals():
+            given = [w.model_dump() for w in body.ways]
+            r = svc.reach()
+            return {"person": person, "version": await r.ask(lambda: r.save(person, given, by=by, version=version))}
+
+    @app.delete("/api/reach/{person}", dependencies=guarded)
+    async def clear_reach(person: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+        """Back to the site's ways."""
+        with refusals():
+            r = svc.reach()
+            return {"person": person, "version": await r.ask(lambda: r.clear(person, by=by, version=version))}
+
+    @app.post("/api/reach/{person}/test", dependencies=guarded)
+    async def test_reach(person: str, body: ReachTestIn) -> dict[str, Any]:
+        """Send the person a test page one way. ``sent`` is whether the channel took it, null while it hasn't said."""
+        with refusals():
+            return await svc.reach().test(person, by=body.by, channel=body.channel, address=body.address)
+
+    @app.post("/api/reach/{person}/arrived", dependencies=guarded)
+    async def arrived(person: str, body: ArrivedIn) -> dict[str, Any]:
+        """The person says a test page arrived."""
+        with refusals():
+            r = svc.reach()
+            return await r.ask(lambda: r.confirm(person, by=body.by, test=body.test))
 
     # -- streams, consumers, dead letters, traffic --
     @app.get("/api/streams", dependencies=guarded)

@@ -22,6 +22,7 @@ from typing import Any, ClassVar
 from ..client import Relay
 from ..config import BridgeConfig
 from ..entities import resolver_from
+from ..store import Store
 
 log = logging.getLogger("relay.bridges")
 
@@ -48,6 +49,7 @@ class Bridge(abc.ABC):
         self.resolve: EntityResolver = resolve or resolver_from(self.options.get("entities"))
         self.log = logging.getLogger(f"relay.bridge.{config.name}")
         self.liveness: LivenessHook | None = None
+        self.store: Store | None = None  # this node's, for a bridge that people can change something in
         self.status = "offline"
 
     @property

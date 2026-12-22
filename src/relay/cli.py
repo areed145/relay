@@ -230,6 +230,26 @@ async def cmd_sites(cfg: Config, a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reach(cfg: Config, a: argparse.Namespace) -> int:
+    from .service import RelayService
+
+    try:
+        rows = RelayService(cfg).reach().people(a.person or None)
+    except LookupError as e:
+        err.print(f"[yellow]{e}[/]")
+        return 1
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    colors = {"confirmed": "green", "untested": "yellow"}
+    t = Table("person", "reached", "by", "set by", "what is wrong", box=None, header_style="dim")
+    for r in rows:
+        color = colors.get(r["reached"], "red")
+        t.add_row(r["person"], f"[{color}]{r['reached']}[/]", ", ".join(r["channels"]), r["set_by"], r["problem"] or "")
+    out.print(t)
+    return 0
+
+
 async def cmd_bridge(cfg: Config, a: argparse.Namespace) -> int:
     from .bridges import build
 
@@ -238,8 +258,11 @@ async def cmd_bridge(cfg: Config, a: argparse.Namespace) -> int:
     if not match:
         err.print(f"[red]no bridge named {a.name!r}[/] (configured: {', '.join(b.name for b in cfg.bridges)})")
         return 1
-    async with Relay.from_config(cfg, _registry(cfg), service=match[0].name) as relay:
-        await build(relay, match[0]).run()
+    registry = _registry(cfg)
+    async with Relay.from_config(cfg, registry, service=match[0].name) as relay:
+        bridge = build(relay, match[0])
+        bridge.store = registry.store
+        await bridge.run()
     return 0
 
 
@@ -359,6 +382,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=50)
     s.add_argument("--json", action="store_true")
 
+    s = sub.add_parser("reach", help="whether each person has a working way to be reached", formatter_class=RichHelpFormatter)
+    s.add_argument("person", nargs="*", help="default: everyone Relay has a way for")
+    s.add_argument("--json", action="store_true")
+
     s = sub.add_parser("bridge", help="run one configured bridge on its own", formatter_class=RichHelpFormatter)
     s.add_argument("name")
 
@@ -386,6 +413,7 @@ COMMANDS = {
     "state": cmd_state,
     "sources": cmd_sources,
     "sites": cmd_sites,
+    "reach": cmd_reach,
     "bridge": cmd_bridge,
     "mcp": cmd_mcp,
     "demo": cmd_demo,

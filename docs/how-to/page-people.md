@@ -43,6 +43,7 @@ bridges:
       triage: "https://conn.field.example/m/#/"
       command: "https://conn.field.example/m/#/command/{command_id}"
       handover: "https://conn.field.example/m/#/handover/{handover_id}"
+      reach: "https://conn.field.example/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}
 ```
@@ -60,6 +61,35 @@ letter.
 
 Give each person who has to be reached at any hour two channels that don't fail together: not both in one cloud, nor both
 on one server.
+
+## Let people choose
+
+`people` is where a site starts. In Conn, under **How to reach me**, a person can put their own ways in place of it, send
+themselves a test page and say it arrived. Relay keeps that in its store, so loading the config again leaves it alone, and one
+tap goes back to the site's. The channels and their passwords stay in the config.
+
+- **They choose from the site's channels.** `choose: false` on a channel keeps people from putting themselves on it. A
+  `webhook` needs `choose: true` to be offered, because Relay can't know what a page through it costs.
+- **A channel you take out of the config** is skipped, and shows as not working until its person removes it. With no other way
+  left, their pages go by the config.
+- **Only the person changes their own**, and no agent can. Relay has one token, so it takes the name from Conn: let people
+  [sign in](https://areed145.github.io/conn/how-to/sign-in/) there before several of them use it.
+
+```bash
+relay reach          # everyone who has a way, or name some people
+```
+
+| It says | It means |
+|---|---|
+| `confirmed` | They sent a test page and said it arrived |
+| `untested` | There is a way, and nobody has said its newest test page arrived |
+| `failing` | No way took the last page, until one does again |
+| `none` | There is no way. A page to them is a dead letter |
+
+Relay's store being down holds up no page: it goes by the ways last read, or the config's. `GET /api/reach` answers 503 then.
+
+A way for `when: unanswered` alone doesn't count: a first page wouldn't use it. Conn warns beside who is on call about everyone who isn't
+`confirmed`.
 
 ## ntfy
 
