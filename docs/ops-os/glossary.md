@@ -177,6 +177,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 |---|---|---|---|---|---|
 | panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
+| switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
 | Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, hand off or hand over work and answer a handover, approve, reject, ask. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
 | viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
 

@@ -28,7 +28,23 @@ highlighted, and stays put when another row is.
 | `c` | In Messages, only the ones with the same correlation: an alert, its case, its page, its commands |
 | `space` | In Messages, pause and carry on |
 | `tab` | To the detail, to scroll it, and back |
+| `0` | Go to [another piece](#going-to-another-piece) |
 | `r`, `?`, `q` | Refresh, show the keys, quit |
+
+## Going to another piece
+
+`0` lists the pieces of Ops OS; a digit, `enter` or a tap goes to one in the same browser tab. On a phone the ⇄ button in the
+bar at the bottom does the same. In a shell it opens the browser. Every piece's terminal console has the same key.
+
+`OPS_OS_LINKS` says where the pieces are, and without it there is no key:
+
+```bash
+OPS_OS_LINKS=conn=:8110,relay=:8096,lattice=:8095,sigint=:8098,dispatch=:8100,helm=https://helm.example.net
+```
+
+A bare port is on the host the browser already has open, so one value works by name, by address and over a VPN. A piece
+elsewhere, or behind a proxy, gets its full address. Set the same value for every piece on a host, Conn included: its Home
+lists them with their health. An entry that can't be a link is left out, and the server's log says so.
 
 ## In the browser
 

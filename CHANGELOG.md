@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `0` in the terminal console goes to another piece's, in the same browser tab, and a phone's key bar has a button for it.
+  `OPS_OS_LINKS` says where the pieces are, with one value for all of them. `switcher.py` and `links.py` are shared: `tools/sync_devkit.py`
+  copies them to every piece with a served console (#193).
+
 ### Changed
 
 - The consoles page says that all seven pieces ship a terminal console, and that Helm's only shows things (#194).

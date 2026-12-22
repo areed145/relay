@@ -133,6 +133,7 @@ nav:
           - 6. Who is asking: explanation/decisions/0006-who-is-asking.md
           - 7. A handover is an offer: explanation/decisions/0007-a-handover-is-an-offer.md
           - 8. A site is sent to its owners: explanation/decisions/0008-a-site-is-sent-to-its-owners.md
+          - 9. One key goes to another piece: explanation/decisions/0009-one-key-to-another-piece.md
   - Project:
       - project/index.md
       - Plan: project/plan.md
