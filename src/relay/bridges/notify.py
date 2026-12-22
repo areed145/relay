@@ -97,7 +97,7 @@ from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
 WHENS = ("always", "failed", "unanswered")
-TAGS_KEPT = 1000  # pages whose ways are remembered, so what follows goes there too
+TAGS_KEPT = 10_000  # pages still open, whose ways are remembered, so what follows goes there too
 RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
 STORE_WAIT_S = 1.0  # for a person's own ways; past it a page goes by the last ones read, or the site's
 NOTES_WAITING = 200  # outcomes waiting for a store that is stuck; past it they are dropped
@@ -148,6 +148,8 @@ class NotifyBridge(Bridge):
         self._own_lock = threading.Lock()
         self._reading: Future[None] | None = None
         self._read_from = 0.0
+        self._store_ok = True  # so a store that is down is logged once, not once a page
+        self._left_out: set[tuple[str, str]] = set()  # person and channel, logged once too
         self._noting: set[Future[None]] = set()
         self._done: dict[str, None] = {}  # ids of messages that were delivered
         self._room = {name: asyncio.Semaphore(AT_ONCE) for name in self.channels}
@@ -223,7 +225,10 @@ class NotifyBridge(Bridge):
                     raise ValueError("not a way")
                 self.channels[way.channel].check(way.address)
             except (KeyError, TypeError, ValueError):
-                self.log.warning("%s chose a way that this site doesn't have any more", who)
+                gone = (who, str(w.get("channel")) if isinstance(w, dict) else "")
+                if gone not in self._left_out:
+                    self._left_out.add(gone)
+                    self.log.warning("%s chose a way on %r that this site doesn't have now", *gone)
                 continue
             ways.append(way)
         return ways
@@ -297,11 +302,15 @@ class NotifyBridge(Bridge):
         try:
             rows = self.store.reaches()
         except Exception as e:
-            self.log.warning("can't read how people chose to be reached (%s): using what was last read", type(e).__name__)
+            if self._store_ok:
+                self.log.warning("can't read how people chose to be reached (%s): using what was last read", type(e).__name__)
+            self._store_ok = False
             return
+        self._store_ok = True
         with self._own_lock:
             had = self._own or {}
-            self._own = {r.person: had[r.person] if r.person in had and had[r.person].version > r.version else r for r in rows}
+            # no row is ever deleted, so one that isn't in an older read was saved while it ran
+            self._own = had | {r.person: r for r in rows if r.person not in had or had[r.person].version <= r.version}
 
     def changed(self, row: ReachRow) -> None:
         """Someone just changed their ways through this Relay: pages go by them even if the store fails next."""
@@ -309,9 +318,12 @@ class NotifyBridge(Bridge):
             if self._own is not None:
                 self._own = {**self._own, row.person: row}
 
+    def _now(self, page: Page, own: list[Way] | None) -> list[Way]:
+        return own or self.people.get(page.to) or self.everyone
+
     def ways(self, page: Page, own: list[Way] | None = None) -> list[Way]:
         """The ways to a page's person, or everyone's when it names nobody we know, that this page may go."""
-        found = own or self.people.get(page.to) or self.everyone
+        found = self._now(page, own)
         if not found:
             where = "people" if self.options.get("channels") else "target.phones"
             raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's {where}")
@@ -337,16 +349,21 @@ class NotifyBridge(Bridge):
                 problem = await tries[key]
                 self._note(page, way, problem)
                 if problem:
-                    failed.append(problem)
+                    if way in now:  # one they no longer have may well be broken: it isn't worth a retry
+                        failed.append(problem)
                     return
                 reached.add(key)
-                went = self._went.setdefault((page.tag, page.to), [])
-                if way not in went:
-                    went.append(way)
-                    _trim(self._went, TAGS_KEPT)
+            elif key in tries:  # someone else has the same address
+                self._note(page, way, None)
+            went = self._went.setdefault((page.tag, page.to), [])
+            if way not in went:
+                went.append(way)
+                _trim(self._went, TAGS_KEPT)
             took = True
 
-        ways = [w for w in self.ways(page, await self.own(page.to)) if self.channels[w.channel].shows(page)]
+        own = await self.own(page.to)
+        now = self._now(page, own)
+        ways = [w for w in self.ways(page, own) if self.channels[w.channel].shows(page)]
         for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):
             if not fallback:
                 await asyncio.gather(*(use(w) for w in group))
@@ -422,6 +439,9 @@ class NotifyBridge(Bridge):
             # one worth retrying first: a Reject ends the message
             raise next((e for e in failures if not isinstance(e, Reject)), failures[0])
         self._done[env.id] = None
+        if self._is_page(env) and env.data.get("final"):
+            for page in pages:
+                self._went.pop((page.tag, page.to), None)
         _trim(self._done, DONE_KEPT)
 
     def _apart(self, env: Envelope) -> str:
@@ -466,6 +486,10 @@ class NotifyBridge(Bridge):
             ids = [e.id for e in stored]
             found += stored[ids.index(env.id) + 1 :] if env.id in ids else stored
         return found
+
+    def close(self) -> None:
+        """Let go of a store that may be stuck, so it doesn't hold up the exit."""
+        self._store_thread.shutdown(wait=False, cancel_futures=True)
 
     async def run(self) -> None:
         await self._read_own()

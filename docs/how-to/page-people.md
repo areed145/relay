@@ -82,7 +82,7 @@ relay reach          # everyone who has a way, or name some people
 | It says | It means |
 |---|---|
 | `confirmed` | They sent a test page and said it arrived |
-| `untested` | There is a way, and nobody has tried it |
+| `untested` | There is a way, and nobody has said its newest test page arrived |
 | `failing` | No way took the last page, until one does again |
 | `none` | There is no way. A page to them is a dead letter |
 

@@ -68,7 +68,9 @@ class Reach:
             raise
         except Exception as e:
             log.warning("Relay's store failed (%s)", type(e).__name__)
-            raise NoAnswer("Relay's store doesn't answer, so it can't say or change how anyone is reached now") from e
+            raise NoAnswer(
+                "Relay's store doesn't answer, so it can't say how anyone is reached. A change may still be saved: look again"
+            ) from e
 
     # -- reading ---------------------------------------------------------------------------------------------------
     def people(self, names: Iterable[str] | None = None) -> list[dict[str, Any]]:
@@ -117,8 +119,10 @@ class Reach:
     def _ways(self, name: str, row: ReachRow | None) -> tuple[list[Way], str]:
         """The ways a page to them takes, and who set them: ``self``, the ``site``, ``everyone``'s, or ``nobody``. A way of
         their own that the site has no channel for now is among them, so it isn't lost when they save."""
-        if row and self.pager.usable(name, row.ways):
-            return _kept(row), "self"
+        if row and (usable := self.pager.usable(name, row.ways)):
+            first = usable[0]  # the first that is left is for every page
+            same = (first.channel, first.address)
+            return [first if (w.channel, w.address) == same else w for w in _kept(row)], "self"
         if site := self.pager.people.get(name):
             return site, "site"
         return (self.pager.everyone, "everyone") if self.pager.everyone else ([], "nobody")
@@ -215,7 +219,8 @@ class Reach:
             self.store.note_try(name, found.channel, found.address, confirmed=at, **fixed)
         else:
             at = found.confirmed
-        return {"channel": found.channel, "address": found.address, "confirmed": at}
+        now = next(t for t in self.store.tries(name) if (t.channel, t.address) == (found.channel, found.address))
+        return {"channel": now.channel, "address": now.address, "confirmed": at, "state": _state(now)}
 
 
 def _stamp(at: datetime) -> str:
@@ -225,8 +230,8 @@ def _stamp(at: datetime) -> str:
 def _kept(row: ReachRow) -> list[Way]:
     ways: list[Way] = []
     for w in row.ways or []:
-        with contextlib.suppress(KeyError, TypeError):
-            ways.append(Way(str(w["channel"]), str(w["address"]), str(w["when"])))
+        with contextlib.suppress(AttributeError, KeyError, TypeError):
+            ways.append(Way(str(w["channel"]), str(w["address"]), str(w.get("when") or "always")))
     return ways
 
 
@@ -237,13 +242,19 @@ def _own(name: str, by: str) -> None:
         raise PermissionError(f"only {name} can change how {name} is reached")
 
 
+def _state(t: TryRow | None) -> str:
+    """``confirmed`` only while the newest test is the one that arrived: a phone may go quiet without any service noticing."""
+    if t and t.problem:
+        return "failing"
+    return "confirmed" if t and t.confirmed and t.confirmed >= (t.tested or "") else "untested"
+
+
 def _way(w: Way, t: TryRow | None) -> dict[str, Any]:
-    state = "untested" if t is None else "failing" if t.problem else "confirmed" if t.confirmed else "untested"
     return {
         "channel": w.channel,
         "address": w.address,
         "when": w.when,
-        "state": state,
+        "state": _state(t),
         "sent": t.sent if t else None,
         "problem": t.problem if t else None,
         "failed": t.failed if t else None,

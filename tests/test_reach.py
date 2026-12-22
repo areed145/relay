@@ -277,7 +277,7 @@ async def test_someone_every_way_fails_for_shows_until_one_works_again() -> None
     far.down = set()
     await r.pager.handle(page("jo"))
     kept(r)
-    assert r.people(["jo"])[0]["reached"] == "confirmed"
+    assert r.people(["jo"])[0]["reached"] == "untested"  # it takes pages again, but no test arrived since
 
 
 async def test_a_store_that_hangs_holds_up_no_page_after_the_first() -> None:
@@ -341,12 +341,53 @@ async def test_what_follows_a_page_goes_where_it_went() -> None:
 
 async def test_a_way_whose_channel_is_gone_for_now_isnt_lost_by_a_save() -> None:
     store = MemoryStore()
-    pager(Far(), store).save("jo", [way("ntfy", "jos-own"), way("teams", "control-room")], by="jo", version=0)
+    pager(Far(), store).save("jo", [way("ntfy", "jos-own"), way("teams", "control-room", "unanswered")], by="jo", version=0)
     r = pager(Far(), store, channels={k: v for k, v in SPEC["channels"].items() if k != "teams"})
     shown = (await r.person("jo"))["ways"]
+    without = pager(Far(), store, channels={k: v for k, v in SPEC["channels"].items() if k != "ntfy"}, people={})
+    assert without.people(["jo"])[0]["reached"] == "untested"  # teams is for every page now
     assert [(w["channel"], w["state"]) for w in shown] == [("ntfy", "untested"), ("teams", "failing")]
     r.save("jo", [{k: w[k] for k in ("channel", "address", "when")} for w in shown], by="jo", version=1)
     assert [w["channel"] for w in store.reach("jo").ways] == ["ntfy", "teams"]  # type: ignore[union-attr]
+
+
+async def test_a_save_during_an_older_read_isnt_forgotten() -> None:
+    far, store = Far(), Stuck()
+    r = pager(far, store)  # type: ignore[arg-type]
+    await r.pager.handle(page("jo"))
+    row = store.real.put_reach("kim", [way("ntfy", "kims")], "kim", 0)
+    store.reaches = lambda: (time.sleep(0.4), [])[1]  # type: ignore[attr-defined]  # what was there before
+    first = asyncio.create_task(r.pager.handle(page("jo")))
+    await asyncio.sleep(0.1)
+    assert row
+    r.pager.changed(row)
+    far.went()
+    await r.pager.handle(page("kim"))
+    await first
+    assert "ntfy/kims" in far.went()
+
+
+async def test_a_dropped_phone_that_is_dead_is_no_reason_to_retry() -> None:
+    far = Far()
+    r = pager(far)
+    r.save("jo", [way("home", "mobile_app_old")], by="jo", version=0)
+    await r.pager.handle(page("jo"))
+    r.save("jo", [way("ntfy", "jos-own")], by="jo", version=1)
+    far.went()
+    far.down = {"ha"}
+    await r.pager.handle(page("jo", final=True).model_copy(update={"kind": "work.page.cleared", "id": "m_cleared"}))
+    assert far.went() == ["ntfy/jos-own"] and not r.pager._went
+
+
+async def test_a_newer_test_that_never_arrives_is_a_doubt() -> None:
+    r = pager(Far())
+    asked = {"by": "sam", "channel": "ntfy", "address": "site-sam"}
+    sent = await r.test("sam", **asked)
+    assert r.confirm("sam", by="sam", test=sent["test"])["state"] == "confirmed"
+    later(r, "sam")
+    await r.test("sam", **asked)
+    r.store.note_try("sam", "ntfy", "site-sam", confirmed="2026-01-01T00:00:00.000+00:00")
+    assert r.people(["sam"])[0]["reached"] == "untested"
 
 
 async def test_what_there_is_to_choose_from() -> None:

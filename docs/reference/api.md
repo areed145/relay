@@ -31,7 +31,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `PUT /api/reach/<person>?by=&version=` `{ways: [{channel, address, when?}]}` | Their own ways, in place of the site's. `by` has to be the person. `version` is the one it changes, 0 for the first: 409 if it is an old one |
 | `DELETE /api/reach/<person>?by=&version=` | Back to the site's ways |
 | `POST /api/reach/<person>/test` `{by, channel, address}` | Send them a test page one of their ways: `{test, sent, problem}`. `sent` is whether the channel took it, null if it hasn't said in 20 seconds. 429 within 10 seconds of the last |
-| `POST /api/reach/<person>/arrived` `{by, test}` | They say the test page arrived |
+| `POST /api/reach/<person>/arrived` `{by, test}` | They say the test page arrived: `{channel, address, confirmed, state}`. The same one again changes nothing |
 | `POST /hooks/<name>` | A [webhook bridge](../explanation/bridges.md#webhooks) |
 
 ```bash

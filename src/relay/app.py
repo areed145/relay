@@ -144,6 +144,9 @@ class Runtime:
         for t in self.tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await t
+        for b in self.bridges.values():
+            if isinstance(b, NotifyBridge):
+                b.close()
         await self.service.stop()
 
 
@@ -254,7 +257,8 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     @app.put("/api/kinds/{kind}", dependencies=guarded)
     async def register(kind: str, body: KindIn) -> dict[str, Any]:
         try:
-            return svc.register_kind(kind, body.version, body.schema_, body.description)
+            # off the loop: a store that doesn't answer must not stop the messages
+            return await asyncio.to_thread(svc.register_kind, kind, body.version, body.schema_, body.description)
         except (ValueError, SubjectError) as e:
             raise HTTPException(422, str(e)) from e
 
