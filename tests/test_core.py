@@ -192,3 +192,19 @@ def test_durations() -> None:
     assert parse_duration(90).total_seconds() == 90
     with pytest.raises(ValueError):
         parse_duration("soon")
+
+
+def test_lake_registry_loader_uses_the_hubs_addresses() -> None:
+    """The one-shot loader asks the Home Assistant and writes to the Lattice that the hub's bridge uses."""
+    import yaml
+
+    deploy = Path(__file__).parent.parent / "deploy"
+    loader = yaml.safe_load((deploy / "docker-compose.hub.yml").read_text())["services"]["ha-registry"]
+    bridge = next(b for b in yaml.safe_load((deploy / "relay.hub.yaml").read_text())["bridges"] if b["name"] == "lake-ha")
+    args = loader["entrypoint"]
+    assert args[args.index("--ha") + 1] == bridge["url"]
+    assert args[args.index("--lattice") + 1] == bridge["entities"]["lattice"]
+    assert loader["profiles"] == ["tools"]  # never started by a plain `up`
+    source, target = loader["volumes"][0].split(":")[:2]
+    for path in (args[1], args[args.index("--ontology") + 1]):
+        assert (deploy / source / Path(path).relative_to(target)).is_file()
