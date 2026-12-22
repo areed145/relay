@@ -85,7 +85,7 @@ The two houses' deploy files keep what happened for five years, and the readings
 | Dead letters, and sites going quiet and back | 7 days (`topology.defaults`) | |
 
 They are in the hub's JetStream store, `RELAY_<DOMAIN>`, and nowhere else as one chain. Dispatch and Helm also keep
-their own events in their own stores. [Decision 11](decisions/0011-history-stays-in-the-streams.md) has the space this
+their own events in their own stores. [Decision 12](decisions/0012-history-stays-in-the-streams.md) has the space this
 takes and why nothing is exported.
 
 `GET /api/messages?correlation=` reads a chain back however old it is, because the id that ties a chain together says

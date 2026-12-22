@@ -135,6 +135,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | offer | What a task shows while a handover of it waits for an answer: who offered it, and to whom. | Dispatch | `Offer`, `Task.offer` | `work.<site>.handover.offered` | pending assignment, invitation |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
 | setup | What one site adds to a node: its processes and people in Dispatch, its policies in Helm, its assets and alarm records in Sigint. Sent whole over the piece's API, and replaced whole. *Onboarding* a site sends every piece its part. | Dispatch, Helm, Sigint | `Setup` | `work.<site>.setup.*`, `control.<site>.setup.*` | configuration (that is the node's file), tenant, profile |
+| single alarm | An alarm that a person adds or changes on its own, kept in Sigint beside each site's setup: one reading, one thing wrong with it, and its alarm record. | Sigint | `single_alarms` | | custom alarm, user alarm, one-off alarm |
+| recipient rule | Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page. | Dispatch | `RecipientRule` | `work.<site>.recipient.*` | subscription, route, notification rule |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
 | on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
 | quiet page | A page for something to know and not to answer, such as a door that opened: once, without a sound, to the first level, and with no case of its own. | Dispatch | `PageRule.quiet` | `data.quiet` on `work.<site>.page.*` | note, notice, info alert |
@@ -236,6 +238,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.update.posted` | Dispatch | A status update was posted on a case | Planned |
 | `work.setup.changed` | Dispatch | What a site adds was sent or changed, by name | Built |
 | `work.setup.removed` | Dispatch | What a site added was taken away | Built |
+| `work.recipient.changed` | Dispatch | A person said who hears about one alarm | Built |
+| `work.recipient.removed` | Dispatch | That was taken back, so the trigger and its process say again | Built |
 | `control.command.requested` | Helm | A command was asked for | Built |
 | `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
 | `control.command.approved` | Helm | A person approved it | Built |

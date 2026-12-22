@@ -130,6 +130,9 @@ it was asked for.
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
 
+One alarm can be saved without sending the whole site: Sigint takes what it watches and means, and Dispatch who hears about
+it. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
+
 At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
 person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 

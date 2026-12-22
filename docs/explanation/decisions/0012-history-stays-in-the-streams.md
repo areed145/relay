@@ -1,4 +1,4 @@
-# 11. History stays in the streams, for five years
+# 12. History stays in the streams, for five years
 
 Accepted December 2026. Issue: [#212](https://github.com/areed145/relay/issues/212).
 
