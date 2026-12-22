@@ -87,8 +87,9 @@ from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
 WHENS = ("always", "failed", "unanswered")
+SEND_S, SLOW_S, REST_S = 10.0, 4.0, 5.0  # the broker sends a page again after 30 s without an answer
 TAGS_KEPT = 1000  # tags whose pages went a way that isn't always used, remembered so what follows goes there too
-RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
+SENT_KEPT = 1000  # messages remembered with whom they reached, so one that comes again rings only who was missed
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +129,7 @@ class NotifyBridge(Bridge):
         ]
         self.channels, self.people, self.everyone = self._ways(client)
         self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
+        self._resting: dict[str, float] = {}  # channel -> until when it isn't tried, because it hung
         self._went: dict[str, set[Way]] = {}  # tag -> the ways not always used that took a page about it
         self.links = {str(k): str(v) for k, v in (self.options.get("links") or {}).items()}
         self.late = timedelta(seconds=float(self.options.get("late_after_s", 30)))
@@ -139,6 +141,8 @@ class NotifyBridge(Bridge):
     def _ways(self, client: httpx.AsyncClient | None) -> tuple[dict[str, Channel], dict[str, list[Way]], list[Way]]:
         """The config's channels, and the ways to reach each person and everyone."""
         given = self.options.get("channels")
+        if not given and (self.options.get("people") or self.options.get("everyone")):
+            raise ValueError(f"bridge {self.name!r}: people and everyone need channels; a target has phones and services")
         if given and self.options.get("target"):
             raise ValueError(f"bridge {self.name!r}: give channels and people, or the shorter target, not both")
         try:
@@ -148,7 +152,10 @@ class NotifyBridge(Bridge):
                 channels = {kind: build_channel(kind, target, client)}
                 phones = dict(target.get("phones") or {})
                 people = {str(who): [Way(kind, str(a)) for a in _list(where)] for who, where in phones.items()}
-                return channels, people, [Way(kind, str(a)) for a in target.get("services") or []]
+                everyone = [Way(kind, str(a)) for a in target.get("services") or []]
+                for way in [*everyone, *(w for ways in people.values() for w in ways)]:
+                    channels[kind].check(way.address)
+                return channels, people, everyone
             channels = {str(name): build_channel(str(name), dict(o or {}), client) for name, o in dict(given).items()}
         except ValueError as e:
             raise ValueError(f"bridge {self.name!r}: {e}") from None
@@ -248,7 +255,7 @@ class NotifyBridge(Bridge):
                 continue
             now = datetime.now(UTC).isoformat(timespec="seconds")
             try:
-                await channel.send(page, way.address)
+                await self._through(channel, page, way.address)
             except Undelivered as e:
                 self.log.warning("page %r didn't reach %s: %s", page.title, page.to or way.address, e)
                 self.last[way.channel] |= {"error": str(e), "error_at": now}
@@ -264,6 +271,22 @@ class NotifyBridge(Bridge):
             raise failed
         self.sent.append(page)
 
+    async def _through(self, channel: Channel, page: Page, address: str) -> None:
+        """Send, but don't let a channel that hangs hold up the pages behind this one: it gets ``SEND_S``, then fails at
+        once for ``REST_S``. One that fails quickly costs nothing, so it is tried each time."""
+        clock = asyncio.get_running_loop().time
+        began = clock()
+        if began < self._resting.get(channel.name, 0.0):
+            raise Undelivered(f"{channel.name} didn't answer a moment ago")
+        try:
+            async with asyncio.timeout(SEND_S):
+                await channel.send(page, address)
+        except TimeoutError:
+            raise Undelivered(f"{channel.name} didn't answer in {SEND_S:g} s") from None
+        finally:
+            if clock() - began >= SLOW_S:
+                self._resting[channel.name] = clock() + REST_S
+
     def describe(self) -> dict[str, Any]:
         """Also each channel: what it can do, when it last took a page, and how it last failed."""
         channels = [{"name": n, "type": c.type, "can": c.can(), **self.last[n]} for n, c in self.channels.items()]
@@ -271,10 +294,14 @@ class NotifyBridge(Bridge):
 
     async def handle(self, env: Envelope) -> None:
         pages = self.pages(env)
+        if not pages:
+            return
         again = env.id in self._reached  # a retry: what came after it may have been delivered already
-        if pages and self._is_page(env) and (again or self._is_late(env)):
+        if self._is_page(env) and (again or self._is_late(env)):
             pages = await self._not_overtaken(env, pages)
-        reached = self._reached.pop(env.id, set())
+        # kept after it went, too: a broker that heard back late sends it again
+        reached = self._reached.setdefault(env.id, set())
+        _trim(self._reached, SENT_KEPT)
         failures: list[Exception] = []
         for page in pages:
             try:
@@ -282,8 +309,6 @@ class NotifyBridge(Bridge):
             except (Undelivered, Reject) as e:
                 failures.append(e)
         if failures:
-            self._reached[env.id] = reached
-            _trim(self._reached, RETRIES_KEPT)
             # one worth retrying first: a Reject ends the message
             raise next((e for e in failures if not isinstance(e, Reject)), failures[0])
 

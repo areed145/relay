@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import abc
 import asyncio
+import contextlib
 import hashlib
 import html
 import json
@@ -191,7 +192,10 @@ class Teams(HttpChannel):
 
     def check(self, address: str) -> None:
         if address not in self.webhooks:
-            raise ValueError(f"channel {self.name!r} has no webhook named {address!r}")
+            # without the address: someone may have put the secret URL here
+            raise ValueError(
+                f"channel {self.name!r}: a person's address there is a name in webhooks ({', '.join(self.webhooks)})"
+            )
 
     async def send(self, page: Page, address: str) -> None:
         card = {"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None, "content": self.card(page)}
@@ -243,12 +247,16 @@ class Email(Channel):
             if self.security == "tls"
             else smtplib.SMTP(self.host, self.port, timeout=10)
         )
-        with smtp:
+        try:
             if self.security == "starttls":
                 smtp.starttls(context=tls)
             if self.user or self.password:
                 smtp.login(self.user, self.password)
             smtp.send_message(msg)
+            with contextlib.suppress(smtplib.SMTPException, OSError):
+                smtp.quit()  # the page is taken by now, however the goodbye goes
+        finally:
+            smtp.close()
 
     def message(self, page: Page, address: str) -> EmailMessage:
         domain = parseaddr(self.sender)[1].rpartition("@")[2] or "ops-os"
@@ -286,9 +294,10 @@ class Email(Channel):
         """The card Outlook shows instead of the body. It drops one from a sender Microsoft hasn't registered."""
         if not self.originator:
             return ""
-        body = [{"type": "TextBlock", "text": page.title, "weight": "Bolder", "size": "Medium", "wrap": True}]
-        if page.message:
-            body.append({"type": "TextBlock", "text": page.message, "wrap": True})
+        title, message = (x.replace("](", "] (") for x in (page.title, page.message))  # a TextBlock would make it a link
+        body = [{"type": "TextBlock", "text": title, "weight": "Bolder", "size": "Medium", "wrap": True}]
+        if message:
+            body.append({"type": "TextBlock", "text": message, "wrap": True})
         card = adaptive_card("1.0", body, page.link) | {"originator": self.originator, "hideOriginalBody": True}
         return f'<script type="application/adaptivecard+json">{json.dumps(card).replace("<", chr(92) + "u003c")}</script>'
 
@@ -297,13 +306,13 @@ class Webhook(HttpChannel):
     """Any other pager with an HTTP API: ``body`` shapes the JSON it gets."""
 
     type = "webhook"
-    quiets = replaces = True  # as far as Relay knows: the pager is told, in ``quiet`` and ``tag``
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         super().__init__(name, options, client)
         self.required("url")
-        # a body that doesn't say so can't take a page away: it would show the withdrawal as another page
-        self.withdraws = "{withdraw}" in str(options.get("body") or "{withdraw}")
+        # what the pager isn't told it can't do: it would show an update or a withdrawal as another page
+        told = str(options.get("body") or "{quiet} {tag} {withdraw}")
+        self.quiets, self.replaces, self.withdraws = ("{" + x + "}" in told for x in ("quiet", "tag", "withdraw"))
 
     async def send(self, page: Page, address: str) -> None:
         values = {

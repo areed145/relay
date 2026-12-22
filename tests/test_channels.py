@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import smtplib
+import time
 from typing import Any
 
 import httpx
@@ -12,6 +14,7 @@ import pytest
 from test_notify import page
 
 from relay import Reject
+from relay.bridges import notify
 from relay.bridges.channels import Email, Undelivered, sequence
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig
@@ -176,6 +179,53 @@ async def test_a_way_for_when_nobody_answered(far: Far) -> None:
     assert len([u for _, u, _ in far.http if u == HOOK]) == 2
 
 
+async def test_a_channel_that_hangs_holds_up_nobody_else(far: Far, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Five alarms while the mail server's port is closed by a firewall: one wait, then the phones ring."""
+    monkeypatch.setattr(notify, "SEND_S", 0.3)
+    monkeypatch.setattr(notify, "SLOW_S", 0.2)
+    b = far.bridge({"ann": {"email": "ann@field.example"}, "jo": {"ntfy": "jo"}})
+    tries = 0
+
+    async def hang(*a: Any) -> None:
+        nonlocal tries
+        tries += 1
+        await asyncio.sleep(30)
+
+    b.channels["email"].send = hang  # type: ignore[method-assign]
+    began = time.monotonic()
+    envs = [page(to=["ann", "jo"], tag=f"case_{i}") for i in range(5)]
+    for env in envs:
+        with pytest.raises(Undelivered, match="email didn't answer"):
+            await b.handle(env)
+    assert time.monotonic() - began < 1 and tries == 1 and len(far.http) == 5
+
+
+async def test_a_page_the_broker_sends_again_rings_once(far: Far) -> None:
+    b = far.bridge({"jo": {"ntfy": "jo"}})
+    env = page(to=["jo"])
+    await b.handle(env)
+    await b.handle(env)
+    assert len(far.http) == 1
+
+
+async def test_a_pager_that_isnt_told_the_tag_gets_no_updates(far: Far) -> None:
+    sms = {"type": "webhook", "url": "http://far/sms", "body": {"number": "{address}", "text": "{title}"}}
+    b = far.bridge({"jo": {"sms": "+1"}}, {"sms": sms})
+    await b.handle(page(to=["jo"]))
+    await b.handle(page("updated", to=["jo"]))
+    assert len(far.http) == 1
+    assert b.describe()["channels"][0]["can"] == {"quiet": False, "replace": False, "withdraw": False}
+
+
+def test_a_short_target_is_checked_too(far: Far) -> None:
+    teams = CHANNELS["teams"] | {"phones": {"jo": "https://flow.example/hook?sig=s3cret"}}
+    with pytest.raises(ValueError, match="a name in webhooks") as e:
+        far.bridge({}, {}, target=teams)
+    assert "s3cret" not in str(e.value)
+    with pytest.raises(ValueError, match="need channels"):
+        far.bridge({"jo": {"ntfy": "jo"}}, {}, target={"type": "homeassistant"})
+
+
 async def test_a_failure_says_which_channel_and_never_its_address(far: Far, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     b = far.bridge({"jo": [{"teams": "shift"}, {"email": "jo@field.example"}, {"ntfy": "jo"}]})
@@ -206,7 +256,7 @@ async def test_someone_on_no_channel_gets_everyones_or_is_a_dead_letter(far: Far
         ({"jo": "a-topic"}, "one channel and an address"),
         ({"jo": [{"ntfy": "a", "when": "later"}]}, "when: failed or unanswered"),
         ({"jo": [{"ntfy": "a", "when": "failed"}]}, "must be for every page"),
-        ({"jo": {"teams": "nights"}}, "no webhook named 'nights'"),
+        ({"jo": {"teams": "nights"}}, "a name in webhooks .shift."),
     ],
 )
 def test_a_way_that_cant_work_is_refused_at_the_start(far: Far, people: dict[str, Any], says: str) -> None:
@@ -238,11 +288,9 @@ def test_email_signs_in_only_once_the_line_is_private(monkeypatch: pytest.Monkey
         def __init__(self, host: str, port: int, timeout: float) -> None:
             did.append(f"{host}:{port}")
 
-        def __enter__(self) -> Smtp:
-            return self
-
-        def __exit__(self, *args: Any) -> None:
+        def quit(self) -> None:
             did.append("quit")
+            raise smtplib.SMTPResponseException(421, b"busy")  # the page was taken all the same
 
         def __getattr__(self, name: str) -> Any:
             return lambda *a, **kw: did.append(name)
@@ -251,7 +299,7 @@ def test_email_signs_in_only_once_the_line_is_private(monkeypatch: pytest.Monkey
     monkeypatch.setenv("SMTP_PASSWORD", "p")
     options = {"host": "smtp.field", "from": "ops@field.example", "user": "ops", "password_env": "SMTP_PASSWORD"}
     Email("email", options)._deliver(None)  # type: ignore[arg-type]
-    assert did == ["smtp.field:587", "starttls", "login", "send_message", "quit"]
+    assert did == ["smtp.field:587", "starttls", "login", "send_message", "quit", "close"]
 
 
 async def test_home_assistants_token_goes_to_home_assistant_only(monkeypatch: pytest.MonkeyPatch, far: Far) -> None:

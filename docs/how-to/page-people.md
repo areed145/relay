@@ -51,7 +51,7 @@ Each way to reach a person is a channel, an address there, and `when` it is used
 
 - **Nothing:** for every page.
 - **`when: failed`:** as soon as no way above it took the page. The ways above are still retried, so once the service is
-  back the person may get the page twice.
+  back the person may get the page twice. A later "cleared" note goes wherever its page went, with no fallback of its own.
 - **`when: unanswered`:** only for a page that says nobody answered, or that the work is overdue. The person has to be
   on a later level of the queue's escalation too.
 

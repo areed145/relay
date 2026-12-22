@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Pages reach people without Home Assistant (#36). The `notify` bridge has `channels`: ntfy, Teams (an Adaptive Card through a
   Workflows webhook), email (with an Adaptive Card in Outlook for a registered sender), Home Assistant and a webhook.
   `people` gives each person one or more, and a way can be kept for when the others failed or nobody answered. `target`
-  and `phones` work as before. `GET /api/info` says what each channel can do and how it last went. The field drill
+  and `phones` work as before, except that a webhook `body` without `{tag}` no longer gets updates it would show as new pages. `GET /api/info` says what each channel can do and how it last went. The field drill
   pages by email while ntfy is down; the tower is on ntfy. How-to, decision record 9, and channel in the glossary.
 
 ### Changed
