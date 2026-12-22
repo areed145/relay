@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import traceback
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 from conftest import KINDS, NATS_BIN, Server, free_port, needs_nats, write_conf
 
 from relay.cli import COMMANDS, cmd_sub, main, parser
-from relay.config import load_config
+from relay.config import ConfigError, load_config
 
 
 def write_cfg(tmp_path: Path, url: str = "nats://127.0.0.1:1") -> Path:
@@ -47,6 +48,26 @@ def test_pub_and_replay(tmp_path: Path, nats_server: Server, capsys: pytest.Capt
     capsys.readouterr()
     assert main(["-c", cfg, "replay", "demo.>", "--json"]) == 0
     assert '"sensor":"a"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("text", "says"), [
+    ('nats: {servers: "nats://relay:s3cret@h:1"}', "nats.servers: Input should be a valid list"),
+    ("nats: {passwrod: s3cret}", "nats.passwrod: Extra inputs are not permitted"),
+    ("site: lake\nnats:\n  password: *s3cret\n", "this isn't valid YAML at line 3, column 13"),
+    ('nats: {password: "s3cret', "this isn't valid YAML at line 1"),
+    ("nats://relay:s3cret@h:1", "this should be a mapping of settings"),
+])
+def test_a_config_that_doesnt_load_says_where_and_not_what(
+    text: str, says: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    f = tmp_path / "relay.yaml"
+    f.write_text(text)
+    assert main(["-c", str(f), "kinds"]) == 1
+    said = " ".join(capsys.readouterr().err.split())
+    assert says in said and "s3cret" not in said
+    with pytest.raises(ConfigError) as e:
+        load_config(f)
+    assert "s3cret" not in "".join(traceback.format_exception(e.value))
 
 
 def test_check_doesnt_print_a_password_in_the_address(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

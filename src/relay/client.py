@@ -23,6 +23,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import nats
 from nats.aio.client import Client as NATS
@@ -64,6 +65,15 @@ def shown(servers: list[str]) -> list[str]:
     return [re.sub(r"^(\w+://)?.*@", r"\1", s) for s in servers]
 
 
+def _whole(server: str) -> bool:
+    """Whether an address can be taken apart: one with a bare ``/`` or ``#`` in its password can't."""
+    try:
+        urlsplit(server if "://" in server else f"nats://{server}").port  # noqa: B018 - reading it checks it
+    except ValueError:
+        return False
+    return True
+
+
 class Relay:
     def __init__(
         self,
@@ -103,6 +113,11 @@ class Relay:
     async def connect(self, wait: float | None = 10.0) -> Relay:
         """Connect, retrying for up to ``wait`` seconds (``None``: until NATS is up). Once connected, reconnects forever."""
         if self._nc is None:
+            if not all(map(_whole, self.servers)):  # nats-py's own error would show part of the password
+                raise RelayError(
+                    f"a NATS address isn't valid ({', '.join(shown(self.servers))}): in a user or password, "
+                    "write / as %2F, # as %23, ? as %3F and @ as %40"
+                )
             opts: dict[str, Any] = {
                 "name": str(self.source),
                 "max_reconnect_attempts": -1,

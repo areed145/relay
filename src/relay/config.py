@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .registry import Mode
 from .subjects import RESERVED_DOMAINS, check_pattern, check_token
@@ -306,12 +306,29 @@ def expand_env(value: Any) -> Any:
     return value
 
 
+class ConfigError(ValueError):
+    """A config that doesn't load. It says where, and never what was there: that may be a password."""
+
+
+def _read(path: Path) -> dict[str, Any]:
+    at = ""
+    try:
+        raw = yaml.safe_load(path.read_text()) or {}
+        if isinstance(raw, dict):
+            return raw
+    except yaml.YAMLError as e:
+        if isinstance(e, yaml.MarkedYAMLError) and e.problem_mark:
+            at = f" at line {e.problem_mark.line + 1}, column {e.problem_mark.column + 1}"
+        raw = None
+    raise ConfigError(f"{path}: this isn't valid YAML{at}" if raw is None else f"{path}: this should be a mapping of settings")
+
+
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     """Read ``path`` (or ``$RELAY_CONFIG``), expand ``${VAR}`` in it, apply ``RELAY_*`` variables, then ``overrides``."""
     path = path or os.environ.get("RELAY_CONFIG")
     raw: dict[str, Any] = {}
     if path and Path(path).exists():
-        raw = expand_env(yaml.safe_load(Path(path).read_text()) or {})
+        raw = expand_env(_read(Path(path)))
     for var, keys in ENV.items():
         if var in os.environ:
             node = raw
@@ -321,4 +338,9 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     if "RELAY_NATS_URL" in os.environ:
         raw.setdefault("nats", {})["servers"] = os.environ["RELAY_NATS_URL"].split(",")
     raw.update({k: v for k, v in overrides.items() if v is not None})
-    return Config.model_validate(raw)
+    try:
+        return Config.model_validate(raw)
+    except ValidationError as e:
+        where = [(".".join(map(str, x["loc"])), x["msg"]) for x in e.errors(include_input=False, include_url=False)]
+        why = "; ".join(f"{at}: {msg}" if at else msg for at, msg in where)
+    raise ConfigError(f"{path or 'the config'}: {why}")
