@@ -30,7 +30,6 @@ Exit 0 when every step passed; lines marked ``!`` are findings.
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -122,6 +121,9 @@ def drill(s: Stack) -> int:
 
     # -- 4. the relief -------------------------------------------------------------------------------------------------
     section("ben relieves ana at local control")
+    assert s.on_call("local-control") == ["ana"], s.on_call("local-control")
+    s.put_on("local-control", "ben")
+    step("Dispatch has ben on local control from now: the position's queue and pages are his")
     mine = [t["id"] for t in s.work("ana")]
     assert respond["id"] in mine, mine
     step(f"ana's work: {len(mine)} task(s), the glide slope's respond step among them")
@@ -151,14 +153,15 @@ def drill(s: Stack) -> int:
     late = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(gone["expires"])).total_seconds()
     step(f"Helm expired it {late:.0f} s after its window closed (waited {time.time() - t2:.0f} s)")
     report["expiry_late_s"] = round(late)
-    time.sleep(3)
-    told = [p for p in pager.since(n) if cmd["id"] in json.dumps(p)]
-    rs = next(t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"])
-    if not told:
-        note(
-            f"Nobody is told the window closed: no page, and the respond step is still {rs['state']} for "
-            f"{rs['assignee']}; only the case's chain in Conn shows control.command.expired"
-        )
+    # relay#113: a missed deadline reaches whoever can act on it, and says what it is about
+    told = until("the page that the window closed", lambda: pager.about("Not approved in time", n), 15)
+    assert told["service"] == "local_control" and "navaid.transfer" in told["title"], told
+    assert case["title"] in told["message"], told
+    row = next(t for t in s.work("ben") if t["id"] == respond["id"])
+    assert "navaid.transfer was not approved in time" in (row["mark"] or ""), row
+    page = next(p for p in s.case(case["id"])["pages"] if p["reason"] == "event" and p["task_id"])
+    assert page["paged"] == ["ben"], page
+    step(f"ben is told: '{told['title']}', and his respond step says '{row['mark']}'")
 
     # -- 6. a second fault, past its time limit --------------------------------------------------------------------
     section("00:09 CCR-28L's edge lights dim while local control is busy")
@@ -184,13 +187,15 @@ def drill(s: Stack) -> int:
         f"{late:.1f} s past due (the sweep runs every 5 s)"
     )
     report["escalation_late_s"] = round(late, 1)
-    cic = until("the page to the CIC", lambda: next((p for p in pager.since(n) if p["service"] == "cic_desk"), None), 15)
+    # The glide slope's respond step can run late in the same sweep: then the CIC gets one page naming both.
+    cic = until(
+        "the page to the CIC",
+        lambda: next((p for p in pager.since(n) if _overdue(p, c2["title"])), None),
+        15,
+    )
     step(f"Paged {cic['service']}: '{cic['title']}' -> {(cic.get('data') or {}).get('url')}")
-    if not cic["title"].split(": ", 1)[-1].strip():
-        note(
-            "The escalation page is blank: work.task.escalated carries no title, so the CIC learns that something is "
-            "overdue but not what"
-        )
+    assert cic["service"] == "cic_desk", cic  # relay#113: the page names the alarm, and reaches who can act
+    assert [p["paged"] for p in s.case(c2["id"])["pages"]] == [["ben"], ["cat"]], s.case(c2["id"])["pages"]
     s.act("accept_case", c2["id"], "cat").raise_for_status()
     step("cat (the CIC) accepted it in Conn")
 
@@ -242,6 +247,11 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The tower drill works.")
     return 0
+
+
+def _overdue(page: dict[str, Any], title: str) -> bool:
+    """A page saying the case ran late, alone or among others."""
+    return "overdue" in page["title"].lower() and title in f"{page['title']} {page['message']}"
 
 
 def _respond_by(case: dict[str, Any], within_s: float) -> pd.Timestamp:

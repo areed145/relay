@@ -23,7 +23,7 @@ tech ops.
 | `register/` | The facilities register (`elements.csv`, `attributes.csv`), loaded by `drill/kit/register.py` |
 | `sigint/assets.yaml`, `sigint/alarms.yaml` | Each facility's limits, and what each alarm means and how fast to act |
 | `seer/lessons.yaml` | A lesson about GS-28R in rain |
-| `config/` | Relay (three pagers: local control, CIC desk, tech ops), Dispatch (1 minute triage, 5 s sweep), Helm (every command needs a second person), Seer, Conn |
+| `config/` | Relay (a phone at local control, the CIC desk and tech ops), Dispatch (who is on each position, 1 minute triage, 5 s sweep), Helm (every command needs a second person), Seer, Conn |
 | `data/` | The readings, and `generate.py`, which wrote them |
 | `drill.py` | The drill |
 
@@ -42,7 +42,9 @@ expiry and Dispatch's escalation within 2 s of their deadlines. What a tower nee
   60 s for both.
 - A relief can't go through Conn (it has no hand-off), the hand-off carries no briefing, and the command ana asked
   for stays hers: ben can't cancel or take it over.
-- When tech ops lets the approval window close, nobody is told; the escalation page to the CIC has no title.
+- When tech ops let the approval window close, nobody was told, and the escalation page to the CIC had no title. Now
+  the page and a mark on the respond step reach ben, who took it over, and the CIC's page names the edge lights
+  ([#113](https://github.com/areed145/relay/issues/113)).
 - An agent approved a lighting step change: the policy named no approver roles, and Helm's HTTP API takes any name.
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

@@ -57,15 +57,17 @@ bridges:
       - {match: ha.*.state.changed, measurement: "{component}", ref: entity_id, value: new_state.state,
          unit: new_state.attributes.unit_of_measurement, quality: quality}
 
-  # Pages to the on-call phone through Home Assistant's phone app, with a link into Conn.
+  # Pages to people's phones through Home Assistant's phone app, with a link into Conn. Dispatch decides who is paged
+  # and what it says (its config's on_call and paging); this maps each person to their phone.
   - name: pager
     type: notify
     target:
       type: homeassistant
       url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
       token_env: LAKE_HA_TOKEN
-      services: [mobile_app_adams_phone]        # notify.<service>: rename to match the phone in Home Assistant
-    link: "http://lake-nuc:8110/m/#/case/{case_id}"
+      phones: {adam: [mobile_app_adams_phone]}   # notify.<service>: rename to match the phone in Home Assistant
+    links:
+      case: "http://lake-nuc:8110/m/#/case/{case_id}"
+      triage: "http://lake-nuc:8110/m/#/"
     routes:
-      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
-      - {match: work.*.task.escalated, title: "{site}: overdue", message: "A task on this case is past its due time"}
+      - {match: "work.*.page.*", page: true}

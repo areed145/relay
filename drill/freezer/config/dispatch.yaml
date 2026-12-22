@@ -10,6 +10,19 @@ http: {port: 8100}
 roles:
   adam: [on-call, ops, eng]
 
+on_call:
+  timezone: America/Chicago
+  rotas:
+    on-call: [{people: [adam]}]
+
+# Who is told that work waits, and who is next while nobody answers. The pager only knows each person's phone.
+paging:
+  escalation:
+    on-call: [{to: on-call}, {to: on-call, after: 5m}]
+  batch: 5s
+  sweep: 1s
+  settle: 5s
+
 processes:
   # Release 1: an alarm is triaged by whoever is on call (paged through the notify bridge), then responded to by
   # whoever accepted it, and closes when Sigint clears the alarm.
