@@ -31,6 +31,9 @@ sends nothing. Left open, with not one more reading, it alarms after ten minutes
 battery alarms the same way. A cold night outside is a quiet page with no case, and so is the bedroom's
 sensor going silent, because no alarm reads it.
 
+Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted: it pages the role
+they chose when the freezer warms up, and once they take it away it says nothing more.
+
 At the end the alarm KPIs show one true and one false alarm on the kitchen's record. Exit 0 when every step passed.
 To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
 """
@@ -286,6 +289,55 @@ def drill(s: Stack) -> int:
     ev = next(e for e in log.all() if e.asset == "lake-bedroom")
     assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
     step(f"no alarm reads it, so one quiet page and no case: '{page['message']}'")
+
+    section("A person makes an alarm in Conn")
+    conn = s.url("conn")
+
+    def asks(path: str, **q: str) -> Any:
+        r = http.get(f"{conn}/api/{path}", params=q)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def saves(action: str, **fields: Any) -> dict[str, Any]:
+        r = s.act(action, "freezer-warm-by-hand", "adam", **fields)
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    thing = next(x for x in asks("things", q="chest freezer") if x["kind"] == "device")
+    has = asks("readings", entity=thing["id"], namespace=thing["namespace"])
+    reading = next(x for x in has["readings"] if x["role"] == "temperature")
+    hears = asks("hears", site=has["site"])
+    assert "eng" in [r["role"] for r in hears["roles"]], hears
+    rule = {"trigger": hears["triggers"][0]["name"], "to": "eng", "quiet": False}
+    alarm = {k: has[k] for k in ("entity", "namespace", "tag_scheme", "role_attribute")} | {
+        "role": "temperature", "limit": {"high": 10, "on_delay": "10min"}, "summary": "The chest freezer is warming up",
+        "consequence": "The food spoils", "response": "Check that the lid is shut", "severity": "major", "respond_within": "2h",
+    }  # fmt: skip
+    for dry_run in (True, False):  # as the page does: both checked, then who hears, then the alarm
+        told = saves("save_recipient", rule=rule, dry_run=dry_run)
+        saved = saves("save_alarm", alarm=alarm, dry_run=dry_run)
+    assert (saved["status"], saved["class"]) == ("active", "alarm"), saved
+    sg.reread()
+    step(f"{thing['name']}: {reading['tag']} above 10 °F for 10 minutes pages eng, with no file edited and nothing restarted")
+
+    n, before = len(PAGES), {e.id for e in log.all()}
+    warm = t0 + pd.Timedelta(hours=17)
+    run([(20, -4.0), (15, 14.0)], warm, reading["tag"])
+    [ev] = [e for e in log.all() if e.id not in before]
+    case = s.case_for(ev.id)
+    assert case["title"] == alarm["summary"] and [t["queue"] for t in s.case(case["id"])["tasks"]] == ["eng"], s.case(case["id"])
+    page = until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
+    step(f"it went off: one case in eng's queue, and the phone rang with '{page['title']}'")
+    run([(20, -4.0)], warm + pd.Timedelta(minutes=35), reading["tag"])
+    until("the case to close", lambda: s.case(case["id"])["state"] != "open")
+
+    saves("remove_recipient", version=told["version"])
+    saves("remove_alarm", version=saved["version"])
+    assert asks("alarms") == {"alarms": [], "errors": {}}
+    before = {e.id for e in log.all()}
+    run([(15, 14.0)], warm + pd.Timedelta(hours=2), reading["tag"])
+    assert not [e for e in log.all() if e.id not in before]
+    step("cold again: the case closed. Taken away in Conn, the alarm says nothing more")
 
     ended(s)
     section("Alarm KPIs")
