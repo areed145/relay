@@ -284,7 +284,7 @@ and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all s
   `NO_COLOR` set, so container logs and MCP's stdio stay clean.
 - **Numbered tabs**: `1` Home, then the piece's main lists, each switched by its digit. Tabs past the first five
   have keys but stay out of the footer.
-- **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters. Single letters act on the
+- **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece. Single letters act on the
   selected row, and the footer shows only the keys that matter on the current tab.
 - **A status line** above the footer: where the console is connected, who it acts as, and the result of the last
   action.
@@ -296,7 +296,7 @@ The console reads through the same service or HTTP API as everything else and wr
 serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serve), on the same port as the API
 ([decision 5](explanation/decisions/0005-terminal-consoles-in-the-browser.md)).
 
-- **One file.** `src/<piece>/terminal.py` and `static/terminal.html` are the same in every piece, copied from Relay by
+- **Shared files.** `src/<piece>/terminal.py` and `static/terminal.html` are the same in every piece, copied from Relay by
   `tools/sync_devkit.py`. `app.py` calls `mount()` with the console's command. Change them in Relay.
 - **A process per page.** Each open page runs its own `<piece> --url <itself>`, which gets the piece's token and none of
   its other secrets. A limit keeps a busy day from filling the host.
@@ -308,6 +308,10 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
 - **Addresses.** `/#<tab>` opens a tab, and the page keeps its address on the tab a person is on.
 - **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
   action has a key in the footer to tap.
+- **The switcher.** `0` (and `F9`, which a phone's key bar sends) lists the pieces and goes to one in the same browser tab.
+  `src/<piece>/switcher.py` and `links.py` are the same in every piece, copied from Relay like the two files above: a console extends its
+  `Switching` instead of Textual's `App`. The links are in `OPS_OS_LINKS`, one variable with the same value for every
+  piece on a host ([decision 9](explanation/decisions/0009-one-key-to-another-piece.md)).
 - **Exit status.** A console that falls over exits with a status other than 0, so the page can say so.
 
 ### Workflows
@@ -321,7 +325,7 @@ the owner's API.
 
 | Concern | Convention |
 |---|---|
-| Configuration | One YAML file per node, then `<PIECE>_*` environment variables, then command-line flags, each overriding the last. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
+| Configuration | One YAML file per node, then `<PIECE>_*` environment variables (`OPS_OS_LINKS` alone is shared by all), then command-line flags, each overriding the last. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
 | Container image | One `Dockerfile`: `python:3.13-slim`, a non-root user named after the piece, the piece's own port, `HEALTHCHECK` on `/healthz`, and `CMD ["<piece>", "serve"]`. |
 | Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104. |
 | Demo | `<piece> demo` runs the piece alone, with an embedded store and sample data, so anyone can try it in one command. |

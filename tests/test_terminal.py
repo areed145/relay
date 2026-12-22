@@ -30,7 +30,7 @@ class Tiny(App):
     BINDINGS = [("q", "quit"), ("x", "crash")]
     def compose(self):
         seen = [k for k in ("RELAY_TOKEN", "RELAY_NATS_PASSWORD") if k in os.environ]
-        yield Static(f"args={sys.argv[1:]} secrets={seen} tz={os.environ.get('TZ')}")
+        yield Static(f"args={sys.argv[1:]} secrets={seen} tz={os.environ.get('TZ')} links={os.environ.get('OPS_OS_LINKS')}")
     def action_crash(self):
         raise RuntimeError("fell over")
 app = Tiny()
@@ -92,6 +92,20 @@ async def test_a_browser_signs_in_once(tmp_path: Path) -> None:
         assert r.status_code == 200 and TOKEN not in r.headers["set-cookie"]
         assert "HttpOnly" in r.headers["set-cookie"] and "samesite=strict" in r.headers["set-cookie"].lower()
         assert (await c.get("/terminal/session")).status_code == 200
+
+
+async def test_the_page_offers_the_other_pieces_when_it_knows_where_they_are(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    button = 'aria-label="Go to another piece" '
+    monkeypatch.delenv("OPS_OS_LINKS", raising=False)
+    async with serving(tmp_path) as at, httpx.AsyncClient(base_url=f"http://{at}") as c:
+        assert button + "hidden>" in (await c.get("/")).text
+    monkeypatch.setenv("OPS_OS_LINKS", "conn=:8110")
+    async with serving(tmp_path, token=None) as at, httpx.AsyncClient(base_url=f"http://{at}") as c:
+        assert button + ">" in (await c.get("/")).text
+        async with connect(f"ws://{at}/terminal/ws?width=200") as ws:
+            assert "links=conn=:8110" in await screen(ws, "links=conn=:8110")
 
 
 def test_a_sign_in_cannot_be_forged_or_outlive_its_token() -> None:
