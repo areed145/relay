@@ -82,11 +82,13 @@ bridges:
 | `RELAY_TOKEN`, `RELAY_PORT` | `http.token`, `http.port` |
 | `OPS_OS_LINKS` | Where a person opens each piece's console, for the [switcher](console.md#going-to-another-piece): `conn=:8110,relay=:8096`. Every piece reads it, so give them all the same value. |
 
+An empty `RELAY_TOKEN` is the same as an unset one: it never turns off the token the file asks for. To run without a token, leave `http.token` out of the file. With `token: "${NAME}"`, Relay won't start if that variable isn't set.
+
 Bridge secrets are named by each bridge's `token_env`.
 
 Any string in the config file can name an environment variable as `${VAR}`, or `${VAR:-default}` to fall back when
 it is unset or empty. Use it for what differs between houses, such as an address: `url: ws://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}/api/websocket`.
-A `${VAR}` that isn't set and has no default stays as written.
+A `${VAR}` that isn't set and has no default stays as written, except in `http.token`, where it is an error.
 
 The same way, a house can switch off a piece of the config until what it talks to exists. A bridge's `enabled`, and
 `enabled` in a bridge's `entities` lookup, take `false` (or `0`, `no`, `off`): `enabled: ${LAKE_HISTORIAN:-true}`.

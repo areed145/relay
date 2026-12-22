@@ -38,6 +38,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An empty `RELAY_TOKEN`, such as a blank line in an env file, no longer turns off the `http.token` in the config file and leaves the API open (areed145/relay#220). With no token in the file, Relay runs open as before. Relay won't start when `http.token` is a `${VAR}` that is unset or empty, where the text itself was the token or there was none.
 - With the homelab entity service's export loaded, Home Assistant's own names, makers, models and house are no longer
   listed as conflicts with it in Lattice's `home` namespace (#214).
 - The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home
