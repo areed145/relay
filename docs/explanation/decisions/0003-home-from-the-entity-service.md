@@ -20,8 +20,8 @@ links and corrections. Loading the registry alone would ask that person to make 
   ids. The entity service's names win, and Home Assistant's own are kept without being listed as conflicts.
 - **Both say where things are.** Sigint finds a room's sensor by its area. Leaving Home Assistant's areas out looked
   tidier ([#214](https://github.com/areed145/relay/issues/214)), but then a device merged, moved or mistyped in the entity
-  service took its sensor out of the room, and an alarm stopped or read the room's other sensor. Lattice's tree shows a
-  link once, however many sources give it ([lattice #59](https://github.com/areed145/lattice/issues/59)).
+  service took its sensor out of the room, and an alarm stopped or read the room's other sensor. The areas that
+  showed twice in Lattice's tree are Lattice's to fix ([lattice #59](https://github.com/areed145/lattice/issues/59)).
 - **Lattice takes the entity service's place in the end** ([#213](https://github.com/areed145/relay/issues/213)). Until
   then this load is how its work is kept.
 - **The links carry no `impact`.** `connects_to` and `runs_on` say what connects, not which way a failure travels, so no
@@ -30,6 +30,7 @@ links and corrections. Loading the registry alone would ask that person to make 
 ## What it costs
 
 - Lattice is as fresh as the last load, until the loader runs on a schedule.
-- A thing the two put in different areas is in both, and Lattice lists it as an issue for a person to settle.
-- A thing in neither house, such as the internet, has no place.
+- A thing is in every area that either source gives it or one of its devices. Lattice lists each thing in more than one
+  area as an issue for a person to settle.
+- A thing in neither house, such as the internet, is wherever Home Assistant has its devices.
 - `mac` and `zigbee` are no longer `unique` in the `home` ontology, because one thing can have several.
