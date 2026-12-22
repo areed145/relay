@@ -51,7 +51,8 @@ that an alarm reads, like the kitchen's, pages out loud. A door nobody uses for 
 again each hour.
 
 Then a person makes an alarm in Conn for the chest freezer, chooses who hears about it, runs it on trial, turns it on and
-takes it away again, with no file edited and nothing restarted. It ends with the alarm KPIs: one true and one false alarm.
+takes it away again, with no file edited and nothing restarted. They also change which phone rings, send it a test page and say it
+arrived, and the next alarm rings only that phone. It ends with the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
 
