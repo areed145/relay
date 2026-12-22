@@ -28,7 +28,7 @@ open), so one well alarm is real and must stay its own case.
 | `data/historian.csv.gz` | 04:00 to 14:30 on the day of the trip: every tag as the historian polled it |
 | `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |
 | `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
-| `config/` | Relay, Dispatch, Helm, Seer and Conn for the drill on one machine |
+| `config/` | Relay (the operator on ntfy, with email when it is down; the control room on ntfy and Teams), Dispatch, Helm, Seer and Conn for the drill on one machine |
 | `drill.py` | The drill |
 
 ## Run the drill on one machine

@@ -110,7 +110,7 @@ flowchart TB
   HELM -- approved command --> EQ[Control layer<br/>through adapters]
   HELM -- commands, confirmations, holds --> R
   SEER -- answers, hypotheses --> R
-  R -- updates, pages --> NOTIFY[Phones, Teams]
+  R -- updates, pages --> NOTIFY[Phones, Teams, email]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
   LAT -- what a failure reaches --> SIG & DIS & SEER
@@ -208,7 +208,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Piece | Publishes | Status |
 |---|---|---|
 | Lattice | `lattice.<site>.entity.*` (minted, merged, split, retired), `lattice.<site>.review.*`, with the namespace in the payload | Built ([#9](https://github.com/areed145/relay/issues/9)): published from Lattice's event tables through Relay's HTTP API. The subject carries Relay's site, not the namespace, because a subject's second token must be a known site. |
-| Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response) and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
+| Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response), the reading past a limit, which Dispatch's page repeats, and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built |
 | Dispatch | `work.<site>.decision.made`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*`, `control.<site>.setup.*` | Built; `command.confirmed` and `hold.*` planned ([#56](https://github.com/areed145/relay/issues/56), [#69](https://github.com/areed145/relay/issues/69)) |
@@ -216,7 +216,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live); `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to phones through Home Assistant's notify service | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

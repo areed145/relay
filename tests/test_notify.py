@@ -12,6 +12,7 @@ import pytest
 from conftest import Server, standalone_config
 
 from relay import Envelope, Reject, Relay, Source
+from relay.bridges.channels import Undelivered
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig
 from relay.registry import Registry
@@ -117,7 +118,7 @@ async def test_one_bad_phone_silences_nobody_and_a_retry_rings_only_who_was_miss
 
     b._after = nothing_later  # type: ignore[method-assign]
     env = page(to=["zoe", "adam", "kate"])  # zoe has no phone
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(Undelivered, match="answered 500"):
         await b.handle(env)
     assert got == ["adams_watch", "kates_phone"]
     down.clear()
@@ -144,7 +145,7 @@ async def test_a_retried_page_that_is_over_by_then_doesnt_ring() -> None:
         return [note]
 
     b._after = the_note  # type: ignore[method-assign]
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(Undelivered, match="answered 500"):
         await b.handle(first)
     down = False
     await b.handle(note)
@@ -187,7 +188,7 @@ async def test_a_pager_that_cant_withdraw_isnt_sent_a_withdrawal() -> None:
 
 
 def test_a_bad_target_is_refused() -> None:
-    with pytest.raises(ValueError, match="needs a url"):
+    with pytest.raises(ValueError, match="needs 'url'"):
         bridge([], target={"type": "webhook"})
     with pytest.raises(ValueError, match="not supported"):
         bridge([], target={"type": "carrier-pigeon"})

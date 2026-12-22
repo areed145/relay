@@ -134,6 +134,36 @@ async def test_failing_handler_goes_to_dead_letters(nats_server: Server, registr
     await svc.stop()
 
 
+async def test_messages_kept_apart_dont_wait_for_each_other(nats_server: Server, registry: Registry) -> None:
+    """One sensor's handler takes far longer than the broker waits for an answer: the others carry on, its own next
+    message waits its turn, and nothing is handled twice."""
+    cfg = standalone_config(nats_server.url)
+    svc = RelayService(cfg, registry)
+    await svc.start(guard=False)
+    began: list[tuple[str, int]] = []
+    ended: list[tuple[str, int]] = []
+
+    async def on(env: Envelope) -> None:
+        what = (env.data["sensor"], env.data["value"])
+        began.append(what)
+        if what == ("slow", 1):
+            await asyncio.sleep(4)
+        ended.append(what)
+
+    await svc.relay.consume(
+        "demo.*.reading.taken", "apart", on, ack_wait=1, batch=4, apart=lambda env: str(env.data["sensor"])
+    )
+    for sensor, value in [("slow", 1), ("slow", 2), *((f"s{i}", 1) for i in range(8))]:
+        await svc.relay.publish("demo.reading.taken", {"sensor": sensor, "value": value, "unit": "C"})
+    await eventually(lambda: len(ended) == 8, timeout=3)
+    assert ("slow", 2) not in began
+    await eventually(lambda: len(ended) == 10, timeout=10)
+    assert ended[-2:] == [("slow", 1), ("slow", 2)] and len(began) == len(set(began)) == 10
+    await asyncio.sleep(1.5)
+    assert len(began) == 10
+    await svc.stop()
+
+
 async def test_request_reply(nats_server: Server, registry: Registry) -> None:
     registry.register("demo.sum.requested", 1, {"type": "array", "items": {"type": "number"}})
     async with await node(nats_server, registry, "adder") as server, await node(nats_server, registry, "asker") as client:

@@ -1,5 +1,6 @@
 # Relay for the field drill on one machine (drill/gas-lift): the work site's own hub, beside the home one
-# on other ports. A field has no Home Assistant, so its pager posts JSON to a webhook, here the drill's stand-in.
+# on other ports. A field has no Home Assistant: the operator's phone is on ntfy, with email for
+# when that is down, and the control room is on Teams too. All three are the drill's stand-in.
 deployment: field
 site: northfield
 service: relay
@@ -21,8 +22,13 @@ http: {port: 8196}
 bridges:
   - name: pager
     type: notify
-    target: {type: webhook, url: "http://127.0.0.1:8223/pages", token_env: DRILL_PAGER_TOKEN,
-             phones: {jo: [field_operator], sam: [control_room]}}
+    channels:
+      ntfy: {type: ntfy, url: "http://127.0.0.1:8223/ntfy", token_env: DRILL_PAGER_TOKEN}
+      teams: {type: teams, webhooks: {control_room: "http://127.0.0.1:8223/teams/control_room_teams"}}
+      email: {type: email, host: 127.0.0.1, port: 8225, security: none, from: "Ops OS <ops@field.example>"}
+    people:
+      jo: [{ntfy: field_operator}, {email: jo@field.example, when: failed}]
+      sam: [{ntfy: control_room}, {teams: control_room}]
     links:
       case: "http://127.0.0.1:8210/m/#/case/{case_id}"
       triage: "http://127.0.0.1:8210/m/#/"

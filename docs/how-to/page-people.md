@@ -1,0 +1,156 @@
+# Page people
+
+Dispatch decides who is paged, when and in what words. This sets up how a page reaches them: through
+[ntfy](https://ntfy.sh), Microsoft Teams, email, Home Assistant, or any pager with an HTTP API. None needs another, so a
+site uses what it is allowed to run.
+
+| Channel | Runs | Without a sound | Replaces the page before | Takes a page away |
+|---|---|---|---|---|
+| `ntfy` | On your own server, or ntfy.sh | Yes | Yes[^ios] | Yes[^ios] |
+| `teams` | In your Microsoft 365 | No | No | No |
+| `email` | On any mail server | No | No, but one thread per case | No |
+| `homeassistant` | On your Home Assistant | Yes | Yes | Yes |
+| `webhook` | Wherever the pager does | If `body` says `{quiet}` and the pager can | If `body` says `{tag}` and the pager can | If `body` says `{withdraw}` |
+
+[^ios]: ntfy documents this for its Android and web apps only. On an iPhone, expect an update to arrive as one more
+    notification without a sound.
+
+Where nothing can be replaced, a page that only says more, such as *with 24 knock-on alarms*, isn't sent, and a page
+that cleared is told as a message of its own. A tap opens Conn on every channel, and that is where a person accepts:
+Conn knows who they are. **No channel can say a person saw the page**, only that the service took it, so give a queue an
+[escalation](https://areed145.github.io/dispatch/explanation/paging/) in Dispatch.
+
+## Say who is reached how
+
+In Relay's config:
+
+```yaml
+bridges:
+  - name: pager
+    type: notify
+    channels:
+      ntfy: {type: ntfy, url: "https://ntfy.field.example", token_env: NTFY_TOKEN}
+      teams: {type: teams, webhooks: {control-room: "${TEAMS_CONTROL_ROOM}"}}
+      email: {type: email, host: smtp.field.example, from: "Ops OS <ops@field.example>"}
+    people:
+      jo:
+        - {ntfy: northfield-jo}
+        - {email: jo@field.example, when: failed}
+        - {teams: control-room, when: unanswered}
+      sam: [{ntfy: northfield-control-room}, {teams: control-room}]
+    links:
+      case: "https://conn.field.example/m/#/case/{case_id}"
+      triage: "https://conn.field.example/m/#/"
+      command: "https://conn.field.example/m/#/command/{command_id}"
+      handover: "https://conn.field.example/m/#/handover/{handover_id}"
+    routes:
+      - {match: "work.*.page.*", page: true}
+```
+
+Each way to reach a person is a channel, an address there, and `when` it is used:
+
+- **Nothing:** for every page.
+- **`when: failed`:** as soon as no way above it took the page. The ways above are still retried, so once the service is
+  back the person may get the page twice. A later "cleared" note goes wherever its page went, with no fallback of its own.
+- **`when: unanswered`:** only for a page that says nobody answered, or that the work is overdue. The person has to be
+  on a later level of the queue's escalation too.
+
+`everyone` is a list of ways like a person's, for a page to someone who isn't in `people`. Without it, such a page is a dead
+letter.
+
+Give each person who has to be reached at any hour two channels that don't fail together: not both in one cloud, nor both
+on one server.
+
+## ntfy
+
+It is one small server and an app, so it suits a site that allows no outside cloud.
+
+1. Run it where Relay and the phones can both reach it, closed to anyone without an account:
+
+    ```yaml
+    # docker-compose.yml
+    services:
+      ntfy:
+        image: binwiederhier/ntfy
+        command: serve
+        restart: unless-stopped
+        ports: ["80:80"]            # behind your TLS proxy
+        environment:
+          NTFY_BASE_URL: https://ntfy.field.example
+          NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+          NTFY_AUTH_DEFAULT_ACCESS: deny-all
+          NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+          NTFY_BEHIND_PROXY: "true"
+        volumes: ["ntfy:/var/lib/ntfy"]
+    volumes: {ntfy: {}}
+    ```
+
+2. Give Relay an account that may only write, and each person one that may only read their own topic:
+
+    ```bash
+    docker compose exec ntfy ntfy user add relay
+    docker compose exec ntfy ntfy access relay 'northfield-*' write-only
+    docker compose exec ntfy ntfy token add relay          # into Relay's environment, as NTFY_TOKEN
+    docker compose exec ntfy ntfy user add jo
+    docker compose exec ntfy ntfy access jo northfield-jo read-only
+    ```
+
+3. On the phone, install the ntfy app, add the server and the account, and subscribe to the topic.
+
+An urgent page has ntfy's highest priority. On Android, let that channel override Do Not Disturb in the phone's settings.
+
+**iPhones need the internet.** Apple delivers a push only from the app's own maker, so set
+`NTFY_UPSTREAM_BASE_URL: https://ntfy.sh`. Your server then tells ntfy.sh that there is a message: its id and a hash of the
+topic's address, never its words, which the phone fetches from your server. Without it, a page can take hours to
+arrive. A site that allows no outside traffic needs Android phones, or a browser left open.
+
+## Teams
+
+Microsoft is retiring the old incoming webhooks; this uses the Workflows app that replaces them.
+
+1. In Teams, open the chat or channel, choose **Workflows**, and add the template that posts when a webhook request is
+   received (*Send webhook alerts to a channel*, or to a chat).
+2. Copy the address it gives you into Relay's environment, such as `TEAMS_CONTROL_ROOM`. **Whoever has the address can
+   post**, so treat it as a password. Relay never logs it.
+3. Name it under `webhooks`, and use that name in `people`.
+
+The page is an Adaptive Card with a button that opens Conn. A chat suits one person; a channel suits a room, where each
+person's own Teams settings decide whether it makes a sound. Use Teams beside a channel that rings, not in place of one.
+
+## Email
+
+| Setting | Default | |
+|---|---|---|
+| `host`, `from` | | Required |
+| `security` | `starttls` | `tls`, or `none` for a relay on the site's own network that takes mail without a password |
+| `port` | 587, 465 or 25 | By `security` |
+| `user`, `password_env` | | If the server asks for them |
+| `originator` | | For an Adaptive Card in Outlook, below |
+
+Every email has the words and a button that opens Conn. With an `originator`, Outlook shows an Adaptive Card in its
+place, and any other mail app shows the ordinary email. Microsoft gives the id when you register the sender at its
+[Actionable Email dashboard](https://aka.ms/ActionableMessagesPortal), and it works only for Outlook.com and Exchange
+Online mailboxes. Leave it out otherwise: Outlook drops a card from a sender it doesn't know.
+
+Email is slow to be noticed. It is best as `when: failed`, or for people who only need to know.
+
+## Anything else
+
+A `webhook` channel posts JSON to a gateway for texts, voice calls, radio or public address:
+
+```yaml
+      sms:
+        type: webhook
+        url: https://sms.example.com/send
+        token_env: SMS_TOKEN                    # sent as Authorization: Bearer
+        body: {number: "{address}", text: "{title}: {message} {link}"}
+```
+
+`body` can name `to`, `address`, `title`, `message`, `link`, `tag`, `priority`, `quiet` and `withdraw`; without it,
+all of them are sent.
+
+## Check it
+
+`GET /api/info` lists each channel under the pager's bridge: what it can do, when it last took a page (`sent_at`), and how it
+last failed (`error`, `error_at`). A page that some way still refused after five tries is in
+[dead letters](operate.md), and says which channel.

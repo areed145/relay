@@ -46,6 +46,7 @@ Handler = Callable[[Envelope], Awaitable[None]]
 Responder = Callable[[Envelope], Awaitable[Any]]
 
 MOVES = "relay-moves"  # a durable's metadata: [[the pattern it had, the stream's last sequence when it changed], ...]
+GRACE_S = 2.0  # what is in hand when a consumer with ``apart`` is stopped gets this long to finish
 
 
 class RelayError(RuntimeError):
@@ -268,6 +269,7 @@ class Relay:
         max_deliver: int = 5,
         ack_wait: float = 30.0,
         batch: int = 64,
+        apart: Callable[[Envelope], str] | None = None,
     ) -> asyncio.Task[None]:
         """Run ``handler`` on every message on ``pattern``, at least once, under the durable consumer ``durable``.
 
@@ -277,6 +279,10 @@ class Relay:
         A ``durable`` that was made with another pattern on the same stream changes to this one. With ``new`` it keeps
         its place and its order: what it missed on subjects both patterns cover is still handled, and subjects only
         the new one covers start from the change. With ``all`` or ``since`` it starts again from there.
+
+        Messages are handled one after another. With ``apart``, those it gives different names are handled side by side,
+        up to ``batch`` at once, and those with the same name still in order. So a handler that waits on something slow
+        holds up only what belongs with it, and the broker is told it is still working, however long it takes.
         """
         check_pattern(pattern)
         stream = stream or await self.stream_for(pattern)
@@ -295,11 +301,16 @@ class Relay:
         )
         sub = await self.js.pull_subscribe(pattern, durable=durable, stream=stream, config=cfg)
 
+        working: dict[asyncio.Task[None], str] = {}  # with ``apart``: what is being handled, oldest first
+
         async def loop() -> None:
             try:
                 while True:
+                    if len(working) >= batch:
+                        await asyncio.wait(working, return_when=asyncio.FIRST_COMPLETED)
+                        continue
                     try:
-                        msgs = await sub.fetch(batch, timeout=1.0)
+                        msgs = await sub.fetch(batch - len(working), timeout=1.0)
                     except NatsTimeout:
                         continue
                     except asyncio.CancelledError:
@@ -312,8 +323,23 @@ class Relay:
                         if _before_move(msg, moves):
                             await msg.ack()
                             continue
-                        await self._handle(msg, handler, durable, max_deliver)
+                        if apart is None:
+                            await self._handle(msg, handler, durable, max_deliver)
+                            continue
+                        env = _decode(msg)
+                        name = apart(env) if env else ""
+                        before = next((t for t, n in reversed(working.items()) if n == name), None)
+                        work = self._handle_apart(msg, handler, durable, max_deliver, before, ack_wait / 3)
+                        started = asyncio.create_task(work, name=f"relay-handle-{durable}")
+                        working[started] = name
+                        started.add_done_callback(lambda t: working.pop(t, None))
             finally:
+                left = list(working)
+                if left:  # one cut off after it did its work, but before it said so, would be done again
+                    await asyncio.wait(left, timeout=GRACE_S)
+                for t in left:
+                    t.cancel()
+                await asyncio.gather(*left, return_exceptions=True)
                 with contextlib.suppress(Exception):
                     await sub.unsubscribe()
 
@@ -346,6 +372,27 @@ class Relay:
         cfg = replace(info.config, filter_subject=pattern, metadata=meta | {MOVES: json.dumps(moves)})
         await self.js.add_consumer(stream, cfg)
         return moves
+
+    async def _handle_apart(
+        self, msg: Msg, handler: Handler, durable: str, max_deliver: int, before: asyncio.Task[None] | None, every: float
+    ) -> None:
+        """Handle a message once the one ``before`` it is done, telling the broker meanwhile that it isn't forgotten."""
+
+        async def beat() -> None:
+            while True:
+                await asyncio.sleep(every)
+                with contextlib.suppress(Exception):  # the connection is down: the next one may get through
+                    await msg.in_progress()
+
+        beating = asyncio.create_task(beat())
+        try:
+            if before:
+                await asyncio.wait([before])
+            await self._handle(msg, handler, durable, max_deliver)
+        except Exception:
+            log.exception("%s couldn't answer for a message; the broker sends it again", durable)
+        finally:
+            beating.cancel()
 
     async def _handle(self, msg: Msg, handler: Handler, durable: str, max_deliver: int) -> None:
         env = _decode(msg)

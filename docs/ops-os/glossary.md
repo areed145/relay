@@ -92,7 +92,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | liveness | Whether a source is online or offline, or a site online or quiet, from its heartbeats. | Relay | `SourceStatus`, `SiteStatus` | `relay.<site>.source.*`, `relay.<site>.site.*` | health (that is Sigint's), presence, uptime |
 | quiet | Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news. | Relay | `SiteStatus.status` | `relay.<hub>.site.quiet` | offline (that is a source's), down, dark, dead |
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
-| page | A notification to a person's phone with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
+| page | A notification to a person, on their phone or another channel, with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
+| channel | A service pages go through: ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which reach each person, and when. | Relay | `Channel` | | target, medium, transport |
 
 ## Sigint: behavior
 
@@ -108,6 +109,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | alarm record | The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond. | Sigint | `AlarmRecord` | | alarm definition, alarm config |
 | asset | Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity. | Sigint | `Asset`, `AssetRegistry`, `LatticeAssets` | | equipment, device |
 | data source | Where Sigint reads tags from: PI, Kusto, InfluxDB, a file. | Sigint | `FrameSource`, `FileSource`, `PISource`, `KustoSource` | | source (alone: that is a message's publisher), feed |
+| reading | One value of a tag at one time. On a limit's alert, the newest one past the limit, with its unit, the limit and since when, so a page can say "57 °F, below 60". | Sigint | | `data.reading` on `sigint.<site>.alert.*` | measurement, sample (in text for people), score |
 | forecast | A monitor that alerts when a tag's trend will cross a threshold within its horizon, and the alert it opens, which says how long is left. | Sigint | `TrendForecaster` | `data.time_to_threshold_s` | prediction, projection, early warning |
 | knock-on | An alert that opened while something upstream of it, or its own forecast, was alerting. Sigint marks it `consequence_of` its root; a person's label can still say otherwise. | Sigint | | `data.consequence_of` | child alert, duplicate |
 | root | The first alert in a chain of knock-ons, and the entity it is about. What the marks point at, not a diagnosis. | Sigint | | `data.root_entity`, `data.root_correlation` | root cause (that is a conclusion), parent |

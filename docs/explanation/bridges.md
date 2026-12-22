@@ -103,54 +103,52 @@ the same values.
 
 ## Pager
 
-The `notify` bridge gets pages to people's phones, with a link into Conn. Dispatch decides who is told, when and in what
-words ([decision 4](decisions/0004-dispatch-pages.md)) and publishes `work.<site>.page.*`; the bridge knows each
-person's phone:
+The `notify` bridge gets pages to people, with a link into Conn. Dispatch decides who is told, when and in what
+words ([decision 4](decisions/0004-dispatch-pages.md)) and publishes `work.<site>.page.*`; the bridge knows how to reach
+each person, on one or more channels ([decision 10](decisions/0010-a-person-has-several-channels.md)):
 
 ```yaml
 - name: pager
   type: notify
+  channels:                                       # ntfy, teams, email, homeassistant or webhook
+    ntfy: {type: ntfy, url: "https://ntfy.field.example", token_env: NTFY_TOKEN}
+    email: {type: email, host: smtp.field.example, from: "Ops OS <ops@field.example>"}
+  people:
+    jo: [{ntfy: northfield-jo}, {email: jo@field.example, when: failed}]
+  links:                                          # where a tap goes, by what the page is about
+    case: "https://conn.field.example/m/#/case/{case_id}"
+    triage: "https://conn.field.example/m/#/"
+    command: "https://conn.field.example/m/#/command/{command_id}"
+    handover: "https://conn.field.example/m/#/handover/{handover_id}"
+  routes:
+    - {match: "work.*.page.*", page: true}
+```
+
+[Page people](../how-to/page-people.md) has each channel's setup, and what it can do. With one channel for everybody,
+`target` is shorter, with `phones` for `people` and `services` for `everyone`:
+
+```yaml
   target:
     type: homeassistant
     url: "http://homeassistant.local:8123"
     token_env: LAKE_HA_TOKEN
     phones: {adam: [mobile_app_adams_phone]}      # person -> notify.<service>, one or more
-  links:                                          # where a tap goes, by what the page is about
-    case: "https://conn.lake.home/m/#/case/{case_id}"
-    triage: "https://conn.lake.home/m/#/"
-    command: "https://conn.lake.home/m/#/command/{command_id}"
-    handover: "https://conn.lake.home/m/#/handover/{handover_id}"
-  routes:
-    - {match: "work.*.page.*", page: true}
 ```
 
 | In the message | Does |
 |---|---|
-| `to` | The people it goes to. Someone who isn't in `phones` gets it on `target.services`, if set; otherwise it is a dead letter |
+| `to` | The people it goes to. Someone who isn't in `people` gets it on `everyone`'s channels, if set; otherwise it is a dead letter |
 | `title`, `message` | Shown as they are |
-| `tag` | A page with the same tag replaces the one on the phone |
+| `tag` | A page with the same tag replaces the one on the phone, where the channel can |
 | `about` | Picks the link |
-| `quiet`, `withdraw` | No sound, or take the page away |
-| `at`, `final` | When it was decided, and whether it ends its tag. A page retried, or delivered more than `late_after_s` (30) after `at`, is dropped for a phone that a later message rings about the same tag, or when a later one ends it |
+| `priority` | How loudly it rings, where the channel can |
+| `reason` | `unanswered` and `overdue` also go the ways marked `when: unanswered` |
+| `quiet`, `withdraw` | No sound, or take the page away, where the channel can |
+| `at`, `final` | When it was decided, and whether it ends its tag. A page retried, or delivered more than `late_after_s` (30) after `at`, is dropped for a person whom a later message rings about the same tag, or when a later one ends it |
 
-One phone that can't be reached holds up no other: every address is tried, and a retry goes only to those that failed.
+One way that fails holds up no other: every one is tried, and a retry goes only to those that failed.
 
-A **`webhook` target** posts JSON to any pager with an HTTP API, for a site without Home Assistant. `phones` maps each
-person to the address that pager knows, and `body` shapes the JSON; without it, the page's own fields are sent:
-
-```yaml
-  target:
-    type: webhook
-    url: "https://pager.example.com/publish"
-    token_env: PAGER_TOKEN                        # sent as Authorization: Bearer
-    phones: {jo: [field-oncall]}
-    body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}",
-           tag: "{tag}", silent: "{quiet}"}
-```
-
-A `body` that doesn't say `{withdraw}` can't take a page away, so a withdrawal isn't sent to that pager.
-
-A route without `page: true` makes a page out of any message, for everyone in `target.services`, with its own `when`,
+A route without `page: true` makes a page out of any message, for `everyone`, with its own `when`,
 `title`, `message` and `link` templates. They name the payload's top-level fields and `site`, `kind`, `event`,
 `correlation` and `entity`. Sending a notification is delivery; calling any other Home Assistant service is control,
 and belongs to Helm.
