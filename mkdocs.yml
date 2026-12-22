@@ -124,7 +124,8 @@ nav:
       - Bridges: explanation/bridges.md
       - Last values and liveness: explanation/state.md
       - Decisions:
-          - One failure is one case: explanation/decisions/0001-one-failure-one-case.md
+          - 1. Site liveness: explanation/decisions/0001-site-liveness.md
+          - 2. One failure is one case: explanation/decisions/0002-one-failure-one-case.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

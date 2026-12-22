@@ -1,4 +1,4 @@
-# 1. One failure is one case
+# 2. One failure is one case
 
 Accepted December 2026. Issues: [#119](https://github.com/areed145/relay/issues/119),
 [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72),

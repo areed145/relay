@@ -1,6 +1,6 @@
 """Last values: what each entity is now, and whether each source is alive, kept in NATS KV.
 
-Two buckets per node, both fed from what Relay already carries:
+Three buckets per node, all fed from what Relay already carries:
 
 ``RELAY_STATE``
     Each entity's live state as a set of *components*, one per kind of fact (temperature, door, power), keyed
@@ -13,9 +13,13 @@ Two buckets per node, both fed from what Relay already carries:
     A source whose heartbeats stop reads as offline after two intervals, the way an MQTT last will or a Sparkplug
     death certificate would say it.
 
+``RELAY_SITES`` (at the hub)
+    Each site's liveness, keyed ``<site>``: online, quiet or unknown, since when, and its last heartbeat. Written by
+    :class:`relay.sites.SiteKeeper`.
+
 Quality follows OPC UA and SCADA practice: ``good``, ``uncertain`` or ``bad``. A source says ``bad`` itself (Home
 Assistant's ``unavailable``); Relay downgrades ``good`` to ``uncertain`` once a value is older than its expected
-interval or its source is offline. A component past its expiry drops out of the entity and is listed as stale.
+interval, its source is offline or its site is quiet. A component past its expiry drops out of the entity and is listed as stale.
 
 Keeping the last value is buffering, so it is Relay's; deciding what a value means is not.
 """
@@ -46,6 +50,7 @@ log = logging.getLogger("relay.state")
 
 STATE_BUCKET = "RELAY_STATE"
 SOURCES_BUCKET = "RELAY_SOURCES"
+SITES_BUCKET = "RELAY_SITES"
 QUALITIES = ("good", "uncertain", "bad")
 _KEY_SAFE = re.compile(r"[^-/_=a-zA-Z0-9]")
 
@@ -136,12 +141,14 @@ class Component:
             message=d.get("message"),
         )
 
-    def view(self, now: datetime, source_online: bool | None = None) -> dict[str, Any]:
-        """As a reader sees it now: quality downgraded for age or a dead source, and its age in seconds."""
+    def view(self, now: datetime, source_online: bool | None = None, site_quiet: bool = False) -> dict[str, Any]:
+        """As a reader sees it now: quality downgraded for age, a dead source or a quiet site, and its age in seconds."""
         age = (now - self.time).total_seconds()
         quality, why = self.quality, None
         if quality == "good" and self.stale_after and age > self.stale_after:
             quality, why = "uncertain", f"older than its expected interval of {self.stale_after:.0f}s"
+        if quality == "good" and site_quiet:
+            quality, why = "uncertain", f"site {self.site} is quiet"
         if quality == "good" and source_online is False:
             quality, why = "uncertain", f"source {self.source} is offline"
         out: dict[str, Any] = {
@@ -260,6 +267,70 @@ class SourceStatus:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class SiteStatus:
+    """Whether a site's Relay is being heard at the hub."""
+
+    site: str
+    status: str  # online, quiet, or unknown (never heard)
+    since: datetime
+    last_seen: datetime | None
+    interval: float
+    grace: int
+    event: str | None = None  # the relay.site.quiet message, while quiet
+
+    def encode(self) -> bytes:
+        return json.dumps(
+            {
+                "site": self.site,
+                "status": self.status,
+                "since": _iso(self.since),
+                "last_seen": _iso(self.last_seen) if self.last_seen else None,
+                "interval": self.interval,
+                "grace": self.grace,
+                "event": self.event,
+            }
+        ).encode()
+
+    @classmethod
+    def decode(cls, raw: bytes) -> SiteStatus:
+        d = json.loads(raw)
+        return cls(
+            site=d["site"],
+            status=d["status"],
+            since=datetime.fromisoformat(d["since"]),
+            last_seen=_parse(d.get("last_seen")),
+            interval=float(d["interval"]),
+            grace=int(d["grace"]),
+            event=d.get("event"),
+        )
+
+    @property
+    def patience(self) -> float:
+        """Seconds without a heartbeat before the site is quiet: ``grace`` heartbeats, and a quarter for jitter."""
+        return (self.grace + 0.25) * self.interval
+
+    def view(self, now: datetime) -> dict[str, Any]:
+        """As a reader sees it now. An ``online`` that nobody has refreshed (the hub's own Relay stopped) isn't."""
+        gap = (now - self.last_seen).total_seconds() if self.last_seen else None
+        status, since, reason = self.status, self.since, None
+        if status == "online" and gap is not None and gap > self.patience:
+            status, since = "quiet", self.last_seen or self.since
+        if status == "quiet" and gap is not None:
+            reason = f"no heartbeat for {gap:.0f}s"
+        elif status == "unknown":
+            reason = "never heard from"
+        return {
+            "site": self.site,
+            "status": status,
+            "since": _iso(since),
+            "last_seen": _iso(self.last_seen) if self.last_seen else None,
+            "interval_s": self.interval,
+            "grace": self.grace,
+            "reason": reason,
+        }
+
+
 async def _bucket(relay: Relay, name: str, description: str) -> KeyValue:
     try:
         return await relay.js.key_value(name)
@@ -270,12 +341,13 @@ async def _bucket(relay: Relay, name: str, description: str) -> KeyValue:
 
 
 class StateView:
-    """Reads and writes both buckets. The writer is ``StateKeeper``; anyone with a connection can read."""
+    """Reads and writes the buckets. The writer is ``StateKeeper``; anyone with a connection can read."""
 
     def __init__(self, relay: Relay) -> None:
         self.relay = relay
         self._state: KeyValue | None = None
         self._sources: KeyValue | None = None
+        self._sites: KeyValue | None = None
 
     async def state_bucket(self) -> KeyValue:
         if self._state is None:
@@ -286,6 +358,11 @@ class StateView:
         if self._sources is None:
             self._sources = await _bucket(self.relay, SOURCES_BUCKET, "Relay: liveness of each source")
         return self._sources
+
+    async def sites_bucket(self) -> KeyValue:
+        if self._sites is None:
+            self._sites = await _bucket(self.relay, SITES_BUCKET, "Relay: liveness of each site, as the hub hears it")
+        return self._sites
 
     # -- writing ---------------------------------------------------------------------------------------------
     async def put(self, c: Component) -> bool:
@@ -334,6 +411,18 @@ class StateView:
         rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), f"{site or '*'}.*")]
         return sorted((s.view(now) for s in rows), key=lambda s: (s["site"], s["source"]))
 
+    async def site_statuses(self) -> dict[str, SiteStatus]:
+        rows = [SiteStatus.decode(v) for v in await self._all(await self.sites_bucket(), "*")]
+        return {s.site: s for s in rows}
+
+    async def sites(self) -> list[dict[str, Any]]:
+        """Each site's liveness as the hub hears it. Empty at a leaf, which hears nobody else."""
+        now = utcnow()
+        return [s.view(now) for _, s in sorted((await self.site_statuses()).items())]
+
+    async def _quiet(self) -> set[str]:
+        return {s["site"] for s in await self.sites() if s["status"] == "quiet"}
+
     async def _online(self) -> dict[tuple[str, str], bool]:
         now = utcnow()
         rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), "*.*")]
@@ -348,13 +437,13 @@ class StateView:
         rows = [Component.decode(v) for v in await self._all(kv, f"{site or '*'}.{key_token(entity)}.*")]
         if not rows:  # a ref whose messages carried Lattice ids: find it by the ref they recorded
             rows = [c for c in await self.components(site) if c.ref == entity]
-        return self._group(rows, await self._online())
+        return self._group(rows, await self._online(), await self._quiet())
 
     async def entities(self, site: str | None = None) -> list[dict[str, Any]]:
-        return self._group(await self.components(site), await self._online())
+        return self._group(await self.components(site), await self._online(), await self._quiet())
 
     @staticmethod
-    def _group(rows: list[Component], online: dict[tuple[str, str], bool]) -> list[dict[str, Any]]:
+    def _group(rows: list[Component], online: dict[tuple[str, str], bool], quiet: set[str]) -> list[dict[str, Any]]:
         now = utcnow()
         out: dict[tuple[str, str], dict[str, Any]] = {}
         for c in sorted(rows, key=lambda c: (c.site, c.entity, c.component)):
@@ -363,7 +452,7 @@ class StateView:
             )
             if c.ref and c.ref not in e["refs"]:
                 e["refs"].append(c.ref)
-            v = c.view(now, online.get((c.site, c.source)))
+            v = c.view(now, online.get((c.site, c.source)), c.site in quiet)
             (e["stale"] if now > c.expires else e["components"])[c.component] = v
         return list(out.values())
 

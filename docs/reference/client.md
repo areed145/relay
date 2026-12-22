@@ -49,6 +49,7 @@ dead letters with the error. Raise `relay.Reject` for a message that will never 
 |---|---|
 | `state(entity=None, *, site=None)` | What an entity is now (by Lattice id or the source's name), or every entity: live components and stale ones. See [Last values and liveness](../explanation/state.md). |
 | `sources(*, site=None)` | Each source's liveness |
+| `sites()` | Each site's liveness as the hub hears it. Empty at a leaf. |
 
 ## Request and reply
 

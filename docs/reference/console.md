@@ -13,6 +13,7 @@ live traffic.
 | Publishers | `4` | Who publishes what, and how many were rejected, as counted by the guard |
 | Kinds | `5` | The schema registry. Click a kind for its schemas. |
 | Dead letters | `6` | Messages a consumer or the guard couldn't handle, with the reason and the body |
+| Liveness | `7` | Which sites this hub is hearing and which have gone quiet, and which of this node's sources are online |
 
 ![Consumers, by how far behind they are](../assets/screens/console-consumers.png)
 

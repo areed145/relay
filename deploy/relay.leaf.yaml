@@ -12,6 +12,9 @@ registry:
   paths: [/etc/relay/kinds]
 topology:
   role: leaf
+  hub_site: lake
+  from_hub:             # kept here too, so Sigint at this house learns from what was decided at the hub
+    - work.*.case.triaged
   sites: [lake, hewie]
   domains:
     ha: {max_age: 30d}

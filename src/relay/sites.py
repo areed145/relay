@@ -1,0 +1,147 @@
+"""Site liveness: every node says it is there, and the hub notices when one stops.
+
+Each ``relay serve`` publishes ``relay.<site>.site.heartbeat`` (live, not stored) every ``liveness.interval``, with the
+interval it keeps, so the hub's patience follows the site's own pace. The hub listens for them, keeps each site's
+status in ``RELAY_SITES``, and publishes, stored in ``RELAY_RELAY``::
+
+    relay.<hub>.site.quiet    ``grace`` heartbeats in a row were missed: {site, last_seen, interval_s, grace}
+    relay.<hub>.site.back     a quiet site's heartbeat was heard again: {site, last_seen, quiet_s}
+
+``back`` carries the ``quiet`` message's id as its correlation and causation, so whatever was opened on one is closed
+by the other. Relay says only that it can't hear the site; whether that is a dead link or a dead house, and who should
+look, is for others.
+
+The hub judges a site only while it is listening itself: after a restart, or when its own connection to NATS returns,
+every site gets its full patience again. A configured site that has never been heard is ``unknown``, not quiet, so
+adding a site to the config before it is installed raises nothing.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from dataclasses import replace
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from nats.js.errors import KeyNotFoundError
+
+from .config import Role
+from .envelope import Envelope, utcnow
+from .state import SiteStatus, StateView
+
+if TYPE_CHECKING:
+    from .client import Relay
+    from .config import Config
+
+log = logging.getLogger("relay.sites")
+
+HEARTBEAT = "relay.site.heartbeat"
+QUIET = "relay.site.quiet"
+BACK = "relay.site.back"
+
+
+class SiteKeeper:
+    """Runs inside ``relay serve``: sends this site's heartbeat and, at a hub, keeps every site's status."""
+
+    def __init__(self, relay: Relay, cfg: Config, view: StateView | None = None) -> None:
+        self.relay = relay
+        self.cfg = cfg
+        self.view = view or StateView(relay)
+        self.interval, _ = cfg.liveness.limits(cfg.site)
+        self.sites: dict[str, SiteStatus] = {}
+        self.listening: datetime | None = None  # since when the hub has been able to hear; None while it can't
+        self.tasks: list[asyncio.Task[None]] = []
+        self._lock = asyncio.Lock()
+
+    async def start(self) -> None:
+        if self.cfg.topology.role is Role.HUB:
+            await self._load()
+            await self.relay.subscribe(f"relay.*.{HEARTBEAT.split('.', 1)[1]}", self.heard)
+            self.tasks.append(asyncio.create_task(self._watch(), name="site-watch"))
+        self.tasks.append(asyncio.create_task(self._beat(), name="site-heartbeat"))
+
+    async def _load(self) -> None:
+        """Pick up where the last run left off; forget sites no longer configured."""
+        kept = await self.view.site_statuses()
+        kv = await self.view.sites_bucket()
+        for gone in kept.keys() - set(self.cfg.topology.sites):
+            with contextlib.suppress(KeyNotFoundError):
+                await kv.delete(gone)
+        for site in self.cfg.topology.sites:
+            interval, grace = self.cfg.liveness.limits(site)
+            old = kept.get(site) or SiteStatus(site, "unknown", utcnow(), None, interval, grace)
+            await self._keep(replace(old, grace=grace))
+
+    async def _keep(self, st: SiteStatus) -> None:
+        await (await self.view.sites_bucket()).put(st.site, st.encode())
+        self.sites[st.site] = st
+
+    # -- this site's heartbeat -------------------------------------------------------------------------------
+    async def _beat(self) -> None:
+        while True:
+            if self.relay.connected:  # a heartbeat queued while cut off would be a lie when it arrives
+                try:
+                    await self.relay.publish(HEARTBEAT, {"interval_s": self.interval}, durable=False)
+                except Exception as e:  # a missed heartbeat must never stop the node
+                    log.warning("heartbeat not sent: %s", e)
+            await asyncio.sleep(self.interval)
+
+    # -- the hub's watch -------------------------------------------------------------------------------------
+    async def heard(self, env: Envelope) -> None:
+        """A site's heartbeat arrived."""
+        site, now = env.source.site, utcnow()
+        async with self._lock:
+            old = self.sites.get(site)
+            if old is None:
+                log.warning("heartbeat from %r, which is not one of this deployment's sites", site)
+                return
+            data = env.data if isinstance(env.data, dict) else {}
+            pace = data.get("interval_s")
+            interval = float(pace) if isinstance(pace, int | float) and pace > 0 else old.interval
+            st = replace(old, status="online", last_seen=now, interval=interval, event=None)
+            if old.status != "online":
+                st = replace(st, since=now)
+            if old.status == "quiet":
+                gap = (now - old.last_seen).total_seconds() if old.last_seen else None
+                await self.relay.publish(
+                    BACK,
+                    {"site": site, "last_seen": old.last_seen.isoformat() if old.last_seen else None, "quiet_s": gap},
+                    correlation=old.event,
+                    causation=old.event,
+                )
+                log.info("site %s is back after %.0fs", site, gap or 0)
+            await self._keep(st)
+
+    async def check(self, now: datetime | None = None) -> list[str]:
+        """Call quiet every site whose heartbeats stopped; returns them. A publish that fails is tried again."""
+        now = now or utcnow()
+        if not self.relay.connected:
+            self.listening = None
+            return []
+        if self.listening is None:
+            self.listening = now
+        out = []
+        async with self._lock:
+            for st in list(self.sites.values()):
+                if st.status != "online" or st.last_seen is None or st.site == self.cfg.site:
+                    continue
+                if (now - max(st.last_seen, self.listening)).total_seconds() <= st.patience:
+                    continue
+                env = await self.relay.publish(
+                    QUIET,
+                    {"site": st.site, "last_seen": st.last_seen.isoformat(), "interval_s": st.interval, "grace": st.grace},
+                )
+                await self._keep(replace(st, status="quiet", since=now, event=env.id))
+                log.warning("site %s is quiet: last heard %s", st.site, st.last_seen.isoformat())
+                out.append(st.site)
+        return out
+
+    async def _watch(self) -> None:
+        while True:
+            try:
+                await self.check()
+            except Exception as e:
+                log.warning("site check failed, will retry: %s", e)
+            await asyncio.sleep(min([1.0, *(s.interval / 4 for s in self.sites.values())]))

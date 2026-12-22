@@ -29,6 +29,9 @@ state:                  # last values (relay state <entity>) and liveness (relay
       components:
         temperature: {stale_after: 15m, expire_after: 1h}   # the freezer sensor reports every few minutes
         door: {stale_after: 12h, expire_after: 7d}           # doors report only when they change
+liveness:               # every node says it is there; the hub publishes relay.lake.site.quiet when one stops
+  interval: 20s
+  grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
 http:
   port: 8096
   # token: from RELAY_TOKEN
