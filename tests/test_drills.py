@@ -212,12 +212,9 @@ def test_field_register_fits_its_ontology() -> None:
     assert {s for r in src["records"] for s in r.get("identifiers", {})} <= set(onto["identifiers"])
 
 
-def test_field_assets_name_elements_in_the_register() -> None:
-    af = _field_loader()
-    elements, _ = af.read_dir(DRILL / "gas-lift" / "register")
-    names = {f"af_element=northfield/{e['element']}" for e in elements}
+def test_field_assets_are_one_select_per_kind() -> None:
     cfg = yaml.safe_load((DRILL / "gas-lift" / "sigint" / "assets.yaml").read_text())
-    assert {a["entity"] for a in cfg["assets"]} <= names and len(cfg["assets"]) == 28
+    assert [a["select"]["kind"] for a in cfg["assets"]] == ["station", "compressor", "well"]
 
 
 def test_the_sensor_named_for_an_area_measures_it() -> None:

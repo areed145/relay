@@ -43,7 +43,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
 from drillkit import Stack, args, kpis, never, section, step, until  # noqa: E402
 
-TRIP_UNIT = "glc-unit-b"
+TRIP_UNIT = "glc-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
 
 
