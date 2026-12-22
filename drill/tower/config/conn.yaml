@@ -8,4 +8,4 @@ neighbors:
   dispatch: {url: "http://127.0.0.1:8300"}
   helm:     {url: "http://127.0.0.1:8302"}
   seer:     {url: "http://127.0.0.1:8304"}
-panels: [triage, health, sources, state, work, cases, alerts, commands, answers]
+panels: [triage, health, sources, state, work, handovers, cases, alerts, commands, answers]

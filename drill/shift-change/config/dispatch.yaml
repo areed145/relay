@@ -8,6 +8,8 @@ nats: {servers: ["nats://127.0.0.1:4227"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8500}
 sla: {sweep: 5s}
+helm: {url: "http://127.0.0.1:8502"}                    # a handover takes the commands waiting on someone too
+handover: {accept_within: 10m, escalate_to: supervisor}
 
 roles:
   kim: [operator]       # nights

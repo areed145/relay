@@ -17,7 +17,8 @@ a person's approval, ever.
 2. 00:05 GS-28R walks out of tolerance: an alarm, a case, a page to the local control position, all within seconds.
    ana accepts it; Seer briefs it from the lesson; the respond step is ana's.
 3. ana asks Helm to transfer GS-28R to its standby transmitter; tech ops is paged to approve. Seer can't approve.
-4. ben relieves ana at local control: her respond step is handed to him.
+4. ben relieves ana at local control: she offers the position her work with a briefing, and he accepts it, the
+   waiting transfer included.
 5. Tech ops doesn't answer within the one-minute window: Helm expires the command.
 6. 00:09 CCR-28L's edge lights dim while local control is busy: nobody triages it within its minute, and Dispatch
    escalates it to the controller in charge.
@@ -39,7 +40,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -127,23 +128,23 @@ def drill(s: Stack) -> int:
     mine = [t["id"] for t in s.work("ana")]
     assert respond["id"] in mine, mine
     step(f"ana's work: {len(mine)} task(s), the glide slope's respond step among them")
-    r = s.act("handoff_task", respond["id"], "ana", person="ben")
-    if r.status_code >= 400:
-        note(f"Conn can't hand a task over ({r.status_code}: {_detail(r)}): a relief goes around Conn to Dispatch's API")
-    r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "ana", "person": "ben"})
+    said = {"summary": "GS-28R is out and ILS 28R is closed", "watch": "The transfer to standby needs tech ops", "unusual": ""}
+    r = s.act("offer_handover", "", "ana", role="local-control", note=said)  # to the position, not to a name
     r.raise_for_status()
-    s.act("claim_task", respond["id"], "ben").raise_for_status()  # a hand-off is taken, not only given (#51)
+    relief = r.json()["id"]
+    assert respond["id"] in [t["id"] for t in s.work("ana")], "ana has it until ben accepts"
+    took = s.act("accept_handover", relief, "ben").json()
+    assert took["state"] == "accepted" and [c["state"] for c in took["commands"]] == ["moved"], took
     moved = next(t for t in s.work("ben") if t["id"] == respond["id"])
     assert moved["assignee"] == "ben", moved
-    step(f"ben took the respond step; it is still due at {moved['due'][11:19]}")
-    note(
-        "A hand-off carries no briefing: Dispatch's handoff takes a person and nothing else, so what ana tells ben "
-        "(ILS 28R closed, transfer asked, approach told) lives only in their heads"
-    )
-    r = http.post(f"{helm}/commands/{cmd['id']}/cancel", json={"by": "ben"})
+    step(f"ana offered the position her work, briefed, and ben accepted it in Conn; it is still due at {moved['due'][11:19]}")
+    until("the briefing on the case", lambda: _said(s, case["id"], said["summary"]), 15)
+    held = s.command(cmd["id"])
+    assert held["owner"] == "ben" and held["requested_by"] == "ana", held
+    r = http.post(f"{helm}/commands/{cmd['id']}/cancel", json={"by": "ana"})
     assert r.status_code == 409, r.text
-    note(f"The command ana asked for stays hers: ben can't cancel or take it over ({_detail(r)})")
-    report["handoff_note_kept"] = False
+    step(f"The briefing is on the case, and the transfer ana asked for is ben's to follow: '{_detail(r)}'")
+    report["handoff_note_kept"] = True
 
     # -- 5. the time limit on approval ---------------------------------------------------------------------------------
     section("Tech ops doesn't answer within the minute")
@@ -266,6 +267,12 @@ def _respond_by(case: dict[str, Any], within_s: float) -> pd.Timestamp:
 def _left(task: dict[str, object]) -> str:
     secs = (pd.Timestamp(str(task["due"])) - pd.Timestamp.now(tz="UTC")).total_seconds()
     return f"{secs / 60:.1f} min"
+
+
+def _said(s: Stack, case_id: str, text: str) -> bool:
+    """Whether a case's timeline in Conn says this."""
+    v = s.http.get(f"{s.url('conn')}/api/case/{case_id}").json()
+    return any(text in str(x.get("what")) for x in v.get("timeline", []))
 
 
 def _detail(r: object) -> str:

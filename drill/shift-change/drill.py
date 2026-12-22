@@ -14,7 +14,8 @@ step, a command waiting for approval, an escalation) from the night shift to the
 1. 18:00 to 03:00: MW-04's gas rate falls for six hours; nothing alarms until it crosses its limit.
 2. The alarm: a case and a page to the operator's console; kim (nights) accepts it; Seer briefs it from the lesson.
 3. kim asks Helm to shut MW-04 in for an hour; the supervisor's phone is paged; ned (nights) leaves it for the day.
-4. 06:00 handover: kim hands the respond step to lee (days); the command stays kim's; Seer is asked what happened.
+4. 06:00 handover: kim offers it all to lee (days) with a note; lee accepts, and the case, the respond step and the
+   waiting command are lee's; Seer is asked what happened, on the case.
 5. The respond step runs past its time: Dispatch escalates it to the supervisors, all of them.
 6. sue (days) approves kim's shut-in; Helm runs it; the well unloads; the alert and the case close after the shift
    that opened them has gone home.
@@ -120,33 +121,49 @@ def drill(s: Stack) -> int:
     s.put_on("operator", "lee")
     s.put_on("supervisor", "sue")
     step("lee and sue are on: Dispatch's queues and pages are theirs")
-    kims = s.work("kim")
-    step(f"kim's work at handover: {len(kims)} task(s): " + ", ".join(f"{t['title']}" for t in kims))
-    open_cmds = [
-        c for c in http.get(f"{s.url('helm')}/commands", params={"state": "pending"}).json() if c.get("requested_by") == "kim"
-    ]
-    r = s.act("handoff_task", respond["id"], "kim", person="lee")
-    via = "Conn" if r.status_code < 400 else "Dispatch's API (Conn has no hand-off)"
-    r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "kim", "person": "lee"})
+    [offer] = [s.http.get(f"{s.url('conn')}/api/handover", params={"viewer": "kim"}).json()["draft"]]
+    assert [c["id"] for c in offer["cases"]] == [case["id"]], offer
+    assert [t["id"] for t in offer["tasks"]] == [respond["id"]] and [c["id"] for c in offer["commands"]] == [cmd["id"]], offer
+    assert offer["next"] == ["lee"], offer
+    step("Conn lists what kim leaves in flight (the case, its respond step, the shut-in) and that lee is next")
+    n = len(pager.pages)
+    said = {
+        "summary": "MW-04 is loading up. Shut-in asked for; sue has to approve it.",
+        "watch": "Casing pressure once it is shut in",
+        "unusual": "ned left the approval for the day crew",
+    }
+    r = s.act("offer_handover", "", "kim", person="lee", note=said)
     r.raise_for_status()
-    step(f"kim handed the respond step to lee through {via}")
-    note(
-        f"A shift handover is one task at a time, with no note: kim's {len(kims)} task(s) move one by one, her "
-        f"{len(open_cmds)} pending command(s) don't move at all, and nothing lists what a shift leaves in flight"
+    ho = r.json()
+    pg = until("the page about the handover", lambda: pager.about(ho["id"], n), 15)
+    assert pg["service"] == "lees_phone", pg
+    assert next(t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"])["assignee"] == "kim"
+    assert s.command(cmd["id"])["owner"] == "kim"
+    step(f"kim offered it all to lee with a note; paged {pg['service']}. Until lee accepts, it is still kim's")
+    seen = s.http.get(f"{s.url('conn')}/api/handover/{ho['id']}").json()["handover"]
+    assert seen["note"] == said, seen
+    took = s.act("accept_handover", ho["id"], "lee").json()
+    assert took["state"] == "accepted" and took["settled_by"] == "lee" and not took["skipped"], took
+    assert [c["state"] for c in took["commands"]] == ["moved"], took
+    assert s.case(case["id"])["data"]["assignee"] == "lee" and not s.work("kim"), s.work("kim")
+    assert [t["id"] for t in s.work("lee") if t["assignee"] == "lee"] == [respond["id"]], s.work("lee")
+    now = s.command(cmd["id"])
+    assert now["owner"] == "lee" and now["requested_by"] == "kim" and now["state"] == "pending", now
+    assert now["audit"][-1]["event"] == "reassigned" and http.get(f"{s.url('helm')}/audit/verify").json()["ok"], now["audit"]
+    for who in ("kim", "lee"):  # moving it lets neither of them approve it
+        assert s.act("approve_command", cmd["id"], who).status_code == 409, who
+    step("lee accepted it in Conn with the note in view: the case, the step and the waiting shut-in are lee's, by name")
+    note_kept = until(
+        "the note on the case", lambda: any(said["summary"] in str(x["what"]) for x in _timeline(s, case["id"])), 15
     )
-    seer_q = s.act("ask", "", "lee", question="What happened on MW-04 overnight, and what is still open?", entities=[mw04.entity])
-    if seer_q.status_code < 400:
-        ans = seer_q.json()
-        on_case = [
-            a for a in http.get(f"{s.url('seer')}/answers", params={"case_id": case["id"]}).json() if a["id"] == ans.get("id")
-        ]
-        step(f"lee asked Seer in Conn: '{(ans.get('text') or '').splitlines()[0][:90]}'")
-        if not on_case:
-            note(
-                "lee's question about MW-04 isn't on its case: Conn's ask forwards entities but no case_id, so the "
-                "handover answer is not in the case's history for the next shift"
-            )
-    report["pending_commands_at_handover"] = len(open_cmds)
+    question = "What happened on MW-04 overnight, and what is still open?"
+    seer_q = s.act("ask", "", "lee", question=question, entities=[mw04.entity], case_id=case["id"])
+    seer_q.raise_for_status()
+    ans = seer_q.json()
+    on_case = http.get(f"{s.url('seer')}/answers", params={"case_id": case["id"]}).json()
+    assert ans["id"] in [a["id"] for a in on_case], on_case
+    step(f"lee asked Seer in Conn, and the answer is on the case: '{(ans.get('text') or '').splitlines()[0][:90]}'")
+    report |= {"commands_handed_over": len(took["commands"]), "handover_note_kept": note_kept}
 
     # -- 5. the escalation ---------------------------------------------------------------------------------------------
     section("The respond step runs past its time")
@@ -177,10 +194,16 @@ def drill(s: Stack) -> int:
     assert done["state"] == "succeeded", done
     step(
         f"sue approved it in Conn; Helm ran {done['action']} on '{done['adapter']}' for {done['requested_by']}, "
-        f"who went home at 06:00"
+        f"and it is {done['owner']}'s to follow"
     )
+    assert done["owner"] == "lee", done
+    s.act("handoff_task", respond["id"], "sue", person="lee", note="The shut-in is running; see it through").raise_for_status()
+    for who in ("sue", "lee"):  # relay#51: a hand-off waits for its receiver, in both people's work
+        [row] = [t for t in s.work(who) if t["id"] == respond["id"]]
+        assert row["assignee"] is None and row["offer"]["person"] == "lee", row
     s.act("claim_task", respond["id"], "lee").raise_for_status()
-    step("lee claimed the respond step back from the supervisors' queue")
+    assert [t["assignee"] for t in s.work("lee") if t["id"] == respond["id"]] == ["lee"] and not s.work("sue")
+    step("sue handed the respond step back to lee: it was in both their work until lee took it")
     t = at("06:00")
     closed_at = None
     while t < data.index[-1]:

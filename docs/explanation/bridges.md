@@ -104,6 +104,7 @@ person's phone:
     case: "https://conn.lake.home/m/#/case/{case_id}"
     triage: "https://conn.lake.home/m/#/"
     command: "https://conn.lake.home/m/#/command/{command_id}"
+    handover: "https://conn.lake.home/m/#/handover/{handover_id}"
   routes:
     - {match: "work.*.page.*", page: true}
 ```

@@ -64,7 +64,7 @@ the new work lands here, because most of an operations center's work is deciding
 | Triage: accept, decline, merge | incident.io: commit only to real problems | 1 | [#84](https://github.com/areed145/relay/issues/84) |
 | Case lifecycle: statuses apart from severity, timestamps, a post-incident flow | incident.io's lifecycle | 2 | [#85](https://github.com/areed145/relay/issues/85) |
 | Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | Built | [#72](https://github.com/areed145/relay/issues/72) |
-| On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | 2 | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
+| On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | Built | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
 | Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |

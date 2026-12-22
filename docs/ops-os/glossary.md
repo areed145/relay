@@ -127,7 +127,9 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
 | grouping | Putting a knock-on in its root's open case (`group_by`) instead of opening another. Undone when the root is declined. | Dispatch | | `joined: grouped` on `work.<site>.case.repeated` | merge (that is a person's), correlation, deduplication |
 | triage | The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint. | Dispatch | `Triage` | `work.<site>.case.triaged` | review (that is Lattice's), acknowledge |
-| claim, release, hand off, complete | What a person or agent does with a task. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
+| claim, release, hand off, complete | What a person or agent does with a task. Handing one to a queue moves it at once; handing it to a person offers it. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
+| handover | Offering your work to the next person: a whole shift's cases, tasks and waiting commands, or one task, with a note. The next person *accepts* or *declines* it, and until then it is still yours. | Dispatch | `Handover`, `Handovers`, `HandoverState`, `HandoverConfig`, `HandedCase`, `HandedTask`, `HandedCommand`, `Note`, `Scope` | `work.<site>.handover.*` | transfer, shift report, turnover |
+| offer | What a task shows while a handover of it waits for an answer: who offered it, and to whom. | Dispatch | `Offer`, `Task.offer` | `work.<site>.handover.offered` | pending assignment, invitation |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
 | on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
@@ -148,7 +150,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | policy | Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked. | Helm | `Policy`, `Match` | `data.policy` | rule (for a policy), permission |
 | limit | A bound on a command's parameters or rate. | Helm | `Limit` | | threshold (that is Sigint's), constraint |
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
-| approval | A person's yes to a waiting command. The requester can't approve their own, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
+| approval | A person's yes to a waiting command. Nobody who asked for it or has owned it can approve it, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
+| owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
 | preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
 | adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
 | audit log | The insert-only, hash-chained record of every command event. | Helm | `AuditLog` | | history, journal |
@@ -171,7 +174,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 |---|---|---|---|---|---|
 | panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
-| Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, approve, reject, ask. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
+| Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, hand off or hand over work and answer a handover, approve, reject, ask. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
 | viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
 
 ## Kinds on Relay
@@ -216,13 +219,19 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.rota.overridden` | Dispatch | Someone was put on call for a while in place of the rota | Built |
 | `work.rota.restored` | Dispatch | An override was taken away | Built |
 | `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Planned |
-| `work.handover.accepted` | Dispatch | A person accepted a shift handover | Planned |
+| `work.handover.offered` | Dispatch | Someone offered their work, or one task, to the next person | Built |
+| `work.handover.accepted` | Dispatch | They accepted, and it is theirs | Built |
+| `work.handover.declined` | Dispatch | They declined, and it stays with whoever offered it | Built |
+| `work.handover.withdrawn` | Dispatch | Whoever offered it took it back | Built |
+| `work.handover.lapsed` | Dispatch | The one task it offered ended or went elsewhere first | Built |
+| `work.handover.escalated` | Dispatch | Nobody answered it in time | Built |
 | `work.update.posted` | Dispatch | A status update was posted on a case | Planned |
 | `control.command.requested` | Helm | A command was asked for | Built |
 | `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
 | `control.command.approved` | Helm | A person approved it | Built |
 | `control.command.rejected` | Helm | A person refused it | Built |
-| `control.command.cancelled` | Helm | The requester withdrew it | Built |
+| `control.command.cancelled` | Helm | Its owner withdrew it | Built |
+| `control.command.reassigned` | Helm | It is someone else's to follow | Built |
 | `control.command.expired` | Helm | Nobody approved it in time | Built |
 | `control.command.started` | Helm | Its adapter began | Built |
 | `control.command.succeeded` | Helm | Its adapter finished | Built |

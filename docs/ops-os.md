@@ -106,7 +106,7 @@ flowchart TB
   DIS -- triage labels --> SIG
   DIS -- investigate --> SEER[Seer<br/>reasoning]
   SEER -- proposed actions --> CONN
-  DIS -- requested change --> HELM[Helm<br/>control]
+  DIS -- requested change, who follows it now --> HELM[Helm<br/>control]
   HELM -- approved command --> EQ[Control layer<br/>through adapters]
   HELM -- commands, confirmations, holds --> R
   SEER -- answers, hypotheses --> R
@@ -121,6 +121,9 @@ use every piece. Only Helm's adapters touch equipment.
 
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
+
+At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
+person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 
 ## One alert, end to end
 
@@ -198,8 +201,8 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 |---|---|---|
 | Lattice | `lattice.<site>.entity.*` (minted, merged, split, retired), `lattice.<site>.review.*`, with the namespace in the payload | Built ([#9](https://github.com/areed145/relay/issues/9)): published from Lattice's event tables through Relay's HTTP API. The subject carries Relay's site, not the namespace, because a subject's second token must be a known site. |
 | Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response) and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
-| Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*` | Built |
-| Dispatch | `work.<site>.decision.made`, `work.<site>.handover.accepted`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#50](https://github.com/areed145/relay/issues/50), [#86](https://github.com/areed145/relay/issues/86)) |
+| Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*` | Built |
+| Dispatch | `work.<site>.decision.made`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*` | Built; `command.confirmed` and `hold.*` planned ([#56](https://github.com/areed145/relay/issues/56), [#69](https://github.com/areed145/relay/issues/69)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built; `hypothesis.posted` and `proposal.*` planned ([#67](https://github.com/areed145/relay/issues/67), [#79](https://github.com/areed145/relay/issues/79)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |

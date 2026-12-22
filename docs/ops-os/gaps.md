@@ -40,8 +40,8 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
     and Sparkplug announces when a source goes offline.
 13. **No operating mode.** ([#48](https://github.com/areed145/relay/issues/48)) Alarms, routing and permissions can't change with home, away or shutdown.
     The proposal: the mode lives in the control layer, is changed through Helm and travels on Relay.
-14. **No one is on watch.** ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) and [#51](https://github.com/areed145/relay/issues/51)) Escalation goes to a role, not a person, handoffs don't
-    need acceptance, and nothing is handed over at a shift change.
+14. **No one is on watch.** Closed ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) and [#51](https://github.com/areed145/relay/issues/51)): Dispatch keeps rotas and pages whoever is on call,
+    and work changes hands only when the next person accepts it ([decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)).
 15. **Decisions leave no record.** ([#52](https://github.com/areed145/relay/issues/52) and [#53](https://github.com/areed145/relay/issues/53)) A case closes with an outcome, not with what was decided, on
     what evidence, by whom, or which playbook it followed. Nothing is decided ahead of time.
 16. **Actions aren't confirmed.** ([#56](https://github.com/areed145/relay/issues/56), [#57](https://github.com/areed145/relay/issues/57) and [#69](https://github.com/areed145/relay/issues/69)) A command counts as done when its adapter returns,
