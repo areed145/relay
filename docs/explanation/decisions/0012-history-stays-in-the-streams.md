@@ -32,18 +32,33 @@ In the drills a stored message takes about 880 bytes, and an alarm with a case a
 | 100, about ten cases | 0.2 GB |
 | 1000 | 1.6 GB |
 
-The hub's JetStream store may use 20 GB (`max_file_store` in `deploy/nats/hub.conf`). These are estimates from the drills,
+The hub's JetStream store may use 10 GB (`max_file_store` in `deploy/nats/hub.conf`), 7 GB of it set aside for readings, buffers
+and dead letters. These are estimates from the drills,
 not counts from a house: `GET /api/streams` shows each stream's real `messages` and `bytes`.
 
 ## What it costs
 
 - One copy, on the hub's disk. If its `nats-data` volume is lost, so is the joined history. Back it up with the host.
-- The history shares those 20 GB with the readings, which have no `max_bytes` either. If the store fills, NATS refuses every
-  new message, alerts included, so its size is worth a look now and then ([Run and watch it](../../how-to/operate.md)).
+- The history shares the disk with the readings. If it fills, NATS refuses every new message, alerts included, so what gives
+  way has to be settled beforehand (next section).
 - NATS can't pick messages by a header, so finding a chain reads up to 5000 messages in each domain from its start, and
   the newest 1000: about a second with busy readings. Several at once wait for each other.
 - A message that comes later in its chain than that is missed: after 50 days at 100 messages a day in its domain, or 5 days at 1000.
   `since` reads on from there.
+
+## What gives way when space runs out
+
+Added December 2026. Issue: [#235](https://github.com/areed145/relay/issues/235). The lake's disk is 16 GB with 4 GB free.
+
+- **Readings do, by `max_bytes` on their streams.** Tried on NATS 2.12: a lower `max_file_store` alone doesn't help, because at
+  that total every stream is refused alike. A stream's own `max_bytes` makes it drop its oldest messages and take new ones.
+- **The limits are set from counts, above what a week takes,** so setting them dropped nothing. The history has none.
+- **Relay warns before either limit,** because `max_bytes` doesn't stop something else filling the disk. Its health turns red
+  and the hub stores `relay.<hub>.space.low`, while there is still room to store it. A leaf's comes with its heartbeat, which
+  isn't stored, so it arrives even when that leaf's own disk is full.
+- **`/healthz` stays 200.** Relay still works, and a restart by whatever watches it would not make room.
+- **Relay is told `max_file_store`** (`space.max_store`), because NATS doesn't tell it to an account. A test holds the lake's
+  two files to the same number.
 
 ## Changing it later
 

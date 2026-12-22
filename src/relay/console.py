@@ -368,6 +368,7 @@ def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: li
     out = [
         Text(f"site {s['site']} is quiet: {s['reason'] or 'no heartbeat'}", style=BAD) for s in sites if s["status"] == "quiet"
     ]
+    out += [Text(str(s["low_space"]), style=BAD) for s in sites if s.get("low_space")]
     out += [
         Text(f"source {s['source']}@{s['site']} is offline: {s['reason'] or 'no reason given'}", style=BAD)
         for s in sources
