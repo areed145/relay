@@ -148,6 +148,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 |---|---|---|---|---|---|
 | command | A request to change equipment, aimed at one entity, from requested to succeeded, failed or refused. | Helm | `Command`, `CommandState` | `control.<site>.command.*` | action (for the whole command), operation, **job**, setpoint change |
 | target | The Lattice id a command acts on. | Helm | `Command.target` | `entities` | device, asset |
+| acts on | What a command's target was found to be in the adapter's own system when it was asked for, such as `lock.front_door`. | Helm | `Command.acts_on` | `data.acts_on` | resolved entity |
 | command action | What a command does to its target, in the adapter's words: `light.turn_on`, `valve.set_position`. Outside Helm say *command action*. | Helm | `Command.action` | | verb, service |
 | policy | Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked. | Helm | `Policy`, `Match` | `data.policy` | rule (for a policy), permission |
 | limit | A bound on a command's parameters or rate. | Helm | `Limit` | | threshold (that is Sigint's), constraint |

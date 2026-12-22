@@ -114,10 +114,15 @@ flowchart TB
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
   LAT -- what a failure reaches --> SIG & DIS & SEER
+  LAT -- a target's site, its Home Assistant entity --> HELM
 ```
 
 Services publish and subscribe through Relay and call each other's HTTP and MCP APIs. Conn and agents sit on top and
 use every piece. Only Helm's adapters touch equipment.
+
+Helm asks Lattice which site a command's target is at, and, for an adapter with a `site`, which Home Assistant entity it
+is. It refuses when Lattice doesn't answer or the answer isn't one thing, and fails a command whose entity changed after
+it was asked for.
 
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
