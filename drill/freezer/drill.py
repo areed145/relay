@@ -1,28 +1,33 @@
-"""The lake house drill (Release 1, issue #13): a cold bedroom at the lake house, end to end.
+"""The lake house drill (Release 1, issue #13): a cold kitchen at the lake house, end to end.
 
     sigint/.venv/bin/python relay/drill/freezer/drill.py        # starts the stack, onboards it, runs, stops
 
 It starts the lake house's stack from nothing (drill/kit): NATS, Lattice, Relay, Dispatch and Conn. Then it onboards
 it: every piece's kinds to Relay, the home ontology and the house's Home Assistant registry (``sample/ha-lake``) to
-Lattice, and the bedroom's limits and alarm records to Sigint. What it checks, in order, twice (once accepted, once
+Lattice, and the kitchen's limits and alarm records to Sigint. What it checks, in order, twice (once accepted, once
 declined):
 
-1. Sigint reads the bedroom's sensor from Lattice (an HA device and the entities that are part of it) and its limit.
-2. The bedroom drops below 60 °F: a short dip opens nothing, and once it lasts longer than the limit's delay Sigint
+1. Sigint asks Lattice for the kitchen's temperature sensor (the one Home Assistant names, not the fridge's).
+2. The kitchen drops below 60 °F: a short dip opens nothing, and once it lasts longer than the limit's delay Sigint
    opens an alert and publishes it on Relay as ``sigint.lake.alert.opened``, an alarm by its record (``sigint/alarms.yaml``).
 3. Dispatch's trigger opens a triage case for it, and Relay's pager posts to Home Assistant's notify service (here a
    stand-in) with a link to the case on Conn's phone page.
 4. The case's page in Conn shows the chain: the alert and the case share one correlation.
 5. The person accepts it (or declines it as a false alarm) through Conn; Dispatch tells Sigint, which labels the
    alert's event ``true`` (or ``false``).
-6. The bedroom warms up: Sigint closes the alert, and Dispatch closes the case.
+6. The kitchen warms up: Sigint closes the alert, and Dispatch closes the case.
 
-At the end the alarm KPIs show one true and one false alarm on the bedroom's record. Exit 0 when every step passed.
+Then the sensor is swapped in Home Assistant's registry, and the alarm follows it with no change to Sigint's files: a
+second sensor changes nothing until it is named as the area's temperature sensor, and then the kitchen, still the same
+Lattice entity, alarms on the new one.
+
+At the end the alarm KPIs show one true and one false alarm on the kitchen's record. Exit 0 when every step passed.
 To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import sys
 from pathlib import Path
@@ -32,7 +37,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, section, step, until  # noqa: E402
+from drillkit import Stack, args, load_module, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,21 +49,21 @@ def main(argv: list[str] | None = None) -> int:
 def drill(s: Stack) -> int:
     assert s.sigint
     sg, http, PAGES = s.sigint, s.http, s.pager.pages
-    section("Sigint reads the bedroom from Lattice")
-    room = sg.la.registry.get("lake-bedroom")
+    section("Sigint reads the kitchen from Lattice")
+    room = sg.la.registry.get("lake-kitchen")
     assert room is not None and room.status == "active"
     tag = room.tags["temperature"]
-    step(f"lake-bedroom is {room.entity} ({room.name}); its temperature is {tag}")
+    step(f"lake-kitchen is the area {room.entity} ({room.name}); its temperature is {tag}")
     log = sg.log
     t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=10)
 
-    def run(minutes: list[tuple[int, float]], start: pd.Timestamp) -> None:
+    def run(minutes: list[tuple[int, float]], start: pd.Timestamp, tag: str = tag) -> None:
         vals = np.concatenate([np.full(n, v) for n, v in minutes])
         idx = pd.date_range(start, periods=len(vals), freq="1min")
         sg.replay(pd.DataFrame({tag: vals}, index=idx), None, None)
 
     def drill(n: int, decide: str, start: pd.Timestamp) -> str:
-        section(f"Drill {n}: the bedroom gets cold, and the page is {decide}")
+        section(f"Drill {n}: the kitchen gets cold, and the page is {decide}")
         before = {e.id for e in log.all()}
         run([(20, 68.0), (25, 57.0)], start)  # 25 minutes below 60 °F, past the 15 minute delay, still cold
         ev = next(e for e in log.all() if e.id not in before)
@@ -109,7 +114,7 @@ def drill(s: Stack) -> int:
         step(f"{decide} in Conn; Sigint labelled the alert {want}: {log.get(ev.id).label_note}")
 
         run([(30, 68.0)], start + pd.Timedelta(minutes=45))
-        step("the bedroom is warm again: Sigint closed the alert")
+        step("the kitchen is warm again: Sigint closed the alert")
         closed = until(
             "Dispatch to close the case",
             lambda: (c := http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()) and c["state"] != "open" and c,
@@ -125,13 +130,40 @@ def drill(s: Stack) -> int:
     drill(1, "accepted", t0 + pd.Timedelta(hours=2))
     drill(2, "declined", t0 + pd.Timedelta(hours=5))
 
+    section("The kitchen's sensor is swapped")
+    ha = load_module(HERE / "ha_registry.py")
+    reg = copy.deepcopy(ha.read_dir(HERE / "sample" / "ha-lake"))
+
+    def sync_registry() -> str:
+        src = ha.records("lake", reg)
+        s.http.post(f"{s.url('lattice')}/api/ns/{s.ns}/sync", json={"sources": [src]}, timeout=60).raise_for_status()
+        row = next(r for r in sg.la.sync() if r.get("asset") == "lake-kitchen")
+        assert row["entity"] == room.entity and "note" not in row, row
+        return str(sg.la.registry.get("lake-kitchen").tags["temperature"])
+
+    old = next(d for d in reg["device_registry"] if d["name"] == "Kitchen Sensor")
+    reg["device_registry"].append({**old, "id": "new-sensor", "name": "New Sensor", "identifiers": [["ecobee", "new"]]})
+    ent = next(e for e in reg["entity_registry"] if e["entity_id"] == "sensor.kitchen_temperature")
+    reg["entity_registry"].append({**ent, "entity_id": "sensor.new_temperature", "device_id": "new-sensor", "unique_id": "new"})
+    assert sync_registry() == tag
+    step("a second temperature sensor in the kitchen changes nothing: Sigint keeps the one it reads")
+    next(a for a in reg["area_registry"] if a["area_id"] == "kitchen")["temperature_entity_id"] = "sensor.new_temperature"
+    new = sync_registry()
+    assert new == "lake/sensor.new_temperature", new
+    step(f"named as the area's temperature sensor in Home Assistant, it takes over: lake-kitchen reads {new}")
+    before = {e.id for e in log.all()}
+    run([(20, 68.0), (25, 57.0)], t0 + pd.Timedelta(hours=8), new)
+    ev = next(e for e in log.all() if e.id not in before)
+    assert ev.open and ev.asset == "lake-kitchen" and ev.entity == room.entity
+    step("the kitchen gets cold again: the same alarm opens, on the same Lattice entity")
+
     section("Alarm KPIs")
     k = sg.kpis()
-    bc = next(r for r in k["records"] if r["record"] == "bedroom-cold")
-    assert (bc["true"], bc["false"]) == (1, 1), bc
+    kc = next(r for r in k["records"] if r["record"] == "kitchen-cold")
+    assert (kc["true"], kc["false"]) == (1, 1), kc
     step(
-        f"bedroom-cold: {bc['events']} alarms, {bc['true']} true, {bc['false']} false "
-        f"(false-alarm rate {bc['false_alarm_rate']:.0%})"
+        f"kitchen-cold: {kc['events']} alarms, {kc['true']} true, {kc['false']} false "
+        f"(false-alarm rate {kc['false_alarm_rate']:.0%})"
     )
     print("The thin loop works.")
     return 0

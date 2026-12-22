@@ -1,20 +1,11 @@
 [
  {
-  "entity_id": "sensor.bedroom_temperature",
+  "entity_id": "sensor.kitchen_temperature",
   "state": "67.8",
   "attributes": {
    "device_class": "temperature",
    "unit_of_measurement": "°F",
-   "friendly_name": "Bedroom Temperature"
-  }
- },
- {
-  "entity_id": "sensor.bedroom_battery",
-  "state": "91",
-  "attributes": {
-   "device_class": "battery",
-   "unit_of_measurement": "%",
-   "friendly_name": "Bedroom Battery"
+   "friendly_name": "Kitchen Temperature"
   }
  },
  {

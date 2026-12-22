@@ -2,9 +2,9 @@
 # only alarms open cases in Dispatch and page the phone. Sigint reads it from SIGINT_ALARMS.
 targets: {low: 80, normal: 15, high: 5}
 records:
-  - id: bedroom-cold
-    match: {monitor: "limits:temperature", asset: "*bedroom*"}
-    summary: "Bedroom is below 60 °F"
+  - id: kitchen-cold
+    match: {monitor: "limits:temperature", asset: "*-kitchen"}
+    summary: "Kitchen is below 60 °F"
     cause: The heat is off or failing, the house lost power, or a window or door was left open
     consequence: The house keeps cooling, and its pipes can freeze and burst
     severity: major

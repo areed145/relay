@@ -1,28 +1,14 @@
 [
  {
-  "entity_id": "sensor.bedroom_temperature",
+  "entity_id": "sensor.kitchen_temperature",
   "device_id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
   "area_id": null,
-  "platform": "zha",
+  "platform": "ecobee",
   "original_device_class": "temperature",
   "device_class": null,
-  "unique_id": "bedroom_temperature",
+  "unique_id": "kitchen_temperature",
   "name": null,
-  "original_name": "Bedroom Temperature",
-  "disabled_by": null,
-  "hidden_by": null,
-  "entity_category": null
- },
- {
-  "entity_id": "sensor.bedroom_battery",
-  "device_id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
-  "area_id": null,
-  "platform": "zha",
-  "original_device_class": "battery",
-  "device_class": null,
-  "unique_id": "bedroom_battery",
-  "name": null,
-  "original_name": "Bedroom Battery",
+  "original_name": "Kitchen Temperature",
   "disabled_by": null,
   "hidden_by": null,
   "entity_category": null

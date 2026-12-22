@@ -17,6 +17,8 @@ kinds:
 relations:
   part_of:    {label: Part of, from: [entity, area, floor], to: [device, floor, site]}
   located_in: {label: Located in, from: [device, entity], to: [area, site]}
+  measures:   {label: Measures, description: The sensor Home Assistant names as an area's temperature or humidity,
+               from: [entity], to: [area]}
 
 identifiers:
   ha_entity: {match: exact, unique: true}                          # lake/sensor.chest_freezer_temperature

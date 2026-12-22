@@ -1,13 +1,9 @@
 [
  {
-  "area_id": "bedroom",
-  "name": "Bedroom",
-  "floor_id": "main"
- },
- {
   "area_id": "kitchen",
   "name": "Kitchen",
-  "floor_id": "main"
+  "floor_id": "main",
+  "temperature_entity_id": "sensor.kitchen_temperature"
  },
  {
   "area_id": "garage",

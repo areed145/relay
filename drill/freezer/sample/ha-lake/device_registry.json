@@ -1,16 +1,16 @@
 [
  {
   "id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
-  "name": "Bedroom Climate",
+  "name": "Kitchen Sensor",
   "name_by_user": null,
-  "area_id": "bedroom",
-  "manufacturer": "LUMI",
-  "model": "WSDCGQ11LM",
+  "area_id": "kitchen",
+  "manufacturer": "ecobee Inc.",
+  "model": "EBERS41",
   "connections": [],
   "identifiers": [
    [
-    "zha",
-    "0x00158d0001b7c8d9"
+    "ecobee",
+    "kitchen"
    ]
   ],
   "disabled_by": null,
