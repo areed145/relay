@@ -26,6 +26,16 @@ def load() -> ModuleType:
     return mod
 
 
+def test_a_piece_that_serves_its_console_gets_relays_copy(tmp_path: Path) -> None:
+    kit = load()
+    assert not [f for f in kit.wanted(tmp_path, kit.PIECES["helm"]) if "terminal" in f]
+    (tmp_path / "src/helm").mkdir(parents=True)
+    (tmp_path / "src/helm/terminal.py").touch()
+    wanted = kit.wanted(tmp_path, kit.PIECES["helm"])
+    for f in ("terminal.py", "static/terminal.html"):
+        assert wanted[f"src/helm/{f}"] == (ROOT / "src/relay" / f).read_text()
+
+
 def test_workspace_folders_are_siblings_under_the_workspace_file() -> None:
     folders = json.loads(load().workspace_json())["folders"]
     assert [f["path"] for f in folders] == [f["name"] for f in folders]

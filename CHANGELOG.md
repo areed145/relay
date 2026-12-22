@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `/` is now the terminal console; the web page moved to `/web` (#158).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
 
@@ -20,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A terminal console: `relay` with no command, and in the browser at `/` with textual-serve, on a computer or a phone. Home says what needs a look; Messages follow live traffic; Last values are new. `http.console`, `http.console_sign_in` (`RELAY_CONSOLE_SIGN_IN`) and `http.consoles` set how it is served. The lake hub asks for no sign-in (#158).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
 - `ha-registry` in the hub's compose file loads the lake's Home Assistant registry into Lattice, at the address in `hub.env`, so the
   Lattice lookup can be switched on. The home deployment page has the steps (#151).

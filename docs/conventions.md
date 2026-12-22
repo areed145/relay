@@ -128,8 +128,8 @@ A person-facing tool and a remote one use the same calls: the terminal console r
 - **Paths.** Everything a program calls lives under `/api/`: plural nouns in lower case with hyphens
   (`/api/cases`, `/api/cases/{id}/tasks`). An action that isn't a create, read, update or delete is a `POST` to a
   verb under the thing (`/api/commands/{id}/approve`). Lattice scopes everything under a namespace,
-  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/m/` (a phone
-  page, where a piece has one), `/healthz`, `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
+  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/web` (the
+  web page), `/terminal/*` (what the served console runs on), `/m/` (a phone page, where a piece has one), `/healthz`, `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
 - **Fields** are `snake_case` in JSON. Times and ids follow [Ids and time](#ids-and-time).
 - **Errors** use FastAPI's shape, `{"detail": "..."}`, with a message a person can act on ("kind 'x.y' is not
   registered", not "KeyError"). Status codes:
@@ -167,7 +167,7 @@ One command per piece, with the same verbs everywhere:
 | Command | What it does |
 |---|---|
 | `<piece>` | Opens the terminal console, where the piece has one; otherwise prints help |
-| `<piece> serve` | Runs headless: the HTTP API, the web console and background work |
+| `<piece> serve` | Runs headless: the HTTP API, the terminal console in the browser, the web page and background work |
 | `<piece> mcp` | Serves agents over MCP |
 | `<piece> demo` | Runs alone with an embedded store and sample data |
 | `<piece> check` | Validates a config file without starting anything |
@@ -255,7 +255,8 @@ plan, roadmap and gaps.
 
 ### Web console
 
-Each piece serves one page at `/` (`src/<piece>/static/console.html`) in the same tokens as the docs. A piece a
+Each piece serves one page at `/web` (`src/<piece>/static/console.html`) in the same tokens as the docs. The terminal
+console is the main one and has `/`; a piece without one yet serves this page there. A piece a
 person reaches from a phone (Conn, where a page's link lands) may also serve `/m/` (`static/mobile.html`): one
 column, thumb-sized buttons, the same tokens, and hash routes such as `/m/#/case/<id>` so a link opens one thing.
 
@@ -276,7 +277,7 @@ Color carries state (OK, warn, bad) and the selection; it never decorates.
 ### Terminal console
 
 Pieces that people work by hand ship a keyboard console in [Textual](https://textual.textualize.io), like Sigint's
-and Lattice's. [Consoles](ops-os/consoles.md) shows mockups of all seven following these rules:
+and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all seven following these rules:
 
 - A **splash banner** at launch: the piece's terminal logo mark beside its name in figlet, in the logo's colors.
   This is the only place brand colors appear. `--no-splash` skips it, and nothing prints off a terminal or with
@@ -290,6 +291,21 @@ and Lattice's. [Consoles](ops-os/consoles.md) shows mockups of all seven followi
 - **Screen chrome** in the shared dark tokens above, with the accent on the header and the cursor row.
 
 The console reads through the same service or HTTP API as everything else and writes only the piece's own data.
+
+**In the browser.** The terminal console is the main console people open, at the piece's own address: `<piece> serve`
+serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serve), on the same port as the API
+([decision 4](explanation/decisions/0004-terminal-consoles-in-the-browser.md)).
+
+- **One file.** `src/<piece>/terminal.py` and `static/terminal.html` are the same in every piece, copied from Relay by
+  `tools/sync_devkit.py`. `app.py` calls `mount()` with the console's command. Change them in Relay.
+- **A process per page.** Each open page runs its own `<piece> --url <itself>`, which gets the piece's token and none of
+  its other secrets. A limit keeps a busy day from filling the host.
+- **Sign-in.** With a token configured, a browser gives it once and keeps a signed cookie for that console only. A
+  deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token.
+- **Addresses.** `/#<tab>` opens a tab, and the page keeps its address on the tab a person is on.
+- **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
+  action has a key in the footer to tap.
+- **Exit status.** A console that falls over exits with a status other than 0, so the page can say so.
 
 ### Workflows
 
@@ -448,6 +464,7 @@ missing files and settings.
 | Sigint | Routes at the root rather than under `/api/`; health at `/health`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098; `--connect` rather than `--url`; terminal console uses green as its accent instead of the shared tokens |
 | Lattice and Sigint | Terminal banners still draw the old logos; neither publishes on Relay yet ([phase 2](https://github.com/areed145/relay/milestone/2)) |
 | Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
+| Lattice, Sigint | The terminal console isn't served in the browser yet; `/` is the web page |
 | Dispatch, Helm, Seer, Conn | No terminal console yet; lists page by `limit` only and return bare arrays |
 | Relay | `/healthz` returns 503 without NATS; that check moves to `/readyz` |
 | All seven | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback |

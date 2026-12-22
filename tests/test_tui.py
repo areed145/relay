@@ -1,0 +1,174 @@
+"""The terminal console, on a node played by an httpx transport."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from textual.widgets import DataTable, Input, Static
+
+from relay import console as C
+from relay.cli import main
+from relay.console import Node
+from relay.tui import LISTS, TABS, Help, RelayConsole
+
+NOW = datetime.now(UTC)
+
+
+def iso(minutes_ago: float = 0) -> str:
+    return (NOW - timedelta(minutes=minutes_ago)).isoformat()
+
+
+def message(n: int, subject: str = "ha.lake.state.changed", correlation: str | None = None, **data: Any) -> dict[str, Any]:
+    domain, _, kind, event = subject.split(".")
+    return {
+        "id": f"01M{n:03d}", "subject": subject, "kind": f"{domain}.{kind}.{event}", "schema": 1, "time": iso(10 - n / 100),
+        "source": {"service": "lake-ha", "site": "lake"}, "entities": ["ent_1"], "correlation": correlation, "causation": None,
+        "data": data or {"entity_id": "sensor.kitchen", "new_state": {"state": str(n)}},
+    }  # fmt: skip
+
+
+SOURCE = {"site": "lake", "source": "lake-ha", "status": "offline", "since": iso(5), "last_seen": iso(5), "interval_s": 30.0,
+          "reason": "refused"}  # fmt: skip
+VALUE = {"value": "61.2", "quality": "good", "source": "lake-ha", "time": iso(), "age_s": 4.0, "expires": iso(-60)}
+STORED = [message(n) for n in range(1, 41)]
+LIVE = message(50, "sigint.lake.alert.opened", correlation="01M007", title="Kitchen is cold")
+API: dict[str, Any] = {
+    "/api/info": {"deployment": "home", "site": "lake", "role": "hub", "sites": ["lake", "hewie"], "domains": ["ha", "sigint"],
+                  "registry_mode": "strict", "kinds": 2, "nats": {"servers": [], "connected": True}, "uptime_s": 7300,
+                  "rate_per_s": 0.4, "version": "0.1.0", "bridges": []},
+    "/api/traffic": {"rate_per_s": 0.4, "publishers": [
+        {"source": "lake-ha@lake", "kind": "ha.state.changed", "count": 40, "rejected": 1, "last": iso()}]},
+    "/api/sites": [{"site": "hewie", "status": "quiet", "since": iso(3), "last_seen": iso(3), "interval_s": 20.0, "grace": 2,
+                    "reason": "no heartbeat for 180s"}],
+    "/api/sources": [SOURCE],
+    "/api/deadletters": [{"seq": 3, "subject": "ha.lake.state.changed", "reason": "no entity_id", "consumer": "guard",
+                          "site": "lake", "id": "01M001", "time": iso(30), "body": "{not json"}],
+    "/api/streams": [{"name": "SITE_LAKE", "exists": True, "plan": "captures ha.lake.*.*", "messages": 40, "bytes": 12345,
+                      "first_seq": 1, "last_seq": 40, "consumers": 0,
+                      "sources": [{"name": "SITE_HEWIE", "lag": 7, "active_s": 2.0}]},
+                     {"name": "RELAY_HA", "exists": False, "plan": "sources SITE_LAKE"}],
+    "/api/consumers": [{"stream": "RELAY_HA", "name": "dispatch", "filter": None, "pending": 500, "ack_pending": 0,
+                        "redelivered": 0, "waiting": 1, "delivered_seq": None}],
+    "/api/kinds": [{"kind": "ha.state.changed", "description": "A thing changed", "latest": 1,
+                    "versions": {"1": {"type": "object"}}},
+                   {"kind": "sigint.alert.opened", "description": "", "latest": 2, "versions": {"1": {}, "2": {}}}],
+    "/api/state": [{"site": "lake", "entity": "ent_1", "refs": ["sensor.kitchen"], "components": {"temperature": VALUE},
+                    "stale": {}},
+                   {"site": "lake", "entity": "ent_2", "refs": [], "components": {}, "stale": {"state": VALUE | {"why": "old"}}}],
+}  # fmt: skip
+
+
+def node(asked: list[httpx.Request] | None = None, token: str = "t") -> Node:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if asked is not None:
+            asked.append(request)
+        if request.headers.get("authorization") != "Bearer t":
+            return httpx.Response(401, json={"detail": "a valid bearer token is required"})
+        path, q = request.url.path, request.url.params
+        if path == "/api/messages":
+            corr = q.get("correlation")
+            return httpx.Response(200, json=[m for m in STORED if not corr or m["id"] == corr])
+        if path == "/api/tail":  # the same message twice, as a broker may deliver it
+            return httpx.Response(200, text=": connected\n\n" + f"data: {json.dumps(LIVE)}\n\n" * 2)
+        return httpx.Response(200, json=API[path])
+
+    return Node("http://relay", token, httpx.MockTransport(answer))
+
+
+def shown(app: RelayConsole, selector: str) -> str:
+    """The text a Static holds, as drawn 100 columns wide."""
+    from rich.console import Console
+
+    con = Console(width=100)
+    with con.capture() as got:
+        con.print(app.screen_stack[0].query_one(selector, Static).content)
+    return got.get()
+
+
+async def test_home_says_what_needs_a_person() -> None:
+    app = RelayConsole(node(), splash=False)
+    async with app.run_test(size=(120, 50)) as p:
+        await p.pause(0.3)
+        home = shown(app, "#home-view")
+        for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
+                      "dispatch is 500 messages behind", "up 2 h"):  # fmt: skip
+            assert words in home, words
+
+
+@pytest.mark.parametrize("size", [(140, 45), (48, 34)])
+async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, int]) -> None:
+    app = RelayConsole(node(), splash=False)
+    async with app.run_test(size=size) as p:
+        for i, tab in enumerate(LISTS, 2):
+            await p.press(str(i))
+            await p.pause(1.2 if tab == "messages" else 0.2)
+            assert app.tab == tab
+            table = app.query_one(f"#{tab}-rows", DataTable)
+            assert table.row_count == len(app.rows[tab]) > 0, tab
+            assert len(table.columns) == (len(LISTS[tab].narrow) if size[0] < 70 else len(LISTS[tab].columns))
+            assert len(shown(app, f"#{tab}-detail")) > 40, tab
+
+
+async def test_messages_follow_hold_the_selection_and_filter() -> None:
+    asked: list[httpx.Request] = []
+    app = RelayConsole(node(asked), tab="messages", splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(1.3)
+        assert [m["id"] for m in app.rows["messages"]][:2] == ["01M050", "01M040"]  # newest first, the live one once
+        assert "Kitchen is cold" in shown(app, "#messages-detail")
+        await p.press("down", "down")
+        assert app.shown["messages"][0] == "01M039"
+        app.live["01M060"] = message(60)
+        app.fresh = True
+        await p.pause(1.1)
+        assert app.rows["messages"][0]["id"] == "01M060" and app.shown["messages"][0] == "01M039"
+        await p.press("space")
+        app.live["01M061"] = message(61)
+        app.fresh = True
+        await p.pause(1.1)
+        assert app.rows["messages"][0]["id"] == "01M060"  # paused
+        await p.press("slash", *"sigint", "full_stop", "greater_than_sign", "enter")
+        await p.pause(0.2)
+        assert asked[-1].url.params["subject"] == "sigint.>" and not app.query_one("#filter", Input).has_class("open")
+        await p.press("escape")
+        await p.pause(1.2)
+        await p.press("up", "up", "up", "c")
+        await p.pause(0.3)
+        assert app.correlation == "01M007"
+        assert "01M007" in {r.url.params.get("correlation") for r in asked}
+
+
+async def test_other_tabs_filter_by_words_and_help_closes_on_any_key() -> None:
+    app = RelayConsole(node(), tab="kinds", splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(0.3)
+        await p.press("slash", *"alert", "enter")
+        assert app.query_one("#kinds-rows", DataTable).row_count == 1
+        await p.press("slash", *"zzz", "enter")
+        assert "nothing matches" in shown(app, "#kinds-detail")
+        await p.press("escape", "question_mark")
+        assert app.query_one("#kinds-rows", DataTable).row_count == 2 and isinstance(app.screen, Help)
+        await p.press("x")
+        assert not isinstance(app.screen, Help)
+
+
+async def test_a_refusal_is_on_the_status_line() -> None:
+    app = RelayConsole(node(token="wrong"), splash=True)
+    async with app.run_test() as p:
+        await p.pause(0.3)
+        assert "set RELAY_TOKEN" in shown(app, "#status")
+
+
+def test_words_for_sizes_and_times() -> None:
+    assert [C.span(s) for s in (5, 90, 7200, 90000, 200000)] == ["5 s", "1 min", "2 h", "25 h", "2 d"]
+    assert [C.size(n) for n in (0, 999, 1500, 2.5e9)] == ["0 B", "999 B", "1.5 KB", "2.5 GB"]
+    assert C.ago(None) == "never" and C.gist({"data": [1, 2]}) == "[1, 2]"
+
+
+def test_an_unknown_tab_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--tab", "nope"]) == 2
+    assert all(t in capsys.readouterr().err.replace("\n", " ") for t in TABS[:1])

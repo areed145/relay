@@ -18,7 +18,7 @@ adds the layer that makes it one system:
 - **Store and forward:** each site keeps its own messages, and the hub catches up when a link comes back, in order
   and without duplicates.
 - **Bridges** as plug-ins: Home Assistant, MQTT and webhooks today.
-- **A console, HTTP API, MCP server and command line:** live traffic, replay, consumer lag, the registry and dead
+- **A terminal console (also in the browser), HTTP API, MCP server and command line:** live traffic, replay, consumer lag, the registry and dead
   letters.
 
 ## The guiding principle
@@ -58,7 +58,7 @@ import only `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjec
 pip install "relay-bus[all] @ git+https://github.com/areed145/relay"
 nats-server -js &
 relay -c examples/relay.local.yaml streams --apply
-relay -c examples/relay.local.yaml serve &           # console on http://localhost:8096
+relay -c examples/relay.local.yaml serve &           # terminal console on http://localhost:8096, web page at /web
 relay -c examples/relay.local.yaml demo
 ```
 

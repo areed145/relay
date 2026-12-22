@@ -1,0 +1,160 @@
+"""The served terminal console: signing in, one process per page, and what happens when either side goes."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import uvicorn
+from conftest import eventually, free_port
+from starlette.applications import Starlette
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import ConnectionClosed
+
+from relay.terminal import SignIn, mount
+
+TOKEN = "t0ken"
+APP = """
+import os, sys
+from textual.app import App
+from textual.widgets import Static
+class Tiny(App):
+    BINDINGS = [("q", "quit"), ("x", "crash")]
+    def compose(self):
+        seen = [k for k in ("RELAY_TOKEN", "RELAY_NATS_PASSWORD") if k in os.environ]
+        yield Static(f"args={sys.argv[1:]} secrets={seen} tz={os.environ.get('TZ')}")
+    def action_crash(self):
+        raise RuntimeError("fell over")
+app = Tiny()
+app.run()
+sys.exit(app.return_code)
+"""
+
+
+@asynccontextmanager
+async def serving(tmp_path: Path, **kw: Any) -> AsyncIterator[str]:
+    script = tmp_path / "tiny.py"
+    script.write_text(APP)
+    app = Starlette()
+    mount(app, **{"piece": "tiny", "command": [sys.executable, str(script)], "env": {}, "token": TOKEN, "tabs": ["streams"]} | kw)
+    port = free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    task = asyncio.create_task(server.serve())
+    await eventually(lambda: server.started)
+    yield f"127.0.0.1:{port}"
+    server.should_exit = True
+    await task
+
+
+async def cookie(at: str) -> dict[str, str]:
+    async with httpx.AsyncClient() as c:
+        r = await c.post(f"http://{at}/terminal/session", json={"token": TOKEN})
+        return {"Cookie": r.headers["set-cookie"].split(";")[0]}
+
+
+async def screen(ws: ClientConnection, until: str) -> str:
+    """What the console has drawn, once it has drawn ``until``."""
+    drawn = ""
+    async with asyncio.timeout(15):
+        while until not in drawn:
+            got = await ws.recv()
+            drawn += got.decode() if isinstance(got, bytes) else ""
+    return drawn
+
+
+async def close_code(ws: ClientConnection) -> int:
+    async with asyncio.timeout(15):
+        try:
+            while True:
+                await ws.recv()
+        except ConnectionClosed as e:
+            assert e.rcvd
+            return e.rcvd.code
+
+
+async def test_a_browser_signs_in_once(tmp_path: Path) -> None:
+    async with serving(tmp_path) as at, httpx.AsyncClient(base_url=f"http://{at}") as c:
+        page = await c.get("/")
+        assert page.status_code == 200 and "<title>tiny</title>" in page.text and "{{" not in page.text
+        assert (await c.get("/terminal/static/js/textual.js")).status_code == 200
+        assert (await c.get("/terminal/session")).status_code == 401
+        assert (await c.post("/terminal/session", json={"token": "nope"})).status_code == 401
+        assert (await c.post("/terminal/session", content=b"nonsense")).status_code == 422
+        r = await c.post("/terminal/session", json={"token": TOKEN})
+        assert r.status_code == 200 and TOKEN not in r.headers["set-cookie"]
+        assert "HttpOnly" in r.headers["set-cookie"] and "samesite=strict" in r.headers["set-cookie"].lower()
+        assert (await c.get("/terminal/session")).status_code == 200
+
+
+def test_a_sign_in_cannot_be_forged_or_outlive_its_token() -> None:
+    s = SignIn("relay", TOKEN)
+    good = s.value()
+    assert s.ok({"relay_console": good})
+    until, sig = good.split(".")
+    for bad in ("", "x", ".", f"{int(until) + 1}.{sig}", f"0.{s._sign('0')}", f"{until}.é"):
+        assert not s.ok({"relay_console": bad}), bad
+    assert not SignIn("relay", "another").ok({"relay_console": good})
+    assert not SignIn("helm", TOKEN).ok({"helm_console": good})  # each piece's sign-in is its own
+
+
+async def test_the_console_runs_without_the_servers_secrets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RELAY_NATS_PASSWORD", "secret")
+    async with serving(tmp_path, env={"RELAY_TOKEN": TOKEN}) as at:
+        address = f"ws://{at}/terminal/ws?width=200&height=20&tz=America/Chicago&tab=streams&again=1"
+        async with connect(address, additional_headers=await cookie(at), origin=f"http://{at}") as ws:  # type: ignore[arg-type]
+            drawn = await screen(ws, "tz=America/Chicago")
+            assert "secrets=['RELAY_TOKEN']" in drawn and "args=['--no-splash', '--tab', 'streams']" in drawn
+            await ws.send("not json")  # ignored
+            await ws.send(json.dumps(["ping", "7"]))
+            await ws.send(json.dumps(["stdin", "q"]))
+            assert await close_code(ws) == 1000
+        async with connect(
+            f"ws://{at}/terminal/ws?width=200&tab=;reboot&tz=../etc/passwd", additional_headers=await cookie(at)
+        ) as ws:
+            assert "args=[]" in await screen(ws, "secrets=")  # only known tabs and zones reach the command
+
+
+async def test_who_may_not_open_a_console(tmp_path: Path) -> None:
+    async with serving(tmp_path, limit=1) as at:
+        url, signed = f"ws://{at}/terminal/ws", await cookie(at)
+        async with connect(url) as ws:
+            assert await close_code(ws) == 4401
+        async with connect(url, additional_headers=signed, origin="http://elsewhere.example") as ws:  # type: ignore[arg-type]
+            assert await close_code(ws) == 4403
+        async with connect(url, additional_headers=signed) as first:
+            await screen(first, "args=")
+            async with connect(url, additional_headers=signed) as second:
+                assert await close_code(second) == 4429
+
+        async def again() -> bool:  # the first one's process has gone, so there is room
+            async with connect(url, additional_headers=signed) as ws:
+                try:
+                    return isinstance(await ws.recv(), bytes)
+                except ConnectionClosed:
+                    return False
+
+        await eventually(again)
+
+
+async def test_no_sign_in_when_it_is_off(tmp_path: Path) -> None:
+    async with serving(tmp_path, sign_in=False) as at:
+        async with httpx.AsyncClient() as c:
+            assert (await c.get(f"http://{at}/terminal/session")).status_code == 200
+        async with connect(f"ws://{at}/terminal/ws") as ws:
+            await screen(ws, "args=")
+
+
+async def test_a_console_that_falls_over_says_so(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    async with serving(tmp_path, sign_in=False) as at:
+        async with connect(f"ws://{at}/terminal/ws") as ws:
+            await screen(ws, "args=")
+            await ws.send(json.dumps(["stdin", "x"]))
+            assert await close_code(ws) == 4500
+    assert "fell over" in capfd.readouterr().out  # in the server's log

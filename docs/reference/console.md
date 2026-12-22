@@ -1,27 +1,55 @@
 # The console
 
-`relay serve` serves a console at `/`, in the house style. It opens on the newest stored messages and then follows
-live traffic.
+`relay serve` serves Relay's terminal console in the browser at `/`: open `http://<node>:8096/` on a computer or a phone.
+The same console opens in a shell with `relay` (see [Command line](cli.md)). It reads the node's HTTP API and changes
+nothing.
 
-![The console, following live traffic](../assets/screens/console-live.png)
+![Messages, following live traffic](../assets/screens/terminal-messages.png)
 
 | Tab | Key | Shows |
 |---|---|---|
-| Live | `1` | Messages as they arrive, filtered by a subject pattern. Click a row for the whole envelope. |
-| Streams | `2` | Each stream's message count and size, and how far behind each site's source is |
-| Consumers | `3` | Durable consumers, sorted by how many messages they have yet to handle |
-| Publishers | `4` | Who publishes what, and how many were rejected, as counted by the guard |
-| Kinds | `5` | The schema registry. Click a kind for its schemas. |
-| Dead letters | `6` | Messages a consumer or the guard couldn't handle, with the reason and the body |
-| Liveness | `7` | Which sites this hub is hearing and which have gone quiet, and which of this node's sources are online |
+| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers behind), the node at a glance, and who publishes most |
+| Messages | `2` | Live messages, newest first, on top of the newest 200 stored |
+| Last values | `3` | What each entity is now: its components, their quality and age |
+| Streams | `4` | Each stream's message count and size, and how far behind each site's source is |
+| Consumers | `5` | Durable consumers, by how many messages they have yet to handle |
+| Publishers | `6` | Who publishes what, and how many were rejected, as counted by the guard since the node started |
+| Kinds | `7` | The schema registry |
+| Dead letters | `8` | Messages a consumer or the guard couldn't handle, with the reason and the body |
+| Liveness | `9` | Which sites this hub is hearing, and which sources are online |
 
-![Consumers, by how far behind they are](../assets/screens/console-consumers.png)
+The highlighted row is shown in full below its table. The list follows the newest message while the top row is
+highlighted, and stays put when another row is.
 
-![Dead letters, with the reason each was parked](../assets/screens/console-dead.png)
+| Key | Does |
+|---|---|
+| `/` | In Messages, follow a subject pattern, such as `ha.*.state.changed`; elsewhere, show only rows with these words |
+| `esc` | Clear the filter |
+| `c` | In Messages, only the ones with the same correlation: an alert, its case, its page, its commands |
+| `space` | In Messages, pause and carry on |
+| `tab` | To the detail, to scroll it, and back |
+| `r`, `?`, `q` | Refresh, show the keys, quit |
 
-Each tab has its own address (`/#consumers`, `/#dead`), for bookmarks and links.
+## In the browser
 
-Other keys: `/` edits the subject pattern (Enter follows it), space pauses, `h` loads stored history for the
-pattern, `r` refreshes, `t` switches between light and dark.
+- **Addresses.** Each tab has its own (`/#streams`, `/#dead`), for bookmarks and links. A reload comes back to it.
+- **Times** are in the browser's time zone.
+- **On a phone,** tap a tab, a row or a key in the footer, and swipe to scroll. The bar at the bottom has the keys a phone
+  lacks; `/` and the keyboard button open the phone's keyboard. `?fontsize=11` in the address fits more on the screen.
+- **Sign-in.** When the node has a `RELAY_TOKEN`, the page asks for it once and stays signed in for 30 days.
+  `http.console_sign_in: false` turns that off (see [Security](../how-to/security.md#tokens)).
+- **Lost connections.** The page reconnects by itself when the node is back or the phone wakes.
+- **Behind a proxy,** pass WebSockets and the `Host` header on.
 
-When the node has a `RELAY_TOKEN`, the console asks for it once and keeps it in the browser.
+![The console on a phone](../assets/screens/terminal-phone.png){ width="320" }
+
+`http.consoles` limits how many can be open at once, and `http.console: false` turns the served console off (see
+[Configuration](configuration.md)).
+
+## The web page
+
+The web page is at `/web`, with the same lists apart from Home and Last values. It asks for the node's `RELAY_TOKEN` once and
+keeps it in the browser. Its keys: `1` to `7` switch tabs, `/` edits the subject pattern (Enter follows it), space pauses,
+`h` loads stored history, `r` refreshes and `t` switches between light and dark.
+
+![The web page, following live traffic](../assets/screens/console-live.png)

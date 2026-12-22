@@ -45,6 +45,9 @@ http:
   host: 0.0.0.0
   port: 8096
   token: null                    # better: RELAY_TOKEN
+  console: true                  # serve the terminal console at /; when false, / is the web page
+  console_sign_in: true          # a browser gives the token once to open the console; RELAY_CONSOLE_SIGN_IN
+  consoles: 8                    # how many can be open at once, about 80 MB each
 bridges:
   - name: lake-ha
     type: homeassistant
