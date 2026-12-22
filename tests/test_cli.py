@@ -49,6 +49,21 @@ def test_pub_and_replay(tmp_path: Path, nats_server: Server, capsys: pytest.Capt
     assert '"sensor":"a"' in capsys.readouterr().out
 
 
+def test_check_doesnt_print_a_password_in_the_address(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["-c", str(write_cfg(tmp_path, "nats://relay:s3cret@127.0.0.1:1")), "check"]) == 1
+    said = "".join(capsys.readouterr().err.split())
+    assert "nats://127.0.0.1:1" in said and "s3cret" not in said
+
+
+def test_check_doesnt_print_the_password_once_connected(
+    guarded_server: Server, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    url = guarded_server.url.replace("nats://", "nats://relay:s3cret@")
+    assert main(["-c", str(write_cfg(tmp_path, url)), "check"]) == 0
+    said = capsys.readouterr().out
+    assert "connected" in said and "s3cret" not in said
+
+
 @pytest.fixture
 def guarded_server(tmp_path: Path) -> Iterator[Server]:
     """A broker that lets in only who signs in, as deploy/nats/*.conf do."""

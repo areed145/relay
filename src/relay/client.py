@@ -18,6 +18,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import datetime
@@ -56,6 +57,11 @@ class Reject(Exception):
 
 class RemoteError(RelayError):
     """The responder to a request raised an error."""
+
+
+def shown(servers: list[str]) -> list[str]:
+    """Server addresses as they may be printed or answered: without the user, password or token one may carry."""
+    return [re.sub(r"^(\w+://)?.*@", r"\1", s) for s in servers]
 
 
 class Relay:
@@ -106,7 +112,7 @@ class Relay:
             try:
                 self._nc = await asyncio.wait_for(nats.connect(servers=self.servers, **opts), wait)
             except TimeoutError as e:
-                raise RelayError(f"cannot reach NATS at {', '.join(self.servers)} after {wait:.0f}s") from e
+                raise RelayError(f"cannot reach NATS at {', '.join(shown(self.servers))} after {wait:.0f}s") from e
             self._js = self._nc.jetstream()
         return self
 

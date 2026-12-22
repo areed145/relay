@@ -18,7 +18,7 @@ from rich.table import Table
 from rich_argparse import RichHelpFormatter
 
 from . import __version__
-from .client import Relay, RelayError
+from .client import Relay, RelayError, shown
 from .config import Config, load_config, parse_duration
 from .envelope import Envelope
 from .registry import Registry, ValidationFailed
@@ -279,11 +279,11 @@ async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
         async with await Relay.from_config(cfg, reg).connect(wait=3) as relay:
             acct = await relay.js.account_info()
             out.print(
-                f"[green]connected[/] to {relay.nc.connected_url.netloc if relay.nc.connected_url else '?'}; "
+                f"[green]connected[/] to {shown([relay.nc.connected_url.netloc])[0] if relay.nc.connected_url else '?'}; "
                 f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams"
             )
     except Exception as e:
-        err.print(f"[red]cannot reach NATS at {', '.join(cfg.nats.servers)}:[/] {e}")
+        err.print(f"[red]cannot reach NATS at {', '.join(shown(cfg.nats.servers))}:[/] {e}")
         return 1
     return 0
 
