@@ -19,6 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A NATS credentials file (`nats.creds`, `RELAY_NATS_CREDS`) works on a stock install. Every command that connects
+  stopped with `No module named 'nkeys'`, which nats-py needs to read one and Relay didn't ask for (#184).
 - A config that doesn't load says which setting is wrong, or which line isn't valid YAML, in one line. It printed a
   traceback with the value that was there, which may be a password. A NATS address that can't be used,
   as with a bare `/` or `#` in its password, says how to write it, and no longer shows part of it. An empty section,
