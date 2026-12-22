@@ -14,8 +14,8 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
    copy it from the alert to the case and the command.
 4. **Nothing runs all seven together.** ([#13](https://github.com/areed145/relay/issues/13)) Each repo tests against fakes. A stack repo with one compose file and an
    end-to-end test of the alert flow would catch a broken seam.
-5. **No shared sign-in.** ([#35](https://github.com/areed145/relay/issues/35)) People can sign in to Conn, and Helm checks who approves; the other
-   pieces still believe the name a request gives, and Dispatch roles still come from its config.
+5. **No shared sign-in.** ([#35](https://github.com/areed145/relay/issues/35)) People can sign in to Conn, and Helm and Dispatch check
+   who is asking; the other pieces still believe the name a request gives, and Dispatch pages people by its config.
 6. **No version rules between pieces.** ([#14](https://github.com/areed145/relay/issues/14)) Nothing says which envelope and schema versions each piece accepts.
 
 ## Jobs no piece owns

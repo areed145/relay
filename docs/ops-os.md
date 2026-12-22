@@ -119,8 +119,8 @@ flowchart TB
 Services publish and subscribe through Relay and call each other's HTTP and MCP APIs. Conn and agents sit on top and
 use every piece. Only Helm's adapters touch equipment.
 
-Where people sign in, Conn asks Helm with the person's own sign-in, and Helm checks it with the provider. Seer asks Helm
-with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
+Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
+Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
 
 ## One alert, end to end
 
