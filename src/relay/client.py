@@ -385,6 +385,12 @@ class Relay:
 
         return await StateView(self).sources(site)
 
+    async def sites(self) -> list[dict[str, Any]]:
+        """Each site's liveness as the hub hears it: online, quiet or unknown, since when. Empty at a leaf."""
+        from .state import StateView
+
+        return await StateView(self).sites()
+
     # -- request / reply -------------------------------------------------------------------------------------
     async def request(self, kind: str, data: Any = None, *, site: str | None = None, timeout: float = 5.0, **kw: Any) -> Envelope:
         """Ask the service that ``serve``s ``kind`` at ``site`` (default this site), and wait for its answer."""

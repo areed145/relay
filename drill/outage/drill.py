@@ -75,15 +75,9 @@ def drill(s: Stack) -> int:
     page = until("the page", lambda: pager.about(pc["id"]), 15)
     step(f"It crossed the link: the lake's Dispatch opened '{pc['title']}' ({pc['priority']}) and paged {page['service']}")
     s.act("accept_case", pc["id"], "adam").raise_for_status()
-    if _labelled(sg, power.id, "true"):
-        step("Adam accepted it in Conn; the label crossed back, and Sigint at hewie marked the alert true")
-    else:
-        note(
-            "Adam accepted it in Conn, but the label never reached Sigint at hewie: Sigint's triage consumer reads its "
-            "own site's stream (SITE_HEWIE), and work.lake.case.triaged lives at the hub. A Sigint at a leaf never "
-            "learns from triage, so its alarm KPIs stay unlabelled"
-        )
-        report["labels_reach_leaf"] = False
+    # relay#109: hewie's Relay keeps the lake's triage decisions too, so Sigint at a leaf hears them
+    assert _labelled(sg, power.id, "true"), "the triage label never reached Sigint at hewie"
+    step("Adam accepted it in Conn; the label crossed back, and Sigint at hewie marked the alert true")
     brief = s.task(pc["id"], "brief", "done")
     if s.lessons["hewie-outage"] in ((brief.get("result") or {}).get("lessons") or []):
         step("Seer briefed it from the lesson: backup sump pump first; expect the house to go quiet in half an hour")
@@ -98,12 +92,15 @@ def drill(s: Stack) -> int:
     s.link.down()
     time.sleep(3)
     cases_before, pages_before = len(s.cases()), len(pager.pages)
-    hub_sources = http.get(f"{s.url('relay')}/api/sources").json()
-    hewie_seen = [x for x in hub_sources if x.get("site") == "hewie"]
-    step(f"The lake's Relay lists {len(hub_sources)} source(s), {len(hewie_seen)} at hewie")
+    hewie = until(
+        "the lake to call hewie quiet",
+        lambda: next((x for x in http.get(f"{s.url('relay')}/api/sites").json() if x["status"] == "quiet"), None),
+        15,
+    )
+    step(f"The lake's Relay says hewie is quiet: {hewie['reason']}")
     note(
-        "Nothing at the lake says hewie went dark: the hub's liveness covers its own bridges, not its leaves, and "
-        "the power-out case still reads as one accepted alarm. Silence from a house reads as all clear"
+        "Nobody at the lake acts on it yet: no case and no page say hewie went dark, and the power-out case still "
+        "reads as one accepted alarm"
     )
     cmd2 = s.request(pump, "switch.turn_on", "adam", "check the backup sump pump is still on", s.case(pc["id"]))
     cmd2 = s.settled(cmd2["id"])
@@ -177,10 +174,8 @@ def drill(s: Stack) -> int:
     for c in got.values():
         if s.case(c["id"])["state"] == "open":
             s.act("accept_case", c["id"], "adam").raise_for_status()
-    if _labelled(sg, fz.id, "true"):
-        step("Adam accepted what is still open; the labels reached Sigint at hewie")
-    else:
-        step("Adam accepted what is still open (no label reaches hewie, as above)")
+    assert _labelled(sg, fz.id, "true"), "the freezer's label never reached Sigint at hewie"
+    step("Adam accepted what is still open; the labels reached Sigint at hewie")
 
     # -- 6. recovery ---------------------------------------------------------------------------------------------------
     section("The house recovers")

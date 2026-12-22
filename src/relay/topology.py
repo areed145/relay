@@ -12,6 +12,13 @@ from where it stopped, in order and without duplicates::
 
     RELAY_<DOMAIN>   sources SITE_<site> filtered to <domain>.>, for every site
     RELAY_DLQ        sources DLQ_<site>, for every site
+    RELAY_RELAY      captures relay.<hub>.site.quiet and .back, the hub's word on its sites
+
+A leaf can keep chosen messages from the hub too (``topology.from_hub``), such as the triage decisions that a detector
+at the site learns from. It gets the domain's stream under the same name as at the hub, holding its own messages and
+the chosen ones from every other site, so a consumer reads the same stream wherever it runs::
+
+    RELAY_<DOMAIN>   at a leaf: sources its own SITE_<SITE>, and the hub's RELAY_<DOMAIN> filtered to the other sites
 
 Site streams list their domains rather than capturing ``*.<site>.*.*``, which would overlap JetStream's own
 ``$JS.<domain>.API.*`` subjects. Every node of a deployment shares the same ``topology.domains``.
@@ -29,7 +36,7 @@ from nats.js import JetStreamContext
 from nats.js import api as js_api
 from nats.js.errors import NotFoundError
 
-from .subjects import DLQ_PREFIX
+from .subjects import DLQ_PREFIX, STORED_SYSTEM_KINDS, Kind
 
 if TYPE_CHECKING:
     from .config import Config, Retention
@@ -101,7 +108,20 @@ def plan(cfg: Config) -> list[Planned]:
             description=f"Relay: dead letters from consumers at {site}", **_limits(t.site_buffer))),  # type: ignore[arg-type]
     ]
     if t.role is Role.LEAF:
+        for domain in sorted({p.split(".")[0] for p in t.from_hub}):
+            assert t.hub_site is not None  # checked by Config
+            chosen = [p.split(".") for p in t.from_hub if p.startswith(f"{domain}.")]
+            # One filter per other site: this site's own messages come from its own stream, link or no link.
+            down = [_source(domain_stream(domain), t.hub_site, site, ".".join([domain, s, noun, event]))
+                    for _, _, noun, event in chosen for s in t.sites if s != site]
+            out.append(Planned(domain_stream(domain), js_api.StreamConfig(
+                name=domain_stream(domain), description=f"Relay: {domain} messages from {site}, and chosen ones from the hub",
+                sources=[_source(site_stream(site), site, site, f"{domain}.>"), *down],
+                **_limits(t.retention(domain)))))  # type: ignore[arg-type]
         return out
+    out.append(Planned(domain_stream("relay"), js_api.StreamConfig(
+        name=domain_stream("relay"), subjects=sorted(str(Kind.parse(k).subject(site)) for k in STORED_SYSTEM_KINDS),
+        description="Relay: sites going quiet and coming back", **_limits(t.defaults))))  # type: ignore[arg-type]
     for domain in sorted(t.domains):
         out.append(Planned(domain_stream(domain), js_api.StreamConfig(
             name=domain_stream(domain), description=f"Relay: every {domain} message from every site",

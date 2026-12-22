@@ -36,12 +36,32 @@ A hub, or a standalone node, also keeps one stream per domain, **sourced** from 
 | `RELAY_<DOMAIN>` | `SITE_<site>` filtered to `<domain>.>`, for every site |
 | `RELAY_DLQ` | `DLQ_<site>`, for every site |
 
+It also stores what it says itself about its sites (`relay.<hub>.site.quiet` and `.back`, see
+[Sites](state.md#sites)) in `RELAY_RELAY`.
+
 A leaf's stream is reached through its JetStream domain, `$JS.<site>.API`. When the link comes back, the hub picks
 up from the last message it copied, in order. Because every message has a unique id inside a two-minute
 deduplication window, a producer that retries a publish stores it once.
 
 `relay streams` shows the plan for a node, and `relay streams --apply` (or `relay serve`, on start) creates or
 updates the streams.
+
+## From the hub down to a leaf
+
+Some decisions are made at the hub about a site, and the site needs them: a detector at a house learns from the triage
+of its own alarms, which happens wherever Dispatch runs. A leaf names what it wants in `topology.from_hub`:
+
+```yaml
+topology:
+  role: leaf
+  hub_site: lake
+  from_hub: ["work.*.case.triaged"]
+```
+
+The leaf then keeps that domain's stream too, under the same name as at the hub: `RELAY_WORK` holds the leaf's own
+`work` messages and the chosen ones from every other site. A consumer reads the same stream wherever it runs, and
+needs no setting of its own. While the link is down the leaf's own messages still arrive in it, and the hub's follow
+when the link returns. Everything else stays at the hub.
 
 ## Live traffic
 
@@ -58,6 +78,8 @@ Each domain has its own `max_age` and `max_bytes` at the hub (`topology.domains`
 
 `tests/test_topology.py` runs a real hub and leaf: both houses publish, the hub's subscriber sees both live, then the
 hub is stopped, the other house publishes five more, the hub comes back, and all seven arrive once each.
+`tests/test_sites.py` stops the leaf instead: the hub calls it quiet, then back, and a triage decision made meanwhile
+reaches it when it returns.
 
 ## Moving the hub
 

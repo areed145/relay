@@ -14,6 +14,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Site liveness (#110): every node publishes `relay.<site>.site.heartbeat`, and the hub publishes `relay.<hub>.site.quiet`
+  when a site misses its heartbeats and `relay.<hub>.site.back` when it returns, both stored in the new `RELAY_RELAY`
+  stream. `liveness` sets the interval and grace, per site too. Read with `relay sites`, `GET /api/sites`,
+  `Relay.sites()` and the `sites` MCP tool. Values from a quiet site turn `uncertain`.
+- `topology.from_hub`: a leaf keeps chosen messages from the hub, so a Sigint at a house hears how its alarms were
+  triaged, also after a dead link (#109).
+- A Liveness tab in the console: sites and sources (#44).
 - `tools/ops-os.sh` and more tasks in `ops-os.code-workspace`, for working on the seven repos side by side: clone and pull them, create each venv (on its own when the workspace opens), run lint, types, tests, docs or any Make target in all seven, run one drill or all five, and sync the dev kit. The workspace's tasks no longer call `python`, which macOS lacks. See [Work on all seven repos](docs/how-to/workspace.md) (#130).
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
 - `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.

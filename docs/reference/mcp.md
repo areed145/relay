@@ -15,6 +15,7 @@ relay mcp -c /etc/relay/relay.yaml --transport http --port 8097
 | `get_schema` | One version of a kind's JSON Schema, with its `$id` |
 | `get_state` | What an entity is now: live components with value, quality, source and age, and stale ones |
 | `sources` | Each source's liveness |
+| `sites` | Each site's liveness, as this hub hears it |
 | `validate` | Check a payload without publishing it |
 | `publish` | Publish one message at this node's site (source service `agent` by default) |
 | `recent_messages` | Stored messages on a subject pattern |
