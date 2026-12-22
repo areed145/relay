@@ -91,10 +91,18 @@ def never(what: str, check: Callable[[], Any], wait: float) -> None:
 
 
 # -- the stand-in pager ----------------------------------------------------------------------------------------------
+def _page(path: str, body: dict[str, Any]) -> dict[str, Any]:
+    if "address" in body:  # the webhook's own shape
+        return {"service": body["address"], "at": time.time(), **body, "data": {"url": body.get("link"), "tag": body.get("tag")}}
+    level = ((body.get("data") or {}).get("push") or {}).get("interruption-level")
+    quiet = level == "passive" or body.get("message") == "clear_notification"
+    return {"service": path.rsplit("/", 1)[-1], "at": time.time(), "quiet": quiet, **body}
+
+
 @dataclass
 class Pager:
-    """Relay's notify bridge only targets Home Assistant's ``/api/services/notify/<service>``: this stands in for it,
-    keeping each page with the service (the phone) it went to."""
+    """Stands in for both targets of Relay's notify bridge, Home Assistant's ``/api/services/notify/<service>`` and a
+    webhook, keeping each page with the phone it went to and whether it made a sound."""
 
     port: int
     pages: list[dict[str, Any]] = field(default_factory=list)
@@ -105,7 +113,7 @@ class Pager:
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802 - the stdlib's name
                 body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
-                pages.append({"service": self.path.rsplit("/", 1)[-1], "at": time.time(), **body})
+                pages.append(_page(self.path, body))
                 self.send_response(200)
                 self.send_header("content-type", "application/json")
                 self.end_headers()
@@ -120,6 +128,10 @@ class Pager:
 
     def since(self, n: int) -> list[dict[str, Any]]:
         return self.pages[n:]
+
+    def rings(self, n: int = 0) -> list[dict[str, Any]]:
+        """The pages since the first ``n`` that made a sound: not a quiet update or a "cleared" note."""
+        return [p for p in self.pages[n:] if not p["quiet"]]
 
     def about(self, text: str, start: int = 0) -> dict[str, Any] | None:
         return next((p for p in self.pages[start:] if text in json.dumps(p)), None)
@@ -494,6 +506,23 @@ class Stack:
     def work(self, person: str) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = self.http.get(f"{self.url('dispatch')}/work", params={"for": person}).json()
         return out
+
+    def on_call(self, role: str) -> list[str]:
+        """Who Dispatch says holds a role now."""
+        [now] = self.http.get(f"{self.url('dispatch')}/api/on-call", params={"role": role}).json()
+        people: list[str] = now["people"]
+        return people
+
+    def put_on(self, role: str, person: str) -> None:
+        """Put someone on a role from now on, in place of its rota and of whoever a drill put on before."""
+        base = f"{self.url('dispatch')}/api/on-call/overrides"
+        for o in self.http.get(base).json():
+            if o["role"] == role:
+                self.http.delete(f"{base}/{o['id']}", params={"by": person}).raise_for_status()
+        ends = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=8)).isoformat()
+        r = self.http.post(base, json={"role": role, "person": person, "by": person, "ends": ends})
+        r.raise_for_status()
+        assert self.on_call(role) == [person], self.on_call(role)
 
     def command(self, cmd_id: str) -> dict[str, Any]:
         out: dict[str, Any] = self.http.get(f"{self.url('helm')}/commands/{cmd_id}").json()

@@ -1,6 +1,6 @@
-# Relay for the tower drill: the tower's own hub. Pages go to positions, not people: one stand-in phone at the local
-# control position, one at the controller in charge's desk, one in tech ops. The notify bridge's only target is Home
-# Assistant's notify service, so the stand-in is shaped like it; a tower has no Home Assistant.
+# Relay for the tower drill: the tower's own hub. Dispatch pages whoever is on a position, and each
+# position has one phone: local control, the controller in charge's desk and tech ops. The stand-in is shaped like
+# Home Assistant's notify service.
 deployment: tower
 site: harbor
 service: relay
@@ -20,24 +20,13 @@ topology:
 state: {heartbeat: 30s}
 http: {port: 8296}
 bridges:
-  - name: pager-local
+  - name: pager
     type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [local_control]}
-    link: "http://127.0.0.1:8310/m/#/case/{case_id}"
+    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN,
+             phones: {ana: [local_control], ben: [local_control], cat: [cic_desk], dee: [techops]}}
+    links:
+      case: "http://127.0.0.1:8310/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8310/m/#/"
+      command: "http://127.0.0.1:8310/m/#/command/{command_id}"
     routes:
-      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "Facility alarm: tap to triage"}
-  - name: pager-cic
-    type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [cic_desk]}
-    link: "http://127.0.0.1:8310/m/#/case/{case_id}"
-    routes:
-      - {match: work.*.task.escalated, title: "Overdue at {site}: {title}", message: "Nobody answered in time"}
-  - name: pager-techops
-    type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN, services: [techops]}
-    routes:
-      - match: control.*.command.requested
-        when: {state: pending}
-        title: "Approve a command at {site}"
-        message: "{action} on {target}: {reason}"
-        link: "http://127.0.0.1:8310/m/#/command/{command_id}"
+      - {match: "work.*.page.*", page: true}     # Dispatch says who, when and in what words

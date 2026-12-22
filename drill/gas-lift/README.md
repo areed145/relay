@@ -57,5 +57,7 @@ about trips for GL-07's stuck valve. The findings, and the issues filed to fix t
 The drill now asserts the fixes. Sigint names the trip in the other 24 alarms, from the relations Lattice's ontology
 marks with `impact` ([#98](https://github.com/areed145/relay/issues/98)); Dispatch keeps them in one case with one page
 ([#72](https://github.com/areed145/relay/issues/72)) that closes with the last of them
-([#99](https://github.com/areed145/relay/issues/99)); GL-07's own fault, older than the trip, stays out of it; and
+([#99](https://github.com/areed145/relay/issues/99)); GL-07's own fault, older than the trip, stays out of it;
+the page counts the 24 without ringing again, through a webhook, since a field has no Home Assistant
+([#100](https://github.com/areed145/relay/issues/100)); and
 Seer recalls the lesson for the trip and not for GL-07 ([#104](https://github.com/areed145/relay/issues/104)).

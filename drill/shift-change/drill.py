@@ -70,6 +70,8 @@ def drill(s: Stack) -> int:
 
     # -- 2. the alarm --------------------------------------------------------------------------------------------------
     section("The alarm, near the end of the night shift")
+    s.put_on("operator", "kim")  # the plant's clock isn't this machine's: each shift comes on by hand
+    s.put_on("supervisor", "ned")
     new = sg.replay(data, at("03:00"), at("04:30"))
     assert [e.asset for e in new] == ["mw-04"], [(e.asset, e.monitor) for e in new]
     alert = new[0]
@@ -84,6 +86,7 @@ def drill(s: Stack) -> int:
     case = s.case_for(alert.id)
     page = until("the page", lambda: pager.about(case["id"]), 15)
     step(f"Dispatch opened '{case['title']}' ({case['priority']}); paged {page['service']}")
+    assert page["service"] == "kims_phone", page  # relay#49: whoever is on shift
     s.act("accept_case", case["id"], "kim").raise_for_status()
     until("the label", lambda: sg.label(alert.id) == "true")
     brief = s.task(case["id"], "brief", "done")
@@ -108,11 +111,15 @@ def drill(s: Stack) -> int:
     )
     assert cmd["state"] == "pending", cmd
     pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
+    assert pg["service"] == "neds_phone", pg
     step(f"Helm holds {cmd['id']} for a supervisor; paged {pg['service']}")
 
     # -- 4. the handover -----------------------------------------------------------------------------------------------
     section("06:00 handover: the night shift goes home")
     assert not sg.replay(data, at("04:30"), at("06:00"))
+    s.put_on("operator", "lee")
+    s.put_on("supervisor", "sue")
+    step("lee and sue are on: Dispatch's queues and pages are theirs")
     kims = s.work("kim")
     step(f"kim's work at handover: {len(kims)} task(s): " + ", ".join(f"{t['title']}" for t in kims))
     open_cmds = [
@@ -154,13 +161,13 @@ def drill(s: Stack) -> int:
         f"Dispatch escalated it to the '{esc['queue']}' queue ({esc['priority']}); its assignee is now "
         f"{esc['assignee'] or 'nobody'}"
     )
-    pg = until("the supervisor's page", lambda: next((p for p in pager.since(n) if p["service"] == "shift_supervisor"), None), 15)
-    step(f"Paged {pg['service']}: '{pg['title']}'")
+    pg = until("the supervisor's page", lambda: pager.about("Overdue: ", n), 15)
+    assert pg["service"] == "sues_phone" and pg["title"] == f"Overdue: {case['title']}", pg  # relay#49, relay#113
+    assert not [p for p in pager.since(n) if p["service"] in ("kims_phone", "neds_phone")], pager.since(n)
+    step(f"Paged {pg['service']}: '{pg['title']}'; the night shift's phones stayed quiet")
     who = [p for p in ("ned", "sue", "lee") if any(t["id"] == respond["id"] for t in s.work(p))]
-    note(
-        f"The escalation is in the work of {', '.join(who)}: roles have no shifts, so ned (gone home at 06:00) has "
-        f"it as much as sue, and lee, who just took it over, no longer does"
-    )
+    assert who == ["sue"], who
+    step("The escalation is in sue's work and not in ned's, who went home at 06:00")
     report["escalation_seen_by"] = who
 
     # -- 6. the day shift finishes it ----------------------------------------------------------------------------------

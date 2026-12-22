@@ -147,11 +147,13 @@ def drill(s: Stack) -> int:
     fed_names = {e["name"] for e in fed}
     assert fed_names <= set(reached), reached
     step(f"It says what the trip affects, from Lattice: {reached[0]} and {len(fed_names)} wells")
-    until("the trip's page", lambda: len(PAGES) > pages_before, 30)
-    never("a second page for one trip", lambda: len(PAGES) - pages_before > 1, 5)
-    flood_pages = PAGES[pages_before:]
+    until("the trip's page", lambda: s.pager.rings(pages_before), 30)
+    update = until("the trip's page to count its knock-ons", lambda: s.pager.about("24 knock-on alarms", pages_before), 30)
+    never("a second page for one trip", lambda: len(s.pager.rings(pages_before)) > 1, 5)
+    flood_pages = s.pager.rings(pages_before)
     assert trip["id"] in json.dumps(flood_pages[0]), flood_pages[0]
-    step(f"The pager sent one page: '{flood_pages[0]['title']}'")
+    assert update["data"]["tag"] == flood_pages[0]["data"]["tag"], update  # it replaces the page, without a sound
+    step(f"One page rang {flood_pages[0]['service']}: '{flood_pages[0]['title']}'; it now says '{update['message']}'")
     report["pages"] = len(flood_pages)
     report |= {
         "alerts": len(opened),
