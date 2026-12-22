@@ -301,8 +301,8 @@ class Stack:
         return f"http://127.0.0.1:{self.ports[piece]}"
 
     def _sign(self, r: httpx.Request) -> None:
-        """Helm has callers, so it asks everyone for a token: the drill's calls carry the one Conn has."""
-        if r.url.port == self.ports.get("helm"):
+        """Helm has callers and Sigint a key, so both ask everyone for one: the drill's calls carry what Conn has."""
+        if r.url.port in (self.ports.get("helm"), self.ports.get("sigint")):
             r.headers["Authorization"] = f"Bearer {TOKEN}"
 
     # lifecycle -------------------------------------------------------------------------------------------------
@@ -397,13 +397,14 @@ class Stack:
         if leaf:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
-        tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD}
+        tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "SIGINT_API_KEY": TOKEN}
         for piece in ("dispatch", "helm", "seer", "conn"):
             if piece in self.ports:
                 self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"], tokens)
                 self._wait(piece, f"{self.url(piece)}/healthz")
         env = {k: v for k, v in os.environ.items() if not k.startswith("SIGINT_")}
         env |= {"LATTICE_URL": self.url("lattice"), "SIGINT_STATE_URL": self.sigint_state, "SIGINT_CONSOLE": "off"}
+        env["SIGINT_API_KEY"] = TOKEN  # as at the lake, where a Conn without it could make no alarm
         self._run("sigint", [_bin("sigint"), "serve", "--port", str(self.ports["sigint"])], env)
         self._wait("sigint", f"{self.url('sigint')}/health")
         self.pager.start()
@@ -449,7 +450,7 @@ class Stack:
 
         def send(say: Callable[[str], None]) -> Any:
             try:
-                return onboard.Onboarding(self.onboarding, urls, {"helm": ONBOARD}, say).run()
+                return onboard.Onboarding(self.onboarding, urls, {"helm": ONBOARD, "sigint": TOKEN}, say).run()
             except onboard.OnboardError as e:
                 raise SystemExit(f"  ✗ {e}") from e
 
