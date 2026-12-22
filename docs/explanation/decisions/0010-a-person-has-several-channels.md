@@ -18,6 +18,9 @@ with a single way to reach people, its failure is silent: with Home Assistant do
   nobody answered. The last reads what Dispatch already says in the page (`reason`), so the levels stay Dispatch's.
 - **A fallback goes out at the first failure,** and the way that failed is still retried. Someone may hear twice. Waiting out the retries
   would cost half a minute of an urgent alarm, and stopping them would leave a page in a mailbox nobody is looking at.
+- **A channel that is slow or hangs slows only itself.** Pages go out side by side, up to eight at once on each channel;
+  only what is said about the same page keeps its order. Cutting a slow channel short was tried and dropped: a mail server may
+  take the page after we stop waiting, and it is then sent again.
 - **People accept in Conn, from every channel.** Each page is a link. A button that accepted by itself would need a
   credential inside the page, readable by whoever holds the phone or the mailbox, and Dispatch wouldn't know who
   pressed it ([decision 6](0006-who-is-asking.md)).

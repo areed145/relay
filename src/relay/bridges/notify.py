@@ -73,6 +73,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from itertools import groupby
 from typing import Any
 
 import httpx
@@ -87,9 +88,11 @@ from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
 WHENS = ("always", "failed", "unanswered")
-SEND_S, SLOW_S, REST_S = 10.0, 4.0, 5.0  # the broker sends a page again after 30 s without an answer
 TAGS_KEPT = 1000  # tags whose pages went a way that isn't always used, remembered so what follows goes there too
-SENT_KEPT = 1000  # messages remembered with whom they reached, so one that comes again rings only who was missed
+RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
+DONE_KEPT = 1000  # messages that were delivered, remembered in case the broker didn't hear so and sends one again
+Key = tuple[str, str, str]  # what went where: tag, channel, address
+AT_ONCE = 8  # pages one channel is sent at the same time
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,14 +132,15 @@ class NotifyBridge(Bridge):
         ]
         self.channels, self.people, self.everyone = self._ways(client)
         self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
-        self._resting: dict[str, float] = {}  # channel -> until when it isn't tried, because it hung
+        self._done: dict[str, None] = {}  # ids of messages that were delivered
+        self._room = {name: asyncio.Semaphore(AT_ONCE) for name in self.channels}
         self._went: dict[str, set[Way]] = {}  # tag -> the ways not always used that took a page about it
         self.links = {str(k): str(v) for k, v in (self.options.get("links") or {}).items()}
         self.late = timedelta(seconds=float(self.options.get("late_after_s", 30)))
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self.sent: list[Page] = []
-        self._reached: dict[str, set[tuple[str, str, str]]] = {}  # message id -> (tag, channel, address) already delivered
+        self._reached: dict[str, set[Key]] = {}  # message id -> (tag, channel, address) already delivered
 
     def _ways(self, client: httpx.AsyncClient | None) -> tuple[dict[str, Channel], dict[str, list[Way]], list[Way]]:
         """The config's channels, and the ways to reach each person and everyone."""
@@ -237,55 +241,57 @@ class NotifyBridge(Bridge):
             return [w for w in found if w.when == "always" or w in went]
         return [w for w in found if w.when != "unanswered" or page.unanswered]
 
-    async def send(self, page: Page, reached: set[tuple[str, str, str]]) -> None:
-        """Try every way not yet ``reached``, then raise the first failure, so one bad phone silences no other. A way for
-        when the others failed doesn't stop the retries: whoever it reached may not be looking there."""
-        failed: Undelivered | None = None
+    async def send(self, page: Page, reached: set[Key], tries: dict[Key, asyncio.Task[Undelivered | None]]) -> None:
+        """Try every way not yet ``reached``, side by side, then raise the first failure, so one bad phone silences or
+        delays no other. A way for when the others failed doesn't stop the retries: whoever it reached may not be looking
+        there. ``tries`` are the message's own, so two people who share an address get one page."""
+        follows = page.update or page.cleared
+        failed: list[Undelivered] = []
         took = False
-        for way in self.ways(page):
+
+        async def use(way: Way) -> None:
+            nonlocal took
             key = (page.tag, way.channel, way.address)
-            if key in reached:
-                took = True
-                continue
-            follows = page.update or page.cleared
-            if way.when == "failed" and took and not follows:
-                continue
-            channel = self.channels[way.channel]
-            if not channel.shows(page):
-                continue
-            now = datetime.now(UTC).isoformat(timespec="seconds")
-            try:
-                await self._through(channel, page, way.address)
-            except Undelivered as e:
-                self.log.warning("page %r didn't reach %s: %s", page.title, page.to or way.address, e)
-                self.last[way.channel] |= {"error": str(e), "error_at": now}
-                failed = failed or e
-                continue
-            self.last[way.channel]["sent_at"] = now
-            reached.add(key)
+            if key not in reached:
+                if key not in tries:
+                    tries[key] = asyncio.create_task(self._try(page, way))
+                if problem := await tries[key]:
+                    failed.append(problem)
+                    return
+                reached.add(key)
             took = True
-            if way.when != "always":
-                self._went.setdefault(page.tag, set()).add(way)
-                _trim(self._went, TAGS_KEPT)
+
+        ways = [w for w in self.ways(page) if self.channels[w.channel].shows(page)]
+        for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):
+            if not fallback:
+                await asyncio.gather(*(use(w) for w in group))
+                continue
+            for way in group:
+                if not took:
+                    await use(way)
         if failed:
-            raise failed
+            raise failed[0]
         self.sent.append(page)
 
-    async def _through(self, channel: Channel, page: Page, address: str) -> None:
-        """Send, but don't let a channel that hangs hold up the pages behind this one: it gets ``SEND_S``, then fails at
-        once for ``REST_S``. One that fails quickly costs nothing, so it is tried each time."""
-        clock = asyncio.get_running_loop().time
-        began = clock()
-        if began < self._resting.get(channel.name, 0.0):
-            raise Undelivered(f"{channel.name} didn't answer a moment ago")
-        try:
-            async with asyncio.timeout(SEND_S):
-                await channel.send(page, address)
-        except TimeoutError:
-            raise Undelivered(f"{channel.name} didn't answer in {SEND_S:g} s") from None
-        finally:
-            if clock() - began >= SLOW_S:
-                self._resting[channel.name] = clock() + REST_S
+    async def _try(self, page: Page, way: Way) -> Undelivered | None:
+        """Send a page one way, and say what went wrong. A channel that hangs has only so many pages waiting on it."""
+        async with self._room[way.channel]:
+            now = datetime.now(UTC).isoformat(timespec="seconds")
+            try:
+                await self.channels[way.channel].send(page, way.address)
+            except Undelivered as e:
+                self.log.warning("page %r didn't reach %s: %s", page.title, page.to or "everyone", e)
+                self.last[way.channel] |= {"error": str(e), "error_at": now}
+                return e
+            except Exception as e:  # a fault of ours: the other ways still count, and the page is tried again
+                self.log.exception("page %r: the %s channel broke", page.title, way.channel)
+                self.last[way.channel] |= {"error": type(e).__name__, "error_at": now}
+                return Undelivered(f"{way.channel} broke ({type(e).__name__})")
+        self.last[way.channel]["sent_at"] = now
+        if way.when != "always":
+            self._went.setdefault(page.tag, set()).add(way)
+            _trim(self._went, TAGS_KEPT)
+        return None
 
     def describe(self) -> dict[str, Any]:
         """Also each channel: what it can do, when it last took a page, and how it last failed."""
@@ -294,23 +300,26 @@ class NotifyBridge(Bridge):
 
     async def handle(self, env: Envelope) -> None:
         pages = self.pages(env)
-        if not pages:
+        if not pages or env.id in self._done:
             return
         again = env.id in self._reached  # a retry: what came after it may have been delivered already
         if self._is_page(env) and (again or self._is_late(env)):
             pages = await self._not_overtaken(env, pages)
-        # kept after it went, too: a broker that heard back late sends it again
-        reached = self._reached.setdefault(env.id, set())
-        _trim(self._reached, SENT_KEPT)
-        failures: list[Exception] = []
-        for page in pages:
-            try:
-                await self.send(page, reached)
-            except (Undelivered, Reject) as e:
-                failures.append(e)
-        if failures:
+        reached = self._reached.pop(env.id, set())
+        tries: dict[Key, asyncio.Task[Undelivered | None]] = {}
+        ended = await asyncio.gather(*(self.send(page, reached, tries) for page in pages), return_exceptions=True)
+        if failures := [e for e in ended if isinstance(e, BaseException)]:
+            self._reached[env.id] = reached
+            _trim(self._reached, RETRIES_KEPT)
             # one worth retrying first: a Reject ends the message
             raise next((e for e in failures if not isinstance(e, Reject)), failures[0])
+        self._done[env.id] = None
+        _trim(self._done, DONE_KEPT)
+
+    def _apart(self, env: Envelope) -> str:
+        """What a message must stay in order with: what else is said about the same page."""
+        tag = env.data.get("tag") if self._is_page(env) else None
+        return str(tag or env.correlation or env.id)
 
     # -- a page that comes late ------------------------------------------------------------------------------------
     def _is_page(self, env: Envelope) -> bool:
@@ -354,7 +363,7 @@ class NotifyBridge(Bridge):
         durable = str(self.options.get("durable", f"relay-{self.name}"))
         before = [f"{durable}-page-{i}" if r.page else f"{durable}-{i}" for i, r in enumerate(self.routes)]
         patterns = [r.match for r in self.routes]
-        await follow(self.relay, durable, patterns, self.handle, history=False, before=before)
+        await follow(self.relay, durable, patterns, self.handle, history=False, before=before, apart=self._apart)
         await asyncio.Event().wait()
 
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -21,6 +21,7 @@ from nats.js import api as js_api
 from nats.js.errors import NotFoundError
 
 from .client import Handler, Relay
+from .envelope import Envelope
 
 log = logging.getLogger("relay.durables")
 
@@ -32,7 +33,8 @@ TRIES, ACK_WAIT = 5, 30.0  # as ``Relay.consume``
 
 
 async def follow(
-    relay: Relay, owner: str, patterns: list[str], handler: Handler, *, history: bool, before: Sequence[str] = ()
+    relay: Relay, owner: str, patterns: list[str], handler: Handler, *, history: bool, before: Sequence[str] = (),
+    apart: Callable[[Envelope], str] | None = None,
 ) -> list[asyncio.Task[None]]:
     """Read every pattern through a durable of its own, and return the tasks that do.
 
@@ -40,7 +42,7 @@ async def follow(
     it. Without, it starts from now, and an old consumer first hands ``handler`` what it still had waiting.
     ``before`` are the names the patterns' consumers had when they went by position, in the same order. They are taken
     over on the first start only, each from its pattern's own stream: any other was left by a route changed or removed
-    long ago, and what it has waiting is old."""
+    long ago, and what it has waiting is old. ``apart`` is as for ``Relay.consume``."""
     js = relay.js
     want = {p: await relay.stream_for(p) for p in patterns}
     by_position = {(want[p], name) for p, name in zip(patterns, before, strict=False)}
@@ -107,7 +109,7 @@ async def follow(
         task.add_done_callback(relay._tasks.discard)
         tasks.append(task)
     for p, (_, c) in live.items():
-        tasks.append(await relay.consume(p, c.name, handler, deliver="all" if history else "new"))
+        tasks.append(await relay.consume(p, c.name, handler, deliver="all" if history else "new", apart=apart))
     return tasks
 
 

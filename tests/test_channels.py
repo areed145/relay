@@ -6,18 +6,19 @@ import asyncio
 import json
 import logging
 import smtplib
-import time
 from typing import Any
 
 import httpx
 import pytest
+from conftest import Server, eventually, standalone_config
 from test_notify import page
 
 from relay import Reject
-from relay.bridges import notify
-from relay.bridges.channels import Email, Undelivered, sequence
+from relay.bridges.channels import Email, Page, Undelivered, sequence
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig
+from relay.registry import Registry
+from relay.service import RelayService
 
 HOOK = "https://flow.example/hook?sig=s3cret"
 CHANNELS: dict[str, Any] = {
@@ -179,25 +180,52 @@ async def test_a_way_for_when_nobody_answered(far: Far) -> None:
     assert len([u for _, u, _ in far.http if u == HOOK]) == 2
 
 
-async def test_a_channel_that_hangs_holds_up_nobody_else(far: Far, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Five alarms while the mail server's port is closed by a firewall: one wait, then the phones ring."""
-    monkeypatch.setattr(notify, "SEND_S", 0.3)
-    monkeypatch.setattr(notify, "SLOW_S", 0.2)
-    b = far.bridge({"ann": {"email": "ann@field.example"}, "jo": {"ntfy": "jo"}})
-    tries = 0
+async def test_a_channel_that_hangs_holds_up_nobody_else(far: Far, nats_server: Server) -> None:
+    """A burst while two channels hang: every phone rings at once, and each page on them is tried once meanwhile."""
+    cfg = standalone_config(nats_server.url)
+    cfg.topology.domains["work"] = cfg.topology.domains["demo"]
+    svc = RelayService(cfg, Registry(mode="open"))
+    await svc.start(guard=False)
+    b = far.bridge({"ann": [{"email": "ann@field.example"}, {"teams": "shift"}, {"ntfy": "ann"}], "jo": {"ntfy": "jo"}})
+    b.relay = svc.relay
+    hung: list[str] = []
 
-    async def hang(*a: Any) -> None:
-        nonlocal tries
-        tries += 1
-        await asyncio.sleep(30)
+    async def hang(p: Page, address: str) -> None:
+        hung.append(p.tag)
+        await asyncio.sleep(60)
 
-    b.channels["email"].send = hang  # type: ignore[method-assign]
-    began = time.monotonic()
-    envs = [page(to=["ann", "jo"], tag=f"case_{i}") for i in range(5)]
-    for env in envs:
-        with pytest.raises(Undelivered, match="email didn't answer"):
-            await b.handle(env)
-    assert time.monotonic() - began < 1 and tries == 1 and len(far.http) == 5
+    b.channels["email"].send = b.channels["teams"].send = hang  # type: ignore[method-assign]
+    running = asyncio.create_task(b.run())
+    try:
+        await asyncio.sleep(0.5)
+        for i in range(12):
+            env = page(to=["ann", "jo"], tag=f"case_{i}")
+            env.source = svc.relay.source
+            await svc.relay.publish_envelope(env)
+        await eventually(lambda: len(far.http) == 24, timeout=5)
+        assert len(hung) == len(set(hung)) * 2 == 16  # eight at a time on each: the rest wait for room
+    finally:
+        running.cancel()
+        await svc.stop()
+
+
+async def test_a_slow_channel_is_waited_for(far: Far) -> None:
+    b = far.bridge({"jo": [{"email": "jo@field.example"}, {"ntfy": "jo", "when": "failed"}]})
+    send = b.channels["email"].send
+
+    async def slow(p: Page, address: str) -> None:
+        await asyncio.sleep(0.2)
+        await send(p, address)
+
+    b.channels["email"].send = slow  # type: ignore[method-assign]
+    await asyncio.gather(*(b.handle(page(to=["jo"], tag=f"case_{i}")) for i in range(12)))
+    assert len(far.mail) == 12 and not far.http
+
+
+async def test_two_people_on_one_address_get_one_page(far: Far) -> None:
+    b = far.bridge({"ana": {"ntfy": "desk"}, "ben": {"ntfy": "desk"}})
+    await b.handle(page(to=["ana", "ben"]))
+    assert len(far.http) == 1
 
 
 async def test_a_page_the_broker_sends_again_rings_once(far: Far) -> None:
