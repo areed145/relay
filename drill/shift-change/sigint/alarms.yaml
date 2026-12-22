@@ -1,6 +1,14 @@
 # The operations center's alarm records for its gas wells.
 targets: {low: 80, normal: 15, high: 5}
 records:
+  - id: well-rate-falling
+    match: {monitor: "forecast:gas_rate", asset: "mw-*"}
+    summary: "{name} gas rate is falling toward its limit"
+    cause: Liquid loading, or a slow loss of drive or a plugging choke
+    consequence: The well loads up within hours, and dies if nothing is done
+    severity: major
+    response: Check the plunger's arrivals and the casing-tubing pressure; if it is loading, shut it in to build pressure and open it to unload
+    respond_within: 4h
   - id: well-rate-low
     match: {monitor: "limits:gas_rate", asset: "mw-*"}
     summary: "{name} gas rate is low"

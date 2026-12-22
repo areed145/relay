@@ -7,13 +7,15 @@ wells ontology and six gas wells with their sales line to Lattice, a lesson abou
 and alarm record to Sigint. Then it replays 18 hours of SCADA readings (``data/historian.csv.gz``), shifted so they
 end now. A night is minutes here, so MW-04's four hours to respond is 90 seconds (the trigger's ``sla_from`` scale).
 
-What an operations center asks of Ops OS that a single alarm didn't: a problem that builds for hours before anything
+What an operations center asks of Ops OS that a single alarm didn't: a problem that builds for hours before it
 crosses a limit, a case that outlives the shift that opened it, and a handover of everything in flight (the case, the
 step, a command waiting for approval, an escalation) from the night shift to the day shift.
 
-1. 18:00 to 03:00: MW-04's gas rate falls for six hours; nothing alarms until it crosses its limit.
+1. From 21:00 MW-04's gas rate falls; Sigint's forecast sees where it is heading and alarms before midnight, hours
+   before the limit is crossed.
 2. The alarm: a case and a page to the operator's console; kim (nights) accepts it; Seer briefs it from the lesson.
 3. kim asks Helm to shut MW-04 in for an hour; the supervisor's phone is paged; ned (nights) leaves it for the day.
+   The rate crosses its limit at about 03:30: the same problem, so it joins the case and pages nobody.
 4. 06:00 handover: kim offers it all to lee (days) with a note; lee accepts, and the case, the respond step and the
    waiting command are lee's; Seer is asked what happened, on the case.
 5. The respond step runs past its time: Dispatch escalates it to the supervisor on call.
@@ -32,7 +34,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, never, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,31 +61,29 @@ def drill(s: Stack) -> int:
     mw04 = sg.assets["mw-04"]
 
     # -- 1. the slow part ----------------------------------------------------------------------------------------------
-    section("18:00 to 03:00: MW-04 loads up")
-    assert not sg.replay(data, None, at("03:00")), "nothing alarms before 03:00"
+    section("From 21:00: MW-04 loads up")
     rate = data["MW-04.gas_rate"]
     hourly = rate.resample("1h", origin="start").mean()  # hours from the recorded 18:00, whatever the run's clock
     start = hourly[hourly < hourly.iloc[0] * 0.95].index[0]
-    step(
-        f"MW-04's gas rate fell from {hourly.iloc[0]:.0f} to {hourly.loc[: at('03:00')].iloc[-1]:.0f} Mscf/d since "
-        f"{start - shift:%H:%M}; Sigint opened nothing"
-    )
-
-    # -- 2. the alarm --------------------------------------------------------------------------------------------------
-    section("The alarm, near the end of the night shift")
     s.put_on("operator", "kim")  # the plant's clock isn't this machine's: each shift comes on by hand
     s.put_on("supervisor", "ned")
-    new = sg.replay(data, at("03:00"), at("04:30"))
-    assert [e.asset for e in new] == ["mw-04"], [(e.asset, e.monitor) for e in new]
+    new, t = [], data.index[0]
+    while not new and t < at("06:00"):  # as it runs on site: the last quarter hour's readings, every quarter hour
+        new = sg.replay(data, t, t + pd.Timedelta("15min"))
+        t += pd.Timedelta("15min")
+    raised = t
+    step(f"MW-04's gas rate fell from {hourly.iloc[0]:.0f} to {rate.loc[:raised].iloc[-1]:.0f} Mscf/d by {raised - shift:%H:%M}")
+
+    # -- 2. the alarm --------------------------------------------------------------------------------------------------
+    section("The alarm, while the night shift can still act on it")
+    assert [(e.asset, e.monitor) for e in new] == [("mw-04", "forecast:gas_rate")], [(e.asset, e.monitor) for e in new]
+    assert raised < at("00:00"), f"the alarm opened at {raised - shift:%H:%M}, not before midnight"  # #114
+    assert raised - start <= pd.Timedelta("1h"), f"{raised - start} from a plain decline to its alarm"
     alert = new[0]
     opened = _naive(alert.start)
-    lead = (opened - start).total_seconds() / 3600
-    step(f"Sigint opened alert {alert.id[:12]} at {opened - shift:%H:%M} ({alert.monitor})")
-    note(
-        f"The decline was plain {lead:.0f} hours before the alarm: a Lattice asset's only monitor is a limit, so "
-        f"Sigint's trend and forecast monitors can't be given to the wells it reads from Lattice"
-    )
-    report["hours_from_decline_to_alarm"] = round(lead, 1)
+    left = alert.time_to_threshold_s / 3600
+    step(f"Sigint alarmed at {raised - shift:%H:%M} ({alert.monitor}): {left:.1f} h until the rate crosses its limit")
+    report["hours_from_decline_to_alarm"] = round((raised - start).total_seconds() / 3600, 1)
     case = s.case_for(alert.id)
     page = until("the page", lambda: pager.about(case["id"]), 15)
     step(f"Dispatch opened '{case['title']}' ({case['priority']}); paged {page['service']}")
@@ -114,6 +114,22 @@ def drill(s: Stack) -> int:
     pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
     assert pg["service"] == "neds_phone", pg
     step(f"Helm holds {cmd['id']} for a supervisor; paged {pg['service']}")
+
+    # -- the limit, foretold -------------------------------------------------------------------------------------------
+    n = len(pager.pages)
+    new = sg.replay(data, raised, at("04:30"))
+    assert [(e.asset, e.monitor, e.consequence_of) for e in new] == [("mw-04", "limits:gas_rate", alert.id)], new
+    crossed = _naive(new[0].start)
+    until(
+        "the limit's alarm to join the forecast's case",
+        lambda: any(a["id"] == new[0].id and a["joined"] == "grouped" for a in s.case(case["id"])["alerts"]),
+    )
+    never("a page for the limit", lambda: pager.about(case["id"], n), 3)
+    report["hours_of_warning"] = round((crossed - raised).total_seconds() / 3600, 1)
+    step(
+        f"The rate crossed its limit at {crossed - shift:%H:%M}, {report['hours_of_warning']} h after the alarm: it joined "
+        f"the same case and paged nobody"
+    )
 
     # -- 4. the handover -----------------------------------------------------------------------------------------------
     section("06:00 handover: the night shift goes home")

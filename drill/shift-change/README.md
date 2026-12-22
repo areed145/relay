@@ -1,9 +1,9 @@
 # The shift-change drill: a well loads up overnight
 
 Ops OS at an operations center (site `mesa`) watching six gas wells, and a drill about time: a problem that builds
-for hours before anything crosses a limit, and a case that outlives the shift that opened it. MW-04 loads up from
-21:00; its alarm comes at about 03:30, near the end of the night shift; the shut-in it needs is asked for at night
-and approved by day.
+for hours before it crosses a limit, and a case that outlives the shift that opened it. MW-04 loads up from 21:00;
+Sigint's forecast alarms before 23:00, about four hours before the rate crosses its limit; the shut-in it needs is asked
+for at night and approved by day.
 
 ```
 wells register ─▶ Lattice ──▶ Sigint ─▶ Relay ─▶ Dispatch ─▶ pager ─▶ whoever is on shift
@@ -20,7 +20,7 @@ respond step's four hours is 90 seconds in Dispatch's config.
 | `scenario.yaml` | The site, ports (the freezer drill's + 400) and what the kit onboards |
 | `lattice/wells.yaml` | The `wells` namespace: wells, the sales line, SCADA readings, and `flows_to` |
 | `register/` | The wells register, loaded by `drill/kit/register.py` |
-| `sigint/assets.yaml`, `sigint/alarms.yaml` | Each well's gas rate limit, and the alarm record |
+| `sigint/assets.yaml`, `sigint/alarms.yaml` | Each well's gas rate limit and forecast, and their alarm records |
 | `seer/lessons.yaml` | MW-04 loads up on cold nights |
 | `config/` | Relay (each person's phone), Dispatch (two shifts, compressed time), Helm (a supervisor approves a shut-in), Seer, Conn |
 | `data/` | 18 hours of SCADA readings, and `generate.py`, which wrote them |
@@ -35,9 +35,11 @@ sigint/.venv/bin/python relay/drill/shift-change/drill.py      # about 2 minutes
 ## What it found
 
 The case holds together across the shift: one chain on Conn from kim's accept to sue's approval and lee's close,
-5.8 hours after it opened. What an operations center needs and doesn't get:
+hours after it opened. What an operations center needs and doesn't get:
 
-- The decline was plain five hours before the alarm, but a Lattice asset's only monitor is a limit.
+- Fixed: the decline was plain five hours before the alarm, because a Lattice asset's only monitor was a limit. Now each
+  well has a `forecast` too, and the drill asserts that it alarms within an hour of a plain decline, and that the limit's
+  own alarm joins its case without a page ([#114](https://github.com/areed145/relay/issues/114)).
 - A handover was one task at a time with no note, kim's pending command didn't move, nothing listed what a shift leaves in
   flight, and lee's question to Seer wasn't on the case. Now Conn lists all of it, kim offers it with a note, and it is
   lee's once lee accepts; the answer is on the case ([#50](https://github.com/areed145/relay/issues/50)). Handing one

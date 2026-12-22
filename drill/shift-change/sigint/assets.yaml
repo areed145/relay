@@ -1,12 +1,14 @@
-# The wells Sigint watches for the operations center, read from Lattice's wells namespace. The only monitor a
-# Lattice asset can have is a limit: a slow decline is seen when it crosses one, not while it is happening.
+# The wells Sigint watches for the operations center, read from Lattice's wells namespace. A well's
+# decline is slow, so each has a forecast as well as a limit: it alerts when the last hour is on course to cross
+# the limit within 6 hours. A well opened after a shut-in surges and settles in about an hour; on_delay waits that out.
 lattice: {url: "${LATTICE_URL}", namespace: wells, token_env: LATTICE_TOKEN}
 tag_scheme: tag
 refresh: 1h
 assets:
-  - {entity: element=mesa/MW-01, id: mw-01, limits: {gas_rate: {low: 300, on_delay: 30min}}}
-  - {entity: element=mesa/MW-02, id: mw-02, limits: {gas_rate: {low: 300, on_delay: 30min}}}
-  - {entity: element=mesa/MW-03, id: mw-03, limits: {gas_rate: {low: 300, on_delay: 30min}}}
-  - {entity: element=mesa/MW-04, id: mw-04, limits: {gas_rate: {low: 300, on_delay: 30min}}}
-  - {entity: element=mesa/MW-05, id: mw-05, limits: {gas_rate: {low: 300, on_delay: 30min}}}
-  - {entity: element=mesa/MW-06, id: mw-06, limits: {gas_rate: {low: 300, on_delay: 30min}}}
+  - {entity: element=mesa/MW-01, id: mw-01, limits: &limits {gas_rate: {low: 300, on_delay: 30min}},
+     forecast: &forecast {gas_rate: {horizon: 6h, window: 1h, on_delay: 45min}}}
+  - {entity: element=mesa/MW-02, id: mw-02, limits: *limits, forecast: *forecast}
+  - {entity: element=mesa/MW-03, id: mw-03, limits: *limits, forecast: *forecast}
+  - {entity: element=mesa/MW-04, id: mw-04, limits: *limits, forecast: *forecast}
+  - {entity: element=mesa/MW-05, id: mw-05, limits: *limits, forecast: *forecast}
+  - {entity: element=mesa/MW-06, id: mw-06, limits: *limits, forecast: *forecast}
