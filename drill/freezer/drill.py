@@ -384,7 +384,7 @@ def drill(s: Stack) -> int:
 
     old, new = "mobile_app_adams_phone", "mobile_app_adams_new_phone"
     assert [(w["address"], w["state"]) for w in asks("reach")["ways"]] == [(old, "untested")]
-    assert doubts() == {"adam: no test page has arrived yet"}, doubts()
+    until("Conn to doubt that pages arrive", lambda: doubts() == {"adam: no test page has arrived yet"})
 
     def mine(action: str, **fields: Any) -> dict[str, Any]:
         r = s.act(action, "adam", "adam", **fields)
@@ -394,15 +394,16 @@ def drill(s: Stack) -> int:
     kept = mine("save_reach", reach={"ways": [{"channel": "homeassistant", "address": new}]}, version=0)
     n = len(PAGES)
     sent = mine("test_reach", channel="homeassistant", address=new)
-    [page] = PAGES[n:]
+    [page] = [p for p in PAGES[n:] if sent["test"] in json.dumps(p)]  # a note about the last case may come between
     assert sent["sent"] and page["service"] == new and page["data"]["url"].endswith(f"/m/#/reach/{sent['test']}"), page
     assert asks("reach")["reached"] == "untested"  # the service took it, which nobody has seen yet
     mine("confirm_reach", test=sent["test"])
-    assert asks("reach")["reached"] == "confirmed" and not doubts(), doubts()
-    step("a test page rang the new phone, and opening it says it arrived")
+    assert asks("reach")["reached"] == "confirmed"
+    until("Conn's warning to go", lambda: not doubts())
+    step("a test page rang the new phone, and saying it arrived took Conn's warning away")
     n = len(PAGES)
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 20, 2)
-    # a note that the case before it cleared still goes to the old phone, which rang for it
+    # a note that the case before it cleared may still go to the old phone, which rang for it
     assert {p["service"] for p in PAGES[n:] if title in p["title"]} == {new}, PAGES[n:]
     step(f"'{title}' rang only the new phone, with no file edited and nothing restarted")
     mine("clear_reach", version=kept["version"])
