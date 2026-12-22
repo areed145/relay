@@ -14,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The gas lift and outage drills assert that one failure is one case (#119): the ontologies mark which way a failure
+  travels, the trip's 24 knock-on alarms and the outage's three name their root, join its case and page nobody, GL-07's
+  own fault stays its own, and Seer cites the lesson about trips only for the trip. Relay's copies of Sigint's and
+  Dispatch's kinds have the new fields, and *One failure is one case* is Ops OS's first decision record.
 - `tools/ops-os.sh` and more tasks in `ops-os.code-workspace`, for working on the seven repos side by side: clone and pull them, create each venv (on its own when the workspace opens), run lint, types, tests, docs or any Make target in all seven, run one drill or all five, and sync the dev kit. The workspace's tasks no longer call `python`, which macOS lacks. See [Work on all seven repos](docs/how-to/workspace.md) (#130).
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
 - `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.

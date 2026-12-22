@@ -554,15 +554,13 @@ class Sigint:
 
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""
-        from sigint.assets import run_asset
+        from sigint.assets import run_assets
 
         before = {e.id for e in self.log.all()}
         chunk = data.loc[start:end]
         if end is not None:
             chunk = chunk[chunk.index < end]
-        for x in self.la.registry.all():
-            if x.status == "active":
-                run_asset(x, chunk, self.la.store, self.la.registry, events=self.log)
+        run_assets(chunk, self.la.registry, self.la.store, events=self.log)  # causes before what they reach
         return sorted((e for e in self.log.all() if e.id not in before), key=lambda e: pd.Timestamp(e.start))
 
     def get(self, eid: str) -> Any:

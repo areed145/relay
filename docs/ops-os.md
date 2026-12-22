@@ -113,6 +113,7 @@ flowchart TB
   R -- updates, pages --> NOTIFY[Phones, Teams]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
+  LAT -- what a failure reaches --> SIG & DIS & SEER
 ```
 
 Services publish and subscribe through Relay and call each other's HTTP and MCP APIs. Conn and agents sit on top and
@@ -139,6 +140,22 @@ use every piece. Only Helm's adapters touch equipment.
 7. When Sigint publishes `sigint.<site>.alert.closed`, the case moves to monitoring, then to the post-incident flow:
    Seer drafts the timeline, the person adds what happened, follow-ups become tasks, and a proposed lesson waits for
    approval. A declined triage would instead have told Sigint the alarm was false.
+
+## One failure, one case
+
+A compressor trips and every well it feeds alarms. Lattice's ontology marks the relations a failure travels along
+(`impact: upstream` on `lift_gas_from` and `powered_by`), and four pieces read them from `GET
+/api/ns/<ns>/entities/<id>/impact`, or from what the piece before them made of it:
+
+| Piece | Reads | Does |
+|---|---|---|
+| Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. It still publishes every alert. |
+| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own, and lists what the case affects |
+| Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too |
+| Conn | Dispatch: the case's `alerts` and `impact`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer |
+
+Why it is split this way, and what it can't tell, is in
+[One failure is one case](explanation/decisions/0001-one-failure-one-case.md).
 
 ## The rules that keep them separate
 
@@ -176,7 +193,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Piece | Publishes | Status |
 |---|---|---|
 | Lattice | `lattice.<site>.entity.*` (minted, merged, split, retired), `lattice.<site>.review.*`, with the namespace in the payload | Built ([#9](https://github.com/areed145/relay/issues/9)): published from Lattice's event tables through Relay's HTTP API. The subject carries Relay's site, not the namespace, because a subject's second token must be a known site. |
-| Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response) | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels. |
+| Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response) and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels. |
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*` | Built |
 | Dispatch | `work.<site>.decision.made`, `work.<site>.handover.accepted`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#50](https://github.com/areed145/relay/issues/50), [#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*` | Built; `command.confirmed` and `hold.*` planned ([#56](https://github.com/areed145/relay/issues/56), [#69](https://github.com/areed145/relay/issues/69)) |

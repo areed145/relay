@@ -40,11 +40,16 @@ about a second, in order, with nothing lost or doubled. Around it:
   house while it is unreachable.
 - Sigint at a leaf never hears triage: its label consumer reads its own site's stream, and Dispatch's
   `work.lake.case.triaged` lives at the hub.
-- After the link comes back, three pages arrive at once, one and a half to three hours late, two or three of them
-  for alarms that have already cleared, and they say neither.
-- Dispatch's open and close are two consumers: in the backlog a close beat its open, matched no case, and was
-  dropped, so two cases never close (a race: two of three runs; the drill closes them by hand and says so).
-- The outage's own case closed when the power came back, before its symptoms reached the lake, so they can't be
-  merged into it, although Lattice knows they are all on the panel.
+
+The first runs found three more, which the drill now asserts are fixed:
+
+- Three pages arrived at once when the link came back, one and a half to three hours late, some for alarms that had
+  already cleared. Sigint names the outage in each of those alarms
+  ([#98](https://github.com/areed145/relay/issues/98)), so they join its case and page nobody
+  ([#72](https://github.com/areed145/relay/issues/72)): the outage is one page.
+- The outage's case closed when the power came back, before its symptoms reached the lake. It now holds them, and
+  closes with the last ([#99](https://github.com/areed145/relay/issues/99)).
+- A close could beat its open in the backlog and leave a case open for good
+  ([#108](https://github.com/areed145/relay/issues/108)).
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

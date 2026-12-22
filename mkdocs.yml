@@ -123,6 +123,8 @@ nav:
       - Sites and streams: explanation/topology.md
       - Bridges: explanation/bridges.md
       - Last values and liveness: explanation/state.md
+      - Decisions:
+          - One failure is one case: explanation/decisions/0001-one-failure-one-case.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

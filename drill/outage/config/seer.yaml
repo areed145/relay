@@ -8,3 +8,4 @@ http: {port: 8404}
 provider: {type: echo}
 lessons_per_answer: 5
 dispatch: {url: "http://127.0.0.1:8400", agent: seer, poll: 1s}
+lattice: {url: "http://127.0.0.1:8395", namespace: house}
