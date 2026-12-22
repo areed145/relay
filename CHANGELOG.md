@@ -7,10 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `/` is now the terminal console; the web page moved to `/web` (#158).
 - The tower drill checks that Helm refuses an agent's approval where any second person may approve, instead of noting that it went through (#111).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
+- `/` is now the terminal console; the web page moved to `/web` (#158).
 
 ### Fixed
 
@@ -22,10 +22,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A terminal console: `relay` with no command, and in the browser at `/` with textual-serve, on a computer or a phone. Home says what needs a look; Messages follow live traffic; Last values are new. `http.console`, `http.console_sign_in` (`RELAY_CONSOLE_SIGN_IN`) and `http.consoles` set how it is served. The lake hub asks for no sign-in (#158).
+- The gas lift drill reads its 28 assets from Lattice as three `select`s, one for the wells and one each for the compressors and the header, with each tag's role from its Lattice attribute (#101).
 - The lake drill cools the kitchen again within an hour of it warming up, and checks that a second case opens and pages (#159).
 - The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
+- Pages go to people, not phones (#121, #100). A `page: true` route on the `notify` bridge delivers Dispatch's
+  `work.<site>.page.*`: to each person's own phones (`target.phones`), quietly for an update or a "cleared" note, with a link by
+  what the page is about. One delivered late is dropped when a later one replaced it. The new `webhook` target pages
+  through any HTTP API, for a site without Home Assistant. The hub config uses it, so Dispatch needs its `paging`
+  section first. Decision 4 says why Dispatch decides.
+- The drills assert it: the outage's quiet-house page becomes a note, the field's trip rings once and then counts its
+  knock-ons, the tower's expired command and overdue lights reach whoever can act (#113), and the shift change pages
+  only who is on shift (#49).
 - `ha-registry` in the hub's compose file loads the lake's Home Assistant registry into Lattice, at the address in `hub.env`, so the
   Lattice lookup can be switched on. The home deployment page has the steps (#151).
 - A bridge's `entities` lookup takes `enabled`, and the hub config switches the InfluxDB historian and the Lattice lookup with `LAKE_HISTORIAN` and `LAKE_LATTICE`, so a house without those services can turn them off in `hub.env` instead of filling the log with retries. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long the hub keeps Home Assistant events and its site buffer (default 30d and 14d); `relay streams --apply` puts a change into effect.
@@ -80,6 +88,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   records and assets, a compose file for the NUC, and `drill.py`, the end-to-end warm-freezer test (#13, #15).
 - Copies of Sigint's v2 alert kinds, Lattice's kinds and `work.case.triaged` in `examples/kinds`, for the hub's strict
   registry.
+- A terminal console: `relay` with no command, and in the browser at `/` with textual-serve, on a computer or a phone. Home says what needs a look; Messages follow live traffic; Last values are new. `http.console`, `http.console_sign_in` (`RELAY_CONSOLE_SIGN_IN`) and `http.consoles` set how it is served. The lake hub asks for no sign-in (#158).
 
 ### Changed
 

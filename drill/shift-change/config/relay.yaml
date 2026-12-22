@@ -1,5 +1,5 @@
-# Relay for the shift-change drill: the operations center's hub. The pager has two phones: the operator's console
-# and the shift supervisor's. Whoever is on shift carries them; the pager can't know who that is.
+# Relay for the shift-change drill: the operations center's hub. Everyone has a phone of their own;
+# Dispatch knows who is on shift.
 deployment: ops-center
 site: mesa
 service: relay
@@ -19,19 +19,13 @@ topology:
 state: {heartbeat: 30s}
 http: {port: 8496}
 bridges:
-  - name: pager-operator
+  - name: pager
     type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8523", token_env: DRILL_PAGER_TOKEN, services: [operator_console]}
-    link: "http://127.0.0.1:8510/m/#/case/{case_id}"
+    target: {type: homeassistant, url: "http://127.0.0.1:8523", token_env: DRILL_PAGER_TOKEN,
+             phones: {kim: [kims_phone], ned: [neds_phone], lee: [lees_phone], sue: [sues_phone]}}
+    links:
+      case: "http://127.0.0.1:8510/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8510/m/#/"
+      command: "http://127.0.0.1:8510/m/#/command/{command_id}"
     routes:
-      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
-  - name: pager-supervisor
-    type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8523", token_env: DRILL_PAGER_TOKEN, services: [shift_supervisor]}
-    routes:
-      - {match: work.*.task.escalated, title: "Overdue at {site}", message: "A task is past due", link: "http://127.0.0.1:8510/m/#/case/{case_id}"}
-      - match: control.*.command.requested
-        when: {state: pending}
-        title: "Approve a command at {site}"
-        message: "{action} on {target}: {reason}"
-        link: "http://127.0.0.1:8510/m/#/command/{command_id}"
+      - {match: "work.*.page.*", page: true}     # Dispatch says who, when and in what words
