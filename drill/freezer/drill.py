@@ -370,12 +370,44 @@ def drill(s: Stack) -> int:
     saves("remove_alarm", version=saved["version"])
     saves("remove_recipient", version=told["version"])
     assert asks("alarms") == {"alarms": [], "errors": {}}
-    left = http.get(f"{s.url('dispatch')}/api/recipients")
-    assert left.status_code == 200 and left.json() == [], left.text  # one would speak for the next alarm with that id
+    rules = http.get(f"{s.url('dispatch')}/api/recipients")
+    assert rules.status_code == 200 and rules.json() == [], rules.text  # one would speak for the next alarm with that id
     before = {e.id for e in log.all()}
     run([(15, 14.0)], warm + pd.Timedelta(hours=2), reading["tag"])
     assert not [e for e in log.all() if e.id not in before]
     step("cold again: the case closed. Taken away in Conn, the alarm says nothing more")
+
+    section("A person changes how they are reached")
+
+    def doubts() -> set[str]:
+        return {r["warning"] for r in asks("on-call") if r["warning"]}
+
+    old, new = "mobile_app_adams_phone", "mobile_app_adams_new_phone"
+    assert [(w["address"], w["state"]) for w in asks("reach")["ways"]] == [(old, "untested")]
+    until("Conn to doubt that pages arrive", lambda: doubts() == {"adam: no test page has arrived yet"})
+
+    def mine(action: str, **fields: Any) -> dict[str, Any]:
+        r = s.act(action, "adam", "adam", **fields)
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    kept = mine("save_reach", reach={"ways": [{"channel": "homeassistant", "address": new}]}, version=0)
+    n = len(PAGES)
+    sent = mine("test_reach", channel="homeassistant", address=new)
+    [page] = [p for p in PAGES[n:] if sent["test"] in json.dumps(p)]  # a note about the last case may come between
+    assert sent["sent"] and page["service"] == new and page["data"]["url"].endswith(f"/m/#/reach/{sent['test']}"), page
+    assert asks("reach")["reached"] == "untested"  # the service took it, which nobody has seen yet
+    mine("confirm_reach", test=sent["test"])
+    assert asks("reach")["reached"] == "confirmed"
+    until("Conn's warning to go", lambda: not doubts())
+    step("a test page rang the new phone, and saying it arrived took Conn's warning away")
+    n = len(PAGES)
+    title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 20, 2)
+    # a note that the case before it cleared may still go to the old phone, which rang for it
+    assert {p["service"] for p in PAGES[n:] if title in p["title"]} == {new}, PAGES[n:]
+    step(f"'{title}' rang only the new phone, with no file edited and nothing restarted")
+    mine("clear_reach", version=kept["version"])
+    assert asks("reach")["ways"][0]["address"] == old
 
     ended(s)
     section("Alarm KPIs")

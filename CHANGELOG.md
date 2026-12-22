@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In the lake house drill a person changes which phone rings in Conn, confirms a test page, and the next alarm rings only that phone (#223).
 - People can say how they are reached themselves (#223). `PUT /api/reach/<person>` keeps their own ways beside the site's config,
   `POST /api/reach/<person>/test` sends them a test page one way, and `/arrived` is them saying it came. `GET /api/reach`, `relay reach`
   and the MCP tool `reachable` say who has no working way. Nobody can change another person's, and no agent can change any.
