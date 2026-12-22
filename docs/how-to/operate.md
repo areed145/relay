@@ -18,5 +18,6 @@ NATS has its own monitoring on port 8222 (`/varz`, `/jsz`, `/leafz`), kept local
 ## Backups
 
 The streams live in each NATS server's JetStream store (`/data/jetstream`). The registry lives in the Relay store
-and in the kind files, which are in git. A stream's retention is its backup window: messages older than `max_age`
-are meant to be gone, and long-term history belongs in the time series store.
+and in the kind files, which are in git. A stream drops messages older than its `max_age`.
+Readings belong in the time series store. The history of alerts, cases, commands and answers is in the hub's streams
+[for five years](../explanation/topology.md#retention), so include the hub's `nats-data` volume in the host's backups.

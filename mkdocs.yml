@@ -136,6 +136,7 @@ nav:
           - 8. A site is sent to its owners: explanation/decisions/0008-a-site-is-sent-to-its-owners.md
           - 9. One key goes to another piece: explanation/decisions/0009-one-key-to-another-piece.md
           - 10. A person has several channels: explanation/decisions/0010-a-person-has-several-channels.md
+          - 11. History stays in the streams: explanation/decisions/0011-history-stays-in-the-streams.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

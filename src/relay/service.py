@@ -12,7 +12,7 @@ import logging
 import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from nats.errors import TimeoutError as NatsTimeout
@@ -21,7 +21,7 @@ from nats.js.errors import NotFoundError
 
 from .client import Reject, Relay, shown
 from .config import Config, Role, parse_duration
-from .envelope import Envelope, Source
+from .envelope import Envelope, Source, made_at
 from .registry import Registry
 from .sites import SiteKeeper
 from .state import StateKeeper, StateView
@@ -31,6 +31,12 @@ from .topology import apply as apply_streams
 from .topology import dlq_stream, domain_stream, plan, site_stream
 
 log = logging.getLogger("relay.service")
+
+CHAIN_SCAN = 10_000  # messages read in each domain to find a chain, about half a second's worth
+
+
+def _row(e: Envelope) -> dict[str, Any]:
+    return e.model_dump(mode="json", by_alias=True) | {"subject": str(e.subject)}
 
 
 @dataclass
@@ -190,23 +196,51 @@ class RelayService:
         correlation: str | None = None,
     ) -> list[dict[str, Any]]:
         """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
-        one whose id started it, among the newest 1000 (an alert, its case, its page and its commands)."""
+        one whose id started it (an alert, its case, its page and its commands). It looks through each domain's
+        newest 1000, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is."""
         if correlation:
-            rows = await self.messages(pattern, since=since, limit=max(limit, 1000), last=last)
-            chain = [m for m in rows if m.get("correlation") == correlation or m.get("id") == correlation]
+            found = {m["id"]: m for m in await self._chain(pattern, correlation, since)}
+            if since is None:
+                rows = await self.messages(pattern, limit=max(limit, 1000))
+                found |= {m["id"]: m for m in rows if correlation in (m.get("correlation"), m["id"])}
+            chain = [found[i] for i in sorted(found)]
             return chain[-limit:] if last else chain[:limit]
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
-            envs: list[Envelope] = []
-            own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
-            for d in sorted([*self.cfg.topology.domains, *own]):
-                sub = ".".join([d, *pattern.split(".")[1:]]) if pattern != ">" else f"{d}.>"
-                envs.extend(await self.relay.replay(sub, since=since, limit=limit, last=last and since is None))
-            envs.sort(key=lambda e: e.id)
+            newest = last and since is None
+            got = await asyncio.gather(
+                *(self.relay.replay(p, since=since, limit=limit, last=newest) for p in self._by_domain(pattern))
+            )
+            envs = sorted((e for some in got for e in some), key=lambda e: e.id)
             envs = envs[-limit:] if last else envs[:limit]
         else:
             envs = await self.relay.replay(pattern, since=since, limit=limit, last=last and since is None)
-        return [e.model_dump(mode="json", by_alias=True) | {"subject": str(e.subject)} for e in envs]
+        return [_row(e) for e in envs]
+
+    def _by_domain(self, pattern: str) -> list[str]:
+        """``pattern`` once for each domain it covers, because each has a stream of its own."""
+        first, _, rest = pattern.partition(".")
+        if first not in ("*", ">"):
+            return [pattern]
+        own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
+        return [f"{d}.{rest or '>'}" for d in sorted([*self.cfg.topology.domains, *own])]
+
+    async def _chain(self, pattern: str, correlation: str, since: datetime | None) -> list[dict[str, Any]]:
+        check_pattern(pattern)
+        if since is None:
+            born = made_at(correlation)
+            if born is None:
+                return []
+            since = born - timedelta(minutes=5)  # the clocks of two machines differ a little
+        of = {"Relay-Correlation": correlation, "Nats-Msg-Id": correlation}
+
+        def ours(headers: dict[str, str]) -> bool:
+            return any(headers.get(k) == v for k, v in of.items())
+
+        envs = await asyncio.gather(
+            *(self.relay.replay(p, since=since, limit=CHAIN_SCAN, keep=ours) for p in self._by_domain(pattern))
+        )
+        return [_row(e) for some in envs for e in some]
 
     # -- streams and consumers -------------------------------------------------------------------------------
     async def streams(self) -> list[dict[str, Any]]:
