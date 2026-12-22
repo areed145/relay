@@ -61,11 +61,9 @@ bridges:
       - {match: ha.*.state.changed, measurement: "{component}", ref: entity_id, value: new_state.state,
          unit: new_state.attributes.unit_of_measurement, quality: quality,
          # on/off states as Home Assistant numbers them, so Sigint can judge a door left open
-         values: {"on": 1, "off": 0, open: 1, closed: 0, locked: 1, unlocked: 0,
-                  # a UPS as NUT words it: OL is on mains, OB on battery, each with what else is true of it
-                  OL: 1, OL CHRG: 1, OL CHRG LB: 1, OL LB: 1, OL BOOST: 1, OL TRIM: 1, OL RB: 1, OL CHRG RB: 1,
-                  OB: 0, OB DISCHRG: 0, OB LB: 0, OB DISCHRG LB: 0, OB LB DISCHRG: 0, OB RB: 0,
-                  OB DISCHRG RB: 0, FSD OB: 0, FSD OB LB: 0, FSD OB DISCHRG LB: 0}}
+         values: {"on": 1, "off": 0, open: 1, closed: 0, locked: 1, unlocked: 0},
+         # a UPS as NUT words it, among other words in any order (ALARM OB DISCHRG RB): OB is on battery, OL on mains
+         words: {OB: 0, OL: 1}}
 
   # Pages to people's phones through Home Assistant's phone app, with a link into Conn. Dispatch decides who is paged
   # and what it says (its config's on_call and paging); this maps each person to their phone.

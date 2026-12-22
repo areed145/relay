@@ -88,11 +88,14 @@ through a durable consumer, so a historian that was down catches up, and writes 
       unit: new_state.attributes.unit_of_measurement
       quality: quality
       values: {"on": 1, "off": 0, locked: 1, unlocked: 0}   # words written as numbers
+      words: {OB: 0, OL: 1}               # and words within a state: "ALARM OB DISCHRG RB" is 0
 ```
 
 Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
 envelope's `time`. A value that isn't a number is skipped, unless the route's `values` names the number that word
 stands for. Quote `"on"` and `"off"`: YAML reads them as true and false otherwise, and the bridge refuses to start.
+`words` is for a state made of several words in any order, such as a UPS's: the first word listed that the state has
+gives the number.
 Leave out words that say nothing, such as `unavailable`, and they stay skipped. Sigint reads the same bucket for its monitors.
 
 A route whose `match` changes is read again from the start of the stream. Points already written are written over with

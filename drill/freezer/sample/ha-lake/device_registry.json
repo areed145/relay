@@ -89,12 +89,12 @@
   "name": "Front Door",
   "name_by_user": null,
   "area_id": "entrance",
-  "manufacturer": "abode",
+  "manufacturer": "door_sensors",
   "model": "Contact Sensor",
   "connections": [],
   "identifiers": [
    [
-    "abode",
+    "door_sensors",
     "front_door"
    ]
   ],
@@ -106,12 +106,12 @@
   "name": "Weather Station",
   "name_by_user": null,
   "area_id": null,
-  "manufacturer": "WeatherFlow",
-  "model": "Tempest",
+  "manufacturer": "Sample",
+  "model": "Weather Station",
   "connections": [],
   "identifiers": [
    [
-    "weatherflow",
+    "weather",
     "weather_station"
    ]
   ],
@@ -140,7 +140,7 @@
   "name": "UPS",
   "name_by_user": null,
   "area_id": "utility",
-  "manufacturer": "CPS",
+  "manufacturer": "Sample",
   "model": "UPS",
   "connections": [],
   "identifiers": [

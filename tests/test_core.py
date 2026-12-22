@@ -184,6 +184,13 @@ def test_lake_config_writes_doors_and_the_ups_as_numbers() -> None:
 
     assert [value(s) for s in ("on", "off", "unlocked", "OL CHRG", "OB DISCHRG")] == [f"value={v}.0" for v in (1, 0, 0, 1, 0)]
     assert value("unavailable") is None and value("unknown") is None
+    # NUT puts ALARM first while the battery wants replacing, and its flags come in any order
+    for state in ("OB", "OB DISCHRG LB", "ALARM OB DISCHRG RB", "FSD OB", "ALARM FSD OB LB RB", "OB DISCHRG OVER"):
+        assert value(state) == "value=0.0", state
+    for state in ("OL", "ALARM OL CHRG RB", "OL CHRG LB", "OL DISCHRG", "OL BYPASS", "OL CHRG BOOST"):
+        assert value(state) == "value=1.0", state
+    for state in ("COOL", "OBSERVED", "ob", "FSD", "off peak"):  # only whole words
+        assert value(state) is None, state
 
 
 def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.MonkeyPatch) -> None:

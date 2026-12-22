@@ -151,6 +151,8 @@ def test_historian_writes_words_as_the_numbers_they_stand_for() -> None:
     for bad in ({True: 1}, {"on": "yes"}):  # YAML reads an unquoted on as true
         with pytest.raises(ValueError, match="values"):
             _bridge(InfluxDbBridge, {"name": "h", "type": "influxdb", "routes": [route | {"values": bad}]}, None)
+        with pytest.raises(ValueError, match="words"):
+            _bridge(InfluxDbBridge, {"name": "h", "type": "influxdb", "routes": [route | {"words": bad}]}, None)
 
 
 # -- bridges over HTTP ---------------------------------------------------------------------------------------
