@@ -28,7 +28,8 @@ Lattice entity, alarms on the new one.
 
 Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
 sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS on
-battery alarms the same way. A cold night outside is a quiet page with no case, and so is the bedroom's
+battery alarms the same way. The door's sensor unavailable for a day is a quiet page, though a door unused for as long
+is none. A cold night outside is a quiet page with no case, and so is the bedroom's
 sensor going silent, because no alarm reads it.
 
 Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted: it pages the role
@@ -270,6 +271,28 @@ def drill(s: Stack) -> int:
     section("The power goes out")
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
+
+    section("The front door's sensor stops working")
+    n = len(PAGES)
+    door, last = "lake/binary_sensor.front_door", t0 + pd.Timedelta(hours=40)
+
+    def door_silence(hours: float) -> list[str]:
+        return list(check_silence(sg.registry.get("lake-front-door"), last + pd.Timedelta(hours=hours), log))
+
+    # shut and unused for a day: Relay still reads it each hour, so nothing is wrong
+    sg.replay(pd.DataFrame({door: 0}, index=pd.date_range(last - pd.Timedelta(hours=24), last, freq="1h")), None, None)
+    assert door_silence(0.9) == [] and door_silence(23.9) == []
+    assert door_silence(24.1) == ["door"]  # unavailable since: Relay's historian bridge has nothing to write
+    page = quiet("A sensor went quiet at lake")
+    assert "Front Door" in page["message"], page
+    ev = next(e for e in log.all() if e.asset == "lake-front-door" and e.monitor == "silent:door")
+    assert door_silence(30) == ["door"]
+    assert not [c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id]
+    sg.replay(pd.DataFrame({door: [0]}, index=[last + pd.Timedelta(hours=31)]), None, None)
+    assert door_silence(31.1) == [] and not log.get(ev.id).open
+    said = [x["title"] for x in PAGES[n:] if x.get("title") == page["title"]]
+    assert len(said) == 1, said
+    step(f"unused for a day it says nothing; unavailable for a day, one quiet page and no case: '{page['message']}'")
 
     section("A cold night outside")
     n = len(PAGES)

@@ -18,6 +18,7 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
   exclude_domains: [sun, weather]
   entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}
   reread: [door, lock, sensor.ups_status_data]   # components or entity ids to read again on each connection
+  reread_every: 1h                               # and this often while connected; default never
 ```
 
 `state_changed` becomes `ha.state.changed` (`entity_id`, `old_state`, `new_state`, plus `component`, the entity's
@@ -31,6 +32,14 @@ Home Assistant sends changes only, so one that happens while the connection is d
 next reading puts that right. A door that closed meanwhile would look open until it is next used. `reread` names what
 matters like that: each time the bridge connects, it publishes those states as they are now, with no `old_state` and
 the time they last changed.
+
+Such a sensor also says nothing for weeks when all is well, and nothing when it has died. `reread_every` publishes the same
+states again at that pace, as of the time they were read. A sensor that works then always has a recent reading, and one that
+is `unavailable` has none in the historian, so Sigint's `silent_after` can tell them apart: at the lake, a door or the UPS
+that has been unavailable for a day is a quiet page. Without `reread_every`, `silent_after` on a door would call it dead
+whenever nobody used it for that long. The time is the newest on any state in Home Assistant's answer, so it is Home
+Assistant's own clock and never later than a change that follows. A sensor that Home Assistant doesn't notice is gone keeps its last state there, and here. In [last values](state.md) the
+age is then since it was last read; when it changed is `new_state.last_changed` in the message.
 
 ## MQTT
 
