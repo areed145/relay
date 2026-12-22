@@ -19,6 +19,9 @@ links and corrections. Loading the registry alone would ask that person to make 
   need, an area's named sensors, areas with nothing in them, and what the entity service hides. The two join on Home
   Assistant's ids. Where a thing is and what it is part of comes from the entity service alone, and so do the names.
   A house without the entity service still loads its registry whole.
+- **A sensor is never moved out of its Home Assistant room.** Sigint finds a room's sensor by its area. When the entity
+  service has a device in another area, because it was merged, moved or renamed there, its entities still say the room
+  Home Assistant gives them, and the load lists the difference for a person to settle.
 - **Lattice takes the entity service's place in the end** ([#213](https://github.com/areed145/relay/issues/213)). Until
   then this load is how its work is kept.
 - **The links carry no `impact`.** `connects_to` and `runs_on` say what connects, not which way a failure travels, so no
@@ -29,5 +32,7 @@ links and corrections. Loading the registry alone would ask that person to make 
 - Lattice is as fresh as the last load, until the loader runs on a schedule.
 - The registry has to be loaded again after each load of the export. Something the export has dropped is nowhere until
   then, and a Sigint limit on its area can't find it.
-- A thing whose devices are in different areas is in the one the entity service gives it.
+- A thing whose devices are in different areas is in the one the entity service gives it. Its entities can be in another,
+  so they show in two places.
+- A thing in neither house, such as the internet, has no place.
 - `mac` and `zigbee` are no longer `unique` in the `home` ontology, because one thing can have several.

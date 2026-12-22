@@ -35,7 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- With the homelab entity service's export loaded, `ha-registry` adds only what the export lacks. It no longer says again where a thing is or what it is part of, so nothing is related twice, and Home Assistant's own names are no longer listed as conflicts. A house without the entity service loads its registry whole, as before (#214).
+- With the homelab entity service's export loaded, `ha-registry` adds only what the export lacks. It no longer says again where a thing is or what it is part of, so nothing is related twice, and Home Assistant's own names are no longer listed as conflicts. A sensor stays in its Home Assistant room when the entity service has its device elsewhere, and the load lists those. A house without the entity service loads its registry whole, as before (#214).
 - The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home
   Assistant only now (#36).
 

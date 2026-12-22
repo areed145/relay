@@ -20,7 +20,8 @@ houses never mix. The ontology is ``drill/freezer/lattice/home.yaml``; ``--ontol
 
 Where the homelab entity service's things are loaded (``entity_service.py``, issue #155), they are the base: this adds
 what they lack (device classes, units, network addresses, an area's named sensors, whatever the entity service leaves
-out) and doesn't say again where a thing is. Load that first, then this.
+out) and doesn't say again where a thing is. Load that first, then this. Where the two put a device in different areas,
+its entities stay in Home Assistant's, and the load lists them.
 
 Only reads Home Assistant; writes only to Lattice.
 """
@@ -32,12 +33,13 @@ import asyncio
 import json
 import os
 import sys
-from collections.abc import Set
 from pathlib import Path
 from typing import Any
 
 import httpx
 import yaml
+
+Placed = dict[tuple[str, str], str | None]  # an identifier -> the area its thing is in
 
 REGISTRIES = {
     "floor_registry": "config/floor_registry/list",
@@ -80,12 +82,15 @@ def read_dir(path: str | Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def records(
-    house: str, reg: dict[str, list[dict[str, Any]]], label: str | None = None, placed: Set[tuple[str, str]] = frozenset()
+    house: str, reg: dict[str, list[dict[str, Any]]], label: str | None = None, placed: Placed | None = None
 ) -> dict[str, Any]:
     """One Lattice source (``ha_<house>``) with every floor, area, device and entity, and how they connect.
 
-    ``placed`` holds the identifiers of what the entity service already places. Where those are, and what they are part
-    of, is left to it."""
+    ``placed`` is what the entity service already has, and the area it gives each thing. Where those are, and what they
+    are part of, is left to it. When it has a device in another area than Home Assistant does, the device's entities still
+    say they are in Home Assistant's: Sigint finds a room's sensor by its area, and must not lose it to a moved or merged
+    thing."""
+    placed = placed or {}
     src = f"ha_{house}"
     recs: list[dict[str, Any]] = []
     rels: list[dict[str, Any]] = []
@@ -128,7 +133,9 @@ def records(
         )
         if not known("area_name", a["name"]):
             rel("part_of", key, f"floor/{a['floor_id']}" if a.get("floor_id") in floors else "site")
+    area_names = {a["area_id"]: a["name"] for a in reg.get("area_registry", [])}
     devices = set()
+    own_area: dict[str, str] = {}  # device -> its area in Home Assistant, when the entity service has it elsewhere
     for d in reg.get("device_registry", []):
         if d.get("disabled_by"):
             continue
@@ -153,6 +160,10 @@ def records(
         )
         if not known("ha_device", d["id"]):
             rel("located_in", key, f"area/{d['area_id']}" if d.get("area_id") in areas else "site")
+        elif d.get("area_id") in areas and not same_name(
+            placed["ha_device", f"{house}/{d['id']}"], f"{house}/{area_names[d['area_id']]}"
+        ):
+            own_area[d["id"]] = d["area_id"]
     states = {s["entity_id"]: s for s in reg.get("states", [])}
     for e in reg.get("entity_registry", []):
         if e.get("disabled_by"):
@@ -182,8 +193,9 @@ def records(
         here = known("ha_entity", eid)
         if e.get("device_id") in devices and not here:
             rel("part_of", key, f"device/{e['device_id']}")
-        if e.get("area_id") in areas:  # an entity's own area, which the entity service doesn't have
-            rel("located_in", key, f"area/{e['area_id']}")
+        area = e.get("area_id") if e.get("area_id") in areas else own_area.get(e.get("device_id") or "")
+        if area:  # an entity's own area, which the entity service doesn't have
+            rel("located_in", key, f"area/{area}")
         elif e.get("device_id") not in devices and not here:
             rel("located_in", key, "site")
     keys = {r["key"] for r in recs}
@@ -194,29 +206,56 @@ def records(
     return {"source": src, "records": recs, "relations": rels}
 
 
+def moved(house: str, reg: dict[str, list[dict[str, Any]]], placed: Placed) -> list[str]:
+    """Each device the entity service has in another area than Home Assistant does, for a person to settle."""
+    names = {a["area_id"]: f"{house}/{a['name']}" for a in reg.get("area_registry", [])}
+    out = []
+    for d in reg.get("device_registry", []):
+        ref, here = ("ha_device", f"{house}/{d['id']}"), names.get(d.get("area_id") or "")
+        if d.get("disabled_by") or ref not in placed or not here or same_name(placed[ref], here):
+            continue
+        there = placed[ref] or "no area"
+        out.append(f"{d.get('name_by_user') or d.get('name')}: {here} in Home Assistant, {there} in the entity service")
+    return out
+
+
 def load(house: str, folder: str | Path) -> dict[str, Any]:
     """The drill kit's entry point: the saved registries in ``folder`` as one Lattice source."""
     return records(house, read_dir(folder))
 
 
+def same_name(a: str | None, b: str) -> bool:
+    """Two area names, compared as the ontology's ``area_name`` compares them."""
+    return a is not None and " ".join(a.lower().split()) == " ".join(b.lower().split())
+
+
 def placed_by(
     lattice: str, ns: str, source: str = "entity_service", token: str | None = None, *, client: httpx.Client | None = None
-) -> set[tuple[str, str]]:
-    """The identifiers of every record ``source`` has in Lattice; none when the namespace isn't there yet."""
+) -> Placed:
+    """The identifiers of every record ``source`` has in Lattice, each with the name of the area its record is in, or
+    None when it is in none. Empty when the namespace isn't there yet."""
     c = client or httpx.Client(timeout=60)
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    out: set[tuple[str, str]] = set()
-    offset = 0
-    while True:
-        r = c.get(f"{lattice}/api/ns/{ns}/records", params={"source": source, "limit": 1000, "offset": offset}, headers=headers)
-        if r.status_code == 404:
-            return out
-        r.raise_for_status()
-        page = r.json()
-        out |= {(scheme, value) for rec in page["records"] for scheme, value in rec["identifiers"]}
-        offset += len(page["records"])
-        if not page["records"] or offset >= page["total"]:
-            return out
+
+    def rows(what: str, **params: Any) -> list[dict[str, Any]]:
+        got: list[dict[str, Any]] = []
+        while True:
+            params |= {"limit": 1000, "offset": len(got)}
+            r = c.get(f"{lattice}/api/ns/{ns}/{what}", params=params, headers=headers)
+            if r.status_code == 404:
+                return got
+            r.raise_for_status()
+            page = r.json()
+            got += page[what]
+            if not page[what] or len(got) >= page["total"]:
+                return got
+
+    recs = rows("records", source=source)
+    if not recs:
+        return {}
+    areas = {f"{source}:{r['key']}": r["name"] for r in recs if r["kind"] == "area"}
+    area_of = {x["from"]: areas.get(x["to"]) for x in rows("relations", type="located_in") if x["source"] == source}
+    return {(scheme, value): area_of.get(f"{source}:{r['key']}") for r in recs for scheme, value in r["identifiers"]}
 
 
 def send(
@@ -274,8 +313,10 @@ def main(argv: list[str] | None = None) -> int:
         Path(a.save).mkdir(parents=True, exist_ok=True)
         for name, rows in reg.items():
             (Path(a.save) / f"{name}.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
-    placed = placed_by(a.lattice, a.ns, token=os.environ.get("LATTICE_TOKEN")) if a.lattice else set()
+    placed = placed_by(a.lattice, a.ns, token=os.environ.get("LATTICE_TOKEN")) if a.lattice else {}
     source = records(a.house, reg, a.label, placed)
+    for line in moved(a.house, reg, placed):
+        print(line, file=sys.stderr)
     if not a.lattice:
         json.dump(source, sys.stdout, indent=1, ensure_ascii=False)
         print()

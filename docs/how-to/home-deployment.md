@@ -88,6 +88,10 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     docker compose -f docker-compose.hub.yml --env-file hub.env run --rm ha-registry
     ```
 
+    Always run both. Between the two, or if the second one fails, an alarm on a room can be without its sensor. It lists
+    each device the two have in different areas; its sensors stay in Home Assistant's. Afterwards, `sigint ops
+    lattice-sync` shows what each alarm reads.
+
     It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT`. Both write only to Lattice, and their records join on
     Home Assistant's ids. Run them again whenever devices change, in this order; a second run with no changes adds nothing. A house
     without the entity service can load the registry alone.
