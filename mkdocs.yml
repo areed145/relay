@@ -130,6 +130,7 @@ nav:
           - 4. Dispatch decides who is paged: explanation/decisions/0004-dispatch-pages.md
           - 5. Terminal consoles in the browser: explanation/decisions/0005-terminal-consoles-in-the-browser.md
           - 6. Who is asking: explanation/decisions/0006-who-is-asking.md
+          - 7. A handover is an offer: explanation/decisions/0007-a-handover-is-an-offer.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

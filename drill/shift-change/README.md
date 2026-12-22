@@ -38,11 +38,14 @@ The case holds together across the shift: one chain on Conn from kim's accept to
 5.8 hours after it opened. What an operations center needs and doesn't get:
 
 - The decline was plain five hours before the alarm, but a Lattice asset's only monitor is a limit.
-- A handover is one task at a time with no note; kim's pending command doesn't move; nothing lists what a shift
-  leaves in flight; lee's question to Seer isn't on the case.
+- A handover was one task at a time with no note, kim's pending command didn't move, nothing listed what a shift leaves in
+  flight, and lee's question to Seer wasn't on the case. Now Conn lists all of it, kim offers it with a note, and it is
+  lee's once lee accepts; the answer is on the case ([#50](https://github.com/areed145/relay/issues/50)). Handing one
+  step over works the same way ([#51](https://github.com/areed145/relay/issues/51)).
 - The escalation went to every supervisor, ned (gone home) as much as sue. Now Dispatch knows who is on, so it is in
   sue's work and on sue's phone only ([#49](https://github.com/areed145/relay/issues/49)). It still leaves lee, who
   just took the step over.
-- Helm runs kim's command after kim has gone home.
+- Helm ran kim's command after kim had gone home, with nobody on site following it. Now it is lee's to follow, and Helm
+  still names kim as who asked; neither can approve it.
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

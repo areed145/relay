@@ -7,7 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- In the tower drill ben takes the step ana hands him, which Dispatch is about to require (#51), and Relay's copies of Dispatch's and Helm's kinds have `work.handover.*` and `control.command.reassigned` (#50).
+- The shift-change drill hands kim's case, step and waiting shut-in to lee in Conn as one offer with a note, and checks that it stays kim's until lee accepts and that neither can approve the command; the tower drill relieves ana the same way. Decision record 7, and handover, offer and owner in the glossary (#50, #51).
+- Relay's copies of Dispatch's and Helm's kinds have `work.handover.*` and `control.command.reassigned` (#50).
 - How a piece knows who is asking: the Security conventions and decision record 6 (#35).
 - The tower drill checks that Helm refuses an agent's approval where any second person may approve, instead of noting that it went through (#111).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).

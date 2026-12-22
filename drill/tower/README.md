@@ -40,8 +40,9 @@ expiry and Dispatch's escalation within 2 s of their deadlines. What a tower nee
 
 - The glide slope's alarm record gives 2 minutes and the edge lights 15, but Dispatch's triage SLA is the process's
   60 s for both.
-- A relief can't go through Conn (it has no hand-off), the hand-off carries no briefing, and the command ana asked
-  for stays hers: ben can't cancel or take it over.
+- A relief couldn't go through Conn, the hand-off carried no briefing, and the command ana asked for stayed ana's. Now ana
+  offers the position the work with a briefing, ben accepts it in Conn, and the command is ben's to follow
+  ([#50](https://github.com/areed145/relay/issues/50)).
 - When tech ops let the approval window close, nobody was told, and the escalation page to the CIC had no title. Now
   the page and a mark on the respond step reach ben, who took it over, and the CIC's page names the edge lights
   ([#113](https://github.com/areed145/relay/issues/113)).
