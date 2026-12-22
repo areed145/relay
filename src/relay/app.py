@@ -1,7 +1,8 @@
 """The HTTP API and the console, served by ``relay serve`` (default port 8096).
 
-Every route except ``/healthz``, ``/`` and ``/hooks/*`` needs ``Authorization: Bearer <RELAY_TOKEN>`` when a token
-is set. Webhooks carry their own tokens.
+The terminal console is served at ``/`` (:mod:`relay.terminal`) and the web page at ``/web``. Every route except those,
+``/healthz`` and ``/hooks/*`` needs ``Authorization: Bearer <RELAY_TOKEN>`` when a token is set.
+Webhooks carry their own tokens, and the terminal console signs a browser in with the same one.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import contextlib
 import hmac
 import json
 import logging
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -18,7 +20,7 @@ from importlib.resources import files
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -119,6 +121,31 @@ class Runtime:
         await self.service.stop()
 
 
+def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
+    """Serve the terminal console at ``/``, reading this node over its own API. False when it can't be."""
+    if not cfg.http.console:
+        return False
+    try:
+        from .terminal import mount
+        from .tui import TABS
+    except ImportError as e:
+        log.warning("the terminal console needs the tui extra (%s); serving the web page only", e)
+        return False
+    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(cfg.http.host, cfg.http.host)
+    url = f"http://{f'[{host}]' if ':' in host else host}:{cfg.http.port}"
+    mount(
+        app,
+        piece="relay",
+        command=[sys.executable, "-m", "relay", "--url", url],
+        env={"RELAY_TOKEN": cfg.http.token} if cfg.http.token else {},
+        token=cfg.http.token,
+        sign_in=cfg.http.console_sign_in,
+        tabs=TABS,
+        limit=cfg.http.consoles,
+    )
+    return True
+
+
 def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = True) -> FastAPI:
     rt = runtime or Runtime(cfg)
 
@@ -158,9 +185,15 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(503, "not connected to NATS")
         return {"ok": True, "site": cfg.site}
 
-    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    async def console() -> str:
+    @app.get("/web", response_class=HTMLResponse, include_in_schema=False)
+    async def web() -> str:
         return files("relay").joinpath("static/console.html").read_text()
+
+    if not _serve_terminal(app, cfg):
+
+        @app.get("/", include_in_schema=False)
+        async def console() -> Response:
+            return RedirectResponse("web")
 
     @app.get("/static/{name}", include_in_schema=False)
     async def static(name: str) -> Response:

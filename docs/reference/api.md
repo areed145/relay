@@ -1,12 +1,14 @@
 # HTTP API
 
 `relay serve` answers on port 8096. The interactive schema is at `/docs` and `/openapi.json`. When a token is set,
-every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`.
+every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`.
 
 | Route | Does |
 |---|---|
 | `GET /healthz` | 200 when connected to NATS, 503 otherwise |
-| `GET /` | The [console](console.md) |
+| `GET /` | The [terminal console](console.md), or a redirect to `/web` when it is off or not installed |
+| `GET /web` | The [web page](console.md#the-web-page) |
+| `GET`, `POST /terminal/session`, `/terminal/ws` | How the console's page signs in and runs; not for other callers |
 | `GET /api/info` | Deployment, site, role, sites, domains, kinds, connection, message rate, bridges |
 | `GET /api/kinds` | Every kind with its schemas |
 | `GET /api/kinds/<kind>` | One kind |

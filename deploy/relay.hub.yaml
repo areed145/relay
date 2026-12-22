@@ -34,7 +34,9 @@ liveness:               # every node says it is there; the hub publishes relay.l
   grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
 http:
   port: 8096
-  # token: from RELAY_TOKEN
+  # token: from RELAY_TOKEN, for the HTTP API
+  console_sign_in: ${LAKE_CONSOLE_SIGN_IN:-false}   # the console only reads, and is on the LAN and tailnet only
+  consoles: 5           # open at once, about 80 MB each
 bridges:
   - name: lake-ha
     type: homeassistant

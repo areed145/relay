@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The tower drill checks that Helm refuses an agent's approval where any second person may approve, instead of noting that it went through (#111).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
+- `/` is now the terminal console; the web page moved to `/web` (#158).
 
 ### Fixed
 
@@ -88,6 +89,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   records and assets, a compose file for the NUC, and `drill.py`, the end-to-end warm-freezer test (#13, #15).
 - Copies of Sigint's v2 alert kinds, Lattice's kinds and `work.case.triaged` in `examples/kinds`, for the hub's strict
   registry.
+- A terminal console: `relay` with no command, and in the browser at `/` with textual-serve, on a computer or a phone. Home says what needs a look; Messages follow live traffic; Last values are new. `http.console`, `http.console_sign_in` (`RELAY_CONSOLE_SIGN_IN`) and `http.consoles` set how it is served. The lake hub asks for no sign-in (#158).
 
 ### Changed
 

@@ -13,6 +13,9 @@ config, the Claude GitHub workflows, and the "Working here" section of CLAUDE.md
 Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`` and ``{{mypy_paths}}`` from
 ``PIECES`` below. That table is the only per-piece knowledge here, and it is about how each repo is built, never
 about a domain.
+
+A piece whose terminal console is served in the browser also gets Relay's ``terminal.py`` and ``static/terminal.html``,
+which serve it, as they are. A new one starts with an empty ``src/<piece>/terminal.py``.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ SECTION = KIT / "claude-section.md"
 SECTION_HEADING = "## Working here"
 WORKSPACE = "ops-os.code-workspace"
 GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/", ".nats/", ".claude/settings.local.json"]
+TERMINAL = ("terminal.py", "static/terminal.html")
 EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
 
 
@@ -211,6 +215,8 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
     out[".vscode/launch.json"] = launch_json(p)
     out[".mcp.json"] = mcp_json(p)
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
+    if p.name != "relay" and (repo / "src" / p.name / TERMINAL[0]).exists():
+        out |= {f"src/{p.name}/{f}": (HERE.parent / "src" / "relay" / f).read_text() for f in TERMINAL}
     out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
     return out
 

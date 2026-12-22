@@ -7,7 +7,7 @@
 
 | Signal | Where | Means |
 |---|---|---|
-| Source lag on `RELAY_<DOMAIN>` | Console, Streams; `relay streams --status` | A site's link is down or slow. It's catching up when the number falls. |
+| Source lag on `RELAY_<DOMAIN>` | Console, Streams (`4`); `relay streams --status` | A site's link is down or slow. It's catching up when the number falls. |
 | Consumer lag | Console, Consumers | A consumer is down or slower than its traffic |
 | Dead letters | Console, Dead letters | A consumer failed on a message, or the guard rejected one |
 | Rejected counts | Console, Publishers | A producer is sending payloads that don't fit its schema |

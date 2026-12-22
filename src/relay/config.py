@@ -113,6 +113,9 @@ class HttpConfig(Model):
     host: str = "0.0.0.0"
     port: int = 8096
     token: str | None = None
+    console: bool = True  # serve the terminal console at /; without it, / is the web page
+    console_sign_in: bool = True  # ask a browser for the token before it opens the console, when there is one
+    consoles: int = Field(8, ge=1)  # how many can be open at once: each is a process of its own
 
 
 class ComponentLimits(Model):
@@ -268,6 +271,7 @@ ENV = {
     "RELAY_SERVICE": ("service",),
     "RELAY_STORE": ("store",),
     "RELAY_TOKEN": ("http", "token"),
+    "RELAY_CONSOLE_SIGN_IN": ("http", "console_sign_in"),
     "RELAY_PORT": ("http", "port"),
     "RELAY_NATS_CREDS": ("nats", "creds"),
     "RELAY_NATS_USER": ("nats", "user"),

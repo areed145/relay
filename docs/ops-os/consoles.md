@@ -1,7 +1,7 @@
 # Consoles
 
-Mockups of a [terminal console](../conventions.md#terminal-console) for each of the seven pieces. Only Sigint and
-Lattice ship one today; the other five are a reference for when they do. They are real
+Mockups of a [terminal console](../conventions.md#terminal-console) for each of the seven pieces. Sigint, Lattice
+and Relay ship one today; the other four are a reference for when they do. They are real
 [Textual](https://textual.textualize.io) apps with sample data, kept in `tools/console_mockups/`. Every key only
 reports on the status line.
 
