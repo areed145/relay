@@ -46,8 +46,8 @@ Everything a drill needs is in its folder; nothing reads another repo's files:
 
 Every drill onboards its site twice, and the second time must change nothing. The kinds come from `examples/kinds`, where
 Relay keeps a copy of each piece's. `sigint serve` holds the site's assets and alarm records, and the drill is its runner,
-on the same state store: it replays hours of history faster than any schedule. The pager is a stand-in for both targets of Relay's notify bridge: Home Assistant's notify service, and
-a webhook at the field.
+on the same state store: it replays hours of history faster than any schedule. The pager is a stand-in for the services behind Relay's notify bridge: Home Assistant's notify
+service for the houses and the operations center, ntfy at the tower, and ntfy, Teams and a mail server at the field.
 
 `kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
 drill cuts, and the calls a drill makes.

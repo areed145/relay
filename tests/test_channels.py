@@ -1,0 +1,261 @@
+"""The notify bridge's channels: what each service is sent, and which of a person's ways a page goes."""
+
+from __future__ import annotations
+
+import json
+import logging
+import smtplib
+from typing import Any
+
+import httpx
+import pytest
+from test_notify import page
+
+from relay import Reject
+from relay.bridges.channels import Email, Undelivered, sequence
+from relay.bridges.notify import NotifyBridge
+from relay.config import BridgeConfig
+
+HOOK = "https://flow.example/hook?sig=s3cret"
+CHANNELS: dict[str, Any] = {
+    "ntfy": {"type": "ntfy", "url": "http://ntfy.field/", "token": "tk_1"},
+    "teams": {"type": "teams", "webhooks": {"shift": HOOK}},
+    "email": {"type": "email", "host": "smtp.field", "from": "Ops OS <ops@field.example>"},
+}
+
+
+class Far:
+    """The services at the other end: what each got, and which are down."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.http: list[tuple[str, str, Any]] = []
+        self.mail: list[Any] = []
+        self.down: set[str] = set()
+
+        def deliver(channel: Email, msg: Any) -> None:
+            if "email" in self.down:
+                raise smtplib.SMTPAuthenticationError(535, b"no")
+            self.mail.append(msg)
+
+        monkeypatch.setattr(Email, "_deliver", deliver)
+
+    def handle(self, req: httpx.Request) -> httpx.Response:
+        if req.url.host in self.down:
+            return httpx.Response(503)
+        assert req.headers.get("authorization") == ("Bearer tk_1" if req.url.host == "ntfy.field" else None)
+        self.http.append((req.method, str(req.url), json.loads(req.content or b"null")))
+        return httpx.Response(202)
+
+    def bridge(self, people: dict[str, Any], channels: dict[str, Any] = CHANNELS, **spec: Any) -> NotifyBridge:
+        config = {
+            "name": "pager",
+            "type": "notify",
+            "channels": channels,
+            "people": people,
+            "links": {"case": "http://conn/m/#/case/{case_id}"},
+            "routes": [{"match": "work.*.page.*", "page": True}],
+        }
+        client = httpx.AsyncClient(transport=httpx.MockTransport(self.handle))
+        b = NotifyBridge(None, BridgeConfig.model_validate(config | spec), client=client)  # type: ignore[arg-type]
+
+        async def nothing_later(env: Any) -> list[Any]:
+            return []
+
+        b._after = nothing_later  # type: ignore[method-assign]
+        return b
+
+
+@pytest.fixture
+def far(monkeypatch: pytest.MonkeyPatch) -> Far:
+    return Far(monkeypatch)
+
+
+async def test_ntfy_replaces_quiets_and_takes_away(far: Far) -> None:
+    b = far.bridge({"jo": {"ntfy": "northfield-jo"}})
+    await b.handle(page(to=["jo"], priority="urgent"))
+    await b.handle(page("updated", to=["jo"]))
+    await b.handle(page("cleared", to=["jo"], withdraw=True))
+    (_, url, first), (_, _, update), gone = far.http
+    assert url == "http://ntfy.field/" and first == {
+        "topic": "northfield-jo",
+        "title": "Freezer warm",
+        "message": "High at lake",
+        "priority": 5,
+        "sequence_id": "case_1",
+        "click": "http://conn/m/#/case/case_1",
+    }
+    assert (update["priority"], update["sequence_id"]) == (2, "case_1")
+    assert gone == ("DELETE", "http://ntfy.field/northfield-jo/case_1", None)
+
+
+def test_a_tag_a_service_would_refuse_becomes_an_id_it_takes() -> None:
+    assert sequence("case_1") == "case_1"
+    assert sequence("a b/c") == sequence("a b/c") != sequence("a b/d")
+    assert len(sequence("x" * 65)) == 32
+
+
+async def test_teams_gets_an_adaptive_card_with_a_link_into_conn(far: Far) -> None:
+    b = far.bridge({"jo": {"teams": "shift"}})
+    await b.handle(page(to=["jo"], title="MW_04_PRESS *high*"))
+    [(_, url, body)] = far.http
+    card = body["attachments"][0]["content"]
+    assert url == HOOK and body["attachments"][0]["contentType"] == "application/vnd.microsoft.card.adaptive"
+    assert [x["inlines"][0]["text"] for x in card["body"]] == ["MW_04_PRESS *high*", "High at lake", "For jo"]
+    assert card["actions"] == [{"type": "Action.OpenUrl", "title": "Open in Conn", "url": "http://conn/m/#/case/case_1"}]
+
+
+async def test_where_nothing_can_be_replaced_an_update_is_left_out_but_the_end_is_told(far: Far) -> None:
+    b = far.bridge({"jo": [{"teams": "shift"}, {"email": "jo@field.example"}]})
+    await b.handle(page(to=["jo"]))
+    await b.handle(page("updated", to=["jo"], title="Freezer warm, with 2 knock-on alarms"))
+    await b.handle(page("cleared", to=["jo"], title="Cleared: Freezer warm"))
+    await b.handle(page("cleared", to=["jo"], withdraw=True))
+    assert len(far.http) == 2
+    assert [m["Subject"] for m in far.mail] == ["Freezer warm", "Cleared: Freezer warm"]
+    assert far.mail[0]["References"] == far.mail[1]["References"] == "<case_1@field.example>"  # one thread
+    assert (far.mail[0]["Importance"], far.mail[1]["Importance"]) == ("high", "low")
+
+
+async def test_an_email_is_safe_to_read_whatever_an_alarm_is_called(far: Far) -> None:
+    channels = CHANNELS | {"email": CHANNELS["email"] | {"originator": "guid-1"}}
+    b = far.bridge({"jo": {"email": "jo@field.example"}}, channels)
+    await b.handle(page(to=["jo"], title="Hot </script><b>\nBcc: all@x", message="1 < 2"))
+    [m] = far.mail
+    assert m["Subject"] == "Hot </script><b> Bcc: all@x" and m["Bcc"] is None
+    assert "http://conn/m/#/case/case_1" in m.get_body(("plain",)).get_content()
+    body = m.get_body(("html",)).get_content()
+    assert "<b>\nBcc" not in body and "1 &lt; 2" in body
+    script = body.split('<script type="application/adaptivecard+json">')[1].split("</script>")[0]
+    card = json.loads(script)
+    assert card["originator"] == "guid-1" and card["version"] == "1.0" and card["body"][0]["text"].startswith("Hot </script>")
+    await far.bridge({"jo": {"email": "jo@field.example"}}).handle(page(to=["jo"]))
+    assert "adaptivecard" not in far.mail[1].as_string()  # Outlook drops a card nobody registered
+
+
+async def test_a_way_for_when_the_others_failed(far: Far) -> None:
+    b = far.bridge({"jo": [{"ntfy": "jo"}, {"email": "jo@field.example", "when": "failed"}]})
+    await b.handle(page(to=["jo"]))
+    assert len(far.http) == 1 and not far.mail
+    far.down = {"ntfy.field"}
+    env = page(to=["jo"], tag="case_2")
+    with pytest.raises(Undelivered, match="ntfy answered 503"):
+        await b.handle(env)
+    assert len(far.mail) == 1  # at once, not after the retries
+    with pytest.raises(Undelivered):
+        await b.handle(env)
+    assert len(far.mail) == 1
+    far.down = set()
+    await b.handle(env)  # ntfy is still tried: the email may not be seen
+    assert len(far.http) == 2 and len(far.mail) == 1
+    await b.handle(page("cleared", to=["jo"], tag="case_2"))  # the end goes wherever the page went
+    await b.handle(page("cleared", to=["jo"]))
+    assert len(far.http) == 4 and len(far.mail) == 2
+
+
+async def test_a_quiet_page_about_no_case_is_a_page_of_its_own(far: Far) -> None:
+    """Dispatch's note that a door opened: over as soon as it is sent, but nothing it follows."""
+    b = far.bridge({"jo": [{"ntfy": "jo"}, {"email": "jo@field.example", "when": "failed"}]})
+    door = {"to": ["jo"], "quiet": True, "final": True, "reason": "event", "priority": "normal"}
+    await b.handle(page(tag="door_1", **door))
+    await b.handle(page(tag="door_2", **door))
+    assert [(x["priority"], x["sequence_id"]) for _, _, x in far.http] == [(2, "door_1"), (2, "door_2")]
+    far.down = {"ntfy.field"}
+    with pytest.raises(Undelivered):
+        await b.handle(page(tag="door_3", **door))
+    assert len(far.mail) == 1 and far.mail[0]["Importance"] == "low"
+
+
+async def test_a_way_for_when_nobody_answered(far: Far) -> None:
+    b = far.bridge({"jo": [{"ntfy": "jo"}, {"teams": "shift", "when": "unanswered"}]})
+    await b.handle(page(to=["jo"]))
+    await b.handle(page("updated", to=["jo"], reason="unanswered"))  # says more, and rings nowhere new
+    assert not [u for _, u, _ in far.http if u == HOOK]
+    await b.handle(page(to=["jo"], reason="unanswered"))
+    assert len([u for _, u, _ in far.http if u == HOOK]) == 1
+    await b.handle(page("cleared", to=["jo"], reason="cleared"))
+    assert len([u for _, u, _ in far.http if u == HOOK]) == 2
+
+
+async def test_a_failure_says_which_channel_and_never_its_address(far: Far, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    b = far.bridge({"jo": [{"teams": "shift"}, {"email": "jo@field.example"}, {"ntfy": "jo"}]})
+    await b.handle(page(to=["jo"]))
+    far.down = {"flow.example", "email"}
+    with pytest.raises(Undelivered) as e:
+        await b.handle(page(to=["jo"], tag="case_2"))
+    assert str(e.value) == "teams answered 503"
+    teams, email, ntfy = (next(c for c in b.describe()["channels"] if c["name"] == n) for n in ("teams", "email", "ntfy"))
+    assert teams["error"] == "teams answered 503" and teams["sent_at"] and teams["error_at"]
+    assert email["error"] == "email didn't take it (SMTPAuthenticationError 535)"
+    assert "error" not in ntfy and ntfy["can"] == {"quiet": True, "replace": True, "withdraw": True}
+    assert "s3cret" not in caplog.text + str(e.value) + json.dumps(b.describe())
+
+
+async def test_someone_on_no_channel_gets_everyones_or_is_a_dead_letter(far: Far) -> None:
+    with pytest.raises(Reject, match="no phone for zoe: add it to the 'pager' bridge's people"):
+        await far.bridge({}).handle(page(to=["zoe"]))
+    await far.bridge({}, everyone=[{"ntfy": "control-room"}]).handle(page(to=["zoe"]))
+    assert far.http[0][2]["topic"] == "control-room"
+
+
+@pytest.mark.parametrize(
+    ("people", "says"),
+    [
+        ({"jo": {"pigeon": "x"}}, "'pigeon', which isn't one of its channels"),
+        ({"jo": [{"ntfy": "a", "email": "b"}]}, "one channel and an address"),
+        ({"jo": "a-topic"}, "one channel and an address"),
+        ({"jo": [{"ntfy": "a", "when": "later"}]}, "when: failed or unanswered"),
+        ({"jo": [{"ntfy": "a", "when": "failed"}]}, "must be for every page"),
+        ({"jo": {"teams": "nights"}}, "no webhook named 'nights'"),
+    ],
+)
+def test_a_way_that_cant_work_is_refused_at_the_start(far: Far, people: dict[str, Any], says: str) -> None:
+    with pytest.raises(ValueError, match=says):
+        far.bridge(people)
+
+
+@pytest.mark.parametrize(
+    ("channel", "says"),
+    [
+        ({"type": "ntfy"}, "needs 'url'"),
+        ({"type": "teams", "webhooks": {"shift": "${TEAMS_SHIFT}"}}, "no address for the Teams webhook shift"),
+        ({"type": "email", "host": "h"}, "needs 'from'"),
+        ({"type": "email", "host": "h", "from": "a@b", "security": "ssl"}, "security 'ssl' is not supported"),
+        ({"type": "email", "host": "h", "from": "a@b", "security": "none", "password": "p"}, "a password needs"),
+    ],
+)
+def test_a_channel_that_cant_work_is_refused_at_the_start(far: Far, channel: dict[str, Any], says: str) -> None:
+    with pytest.raises(ValueError, match=says):
+        far.bridge({}, {"x": channel})
+    with pytest.raises(ValueError, match="not both"):
+        far.bridge({}, target={"type": "homeassistant"})
+
+
+def test_email_signs_in_only_once_the_line_is_private(monkeypatch: pytest.MonkeyPatch) -> None:
+    did: list[str] = []
+
+    class Smtp:
+        def __init__(self, host: str, port: int, timeout: float) -> None:
+            did.append(f"{host}:{port}")
+
+        def __enter__(self) -> Smtp:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            did.append("quit")
+
+        def __getattr__(self, name: str) -> Any:
+            return lambda *a, **kw: did.append(name)
+
+    monkeypatch.setattr(smtplib, "SMTP", Smtp)
+    monkeypatch.setenv("SMTP_PASSWORD", "p")
+    options = {"host": "smtp.field", "from": "ops@field.example", "user": "ops", "password_env": "SMTP_PASSWORD"}
+    Email("email", options)._deliver(None)  # type: ignore[arg-type]
+    assert did == ["smtp.field:587", "starttls", "login", "send_message", "quit"]
+
+
+async def test_home_assistants_token_goes_to_home_assistant_only(monkeypatch: pytest.MonkeyPatch, far: Far) -> None:
+    monkeypatch.setenv("HA_TOKEN", "ha")
+    b = far.bridge({"jo": {"hook": "x"}}, {"hook": {"type": "webhook", "url": "http://far/hook"}})
+    await b.handle(page(to=["jo"]))  # Far checks that no token came
+    assert far.http[0][2]["address"] == "x"

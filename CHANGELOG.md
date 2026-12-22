@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- Pages reach people without Home Assistant (#36). The `notify` bridge has `channels`: ntfy, Teams (an Adaptive Card through a
+  Workflows webhook), email (with an Adaptive Card in Outlook for a registered sender), Home Assistant and a webhook.
+  `people` gives each person one or more, and a way can be kept for when the others failed or nobody answered. `target`
+  and `phones` work as before. `GET /api/info` says what each channel can do and how it last went. The field drill
+  pages by email while ntfy is down; the tower is on ntfy. How-to, decision record 9, and channel in the glossary.
+
 ### Changed
 
 - The architecture page, the glossary and the onboarding how-to say that Helm reads a target's Home Assistant entity from Lattice, and what a command *acts on* (areed145/helm#23).
@@ -19,6 +27,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The conventions and decision record 5: a terminal console opened without a sign-in only shows things unless told to act. Dispatch and Conn have consoles now, and Lattice and Sigint serve theirs (#174).
 
 ### Fixed
+
+- The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home
+  Assistant only now (#36).
 
 - A NATS credentials file (`nats.creds`, `RELAY_NATS_CREDS`) works on a stock install. Every command that connects
   stopped with `No module named 'nkeys'`, which nats-py needs to read one and Relay didn't ask for (#184).

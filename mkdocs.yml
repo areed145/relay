@@ -106,6 +106,7 @@ nav:
       - Operate Relay: how-to/operate.md
       - Write a bridge: how-to/write-a-bridge.md
       - Onboard a site: how-to/onboard-a-site.md
+      - Page people: how-to/page-people.md
       - Work on all seven repos: how-to/workspace.md
   - Reference:
       - reference/index.md
@@ -133,6 +134,7 @@ nav:
           - 6. Who is asking: explanation/decisions/0006-who-is-asking.md
           - 7. A handover is an offer: explanation/decisions/0007-a-handover-is-an-offer.md
           - 8. A site is sent to its owners: explanation/decisions/0008-a-site-is-sent-to-its-owners.md
+          - 9. A person has several channels: explanation/decisions/0009-a-person-has-several-channels.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

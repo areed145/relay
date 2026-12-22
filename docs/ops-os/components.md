@@ -32,7 +32,7 @@ nouns, not of live state.
 | A last-value view of state, as components with provenance and expiry | "What is it now", and nothing stale that looks current | 1 | [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87) |
 | A mesh: site-to-site links, no single hub, priority under low bandwidth | Anduril's Lattice Mesh | 2 | [#88](https://github.com/areed145/relay/issues/88) |
 | Serve kind schemas; version rules | Consumers find producers' shapes | 1, 2 | [#11](https://github.com/areed145/relay/issues/11), [#14](https://github.com/areed145/relay/issues/14) |
-| A notify bridge (Home Assistant's phone app first) for pages and status updates | Getting a person's attention | 1 | [#62](https://github.com/areed145/relay/issues/62), [#36](https://github.com/areed145/relay/issues/36) |
+| A notify bridge (Home Assistant's phone app, ntfy, Teams, email or a webhook) for pages and status updates | Getting a person's attention | 1 | [#62](https://github.com/areed145/relay/issues/62), [#36](https://github.com/areed145/relay/issues/36) |
 | Readings into the home historian | Sigint reads history at home | 1 | [#38](https://github.com/areed145/relay/issues/38) |
 | A simulation site that replays history and injected faults | Drills, and the stack test | 3 | [#63](https://github.com/areed145/relay/issues/63) |
 | Conventions: typed verbs, agent identities | One rule for every piece | 2, 3 | [#75](https://github.com/areed145/relay/issues/75), [#80](https://github.com/areed145/relay/issues/80) |

@@ -9,7 +9,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `GET /` | The [terminal console](console.md), or a redirect to `/web` when it is off or not installed |
 | `GET /web` | The [web page](console.md#the-web-page) |
 | `GET`, `POST /terminal/session`, `/terminal/ws` | How the console's page signs in and runs; not for other callers |
-| `GET /api/info` | Deployment, site, role, sites, domains, kinds, connection, message rate, bridges |
+| `GET /api/info` | Deployment, site, role, sites, domains, kinds, connection, message rate, bridges; for a pager, each channel with what it can do, when it last took a page and how it last failed |
 | `GET /api/kinds` | Every kind with its schemas |
 | `GET /api/kinds/<kind>` | One kind |
 | `GET /api/kinds/<kind>/schema?version=` | One version's JSON Schema (default the latest), with `$id` `relay:<kind>/v<n>`, for consumers that don't share the producer's code |

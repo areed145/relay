@@ -110,7 +110,7 @@ flowchart TB
   HELM -- approved command --> EQ[Control layer<br/>through adapters]
   HELM -- commands, confirmations, holds --> R
   SEER -- answers, hypotheses --> R
-  R -- updates, pages --> NOTIFY[Phones, Teams]
+  R -- updates, pages --> NOTIFY[Phones, Teams, email]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
   LAT -- what a failure reaches --> SIG & DIS & SEER
@@ -213,7 +213,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live); `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to phones through Home Assistant's notify service | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

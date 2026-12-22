@@ -24,7 +24,7 @@ tech ops.
 | `sigint/assets.yaml`, `sigint/alarms.yaml` | Each facility's limits, and what each alarm means and how fast to act |
 | `seer/lessons.yaml` | A lesson about GS-28R in rain |
 | `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
-| `config/` | Relay (a phone at local control, the CIC desk and tech ops), Dispatch (who is on each position, 1 minute triage, 5 s sweep), Helm (every command needs a second person), Seer, Conn |
+| `config/` | Relay (ntfy on a phone at local control, the CIC desk and tech ops), Dispatch (who is on each position, 1 minute triage, 5 s sweep), Helm (every command needs a second person), Seer, Conn |
 | `data/` | The readings, and `generate.py`, which wrote them |
 | `drill.py` | The drill |
 

@@ -1,29 +1,43 @@
-"""Notify bridge: chosen messages become pages on people's phones, with a link into Conn.
+"""Notify bridge: chosen messages become pages, on whatever a site's people carry, with a link into Conn.
 
 Dispatch decides who is told, when and in what words, and publishes it as ``work.<site>.page.*``; this bridge knows
-each person's phone and gets it there. A ``page: true`` route delivers such a message as it is::
+how to reach each person. A ``page: true`` route delivers such a message as it is::
 
     - name: pager
       type: notify
-      target:
-        type: homeassistant                     # Home Assistant's phone app; or ``webhook``, below
-        url: http://homeassistant.local:8123
-        token_env: LAKE_HA_TOKEN
-        phones: {adam: [mobile_app_adams_phone]}   # person -> notify.<service>, one or more
+      channels:                                 # the services pages go through (:mod:`relay.bridges.channels`)
+        ntfy: {type: ntfy, url: "https://ntfy.field.example", token_env: NTFY_TOKEN}
+        teams: {type: teams, webhooks: {control-room: "${TEAMS_CONTROL_ROOM}"}}
+        email: {type: email, host: smtp.field.example, from: "Ops OS <ops@field.example>"}
+      people:                                   # person -> the ways to reach them, each a channel and an address there
+        jo:
+          - {ntfy: northfield-jo}
+          - {email: jo@field.example, when: failed}         # only if no way above took the page
+          - {teams: control-room, when: unanswered}         # only once nobody answered the first page
+      everyone: []                              # ways for a page to someone who isn't in ``people``
       links:                                    # where a tap goes, by what the page is about
-        case: "https://conn.lake.home/m/#/case/{case_id}"
-        triage: "https://conn.lake.home/m/#/"
-        command: "https://conn.lake.home/m/#/command/{command_id}"
+        case: "https://conn.field.example/m/#/case/{case_id}"
+        triage: "https://conn.field.example/m/#/"
+        command: "https://conn.field.example/m/#/command/{command_id}"
       routes:
         - {match: "work.*.page.*", page: true}
 
+One channel for everybody can be written shorter, as ``target``, with ``phones`` for ``people`` and ``services`` for
+``everyone``::
+
+      target:
+        type: homeassistant                     # Home Assistant's phone app
+        url: http://homeassistant.local:8123
+        token_env: LAKE_HA_TOKEN
+        phones: {adam: [mobile_app_adams_phone]}   # person -> notify.<service>, one or more
+
 A page message carries ``to`` (people), ``title``, ``message``, ``tag`` (the same tag replaces the page already on the
 phone), ``about``, ``quiet`` (no sound), ``withdraw`` (take it away) and ``final`` (the page is over). One that is
-delivered late, because Relay or the target was down, is first checked against what came after it: if a later message
-rings the same phone about the same tag, or ends it, only the later one is delivered. So an alarm that cleared
+delivered late, because Relay or the channel was down, is first checked against what came after it: if a later message
+rings the same person about the same tag, or ends it, only the later one is delivered. So an alarm that cleared
 while the pager was down is a short note, not a page and then a note.
 
-Any other kind can still be a page of its own, sent to everyone in ``services``, with the route's templates::
+Any other kind can still be a page of its own, sent to ``everyone``, with the route's templates::
 
       routes:
         - match: relay.*.site.quiet
@@ -35,20 +49,19 @@ Any other kind can still be a page of its own, sent to everyone in ``services``,
 Templates name the payload's top-level fields and ``site``, ``kind``, ``event``, ``correlation`` and ``entity``; such a
 page is tagged with the message's correlation.
 
-A ``webhook`` target posts JSON to any pager with an HTTP API (ntfy, Teams, an SMS gateway). ``phones`` then maps each
-person to the address that pager knows, and ``body`` shapes the JSON::
+A ``webhook`` channel posts JSON to any other pager with an HTTP API (an SMS gateway, a public address system), and
+``body`` shapes the JSON::
 
-      target:
-        type: webhook
-        url: https://ntfy.example.com
-        token_env: NTFY_TOKEN                   # sent as ``Authorization: Bearer``
-        phones: {jo: [field-oncall]}
-        body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}", tag: "{tag}", silent: "{quiet}"}
+        sms:
+          type: webhook
+          url: https://sms.example.com/send
+          token_env: SMS_TOKEN                  # sent as ``Authorization: Bearer``
+          body: {number: "{address}", text: "{title}: {message} {link}"}
 
 Without ``body`` the JSON has ``to``, ``address``, ``title``, ``message``, ``link``, ``tag``, ``priority``, ``quiet``
 and ``withdraw``. A ``body`` that doesn't say ``{withdraw}`` can't take a page away, so a withdrawal isn't sent there.
 
-Every address is tried, and a retry goes only to those that failed. The bridge reads through a durable consumer, so a
+Every way is tried, and a retry goes only to those that failed. The bridge reads through a durable consumer, so a
 page isn't lost while Relay restarts.
 
 Sending a notification is delivery, so it is a bridge's job; calling any other Home Assistant service is control and
@@ -58,8 +71,7 @@ belongs to Helm.
 from __future__ import annotations
 
 import asyncio
-import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -70,22 +82,22 @@ from ..durables import follow
 from ..envelope import Envelope
 from ..subjects import check_pattern, matches
 from . import Bridge
+from .channels import Channel, Page, Undelivered
+from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
-TARGETS = ("homeassistant", "webhook")
+WHENS = ("always", "failed", "unanswered")
+TAGS_KEPT = 1000  # tags whose pages went a way that isn't always used, remembered so what follows goes there too
 RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
 
 
 @dataclass(frozen=True, slots=True)
-class Page:
-    title: str
-    message: str
-    link: str
-    tag: str
-    to: str = ""  # the person; empty for a page that goes to every one of ``services``
-    priority: str = "normal"
-    quiet: bool = False
-    withdraw: bool = False
+class Way:
+    """One way to reach someone: an address on a channel, and when it is used."""
+
+    channel: str
+    address: str
+    when: str = "always"  # or ``failed``: no way before it took the page; ``unanswered``: nobody answered the first one
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,27 +126,57 @@ class NotifyBridge(Bridge):
             )
             for r in self.options.get("routes", [])
         ]
-        self.target: dict[str, Any] = dict(self.options.get("target") or {})
-        self.kind = str(self.target.get("type", "homeassistant"))
-        if self.kind not in TARGETS:
-            raise ValueError(f"bridge {self.name!r}: target type {self.kind!r} is not supported (have: {', '.join(TARGETS)})")
-        if self.kind == "webhook" and not self.target.get("url"):
-            raise ValueError(f"bridge {self.name!r}: a webhook target needs a url")
-        token = os.environ.get(self.target.get("token_env", "HA_TOKEN")) or self.target.get("token")
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
-        base = "" if self.kind == "webhook" else str(self.target.get("url", "http://homeassistant.local:8123"))
-        self.client = client or httpx.AsyncClient(base_url=base, headers=headers, timeout=10.0)
-        self.services = [str(s) for s in self.target.get("services", [])]
-        self.phones = {
-            str(who): [str(a) for a in (where if isinstance(where, list) else [where])]
-            for who, where in (self.target.get("phones") or {}).items()
-        }
+        self.channels, self.people, self.everyone = self._ways(client)
+        self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
+        self._went: dict[str, set[Way]] = {}  # tag -> the ways not always used that took a page about it
         self.links = {str(k): str(v) for k, v in (self.options.get("links") or {}).items()}
         self.late = timedelta(seconds=float(self.options.get("late_after_s", 30)))
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self.sent: list[Page] = []
-        self._reached: dict[str, set[tuple[str, str]]] = {}  # message id -> (tag, address) already delivered
+        self._reached: dict[str, set[tuple[str, str, str]]] = {}  # message id -> (tag, channel, address) already delivered
+
+    def _ways(self, client: httpx.AsyncClient | None) -> tuple[dict[str, Channel], dict[str, list[Way]], list[Way]]:
+        """The config's channels, and the ways to reach each person and everyone."""
+        given = self.options.get("channels")
+        if given and self.options.get("target"):
+            raise ValueError(f"bridge {self.name!r}: give channels and people, or the shorter target, not both")
+        try:
+            if not given:
+                target: dict[str, Any] = {"type": "homeassistant"} | dict(self.options.get("target") or {})
+                kind = str(target["type"])
+                channels = {kind: build_channel(kind, target, client)}
+                phones = dict(target.get("phones") or {})
+                people = {str(who): [Way(kind, str(a)) for a in _list(where)] for who, where in phones.items()}
+                return channels, people, [Way(kind, str(a)) for a in target.get("services") or []]
+            channels = {str(name): build_channel(str(name), dict(o or {}), client) for name, o in dict(given).items()}
+        except ValueError as e:
+            raise ValueError(f"bridge {self.name!r}: {e}") from None
+        listed: dict[str, Any] = self.options.get("people") or {}
+        people = {str(who): self._read_ways(str(who), ways, channels) for who, ways in listed.items()}
+        return channels, people, self._read_ways("everyone", self.options.get("everyone") or [], channels)
+
+    def _read_ways(self, who: str, given: Any, channels: dict[str, Channel]) -> list[Way]:
+        ways = []
+        for w in _list(given):
+            where = {k: v for k, v in w.items() if k != "when"} if isinstance(w, dict) else {}
+            when = str(w.get("when", "always")) if where else ""
+            if len(where) != 1 or when not in WHENS:
+                raise ValueError(
+                    f"bridge {self.name!r}: a way to reach {who} is one channel and an address there, such as "
+                    f"{{ntfy: a-topic}}, and maybe when: {' or '.join(WHENS[1:])}"
+                )
+            [(channel, address)] = where.items()
+            if channel not in channels:
+                raise ValueError(f"bridge {self.name!r}: {who} is on {channel!r}, which isn't one of its channels")
+            try:
+                channels[channel].check(str(address))
+            except ValueError as e:
+                raise ValueError(f"bridge {self.name!r}, {who}: {e}") from None
+            ways.append(Way(str(channel), str(address), when))
+        if ways and ways[0].when != "always":
+            raise ValueError(f"bridge {self.name!r}: the first way to reach {who} must be for every page")
+        return ways
 
     # -- what a message says ---------------------------------------------------------------------------------------
     def pages(self, env: Envelope) -> list[Page]:
@@ -169,60 +211,63 @@ class NotifyBridge(Bridge):
                 priority=str(values.get("priority", "normal")),
                 quiet=bool(values.get("quiet")),
                 withdraw=bool(values.get("withdraw")),
+                unanswered=values.get("reason") in ("unanswered", "overdue"),
+                update=env.subject.event == "updated",
+                cleared=env.subject.event == "cleared",
             )
             for person in to
         ]
 
     # -- getting it there ------------------------------------------------------------------------------------------
-    def addresses(self, page: Page) -> list[str]:
-        """Where a page goes: the person's own phones, or every one of ``services`` when it names nobody we know."""
-        found = self.phones.get(page.to) or self.services
+    def ways(self, page: Page) -> list[Way]:
+        """The ways to a page's person, or everyone's when it names nobody we know, that this page may go."""
+        found = self.people.get(page.to) or self.everyone
         if not found:
-            raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's target.phones")
-        return found
+            where = "people" if self.options.get("channels") else "target.phones"
+            raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's {where}")
+        if page.update or page.cleared:  # it follows a page: a way that page didn't go has nothing to follow
+            went = self._went.get(page.tag, set())
+            return [w for w in found if w.when == "always" or w in went]
+        return [w for w in found if w.when != "unanswered" or page.unanswered]
 
-    async def send(self, page: Page, reached: set[tuple[str, str]]) -> None:
-        """Try every address not yet ``reached``, then raise the first failure, so one bad phone silences no other."""
-        failed: httpx.HTTPError | None = None
-        for address in self.addresses(page):
-            if (page.tag, address) in reached:
+    async def send(self, page: Page, reached: set[tuple[str, str, str]]) -> None:
+        """Try every way not yet ``reached``, then raise the first failure, so one bad phone silences no other. A way for
+        when the others failed doesn't stop the retries: whoever it reached may not be looking there."""
+        failed: Undelivered | None = None
+        took = False
+        for way in self.ways(page):
+            key = (page.tag, way.channel, way.address)
+            if key in reached:
+                took = True
                 continue
+            follows = page.update or page.cleared
+            if way.when == "failed" and took and not follows:
+                continue
+            channel = self.channels[way.channel]
+            if not channel.shows(page):
+                continue
+            now = datetime.now(UTC).isoformat(timespec="seconds")
             try:
-                await self._post(page, address)
-                reached.add((page.tag, address))
-            except httpx.HTTPError as e:
-                self.log.warning("page %r didn't reach %s: %s", page.title, address, e)
+                await channel.send(page, way.address)
+            except Undelivered as e:
+                self.log.warning("page %r didn't reach %s: %s", page.title, page.to or way.address, e)
+                self.last[way.channel] |= {"error": str(e), "error_at": now}
                 failed = failed or e
+                continue
+            self.last[way.channel]["sent_at"] = now
+            reached.add(key)
+            took = True
+            if way.when != "always":
+                self._went.setdefault(page.tag, set()).add(way)
+                _trim(self._went, TAGS_KEPT)
         if failed:
             raise failed
         self.sent.append(page)
 
-    async def _post(self, page: Page, address: str) -> None:
-        if self.kind == "webhook":
-            if page.withdraw and "{withdraw}" not in str(self.target.get("body") or "{withdraw}"):
-                return  # this pager can't take a page away: it would show the withdrawal as another page
-            r = await self.client.post(str(self.target["url"]), json=self._webhook(page, address))
-        else:
-            r = await self.client.post(f"/api/services/notify/{address}", json=self._homeassistant(page))
-        r.raise_for_status()
-
-    def _homeassistant(self, page: Page) -> dict[str, Any]:
-        data: dict[str, Any] = {"tag": page.tag, "group": "ops-os"}
-        if page.withdraw:
-            return {"message": "clear_notification", "data": {"tag": page.tag}}
-        if page.link:
-            data |= {"url": page.link, "clickAction": page.link}  # iOS opens url, Android clickAction
-        if page.quiet:  # iOS reads push, Android the channel and its importance
-            data |= {"push": {"interruption-level": "passive"}, "channel": "ops-os-quiet", "importance": "low"}
-        elif page.to:  # someone is on call: wake a dozing Android phone, and pass an iPhone's Focus when it is urgent
-            level = "time-sensitive" if page.priority in ("high", "urgent") else "active"
-            data |= {"push": {"interruption-level": level}, "ttl": 0, "priority": "high"}
-        return {"title": page.title, "message": page.message or page.title, "data": data}
-
-    def _webhook(self, page: Page, address: str) -> dict[str, Any]:
-        values = asdict(page) | {"address": address}
-        shape = self.target.get("body")
-        return {k: _shaped(v, values) for k, v in shape.items()} if shape else values
+    def describe(self) -> dict[str, Any]:
+        """Also each channel: what it can do, when it last took a page, and how it last failed."""
+        channels = [{"name": n, "type": c.type, "can": c.can(), **self.last[n]} for n, c in self.channels.items()]
+        return super().describe() | {"channels": channels}
 
     async def handle(self, env: Envelope) -> None:
         pages = self.pages(env)
@@ -234,12 +279,11 @@ class NotifyBridge(Bridge):
         for page in pages:
             try:
                 await self.send(page, reached)
-            except (httpx.HTTPError, Reject) as e:
+            except (Undelivered, Reject) as e:
                 failures.append(e)
         if failures:
             self._reached[env.id] = reached
-            while len(self._reached) > RETRIES_KEPT:
-                del self._reached[next(iter(self._reached))]
+            _trim(self._reached, RETRIES_KEPT)
             # one worth retrying first: a Reject ends the message
             raise next((e for e in failures if not isinstance(e, Reject)), failures[0])
 
@@ -289,15 +333,11 @@ class NotifyBridge(Bridge):
         await asyncio.Event().wait()
 
 
-def _shaped(template: Any, values: dict[str, Any]) -> Any:
-    """A ``body`` template filled in, through nested objects and lists; ``"{quiet}"`` alone keeps its type."""
-    if isinstance(template, dict):
-        return {k: _shaped(v, values) for k, v in template.items()}
-    if isinstance(template, list):
-        return [_shaped(v, values) for v in template]
-    if not isinstance(template, str):
-        return template
-    name = template[1:-1]
-    if template == f"{{{name}}}" and name in values:
-        return values[name]
-    return fill(template, values)
+def _list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else [value]
+
+
+def _trim(kept: dict[str, Any], most: int) -> None:
+    """Forget the oldest."""
+    while len(kept) > most:
+        del kept[next(iter(kept))]
