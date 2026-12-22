@@ -16,9 +16,11 @@ TOKEN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 RESERVED_DOMAINS = frozenset({"relay", "rpc", "_inbox", "$js", "$sys", "$kv", "$o"})
 RPC_PREFIX = "rpc"
 DLQ_PREFIX = "relay.dlq"
-# Relay's own messages, the only kinds allowed in the reserved ``relay`` domain. They are live (not stored); the
-# lasting record is the RELAY_SOURCES bucket.
-SYSTEM_KINDS = frozenset({"relay.source.online", "relay.source.offline"})
+# Relay's own messages, the only kinds allowed in the reserved ``relay`` domain. Source events and heartbeats are live
+# (not stored): their lasting record is the RELAY_SOURCES and RELAY_SITES buckets. A site going quiet and coming back
+# is stored at the hub (RELAY_RELAY), so a consumer that was down still hears of it.
+STORED_SYSTEM_KINDS = frozenset({"relay.site.quiet", "relay.site.back"})
+SYSTEM_KINDS = STORED_SYSTEM_KINDS | {"relay.source.online", "relay.source.offline", "relay.site.heartbeat"}
 
 
 class SubjectError(ValueError):

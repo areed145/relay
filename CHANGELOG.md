@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The tower and shift-change drills take each case's respond step time limit from its alarm's time to respond (Dispatch's `sla_from`, #112), and assert it: 2 min for the glide slope, 15 min for the edge lights, and MW-04's 4 h scaled to 90 s.
 - The multi-repo workspace: VS Code reported an invalid Python interpreter because the kit's `python.defaultInterpreterPath` used `${workspaceFolder}`, which the Python extension doesn't resolve in a multi-root workspace; the kit sets none now, so each folder uses its own `.venv`. And Dev Containers offered to reopen the workspace in a container that couldn't hold the other six; `ops-os.code-workspace` is now written beside the seven (`tools/ops-os.sh workspace`, `sync_devkit.py --workspace`) instead of kept in Relay's repo (#133).
 - The outage and gas lift drills assert what Dispatch now does (#120): every case closes on its own after hewie's link returns (#108), and the trip's case stays open until the last of its merged alerts clears (#99). Relay's copy of Dispatch's kinds has `alerts` on `work.case.closed` and `case.message`.
 - The shift-change drill failed when run in the afternoon: it named plant times by the clock of the history shifted to end now, so after about 12:00 its 03:00 to 04:30 window missed MW-04's alarm. It now names them by the recorded clock (#117). A drill takes `--clock HH:MM` to run as if at that time of day.
@@ -14,7 +15,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Config strings can read the environment as `${VAR}` or `${VAR:-default}`. The hub and leaf configs take each house's Home Assistant address from `LAKE_HA_HOST` and `HEWIE_HA_HOST` (in `hub.env`, `leaf.env`), falling back to `homeassistant.local`, which the lake's Relay container can't resolve.
-
+- Site liveness (#110): every node publishes `relay.<site>.site.heartbeat`, and the hub publishes `relay.<hub>.site.quiet`
+  when a site misses its heartbeats and `relay.<hub>.site.back` when it returns, both stored in the new `RELAY_RELAY`
+  stream. `liveness` sets the interval and grace, per site too. Read with `relay sites`, `GET /api/sites`,
+  `Relay.sites()` and the `sites` MCP tool. Values from a quiet site turn `uncertain`.
+- `topology.from_hub`: a leaf keeps chosen messages from the hub, so a Sigint at a house hears how its alarms were
+  triaged, also after a dead link (#109).
+- A Liveness tab in the console: sites and sources (#44).
 - `tools/ops-os.sh` and more tasks in `ops-os.code-workspace`, for working on the seven repos side by side: clone and pull them, create each venv (on its own when the workspace opens), run lint, types, tests, docs or any Make target in all seven, run one drill or all five, and sync the dev kit. The workspace's tasks no longer call `python`, which macOS lacks. See [Work on all seven repos](docs/how-to/workspace.md) (#130).
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
 - `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.

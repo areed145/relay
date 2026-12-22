@@ -23,6 +23,7 @@ from .client import Reject, Relay
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source
 from .registry import Registry
+from .sites import SiteKeeper
 from .state import StateKeeper, StateView
 from .store import open_store
 from .subjects import Kind, Subject, SubjectError, check_pattern
@@ -70,6 +71,7 @@ class RelayService:
         self.traffic = Traffic()
         self.state = StateView(self.relay)
         self.keeper = StateKeeper(self.relay, cfg, self.state)
+        self.site_keeper = SiteKeeper(self.relay, cfg, self.state)
         self._guard_tasks: list[asyncio.Task[None]] = []
         self.started = time.time()
 
@@ -82,9 +84,11 @@ class RelayService:
             await self.start_guard()
         if self.cfg.state.enabled and streams:
             await self.keeper.start()
+        if self.cfg.liveness.enabled and streams:
+            await self.site_keeper.start()
 
     async def stop(self) -> None:
-        for t in self._guard_tasks + self.keeper.tasks:
+        for t in self._guard_tasks + self.keeper.tasks + self.site_keeper.tasks:
             t.cancel()
         await self.relay.close()
 
@@ -194,7 +198,8 @@ class RelayService:
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
             envs: list[Envelope] = []
-            for d in sorted(self.cfg.topology.domains):
+            own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
+            for d in sorted([*self.cfg.topology.domains, *own]):
                 sub = ".".join([d, *pattern.split(".")[1:]]) if pattern != ">" else f"{d}.>"
                 envs.extend(await self.relay.replay(sub, since=since, limit=limit, last=last and since is None))
             envs.sort(key=lambda e: e.id)
@@ -314,6 +319,10 @@ class RelayService:
     async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
         """Every source's liveness: online or offline, since when, and its last heartbeat."""
         return await self.state.sources(site)
+
+    async def sites(self) -> list[dict[str, Any]]:
+        """Every site's liveness as this hub hears it: online, quiet or unknown, since when, and its last heartbeat."""
+        return await self.state.sites()
 
     async def report_source(self, service: str, status: str, reason: str | None = None) -> dict[str, Any]:
         """Record a source going online or offline (or a heartbeat), and say so live on ``relay.<site>.source.*``."""

@@ -115,6 +115,12 @@
   <section id="publishers" hidden><div class="table-wrap"><table><thead><tr><th>Source</th><th>Kind</th><th class="right">Messages</th><th class="right">Rejected</th><th>Last event</th></tr></thead><tbody id="publishersbody"></tbody></table></div><p class="note">Counted by the guard since this node started.</p></section>
   <section id="kinds" hidden><div class="table-wrap"><table><thead><tr><th>Kind</th><th class="right">Latest</th><th>Description</th></tr></thead><tbody id="kindsbody"></tbody></table></div><div id="kinddetail"></div></section>
   <section id="dead" hidden><div class="table-wrap"><table><thead><tr><th>When</th><th>Subject</th><th>Consumer</th><th>Reason</th></tr></thead><tbody id="deadbody"></tbody></table></div><div id="deaddetail"></div></section>
+  <section id="liveness" hidden>
+    <div class="table-wrap"><table><thead><tr><th>Site</th><th>Status</th><th>Since</th><th>Last heartbeat</th><th>Why</th></tr></thead><tbody id="sitesbody"></tbody></table></div>
+    <p class="note">Sites, as this hub hears them. No news from a quiet site is not good news.</p>
+    <div class="table-wrap"><table><thead><tr><th>Site</th><th>Source</th><th>Status</th><th>Since</th><th>Last heartbeat</th><th>Why</th></tr></thead><tbody id="sourcesbody"></tbody></table></div>
+    <p class="note">Sources this node's own bridges read.</p>
+  </section>
   <div class="card login" id="login" hidden>
     <div class="label">Token</div>
     <p class="note">This node needs its RELAY_TOKEN. It is kept in this browser only.</p>
@@ -125,7 +131,7 @@
 (function () {
   "use strict";
   var TABS = [["live", "Live"], ["streams", "Streams"], ["consumers", "Consumers"], ["publishers", "Publishers"],
-              ["kinds", "Kinds"], ["dead", "Dead letters"]];
+              ["kinds", "Kinds"], ["dead", "Dead letters"], ["liveness", "Liveness"]];
   var state = { tab: "live", paused: false, rows: [], ctrl: null, timer: null };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -338,6 +344,26 @@
       });
     });
   }
+  function loadLiveness() {
+    var when = function (t) { return t ? new Date(t).toLocaleString() : ""; };
+    var tone = function (s) { return "mono " + (s === "online" ? "good" : s === "unknown" ? "warn" : "bad"); };
+    return Promise.all([api("/api/sites"), api("/api/sources")]).then(function (r) {
+      var body = fill("sitesbody", r[0], 5, "Only a hub keeps its sites' liveness");
+      r[0].forEach(function (s) {
+        var tr = el("tr");
+        tr.appendChild(td(s.site, "mono")); tr.appendChild(td(s.status, tone(s.status)));
+        tr.appendChild(td(when(s.since), "mono")); tr.appendChild(td(when(s.last_seen), "mono")); tr.appendChild(td(s.reason));
+        body.appendChild(tr);
+      });
+      var sb = fill("sourcesbody", r[1], 6, "No sources: this node runs no bridges");
+      r[1].forEach(function (s) {
+        var tr = el("tr");
+        tr.appendChild(td(s.site, "mono")); tr.appendChild(td(s.source, "mono")); tr.appendChild(td(s.status, tone(s.status)));
+        tr.appendChild(td(when(s.since), "mono")); tr.appendChild(td(when(s.last_seen), "mono")); tr.appendChild(td(s.reason));
+        sb.appendChild(tr);
+      });
+    });
+  }
   function loadDead() {
     return api("/api/deadletters").then(function (ds) {
       var body = fill("deadbody", ds, 4, "No dead letters");
@@ -358,7 +384,7 @@
   }
   function refresh() {
     loadInfo();
-    var f = { streams: loadStreams, consumers: loadConsumers, publishers: loadPublishers, kinds: loadKinds, dead: loadDead }[state.tab];
+    var f = { streams: loadStreams, consumers: loadConsumers, publishers: loadPublishers, kinds: loadKinds, dead: loadDead, liveness: loadLiveness }[state.tab];
     if (f) f().catch(function () {});
   }
   function start() {

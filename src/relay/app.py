@@ -294,6 +294,11 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         """Every source's liveness."""
         return await svc.sources(site)
 
+    @app.get("/api/sites", dependencies=guarded)
+    async def sites() -> list[dict[str, Any]]:
+        """Every site's liveness, as this hub hears it: ``online``, ``quiet`` or ``unknown``. Empty at a leaf."""
+        return await svc.sites()
+
     # -- streams, consumers, dead letters, traffic --
     @app.get("/api/streams", dependencies=guarded)
     async def streams() -> list[dict[str, Any]]:

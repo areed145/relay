@@ -88,7 +88,9 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
 | last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
 | component | One fact about one entity in the last values: `temperature`, `door`, `power`. | Relay | `Component` | | attribute, point, tag; component (for a piece) |
-| liveness | Whether a source is online or offline, from its heartbeats. | Relay | `SourceStatus` | `relay.<site>.source.*` | health (that is Sigint's), presence, uptime |
+| liveness | Whether a source is online or offline, or a site online or quiet, from its heartbeats. | Relay | `SourceStatus`, `SiteStatus` | `relay.<site>.source.*`, `relay.<site>.site.*` | health (that is Sigint's), presence, uptime |
+| quiet | Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news. | Relay | `SiteStatus.status` | `relay.<hub>.site.quiet` | offline (that is a source's), down, dark, dead |
+| stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
 | page | A notification to a person's phone with a link into Conn, sent by the notify bridge. | Relay | `Page` | | alert (for the notification), push, ping |
 
 ## Sigint: behavior
@@ -177,6 +179,9 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `lattice.review.closed` | Lattice | A person decided it | Release 1 |
 | `relay.source.online` | Relay | A source's heartbeats started | Release 1 |
 | `relay.source.offline` | Relay | A source's heartbeats stopped | Release 1 |
+| `relay.site.heartbeat` | Relay | A site's Relay is there (live, not stored) | Built |
+| `relay.site.quiet` | Relay | The hub stopped hearing a site | Built |
+| `relay.site.back` | Relay | The hub hears a quiet site again | Built |
 | `sigint.alert.opened` | Sigint | Behavior left normal | Built (Relay example), Release 1 (Sigint) |
 | `sigint.alert.updated` | Sigint | An open alert's severity rose | Release 1 |
 | `sigint.alert.closed` | Sigint | Behavior came back to normal | Built (Relay example), Release 1 (Sigint) |

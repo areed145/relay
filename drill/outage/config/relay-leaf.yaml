@@ -8,6 +8,8 @@ store: "sqlite:///${STATE}/relay-leaf.db"
 registry: {mode: strict, paths: []}
 topology:
   role: leaf
+  hub_site: lake
+  from_hub: ["work.*.case.triaged"]    # what people decide at the lake, for Sigint at hewie to learn from
   sites: [lake, hewie]
   domains:
     sigint: {max_age: 7d}
@@ -17,4 +19,5 @@ topology:
     agents: {max_age: 7d}
   site_buffer: {max_age: 14d}
 state: {heartbeat: 5s}
+liveness: {interval: 5s}
 http: {port: 8397}

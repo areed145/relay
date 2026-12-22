@@ -17,7 +17,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .registry import Mode
-from .subjects import RESERVED_DOMAINS, check_token
+from .subjects import RESERVED_DOMAINS, check_pattern, check_token
 
 _DURATION = re.compile(r"^(\d+)([smhdw])$")
 _UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -73,6 +73,18 @@ class Topology(Model):
     domains: dict[str, Retention] = Field(default_factory=dict)
     defaults: Retention = Field(default_factory=Retention)
     site_buffer: Retention = Field(default_factory=lambda: Retention(max_age="14d"))
+    # A leaf only: what it also keeps from the hub, as ``<domain>.*.<kind>.<event>`` patterns
+    from_hub: list[str] = Field(default_factory=list)
+
+    @field_validator("from_hub")
+    @classmethod
+    def _from_hub(cls, v: list[str]) -> list[str]:
+        for p in v:
+            check_pattern(p)
+            parts = p.split(".")
+            if len(parts) != 4 or parts[0] == "*" or parts[1] != "*" or ">" in parts:
+                raise ValueError(f"from_hub pattern {p!r} must be <domain>.*.<kind>.<event>")
+        return v
 
     @field_validator("sites")
     @classmethod
@@ -155,6 +167,46 @@ class StateConfig(Model):
         return v
 
 
+class SiteLiveness(Model):
+    """One site's own limits; what is left out comes from ``liveness``."""
+
+    interval: str | None = None
+    grace: int | None = Field(None, ge=1)
+
+    @field_validator("interval")
+    @classmethod
+    def _dur(cls, v: str | None) -> str | None:
+        if v is not None:
+            _positive(v)
+        return v
+
+
+class LivenessConfig(Model):
+    """Site liveness: every node says it is there each ``interval``; the hub calls a site quiet after ``grace``
+    heartbeats in a row are missed."""
+
+    enabled: bool = True
+    interval: str = "20s"
+    grace: int = Field(2, ge=1)
+    sites: dict[str, SiteLiveness] = Field(default_factory=dict)
+
+    @field_validator("interval")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        _positive(v)
+        return v
+
+    def limits(self, site: str) -> tuple[float, int]:
+        """``(interval in seconds, grace)`` for one site."""
+        s = self.sites.get(site) or SiteLiveness()
+        return parse_duration(s.interval or self.interval).total_seconds(), s.grace or self.grace
+
+
+def _positive(v: str) -> None:
+    if parse_duration(v).total_seconds() <= 0:
+        raise ValueError(f"duration {v!r} must be more than zero")
+
+
 class BridgeConfig(BaseModel):
     """One bridge instance. ``type`` names the plug-in; every other key is the plug-in's own."""
 
@@ -179,6 +231,7 @@ class Config(Model):
     topology: Topology = Field(default_factory=Topology)
     http: HttpConfig = Field(default_factory=HttpConfig)
     state: StateConfig = Field(default_factory=StateConfig)
+    liveness: LivenessConfig = Field(default_factory=LivenessConfig)
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")
@@ -193,6 +246,17 @@ class Config(Model):
             t.sites.insert(0, self.site)
         if t.role is not Role.LEAF and t.hub_site is None:
             t.hub_site = self.site
+        if t.from_hub:
+            if t.role is not Role.LEAF:
+                raise ValueError("topology.from_hub is for a leaf: a hub already has every site's messages")
+            if t.hub_site is None:
+                raise ValueError("topology.from_hub needs topology.hub_site, the hub to read them from")
+            if missing := {p.split(".")[0] for p in t.from_hub} - set(t.domains):
+                raise ValueError(f"topology.from_hub names domains not in topology.domains: {sorted(missing)}")
+            if t.hub_site not in t.sites:
+                t.sites.append(t.hub_site)
+        if unknown := set(self.liveness.sites) - set(t.sites):
+            raise ValueError(f"liveness.sites names sites not in topology.sites: {sorted(unknown)}")
         names = [b.name for b in self.bridges]
         if len(names) != len(set(names)):
             raise ValueError("bridge names must be unique")

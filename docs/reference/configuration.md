@@ -35,6 +35,12 @@ state:                           # last values and liveness (NATS KV), see Expla
       expire_after: 6h           # not refreshed by then: the component drops out (stale)
       components:                # per component
         temperature: {stale_after: 15m, expire_after: 1h}
+liveness:                        # every node says it is there; the hub notices when one stops
+  enabled: true
+  interval: 20s                  # how often this site's heartbeat goes out
+  grace: 2                       # heartbeats in a row that may be missed before the site is quiet
+  sites:                         # one site's own values, such as a satellite link's
+    hewie: {interval: 1m, grace: 3}
 http:
   host: 0.0.0.0
   port: 8096
@@ -51,10 +57,15 @@ bridges:
 | `site` | `local` | This node's site: the second token of every subject it publishes |
 | `topology.role` | `standalone` | `hub` keeps per-domain streams sourced from every site; `leaf` keeps only its own; `standalone` is a hub with one site |
 | `topology.domains` | none | The domains this deployment carries. A domain not listed has no stream, and durable publishes to it fail. |
+| `topology.hub_site` | this site at a hub | At a leaf, the hub's site. Needed with `from_hub`. |
+| `topology.from_hub` | none | A leaf only: `<domain>.*.<kind>.<event>` patterns to keep from the hub as well, such as `work.*.case.triaged`. See [Sites and streams](../explanation/topology.md#from-the-hub-down-to-a-leaf). |
 | `registry.mode` | `strict` | Whether unregistered kinds are refused |
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |
 | `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
+| `liveness.interval` | `20s` | How often this site says it is there. The heartbeat carries it, so the hub follows each site's own pace. |
+| `liveness.grace` | `2` | At a hub: how many heartbeats in a row may be missed before it publishes `relay.<hub>.site.quiet` |
+| `liveness.sites` | none | `interval` and `grace` for one site, where they differ |
 | `state.routes` | Home Assistant states | Which messages set components and where the parts are; `default_component` names the component when the payload doesn't |
 
 ## Environment

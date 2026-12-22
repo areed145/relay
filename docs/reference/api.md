@@ -23,6 +23,7 @@ every route except `/healthz`, `/` and `/hooks/*` needs `Authorization: Bearer <
 | `GET /api/state?site=` | Every entity's [live components](../explanation/state.md), with quality and age, and any that expired (`stale`) |
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
+| `GET /api/sites` | Each site as this hub hears it: `online`, `quiet` or `unknown`, since when, last heartbeat and why. Empty at a leaf. |
 | `POST /hooks/<name>` | A [webhook bridge](../explanation/bridges.md#webhooks) |
 
 ```bash

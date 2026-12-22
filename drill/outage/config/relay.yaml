@@ -16,6 +16,7 @@ topology:
     agents: {max_age: 7d}
   site_buffer: {max_age: 14d}
 state: {heartbeat: 30s}
+liveness: {interval: 5s, grace: 1}              # the hub says so when hewie misses one heartbeat
 http: {port: 8396}
 bridges:
   - name: pager
