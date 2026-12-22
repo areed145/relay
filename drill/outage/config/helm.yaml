@@ -16,8 +16,12 @@ adapters:
 routes:
   - {match: {action: "switch.*"}, adapter: ha}
 
+# Asked which house a target is at, for the site_reachable interlock.
+lattice: {url: "http://127.0.0.1:8395", namespace: house, scheme: site}
+
 policies:
   - name: house-switches
     match: {action: "switch.*"}
     approvals: 0
+    interlocks: [{type: site_reachable}]   # nothing is sent to a house nobody hears from
     expires: 15m

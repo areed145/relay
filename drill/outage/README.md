@@ -36,10 +36,13 @@ sigint/.venv/bin/python relay/drill/outage/drill.py     # about a minute
 The mesh keeps what it promises: hewie kept every alert in its own stream while cut off, and the hub caught up in
 about a second, in order, with nothing lost or doubled. Around it:
 
-- The lake's Relay now says hewie is quiet ([#110](https://github.com/areed145/relay/issues/110)), but nobody acts on
-  it yet: no case, no page. Helm reports success for a command to the house while it is unreachable.
-- *Fixed, and asserted by the drill ([#109](https://github.com/areed145/relay/issues/109)).* Sigint at a leaf never
-  heard triage: `work.lake.case.triaged` lived only at the hub. hewie's Relay now keeps it too (`topology.from_hub`).
+- *Fixed, and asserted by the drill ([#110](https://github.com/areed145/relay/issues/110)).* Nothing at the lake said
+  hewie went dark; silence read as all clear. Now the lake's Relay calls hewie quiet after one missed heartbeat,
+  Dispatch opens a case and pages, and Conn marks hewie's open cases as having no news since.
+- *Fixed, and asserted ([#102](https://github.com/areed145/relay/issues/102), its site check).* Helm reported success
+  for a command to the house while it was unreachable. Its `site_reachable` interlock now refuses it.
+- *Fixed, and asserted ([#109](https://github.com/areed145/relay/issues/109)).* Sigint at a leaf never heard triage:
+  `work.lake.case.triaged` lived only at the hub. hewie's Relay now keeps it too (`topology.from_hub`).
 - After the link comes back, three pages arrive at once, one and a half to three hours late, two or three of them
   for alarms that have already cleared, and they say neither.
 - Dispatch's open and close are two consumers: in the backlog a close beat its open, matched no case, and was

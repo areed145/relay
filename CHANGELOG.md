@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage drill asserts what a cut-off house now sets off: a case and a page within one missed heartbeat, `no news since` on its open cases in Conn, a command refused by Helm's `site_reachable`, and all of it cleared when the link returns (#110, #102).
 - The tower and shift-change drills take each case's respond step time limit from its alarm's time to respond (Dispatch's `sla_from`, #112), and assert it: 2 min for the glide slope, 15 min for the edge lights, and MW-04's 4 h scaled to 90 s.
 - The multi-repo workspace: VS Code reported an invalid Python interpreter because the kit's `python.defaultInterpreterPath` used `${workspaceFolder}`, which the Python extension doesn't resolve in a multi-root workspace; the kit sets none now, so each folder uses its own `.venv`. And Dev Containers offered to reopen the workspace in a container that couldn't hold the other six; `ops-os.code-workspace` is now written beside the seven (`tools/ops-os.sh workspace`, `sync_devkit.py --workspace`) instead of kept in Relay's repo (#133).
 - The outage and gas lift drills assert what Dispatch now does (#120): every case closes on its own after hewie's link returns (#108), and the trip's case stays open until the last of its merged alerts clears (#99). Relay's copy of Dispatch's kinds has `alerts` on `work.case.closed` and `case.message`.
