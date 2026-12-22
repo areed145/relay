@@ -76,12 +76,12 @@ def test_every_command_signs_in_to_the_broker(
         code = main(["-c", cfg, *args])
         said = capsys.readouterr()
         # an empty broker has no state and no sites to show, which those two say and exit with 1
-        assert code == 0 or (args[0] in ("state", "sites") and "no s" in said.err), (args, said.err)
+        assert code == 0 or (args[0] in ("state", "sites") and f"no {args[0][:4]}" in said.err), (args, said.err)
         if args[0] == "replay":
             assert '"sensor":"a"' in said.out
 
     async def listen() -> None:
-        await asyncio.wait_for(cmd_sub(load_config(cfg), parser().parse_args(["sub", "demo.>"])), 1.5)
+        await asyncio.wait_for(cmd_sub(load_config(cfg), parser().parse_args(["sub", "demo.>"])), 5)
 
     with pytest.raises(TimeoutError):  # it listens until it is stopped
         asyncio.run(listen())
