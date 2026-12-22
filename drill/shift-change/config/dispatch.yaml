@@ -33,6 +33,8 @@ triggers:
     triage: true
     feedback: data.alert_id
     key: [data.alert_id]
+    group_by: data.root_entity      # a limit crossed after its forecast alarmed joins the forecast's case (#114)
+    window: 8h                      # longer than the forecast's 6 h horizon
     title: "{data[summary]}"
     priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
     # the alarm's time to respond (#112), MW-04's 4 h as 90 s: a night is minutes here

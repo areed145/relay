@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The shift-change drill's wells have a `forecast` as well as a limit: the drill asserts that MW-04's alarm opens within an hour of a plain decline and before midnight, and that the limit crossed hours later joins its case and pages nobody (#114).
 - The lake drill cools the kitchen again within an hour of it warming up, and checks that a second case opens and pages (#159).
 - The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
