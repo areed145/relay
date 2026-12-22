@@ -325,7 +325,7 @@ the owner's API.
 
 | Concern | Convention |
 |---|---|
-| Configuration | One YAML file per node, then `<PIECE>_*` environment variables (`OPS_OS_LINKS` alone is shared by all), then command-line flags, each overriding the last. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
+| Configuration | One YAML file per node, then `<PIECE>_*` environment variables (`OPS_OS_LINKS` alone is shared by all), then command-line flags, each overriding the last. An empty `<PIECE>_TOKEN` is the same as an unset one. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
 | Container image | One `Dockerfile`: `python:3.13-slim`, a non-root user named after the piece, the piece's own port, `HEALTHCHECK` on `/healthz`, and `CMD ["<piece>", "serve"]`. |
 | Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104. |
 | Demo | `<piece> demo` runs the piece alone, with an embedded store and sample data, so anyone can try it in one command. |
@@ -348,7 +348,8 @@ the owner's API.
     Seer, Relay, Lattice, Sigint and the terminal consoles are
     [still to come](https://github.com/areed145/relay/issues/35).
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
-  environment when it loads. Start-up logs say which secrets are missing, never their values.
+  environment when it loads. A piece whose file names a variable for `http.token` doesn't start when it is unset or empty;
+  to run open on purpose, leave `http.token` out of the file. Start-up logs say which secrets are missing, never their values.
 - **Scanning.** Dependabot keeps dependencies and actions current, `pip-audit` runs in CI, and GitHub secret
   scanning with push protection is on.
 - **SECURITY.md** says how to report a problem privately and which versions get fixes.
