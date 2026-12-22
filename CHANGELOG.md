@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `ha-registry` in the hub's compose file loads the lake's Home Assistant registry into Lattice, at the address in `hub.env`, so the
   Lattice lookup can be switched on. The home deployment page has the steps (#151).
 - A bridge's `entities` lookup takes `enabled`, and the hub config switches the InfluxDB historian and the Lattice lookup with `LAKE_HISTORIAN` and `LAKE_LATTICE`, so a house without those services can turn them off in `hub.env` instead of filling the log with retries. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long the hub keeps Home Assistant events and its site buffer (default 30d and 14d); `relay streams --apply` puts a change into effect.

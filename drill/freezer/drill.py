@@ -17,6 +17,9 @@ declined):
    alert's event ``true`` (or ``false``).
 6. The kitchen warms up: Sigint closes the alert, and Dispatch closes the case.
 
+Then the kitchen's sensor goes silent: after six hours without a reading Sigint opens an alert that pages like any
+other, and closes it when readings return.
+
 Then the sensor is swapped in Home Assistant's registry, and the alarm follows it with no change to Sigint's files: a
 second sensor changes nothing until it is named as the area's temperature sensor, and then the kitchen, still the same
 Lattice entity, alarms on the new one.
@@ -55,7 +58,7 @@ def drill(s: Stack) -> int:
     tag = room.tags["temperature"]
     step(f"lake-kitchen is the area {room.entity} ({room.name}); its temperature is {tag}")
     log = sg.log
-    t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=10)
+    t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=18)
 
     def run(minutes: list[tuple[int, float]], start: pd.Timestamp, tag: str = tag) -> None:
         vals = np.concatenate([np.full(n, v) for n, v in minutes])
@@ -130,6 +133,28 @@ def drill(s: Stack) -> int:
     drill(1, "accepted", t0 + pd.Timedelta(hours=2))
     drill(2, "declined", t0 + pd.Timedelta(hours=5))
 
+    section("The kitchen's sensor goes silent")
+    from sigint.assets import check_silence
+
+    def silence(hours: float) -> list[str]:  # what Sigint's runner does on every pass
+        return list(check_silence(sg.la.registry.get("lake-kitchen"), t0 + pd.Timedelta(hours=hours), log))
+
+    before = {e.id for e in log.all()}
+    assert silence(12) == [] and silence(12.5) == ["temperature"]  # the last reading was at 6h14
+    ev = next(e for e in log.all() if e.id not in before)
+    case = until(
+        "the silent sensor's case",
+        lambda: next(
+            (c for c in http.get(f"{s.url('dispatch')}/cases").json() if (c.get("data") or {}).get("alert_id") == ev.id), None
+        ),
+    )
+    page = until("its page", lambda: next((x for x in PAGES if case["id"] in json.dumps(x)), None))
+    step(f"six hours without a reading: Sigint opened {ev.monitor}, and the phone got '{page['title']}'")
+    run([(10, 68.0)], t0 + pd.Timedelta(hours=13))
+    assert silence(13.2) == []
+    until("the case to close", lambda: http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()["state"] != "open")
+    step("readings return: Sigint closed the alert, and Dispatch the case")
+
     section("The kitchen's sensor is swapped")
     ha = load_module(HERE / "ha_registry.py")
     reg = copy.deepcopy(ha.read_dir(HERE / "sample" / "ha-lake"))
@@ -152,7 +177,7 @@ def drill(s: Stack) -> int:
     assert new == "lake/sensor.new_temperature", new
     step(f"named as the area's temperature sensor in Home Assistant, it takes over: lake-kitchen reads {new}")
     before = {e.id for e in log.all()}
-    run([(20, 68.0), (25, 57.0)], t0 + pd.Timedelta(hours=8), new)
+    run([(20, 68.0), (25, 57.0)], t0 + pd.Timedelta(hours=14), new)
     ev = next(e for e in log.all() if e.id not in before)
     assert ev.open and ev.asset == "lake-kitchen" and ev.entity == room.entity
     step("the kitchen gets cold again: the same alarm opens, on the same Lattice entity")

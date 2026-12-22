@@ -36,8 +36,8 @@ It starts from an empty state folder, onboards the house (every piece's kinds to
 sample registry to Lattice, the kitchen's limits and alarm records to Sigint), and stops everything at the end. The
 drill first checks that 60 °F itself and a 10 minute dip open nothing, then cools the kitchen twice. The first page is
 accepted and the second declined, and it checks every hop: the alert on Relay, the triage case, the page with its
-link, the chain on Conn's case page, the label back in Sigint, and the case closing when the kitchen warms up. Then it
-swaps the kitchen's sensor in the registry, and the alarm follows with no change to Sigint's files. It ends with
+link, the chain on Conn's case page, the label back in Sigint, and the case closing when the kitchen warms up. Then the
+sensor goes silent for six hours, which pages too, and the drill swaps the kitchen's sensor in the registry, and the alarm follows with no change to Sigint's files. It ends with
 the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
