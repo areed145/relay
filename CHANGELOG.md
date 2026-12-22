@@ -35,6 +35,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Every drill checks that each task that has ended has one event saying so, and Relay's copy of Dispatch's kinds and the
+  glossary have `work.task.cancelled`, for a step whose case ended first (#211).
 - With the homelab entity service's export loaded, Home Assistant's own names, makers, models and house are no longer
   listed as conflicts with it in Lattice's `home` namespace (#214).
 - The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home

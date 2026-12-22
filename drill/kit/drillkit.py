@@ -683,3 +683,29 @@ def kpis(s: Stack) -> None:
                 f"{rec['consequential']} consequential"
             )
     s.report["kpis"] = {r["record"]: {x: r[x] for x in ("events", "true", "false", "consequential")} for r in k["records"]}
+
+
+ENDS = {"done": "work.task.completed", "cancelled": "work.task.cancelled"}
+
+
+def ended(s: Stack) -> None:
+    """Every task that has ended says so once, and how, in its case's history and on Relay; an open one doesn't (#211)."""
+    section("Every step's end is on record")
+    cases = s.cases()
+    assert 0 < len(cases) < 500, len(cases)  # all of them, not a page of them
+    counts = dict.fromkeys(ENDS, 0)
+    for c in cases:
+        until(f"{c['id']}'s events to be sent", lambda c=c: all(h["sent"] for h in s.case(c["id"])["history"]))
+        case = s.case(c["id"])
+        for t in case["tasks"]:
+            said = [h for h in case["history"] if h["kind"] in ENDS.values() and h["data"]["task_id"] == t["id"]]
+            want = [ENDS[t["state"]]] if t["state"] in ENDS else []
+            assert [h["kind"] for h in said] == want, (t, said)
+            if t["state"] == "cancelled":
+                has = {k: said[0]["data"][k] for k in ("step", "assignee", "queue", "reason")}
+                assert has == {"step": t["step"], "assignee": t["assignee"], "queue": t["queue"], "reason": case["outcome"]}, has
+            if want:
+                counts[t["state"]] += 1
+    assert counts["cancelled"], counts  # every drill leaves at least one step undone, or this checks nothing
+    step(f"{counts['done']} steps done and {counts['cancelled']} cancelled with their case, each with its own event")
+    s.report["steps_ended"] = counts
