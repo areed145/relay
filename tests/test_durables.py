@@ -6,11 +6,13 @@ import asyncio
 import contextlib
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
 from conftest import Server, eventually, standalone_config
+from nats.js import JetStreamContext
 
 from relay import Envelope, Registry, Relay
 from relay.bridges.influxdb import InfluxDbBridge
@@ -290,3 +292,108 @@ async def test_relay_stops_while_an_old_route_is_being_emptied(relay: Relay, nat
     tasks = await follow(own, "x", [ALL], fail, history=False)
     await asyncio.wait_for(own.close(), 5)
     assert all(t.done() for t in tasks)
+
+
+@contextlib.asynccontextmanager
+async def following(
+    url: str, got: list[str], *patterns: str, owner: str = "x", before: tuple[str, ...] = ()
+) -> AsyncIterator[Relay]:
+    async with Relay("bridge", "lake", servers=[url]) as own:
+        await follow(own, owner, list(patterns), into(got), history=False, before=before)
+        yield own
+
+
+async def test_a_removed_consumer_is_not_made_again(relay: Relay, nats_server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The answer to its removal is lost, and the retry finds it gone: nothing it had handled comes again."""
+    got: list[str] = []
+    async with following(nats_server.url, got, ALERTS):
+        await say(relay, "alert.1", "alert.2")
+        await eventually(lambda: len(got) == 2)
+    real, lost = JetStreamContext.delete_consumer, []
+
+    async def cut(self: Any, stream: str, name: str) -> Any:
+        done = await real(self, stream, name)
+        if not lost:
+            lost.append(name)
+            raise ConnectionError("no answer")
+        return done
+
+    monkeypatch.setattr(JetStreamContext, "delete_consumer", cut)
+    async with following(nats_server.url, got, ALL):
+        await eventually(lambda: bool(lost))
+        await asyncio.sleep(2)
+        assert list((await names(relay)).values()) == [ALL]
+    assert got == ["alert.1", "alert.2"]
+
+
+@pytest.mark.parametrize("calls", [0, 1, 2, 3, 4])
+async def test_a_change_stopped_at_any_step_is_finished_by_the_next_start(
+    relay: Relay, nats_server: Server, monkeypatch: pytest.MonkeyPatch, calls: int
+) -> None:
+    got: list[str] = []
+    want = ["alert.between"] * bool(calls) + ["alert.opened", "door.new"]  # new subjects start where the change began
+    async with following(nats_server.url, got, "demo.*.alert.opened", "demo.*.sump.*"):
+        pass
+    await say(relay, "door.old", "alert.opened")
+    real, left = JetStreamContext.add_consumer, [calls]
+
+    async def cut(self: Any, *a: Any, **kw: Any) -> Any:
+        if not left[0]:
+            raise ConnectionError("stopped")
+        left[0] -= 1
+        return await real(self, *a, **kw)
+
+    with monkeypatch.context() as m:
+        m.setattr(JetStreamContext, "add_consumer", cut)
+        with contextlib.suppress(ConnectionError):
+            async with following(nats_server.url, got, ALERTS, DOORS):
+                pass
+    await say(relay, "alert.between")
+    async with following(nats_server.url, got, DOORS, ALERTS):
+        await say(relay, "door.new")
+        await eventually(lambda: len(got) >= len(want))
+
+        async def two_left() -> bool:
+            return sorted(str(p) for p in (await names(relay)).values()) == [ALERTS, DOORS]
+
+        await eventually(two_left)
+    assert sorted(got) == want
+
+
+async def test_what_an_older_relay_left_behind_stays_quiet(relay: Relay, nats_server: Server) -> None:
+    """By position, ``x-0`` is still read and ``x-1`` was left when its route went: only the first one's place counts."""
+    got: list[str] = []
+    for name, pattern in (("x-0", ALERTS), ("x-1", DOORS)):
+        (await relay.consume(pattern, name, into([]))).cancel()
+    await say(relay, "alert.missed", "door.old")
+    async with following(nats_server.url, got, ALERTS, before=("x-0",)):
+        await eventually(lambda: got == ["alert.missed"])
+    async with following(nats_server.url, got, ALERTS, DOORS, before=("x-0",)):
+        await say(relay, "door.new")
+        await eventually(lambda: len(got) >= 2)
+    assert got == ["alert.missed", "door.new"]
+    assert set(await names(relay)) == {"x-0", "x-1", "x-2"}
+
+
+async def test_two_bridges_with_names_alike_keep_apart(relay: Relay, nats_server: Server) -> None:
+    one: list[str] = []
+    two: list[str] = []
+    async with following(nats_server.url, one, ALERTS, owner="relay-pager"):
+        async with following(nats_server.url, two, ALERTS, owner="relay-pager-page"):
+            await say(relay, "alert.1")
+            await eventually(lambda: one == two == ["alert.1"])
+
+
+async def test_a_route_that_becomes_a_page_route_keeps_what_waits(relay: Relay, nats_server: Server) -> None:
+    got: list[str] = []
+
+    def bridge(r: Relay, page: bool) -> NotifyBridge:
+        b = pager(r, got, ALERTS)
+        b.routes = [replace(b.routes[0], page=page, title="{title}")]
+        return b
+
+    async with running(nats_server.url, lambda r: bridge(r, False)):
+        pass
+    await say(relay, "alert.missed")
+    async with running(nats_server.url, lambda r: bridge(r, True)):
+        await eventually(lambda: got == ["alert.missed"])

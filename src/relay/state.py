@@ -469,7 +469,9 @@ class StateKeeper:
 
     async def start(self) -> None:
         durable = f"relay-state-{self.cfg.site}"
-        self.tasks += await follow(self.relay, durable, [r.match for r in self.cfg.state.routes], self._handle, history=True)
+        patterns = [r.match for r in self.cfg.state.routes]
+        before = [f"{durable}-{i}" for i in range(len(patterns))]
+        self.tasks += await follow(self.relay, durable, patterns, self._handle, history=True, before=before)
 
     async def _handle(self, env: Envelope) -> None:
         for route in self.cfg.state.routes:

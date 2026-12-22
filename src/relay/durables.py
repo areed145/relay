@@ -1,106 +1,129 @@
 """The durable consumers behind a list of routes in the config: the pager's, the historian's and ``state.routes``.
 
-A route's consumer is named by a number, ``<prefix>-<n>``. Going by its position alone, a changed, added or moved route
-would read another one's pattern or take its place. So a route keeps the consumer that already reads its pattern, a new
-pattern gets a consumer of its own, and one that no route reads anymore is emptied and removed.
+Each pattern has a consumer of its own, whose metadata names the list it belongs to. A route keeps the consumer that
+already reads its pattern, wherever it stands in the list. When the list changes, a new pattern gets a new consumer,
+and one that no route reads anymore hands over what it had waiting and is removed.
+
+A change is made in steps, each safe to stop after. All of them go by one place in the stream: the new consumers start
+after it and the old ones stop at it.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import re
+from collections.abc import Collection
 from dataclasses import replace
+from typing import Any
 
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
+from nats.js.errors import NotFoundError
 
 from .client import Handler, Relay
 
 log = logging.getLogger("relay.durables")
 
-UNTIL = "relay-until"  # a retired consumer's metadata: the last sequence it is to handle; the new ones start after it
+OWNER = "relay-routes"  # metadata: the list of routes a consumer belongs to
+BEGUN = "relay-begun"  # metadata: made by a change that isn't finished, which goes by this sequence; not read yet
+UNTIL = "relay-until"  # metadata: no route reads it anymore, and this is the last sequence it is to handle
 TRIES, ACK_WAIT = 5, 30.0  # as ``Relay.consume``
 
 
-async def follow(relay: Relay, prefix: str, patterns: list[str], handler: Handler, *, history: bool) -> list[asyncio.Task[None]]:
-    """Read every pattern, each through its own durable, and return the tasks that do.
+async def follow(
+    relay: Relay, owner: str, patterns: list[str], handler: Handler, *, history: bool, before: Collection[str] = ()
+) -> list[asyncio.Task[None]]:
+    """Read every pattern through a durable of its own, and return the tasks that do.
 
     With ``history`` a new pattern is read from the start of its stream, so what an old consumer had waiting comes with
-    it. Without, it starts from now, and an old consumer first hands ``handler`` what it still had waiting."""
-    named = re.compile(re.escape(prefix) + r"-\d+")
-    have: dict[tuple[str, str], js_api.ConsumerInfo] = {}
-    for s in await relay.js.streams_info():
+    it. Without, it starts from now, and an old consumer first hands ``handler`` what it still had waiting.
+    ``before`` are the names these routes' consumers had when they went by position, taken over on the first start."""
+    js = relay.js
+    taken: set[str] = set()
+    old: dict[tuple[str, str], js_api.ConsumerInfo] = {}
+    for s in await js.streams_info():
         if s.config.name and s.state.consumer_count:
-            for c in await relay.js.consumers_info(s.config.name):
-                if named.fullmatch(c.name):
-                    have[s.config.name, c.name] = c
-    taken = {name for _, name in have}
-    last: dict[str, int] = {}
-    for stream in {s for s, _ in have} | {await relay.stream_for(p) for p in patterns}:
-        last[stream] = (await relay.js.stream_info(stream)).state.last_seq
+            for c in await js.consumers_info(s.config.name):
+                taken.add(c.name)
+                if _meta(c).get(OWNER, owner if c.name in before else None) == owner:
+                    old[s.config.name, c.name] = c
 
-    names: dict[str, str] = {}
-    for p in dict.fromkeys(patterns):
-        stream = await relay.stream_for(p)
-        mine = next((k for k, c in have.items() if k[0] == stream and c.config.filter_subject == p and not _until(c)), None)
-        if mine:
-            names[p] = mine[1]
-            del have[mine]
-            continue
-        n = 0
-        while f"{prefix}-{n}" in taken:
-            n += 1
-        names[p] = f"{prefix}-{n}"
-        taken.add(names[p])
-        if not history:  # made before the old ones are retired, so a stop in between can't leave a gap
+    want = {p: await relay.stream_for(p) for p in patterns}
+    place = {s: (await js.stream_info(s)).state.last_seq for s in {*want.values(), *(s for s, _ in old)}}
+    for (stream, _), c in old.items():
+        if BEGUN in _meta(c):  # a change was cut short: finish it from the place it began at
+            place[stream] = int(_meta(c)[BEGUN])
+
+    live: dict[str, tuple[str, js_api.ConsumerInfo]] = {}
+    for p, stream in want.items():
+        for key, c in old.items():
+            if key[0] == stream and c.config.filter_subject == p and UNTIL not in _meta(c):
+                live[p] = (stream, old.pop(key))
+                break
+        else:
+            n = 0
+            while f"{owner}-{n}" in taken:
+                n += 1
+            taken.add(f"{owner}-{n}")
             cfg = js_api.ConsumerConfig(
-                durable_name=names[p],
+                durable_name=f"{owner}-{n}",
                 filter_subject=p,
                 ack_policy=js_api.AckPolicy.EXPLICIT,
-                deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
-                opt_start_seq=last[stream] + 1,
+                deliver_policy=js_api.DeliverPolicy.ALL if history else js_api.DeliverPolicy.BY_START_SEQUENCE,
+                opt_start_seq=None if history else place[stream] + 1,
                 max_deliver=TRIES,
                 ack_wait=ACK_WAIT,
+                metadata={OWNER: owner, BEGUN: str(place[stream])},
             )
-            await relay.js.add_consumer(stream, cfg)
+            live[p] = (stream, await js.add_consumer(stream, cfg))
+
+    retiring = []
+    for (stream, name), c in old.items():
+        if history or BEGUN in _meta(c):  # its messages are read again, or it was never read
+            await js.delete_consumer(stream, name)
+            continue
+        if UNTIL not in _meta(c):
+            log.info("no route reads %s through %s anymore", c.config.filter_subject, name)
+            c = await _mark(relay, stream, c, {OWNER: owner, UNTIL: str(place[stream])})
+        retiring.append((stream, c))
+    for p, (stream, c) in live.items():
+        if BEGUN in _meta(c) or OWNER not in _meta(c):
+            live[p] = (stream, await _mark(relay, stream, c, {OWNER: owner}))
 
     tasks = []
-    for (stream, name), info in have.items():
-        log.info("no route reads %s through %s anymore", info.config.filter_subject, name)
-        if history or not patterns:  # with no route left, nothing it has waiting is wanted
-            await relay.js.delete_consumer(stream, name)
-            continue
-        until = _until(info)
-        if until is None:
-            until = last[stream]
-            meta = {k: v for k, v in (info.config.metadata or {}).items() if not k.startswith("_nats.")}
-            await relay.js.add_consumer(stream, replace(info.config, metadata=meta | {UNTIL: str(until)}))
-        task = asyncio.create_task(_retire(relay, stream, info, until, handler), name=f"relay-retire-{name}")
+    for stream, c in retiring:
+        task = asyncio.create_task(_retire(relay, stream, c, handler), name=f"relay-retire-{c.name}")
         relay._tasks.add(task)  # so closing the connection stops it first
         task.add_done_callback(relay._tasks.discard)
         tasks.append(task)
-    for p, name in names.items():
-        tasks.append(await relay.consume(p, name, handler, deliver="all" if history else "new"))
+    for p, (_, c) in live.items():
+        tasks.append(await relay.consume(p, c.name, handler, deliver="all" if history else "new"))
     return tasks
 
 
-def _until(info: js_api.ConsumerInfo) -> int | None:
-    v = (info.config.metadata or {}).get(UNTIL)
-    return None if v is None else int(v)
+def _meta(c: js_api.ConsumerInfo) -> dict[str, str]:
+    return c.config.metadata or {}
 
 
-async def _retire(relay: Relay, stream: str, info: js_api.ConsumerInfo, until: int, handler: Handler) -> None:
-    """Handle what a consumer still has waiting up to ``until``, then remove it."""
-    name, past = info.name, False
+async def _mark(relay: Relay, stream: str, c: js_api.ConsumerInfo, marks: dict[str, str]) -> js_api.ConsumerInfo:
+    """Replace what a consumer's metadata says about routes, and nothing else about it."""
+    kept = {k: v for k, v in _meta(c).items() if not k.startswith("_nats.") and k not in (OWNER, BEGUN, UNTIL)}
+    info: Any = await relay.js.add_consumer(stream, replace(c.config, metadata=kept | marks))
+    return info  # type: ignore[no-any-return]
+
+
+async def _retire(relay: Relay, stream: str, c: js_api.ConsumerInfo, handler: Handler) -> None:
+    """Handle what a consumer still has waiting, up to its last sequence, then remove it."""
+    until, past = int(_meta(c)[UNTIL]), False
     while relay._nc is not None:  # nats-py turns a cancel into an error once it is closed, so a cancel isn't enough
         try:
-            sub = await relay.js.pull_subscribe(info.config.filter_subject or ">", durable=name, stream=stream)
+            # bound to the one that is there: asked for by name alone, one already removed is made again, from the start
+            sub = await relay.js.pull_subscribe_bind(durable=c.name, stream=stream)
             try:
                 while True:
-                    now = await relay.js.consumer_info(stream, name)
+                    now = await relay.js.consumer_info(stream, c.name)
                     if not now.num_ack_pending and (past or not now.num_pending):
-                        await relay.js.delete_consumer(stream, name)
+                        await relay.js.delete_consumer(stream, c.name)
                         return
                     try:
                         msgs = await sub.fetch(16, timeout=1.0)
@@ -111,9 +134,11 @@ async def _retire(relay: Relay, stream: str, info: js_api.ConsumerInfo, until: i
                             past = True
                             await msg.ack()
                         else:
-                            await relay._handle(msg, handler, name, TRIES)
+                            await relay._handle(msg, handler, c.name, TRIES)
             finally:
                 await sub.unsubscribe()
+        except NotFoundError:
+            return  # removed, by us or by another process
         except Exception:
-            log.exception("emptying %s failed; retrying", name)
+            log.exception("emptying %s failed; retrying", c.name)
             await asyncio.sleep(1)

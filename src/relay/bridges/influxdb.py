@@ -135,5 +135,6 @@ class InfluxDbBridge(Bridge):
 
     async def run(self) -> None:
         durable = str(self.options.get("durable", f"relay-{self.name}"))
-        await follow(self.relay, durable, [r.match for r in self.routes], self.handle, history=True)
+        patterns, before = [r.match for r in self.routes], [f"{durable}-{i}" for i in range(len(self.routes))]
+        await follow(self.relay, durable, patterns, self.handle, history=True, before=before)
         await asyncio.Event().wait()

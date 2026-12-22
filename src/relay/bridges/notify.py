@@ -134,7 +134,6 @@ class NotifyBridge(Bridge):
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self.sent: list[Page] = []
-        self._tasks: list[asyncio.Task[None]] = []
         self._reached: dict[str, set[tuple[str, str]]] = {}  # message id -> (tag, address) already delivered
 
     # -- what a message says ---------------------------------------------------------------------------------------
@@ -284,10 +283,9 @@ class NotifyBridge(Bridge):
 
     async def run(self) -> None:
         durable = str(self.options.get("durable", f"relay-{self.name}"))
-        # a page route has names of its own, so a pager moved over from template routes starts with what is new
-        for prefix, paging in ((durable, False), (f"{durable}-page", True)):
-            patterns = list(dict.fromkeys(r.match for r in self.routes if r.page == paging))
-            self._tasks += await follow(self.relay, prefix, patterns, self.handle, history=False)
+        before = [f"{durable}-page-{i}" if r.page else f"{durable}-{i}" for i, r in enumerate(self.routes)]
+        patterns = [r.match for r in self.routes]
+        await follow(self.relay, durable, patterns, self.handle, history=False, before=before)
         await asyncio.Event().wait()
 
 
