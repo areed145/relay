@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The drills run Sigint with an API key, as the lake does. Conn at the lake had none, which no drill noticed (#200).
 - The lake house drill runs a new alarm on trial, where it goes off and nobody is told, before turning it on. *Draft* and *trial*
   in the glossary, and why Sigint keeps both in decision record 11 (#221).
 - The lake house drill makes an alarm in Conn for the chest freezer, chooses who hears about it, sees it page them, and takes it
