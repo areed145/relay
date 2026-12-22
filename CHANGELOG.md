@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- In the tower drill ben takes the step ana hands him, which Dispatch is about to require (#51), and Relay's copies of Dispatch's and Helm's kinds have `work.handover.*` and `control.command.reassigned` (#50).
 - The tower drill checks that Helm refuses an agent's approval where any second person may approve, instead of noting that it went through (#111).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).

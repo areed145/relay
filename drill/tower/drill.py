@@ -132,9 +132,10 @@ def drill(s: Stack) -> int:
         note(f"Conn can't hand a task over ({r.status_code}: {_detail(r)}): a relief goes around Conn to Dispatch's API")
     r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "ana", "person": "ben"})
     r.raise_for_status()
-    moved = r.json()
+    s.act("claim_task", respond["id"], "ben").raise_for_status()  # a hand-off is taken, not only given (#51)
+    moved = next(t for t in s.work("ben") if t["id"] == respond["id"])
     assert moved["assignee"] == "ben", moved
-    step(f"Dispatch handed the respond step to ben; it is still due at {moved['due'][11:19]}")
+    step(f"ben took the respond step; it is still due at {moved['due'][11:19]}")
     note(
         "A hand-off carries no briefing: Dispatch's handoff takes a person and nothing else, so what ana tells ben "
         "(ILS 28R closed, transfer asked, approach told) lives only in their heads"
