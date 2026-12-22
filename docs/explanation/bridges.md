@@ -143,6 +143,11 @@ A route without `page: true` makes a page out of any message, for everyone in `t
 `correlation` and `entity`. Sending a notification is delivery; calling any other Home Assistant service is control,
 and belongs to Helm.
 
+Routes can be changed, split, merged or put in another order. After the restart, a page that was waiting still goes out
+if a route still wants it, and subjects no route read before start from the change. When upgrading from a Relay that
+named a route's consumer by its position (before #178), restart on the new version with the routes as they are, and
+edit them after that. Merging or removing routes in the same restart can lose a page that was waiting.
+
 ## Entity ids
 
 Bridges know a protocol's own names (an `entity_id`, a topic). The `entities:` option turns them into Lattice ids:
