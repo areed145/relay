@@ -21,8 +21,8 @@ a person's approval, ever.
 5. Tech ops doesn't answer within the one-minute window: Helm expires the command.
 6. 00:09 CCR-28L's edge lights dim while local control is busy: nobody triages it within its minute, and Dispatch
    escalates it to the controller in charge.
-7. ben asks again; tech ops approves in Conn; the command runs. A lighting step change asked for by the CIC is
-   approved by an agent.
+7. ben asks again; tech ops approves in Conn; the command runs. Helm refuses an agent's approval of a lighting step
+   change the CIC asked for, and ana gives hers.
 8. The standby transmitter takes over and the lights are fixed: Sigint closes both alerts, Dispatch both cases.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -213,16 +213,15 @@ def drill(s: Stack) -> int:
         ccr.entity, "lighting.step", "cat", "28L edge lights dim: raise the regulator to step 5", s.case(c2["id"]), step=5
     )
     r = http.post(f"{helm}/commands/{cmd3['id']}/approve", json={"by": "agent:seer"})
-    if r.status_code < 400:
-        done3 = s.settled(cmd3["id"])
-        note(
-            f"Helm let agent:seer approve {cmd3['action']} ({done3['state']}): its policy names no approver roles, "
-            f"and Helm's HTTP API takes any name as a person; only its MCP server leaves approve out"
-        )
-        report["agent_approved"] = True
-    else:
-        step(f"Helm refused agent:seer's approval: {_detail(r)}")
-        report["agent_approved"] = False
+    # any second person may approve this one, but an agent is not a person, whatever the policy says (#111)
+    assert r.status_code == 409 and "only a person can approve" in r.text, r.text
+    assert s.command(cmd3["id"])["state"] == "pending"
+    step(f"Helm refused agent:seer's approval: {_detail(r)}")
+    r = s.act("approve_command", cmd3["id"], "ana", note="step 5 is within the regulator's range")
+    r.raise_for_status()
+    done3 = s.settled(cmd3["id"])
+    assert done3["state"] == "succeeded", done3
+    step(f"ana approved it instead; Helm ran it on '{done3['adapter']}': {done3['state']}")
 
     # -- 8. recovery ---------------------------------------------------------------------------------------------------
     section("The standby transmitter takes over; the lights are fixed")
