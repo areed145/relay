@@ -78,7 +78,7 @@ bridges:
 | `RELAY_CONFIG` | The config file |
 | `RELAY_SITE`, `RELAY_SERVICE`, `RELAY_STORE` | `site`, `service`, `store` |
 | `RELAY_NATS_URL` | `nats.servers`, comma-separated |
-| `RELAY_NATS_USER`, `RELAY_NATS_PASSWORD`, `RELAY_NATS_CREDS` | NATS credentials |
+| `RELAY_NATS_USER`, `RELAY_NATS_PASSWORD`, `RELAY_NATS_CREDS` | NATS credentials, for `relay serve` and every command that connects |
 | `RELAY_TOKEN`, `RELAY_PORT` | `http.token`, `http.port` |
 
 Bridge secrets are named by each bridge's `token_env`.

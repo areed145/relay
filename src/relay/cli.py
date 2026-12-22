@@ -136,7 +136,7 @@ def cmd_kinds(cfg: Config, a: argparse.Namespace) -> int:
 
 async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
     data: Any = json.loads(a.data) if a.data else None
-    async with Relay(a.service, cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
+    async with Relay.from_config(cfg, _registry(cfg), service=a.service) as relay:
         try:
             env = await relay.publish(
                 a.kind, data, entities=a.entity or [], correlation=a.correlation, causation=a.causation, durable=not a.live
@@ -149,7 +149,7 @@ async def cmd_pub(cfg: Config, a: argparse.Namespace) -> int:
 
 
 async def cmd_sub(cfg: Config, a: argparse.Namespace) -> int:
-    async with Relay(a.service, cfg.site, servers=cfg.nats.servers) as relay:
+    async with Relay.from_config(cfg, service=a.service) as relay:
 
         async def show(env: Envelope) -> None:
             out.print(_line(env), markup=True, highlight=False, soft_wrap=True)
@@ -164,7 +164,7 @@ async def cmd_sub(cfg: Config, a: argparse.Namespace) -> int:
 
 
 async def cmd_replay(cfg: Config, a: argparse.Namespace) -> int:
-    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+    async with Relay.from_config(cfg, service="cli") as relay:
         envs = await relay.replay(a.pattern, since=_since(a.since), limit=a.limit, last=a.since is None)
         for env in envs:
             if a.json:
@@ -177,7 +177,7 @@ async def cmd_replay(cfg: Config, a: argparse.Namespace) -> int:
 async def cmd_state(cfg: Config, a: argparse.Namespace) -> int:
     from .state import StateView
 
-    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+    async with Relay.from_config(cfg, service="cli") as relay:
         view = StateView(relay)
         rows = await (view.entity(a.entity, a.at_site) if a.entity else view.entities(a.at_site))
     if a.json:
@@ -202,7 +202,7 @@ async def cmd_state(cfg: Config, a: argparse.Namespace) -> int:
 async def cmd_sources(cfg: Config, a: argparse.Namespace) -> int:
     from .state import StateView
 
-    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+    async with Relay.from_config(cfg, service="cli") as relay:
         rows = await StateView(relay).sources(a.at_site)
     t = Table("site", "source", "status", "since", "last heartbeat", "reason", box=None, header_style="dim")
     for r in rows:
@@ -213,7 +213,7 @@ async def cmd_sources(cfg: Config, a: argparse.Namespace) -> int:
 
 
 async def cmd_sites(cfg: Config, a: argparse.Namespace) -> int:
-    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+    async with Relay.from_config(cfg, service="cli") as relay:
         rows = await relay.sites()
     if a.json:
         print(json.dumps(rows, indent=2))
@@ -258,7 +258,7 @@ async def cmd_demo(cfg: Config, a: argparse.Namespace) -> int:
     import math
     import random
 
-    async with Relay("demo", cfg.site, servers=cfg.nats.servers, registry=_registry(cfg)) as relay:
+    async with Relay.from_config(cfg, _registry(cfg), service="demo") as relay:
         n = 0
         while a.count == 0 or n < a.count:
             value = round(20 + 3 * math.sin(n / 10) + random.gauss(0, 0.3), 2)
