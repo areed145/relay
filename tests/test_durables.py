@@ -155,11 +155,15 @@ async def test_a_changed_page_route_still_pages(relay: Relay, nats_server: Serve
     async with running(nats_server.url, lambda r: pager(r, got, DOORS)):
         await say(relay, "door.1")
         await eventually(lambda: got == ["alert.1", "door.1"])
-    assert await names(relay) == {"relay-pager-page-0": DOORS}
+        assert list((await names(relay)).values()) == [DOORS]
 
 
 async def test_page_routes_in_another_order_lose_no_page(relay: Relay, nats_server: Server) -> None:
     got: list[str] = []
+
+    async def one_left() -> bool:
+        return list((await names(relay)).values()) == [DOORS]
+
     async with running(nats_server.url, lambda r: pager(r, got, ALERTS, DOORS)):
         pass
     await say(relay, "alert.missed", "door.missed")
@@ -168,8 +172,70 @@ async def test_page_routes_in_another_order_lose_no_page(relay: Relay, nats_serv
         await say(relay, "sump.1")
         await eventually(lambda: "sump.1" in got)
     async with running(nats_server.url, lambda r: pager(r, got, DOORS)):  # what no route needs is removed
-        assert list((await names(relay)).values()) == [DOORS]
+        await eventually(one_left)
     assert len(got) == 3
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (["demo.*.alert.opened"], ["demo.*.sump.*", ALERTS]),  # one added above one that is changed
+        (["demo.*.alert.opened", "demo.*.door.opened"], [DOORS, ALERTS]),  # both changed, in another order
+        ([ALL], [ALERTS, DOORS]),  # split
+        (["demo.*.alert.opened", "demo.*.door.opened"], [ALL]),  # merged
+    ],
+)
+async def test_routes_changed_together_lose_repeat_and_replay_nothing(
+    relay: Relay, nats_server: Server, before: list[str], after: list[str]
+) -> None:
+    got: list[str] = []
+    waiting = ["alert.opened", "door.opened"] if len(before) > 1 or before == [ALL] else ["alert.opened"]
+    async with running(nats_server.url, lambda r: pager(r, got, *before)):
+        pass
+    await say(relay, "door.old", *waiting) if before != [ALL] else await say(relay, *waiting)
+    async with running(nats_server.url, lambda r: pager(r, got, *after)):
+        await say(relay, "alert.new")
+        await eventually(lambda: "alert.new" in got and len(got) > len(waiting))
+
+        async def only_the_new() -> bool:
+            return sorted(str(p) for p in (await names(relay)).values()) == sorted(after)
+
+        await eventually(only_the_new)
+    assert sorted(got) == sorted([*waiting, "alert.new"])
+
+
+async def test_a_retired_route_stops_where_the_new_ones_start(relay: Relay, nats_server: Server) -> None:
+    """The phone's far end is down through the restart: the page waits for it, and what comes meanwhile rings once."""
+    got: list[str] = []
+    down = True
+
+    def make(r: Relay) -> NotifyBridge:
+        b = pager(r, got, ALL)
+        post = b._post
+
+        async def flaky(*a: Any) -> None:
+            if down:
+                raise httpx.ConnectError("down")
+            await post(*a)
+
+        b._post = flaky  # type: ignore[method-assign]
+        return b
+
+    async with running(nats_server.url, lambda r: pager(r, got, ALERTS)):
+        pass
+    await say(relay, "alert.1")
+    async with running(nats_server.url, make):
+        await say(relay, "alert.2")
+        await asyncio.sleep(0.5)
+    async with running(nats_server.url, make):  # stopped before the old route was emptied
+        down = False
+        await eventually(lambda: len(got) >= 2, timeout=20)
+
+        async def emptied() -> bool:
+            return list((await names(relay)).values()) == [ALL]
+
+        await eventually(emptied, timeout=20)
+    assert sorted(got) == ["alert.1", "alert.2"]
 
 
 async def test_a_changed_historian_route_is_written(relay: Relay, nats_server: Server) -> None:

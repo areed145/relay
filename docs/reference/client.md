@@ -46,7 +46,9 @@ dead letters with the error. Raise `relay.Reject` for a message that will never 
 A durable asked for with another pattern changes to it. With `deliver="new"` (the default) it keeps its place and its
 order: what it missed on subjects both patterns cover is still handled, and subjects only the new one covers start from
 the change. With `all` or `since` it starts again from there, so the handler sees messages it has seen before. This
-holds within one stream; on a hub, a pattern in another domain makes a new consumer and leaves the old one behind.
+holds within one stream; on a hub, a pattern in another domain makes a new consumer and leaves the old one
+behind, which goes on from its old place if the pattern ever comes back. Stop the old process before starting one with
+another pattern: two that share a durable share its messages.
 
 ## Last values
 

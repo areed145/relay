@@ -66,7 +66,7 @@ from typing import Any
 import httpx
 
 from ..client import Reject
-from ..durables import assign
+from ..durables import follow
 from ..envelope import Envelope
 from ..subjects import check_pattern, matches
 from . import Bridge
@@ -134,6 +134,7 @@ class NotifyBridge(Bridge):
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self.sent: list[Page] = []
+        self._tasks: list[asyncio.Task[None]] = []
         self._reached: dict[str, set[tuple[str, str]]] = {}  # message id -> (tag, address) already delivered
 
     # -- what a message says ---------------------------------------------------------------------------------------
@@ -286,8 +287,7 @@ class NotifyBridge(Bridge):
         # a page route has names of its own, so a pager moved over from template routes starts with what is new
         for prefix, paging in ((durable, False), (f"{durable}-page", True)):
             patterns = list(dict.fromkeys(r.match for r in self.routes if r.page == paging))
-            for pattern, name in (await assign(self.relay, prefix, patterns)).items():
-                await self.relay.consume(pattern, name, self.handle, deliver="new")
+            self._tasks += await follow(self.relay, prefix, patterns, self.handle, history=False)
         await asyncio.Event().wait()
 
 
