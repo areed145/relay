@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The consoles page says that all seven pieces ship a terminal console, and that Helm's only shows things (#194).
 - The architecture page, the glossary and the onboarding how-to say that Helm reads a target's Home Assistant entity from Lattice, and what a command *acts on* (areed145/helm#23).
 - The drills start Dispatch, Helm and Sigint with no site in their config and onboard it with `tools/onboard.py`, twice, and the second run must change nothing. Sigint now runs as a service there. What a site adds is in `site.yaml` and `setup/`; the generic register loader moved to `tools/register.py` (#115).
 - The shift-change drill hands kim's case, step and waiting shut-in to lee in Conn as one offer with a note, and checks that it stays kim's until lee accepts and that neither can approve the command; the tower drill relieves ana the same way. Decision record 7, and handover, offer and owner in the glossary (#50, #51).
