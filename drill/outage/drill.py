@@ -157,8 +157,12 @@ def drill(s: Stack) -> int:
     step(f"The lake caught up in {t_catch:.0f} s: the {len(offline)} alerts hewie kept joined the power-out case")
     step("hewie's heartbeat is back, so the quiet case closed, and Helm reaches the house again")
     # one page per root, and none for an alarm that cleared behind the dead link
-    never("a page for a knock-on of an outage Adam already has", lambda: len(pager.pages) > pages_before, 8)
+    never("a page for a knock-on of an outage Adam already has", lambda: pager.rings(pages_before), 8)
+    # relay#121: nobody had answered the quiet house's page when the house came back
+    [cleared] = pager.since(pages_before)
+    assert cleared["title"].startswith("Cleared: hewie") and cleared["data"]["tag"] == qc["id"], cleared
     step("Adam's phone stayed quiet: one page for the outage, one for the quiet house, none for the backlog")
+    step(f"The quiet house's page was replaced, without a sound, by '{cleared['title']}'")
     report |= {"pages_after_link": 0, "stale_pages": 0}
 
     # -- 5. what the case says -----------------------------------------------------------------------------------------

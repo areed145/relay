@@ -44,8 +44,8 @@ Everything a drill needs is in its folder; nothing reads another repo's files:
 
 Every piece's kinds are pushed to Relay at the start from `examples/kinds`, where Relay keeps a copy of each piece's.
 Sigint runs inside the drill: it has no service yet that reads Lattice assets and a historian on its own, so the drill
-is its runner. The pager is a stand-in shaped like Home Assistant's notify service, the only target Relay's notify
-bridge has.
+is its runner. The pager is a stand-in for both targets of Relay's notify bridge: Home Assistant's notify service, and
+a webhook at the field.
 
 `kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
 drill cuts, and the calls a drill makes.
@@ -62,7 +62,7 @@ new drills say which of those fixes are patterns every site needs and which belo
 |---|---|---|---|---|---|
 | **Group symptoms under their cause, by what is upstream in Lattice.** The relation is the site's (`lift_gas_from`, `powered_by`, `online_via`, `serves`), never a word in code. Built: the ontology marks it with `impact`, and both drills assert one case and one page | 24 wells under one trip | | Freezer, sump and battery all on the panel | | [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72) |
 | **A case lives as long as its alerts, in any order they arrive** | Trip closed with 23 symptoms open | | The cause closed before its symptoms reached the hub; a close that beat its open left cases open forever | | [#99](https://github.com/areed145/relay/issues/99), [#108](https://github.com/areed145/relay/issues/108) |
-| **Paging is a policy: to whom, how many, how stale** | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
+| **Paging is a policy: to whom, how many, how stale** Built: Dispatch pages whoever is on call, and all five drills assert it | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
 | **Who is on, and handing over** | | Relief mid-fault: no hand-off in Conn, no briefing, the command stays with the relieved | | Escalation to the off-shift supervisor; handover one task at a time; the command doesn't move | | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) |
 | **Time limits come from the alarm, and someone hears when one is missed** | 15 min triage for a trip and a well alike | 1 min for a 2 min and a 15 min alarm alike; an expired approval nobody hears of | | | [#112](https://github.com/areed145/relay/issues/112), [#113](https://github.com/areed145/relay/issues/113) |
 | **Only people approve, and Helm knows who** | Two-person rule rests on a name | An agent approved under a policy with no roles | | A night operator's command runs after they leave | [#111](https://github.com/areed145/relay/issues/111), [#35](https://github.com/areed145/relay/issues/35) |
@@ -88,9 +88,9 @@ new drills say which of those fixes are patterns every site needs and which belo
 2. [#98](https://github.com/areed145/relay/issues/98) and [#72](https://github.com/areed145/relay/issues/72) with
    the relation configurable per namespace, then [#99](https://github.com/areed145/relay/issues/99). Done.
 3. [#100](https://github.com/areed145/relay/issues/100) and [#113](https://github.com/areed145/relay/issues/113):
-   one page per flood, saying when and whether still open; deadlines that reach someone.
-4. [#49](https://github.com/areed145/relay/issues/49) and [#50](https://github.com/areed145/relay/issues/50): who is
-   on, and a handover that moves cases, steps and commands together.
+   one page per flood, saying when and whether still open; deadlines that reach someone. Done.
+4. [#49](https://github.com/areed145/relay/issues/49), who is on (done), and
+   [#50](https://github.com/areed145/relay/issues/50), a handover that moves cases, steps and commands together.
 5. [#111](https://github.com/areed145/relay/issues/111) and [#35](https://github.com/areed145/relay/issues/35).
 6. [#110](https://github.com/areed145/relay/issues/110) and [#109](https://github.com/areed145/relay/issues/109),
    toward [#89](https://github.com/areed145/relay/issues/89).

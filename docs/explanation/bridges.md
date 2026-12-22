@@ -88,29 +88,56 @@ envelope's `time`. A value that isn't a number is skipped. Sigint reads the same
 
 ## Pager
 
-The `notify` bridge turns chosen messages into pages on phones, with a link into Conn. Sending a notification is
-delivery; calling any other Home Assistant service is control, and belongs to Helm. The first target is Home
-Assistant's phone app, because its notifications already reach every phone in the house:
+The `notify` bridge gets pages to people's phones, with a link into Conn. Dispatch decides who is told, when and in what
+words ([decision 4](decisions/0004-dispatch-pages.md)) and publishes `work.<site>.page.*`; the bridge knows each
+person's phone:
 
 ```yaml
 - name: pager
   type: notify
-  target: {type: homeassistant, url: "http://homeassistant.local:8123", token_env: LAKE_HA_TOKEN,
-           services: [mobile_app_adams_phone]}
-  link: "https://conn.lake.home/m/#/case/{case_id}"
+  target:
+    type: homeassistant
+    url: "http://homeassistant.local:8123"
+    token_env: LAKE_HA_TOKEN
+    phones: {adam: [mobile_app_adams_phone]}      # person -> notify.<service>, one or more
+  links:                                          # where a tap goes, by what the page is about
+    case: "https://conn.lake.home/m/#/case/{case_id}"
+    triage: "https://conn.lake.home/m/#/"
+    command: "https://conn.lake.home/m/#/command/{command_id}"
   routes:
-    - match: work.*.task.created
-      when: {step: triage}                # payload fields that must match; a list means any of them
-      title: "{site}: {title}"
-      message: "A new case needs triage"
-    - match: work.*.task.escalated
-      title: "{site}: overdue"
-      message: "Task {step} on case {case_id} is past its due time"
+    - {match: "work.*.page.*", page: true}
 ```
 
-Templates name the payload's top-level fields and `site`, `kind`, `event`, `correlation` and `entity`. A page is
-tagged with the message's correlation, so a later page about the same case replaces it on the phone. ntfy and Teams
-are later targets of the same shape.
+| In the message | Does |
+|---|---|
+| `to` | The people it goes to. Someone who isn't in `phones` gets it on `target.services`, if set; otherwise it is a dead letter |
+| `title`, `message` | Shown as they are |
+| `tag` | A page with the same tag replaces the one on the phone |
+| `about` | Picks the link |
+| `quiet`, `withdraw` | No sound, or take the page away |
+| `at`, `final` | When it was decided, and whether it ends its tag. A page retried, or delivered more than `late_after_s` (30) after `at`, is dropped for a phone that a later message rings about the same tag, or when a later one ends it |
+
+One phone that can't be reached holds up no other: every address is tried, and a retry goes only to those that failed.
+
+A **`webhook` target** posts JSON to any pager with an HTTP API, for a site without Home Assistant. `phones` maps each
+person to the address that pager knows, and `body` shapes the JSON; without it, the page's own fields are sent:
+
+```yaml
+  target:
+    type: webhook
+    url: "https://pager.example.com/publish"
+    token_env: PAGER_TOKEN                        # sent as Authorization: Bearer
+    phones: {jo: [field-oncall]}
+    body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}",
+           tag: "{tag}", silent: "{quiet}"}
+```
+
+A `body` that doesn't say `{withdraw}` can't take a page away, so a withdrawal isn't sent to that pager.
+
+A route without `page: true` makes a page out of any message, for everyone in `target.services`, with its own `when`,
+`title`, `message` and `link` templates. They name the payload's top-level fields and `site`, `kind`, `event`,
+`correlation` and `entity`. Sending a notification is delivery; calling any other Home Assistant service is control,
+and belongs to Helm.
 
 ## Entity ids
 

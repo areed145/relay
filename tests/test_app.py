@@ -55,10 +55,20 @@ async def test_api_needs_the_token(api: tuple[httpx.AsyncClient, Runtime]) -> No
     info = (await client.get("/api/info")).json()
     assert info["site"] == "lake" and info["nats"]["connected"] is True
     assert {b["name"] for b in info["bridges"]} == {"sensors", "zigbee"}
-    assert "Relay" in (await client.get("/", headers={"Authorization": ""})).text
+    assert "<title>relay</title>" in (await client.get("/", headers={"Authorization": ""})).text  # the terminal console
+    assert "<title>Relay</title>" in (await client.get("/web", headers={"Authorization": ""})).text
     logo = await client.get("/static/logo.svg", headers={"Authorization": ""})
     assert logo.status_code == 200 and logo.headers["content-type"] == "image/svg+xml"
     assert (await client.get("/static/console.html", headers={"Authorization": ""})).status_code == 404
+
+
+async def test_without_the_terminal_console_the_web_page_is_the_console() -> None:
+    cfg = Config.model_validate({"store": "memory", "http": {"console": False}})
+    transport = httpx.ASGITransport(app=create_app(cfg, start=False))
+    async with httpx.AsyncClient(transport=transport, base_url="http://relay") as client:
+        r = await client.get("/")
+        assert r.is_redirect and r.headers["location"] == "web"
+        assert (await client.get("/terminal/session")).status_code == 404
 
 
 async def test_api_registry_and_publish(api: tuple[httpx.AsyncClient, Runtime]) -> None:

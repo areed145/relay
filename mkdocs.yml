@@ -127,6 +127,9 @@ nav:
           - 1. Site liveness: explanation/decisions/0001-site-liveness.md
           - 2. One failure is one case: explanation/decisions/0002-one-failure-one-case.md
           - 3. The home starts from the entity service: explanation/decisions/0003-home-from-the-entity-service.md
+          - 4. Dispatch decides who is paged: explanation/decisions/0004-dispatch-pages.md
+          - 5. Terminal consoles in the browser: explanation/decisions/0005-terminal-consoles-in-the-browser.md
+          - 6. Who is asking: explanation/decisions/0006-who-is-asking.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

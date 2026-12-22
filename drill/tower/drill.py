@@ -21,8 +21,8 @@ a person's approval, ever.
 5. Tech ops doesn't answer within the one-minute window: Helm expires the command.
 6. 00:09 CCR-28L's edge lights dim while local control is busy: nobody triages it within its minute, and Dispatch
    escalates it to the controller in charge.
-7. ben asks again; tech ops approves in Conn; the command runs. A lighting step change asked for by the CIC is
-   approved by an agent.
+7. ben asks again; tech ops approves in Conn; the command runs. Helm refuses an agent's approval of a lighting step
+   change the CIC asked for, and ana gives hers.
 8. The standby transmitter takes over and the lights are fixed: Sigint closes both alerts, Dispatch both cases.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -30,7 +30,6 @@ Exit 0 when every step passed; lines marked ``!`` are findings.
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -122,6 +121,9 @@ def drill(s: Stack) -> int:
 
     # -- 4. the relief -------------------------------------------------------------------------------------------------
     section("ben relieves ana at local control")
+    assert s.on_call("local-control") == ["ana"], s.on_call("local-control")
+    s.put_on("local-control", "ben")
+    step("Dispatch has ben on local control from now: the position's queue and pages are his")
     mine = [t["id"] for t in s.work("ana")]
     assert respond["id"] in mine, mine
     step(f"ana's work: {len(mine)} task(s), the glide slope's respond step among them")
@@ -130,9 +132,10 @@ def drill(s: Stack) -> int:
         note(f"Conn can't hand a task over ({r.status_code}: {_detail(r)}): a relief goes around Conn to Dispatch's API")
     r = http.post(f"{s.url('dispatch')}/tasks/{respond['id']}/handoff", json={"by": "ana", "person": "ben"})
     r.raise_for_status()
-    moved = r.json()
+    s.act("claim_task", respond["id"], "ben").raise_for_status()  # a hand-off is taken, not only given (#51)
+    moved = next(t for t in s.work("ben") if t["id"] == respond["id"])
     assert moved["assignee"] == "ben", moved
-    step(f"Dispatch handed the respond step to ben; it is still due at {moved['due'][11:19]}")
+    step(f"ben took the respond step; it is still due at {moved['due'][11:19]}")
     note(
         "A hand-off carries no briefing: Dispatch's handoff takes a person and nothing else, so what ana tells ben "
         "(ILS 28R closed, transfer asked, approach told) lives only in their heads"
@@ -151,14 +154,15 @@ def drill(s: Stack) -> int:
     late = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(gone["expires"])).total_seconds()
     step(f"Helm expired it {late:.0f} s after its window closed (waited {time.time() - t2:.0f} s)")
     report["expiry_late_s"] = round(late)
-    time.sleep(3)
-    told = [p for p in pager.since(n) if cmd["id"] in json.dumps(p)]
-    rs = next(t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"])
-    if not told:
-        note(
-            f"Nobody is told the window closed: no page, and the respond step is still {rs['state']} for "
-            f"{rs['assignee']}; only the case's chain in Conn shows control.command.expired"
-        )
+    # relay#113: a missed deadline reaches whoever can act on it, and says what it is about
+    told = until("the page that the window closed", lambda: pager.about("Not approved in time", n), 15)
+    assert told["service"] == "local_control" and "navaid.transfer" in told["title"], told
+    assert case["title"] in told["message"], told
+    row = next(t for t in s.work("ben") if t["id"] == respond["id"])
+    assert "navaid.transfer was not approved in time" in (row["mark"] or ""), row
+    page = next(p for p in s.case(case["id"])["pages"] if p["reason"] == "event" and p["task_id"])
+    assert page["paged"] == ["ben"], page
+    step(f"ben is told: '{told['title']}', and his respond step says '{row['mark']}'")
 
     # -- 6. a second fault, past its time limit --------------------------------------------------------------------
     section("00:09 CCR-28L's edge lights dim while local control is busy")
@@ -184,13 +188,15 @@ def drill(s: Stack) -> int:
         f"{late:.1f} s past due (the sweep runs every 5 s)"
     )
     report["escalation_late_s"] = round(late, 1)
-    cic = until("the page to the CIC", lambda: next((p for p in pager.since(n) if p["service"] == "cic_desk"), None), 15)
+    # The glide slope's respond step can run late in the same sweep: then the CIC gets one page naming both.
+    cic = until(
+        "the page to the CIC",
+        lambda: next((p for p in pager.since(n) if _overdue(p, c2["title"])), None),
+        15,
+    )
     step(f"Paged {cic['service']}: '{cic['title']}' -> {(cic.get('data') or {}).get('url')}")
-    if not cic["title"].split(": ", 1)[-1].strip():
-        note(
-            "The escalation page is blank: work.task.escalated carries no title, so the CIC learns that something is "
-            "overdue but not what"
-        )
+    assert cic["service"] == "cic_desk", cic  # relay#113: the page names the alarm, and reaches who can act
+    assert [p["paged"] for p in s.case(c2["id"])["pages"]] == [["ben"], ["cat"]], s.case(c2["id"])["pages"]
     s.act("accept_case", c2["id"], "cat").raise_for_status()
     step("cat (the CIC) accepted it in Conn")
 
@@ -213,16 +219,15 @@ def drill(s: Stack) -> int:
         ccr.entity, "lighting.step", "cat", "28L edge lights dim: raise the regulator to step 5", s.case(c2["id"]), step=5
     )
     r = http.post(f"{helm}/commands/{cmd3['id']}/approve", json={"by": "agent:seer"})
-    if r.status_code < 400:
-        done3 = s.settled(cmd3["id"])
-        note(
-            f"Helm let agent:seer approve {cmd3['action']} ({done3['state']}): its policy names no approver roles, "
-            f"and Helm's HTTP API takes any name as a person; only its MCP server leaves approve out"
-        )
-        report["agent_approved"] = True
-    else:
-        step(f"Helm refused agent:seer's approval: {_detail(r)}")
-        report["agent_approved"] = False
+    # any second person may approve this one, but an agent is not a person, whatever the policy says (#111)
+    assert r.status_code == 409 and "only a person can approve" in r.text, r.text
+    assert s.command(cmd3["id"])["state"] == "pending"
+    step(f"Helm refused agent:seer's approval: {_detail(r)}")
+    r = s.act("approve_command", cmd3["id"], "ana", note="step 5 is within the regulator's range")
+    r.raise_for_status()
+    done3 = s.settled(cmd3["id"])
+    assert done3["state"] == "succeeded", done3
+    step(f"ana approved it instead; Helm ran it on '{done3['adapter']}': {done3['state']}")
 
     # -- 8. recovery ---------------------------------------------------------------------------------------------------
     section("The standby transmitter takes over; the lights are fixed")
@@ -242,6 +247,11 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The tower drill works.")
     return 0
+
+
+def _overdue(page: dict[str, Any], title: str) -> bool:
+    """A page saying the case ran late, alone or among others."""
+    return "overdue" in page["title"].lower() and title in f"{page['title']} {page['message']}"
 
 
 def _respond_by(case: dict[str, Any], within_s: float) -> pd.Timestamp:

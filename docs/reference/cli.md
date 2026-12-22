@@ -1,12 +1,17 @@
 # Command line
 
 ```text
+relay [-c CONFIG] [--site SITE] [--url URL] [--tab NAME] [--no-splash]   # the terminal console
 relay [-c CONFIG] [--site SITE] <command>
 ```
 
+With no command, `relay` opens the [terminal console](console.md) on the node at `--url` (default `$RELAY_URL`, else this
+machine's port in the config), signing in with `RELAY_TOKEN`. `--tab messages` opens it on that tab. It needs the `tui`
+extra.
+
 | Command | Does |
 |---|---|
-| `serve` | Run the node: apply its streams, start the guard and bridges, serve the API and console |
+| `serve` | Run the node: apply its streams, start the guard and bridges, serve the API, the terminal console and the web page |
 | `check` | Check the config and the connection to NATS |
 | `streams [--apply] [--dry-run] [--status]` | Show the streams this node should have; create or update them; show counts and source lag |
 | `kinds [KIND] [--load PATH...] [--push URL]` | List kinds, show one's schemas, or register files; with `--push`, register them with a running Relay over HTTP (`RELAY_TOKEN`) |

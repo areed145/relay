@@ -47,6 +47,8 @@ The first runs found six gaps, which the drill now asserts are fixed:
   already cleared. Sigint names the outage in each of those alarms
   ([#98](https://github.com/areed145/relay/issues/98)), so they join its case and page nobody
   ([#72](https://github.com/areed145/relay/issues/72)): the outage is one page.
+  The quiet house's own page, unanswered when the house came back, turns into a short "Cleared" note without a sound
+  ([#121](https://github.com/areed145/relay/issues/121)).
 - The outage's case closed when the power came back, before its symptoms reached the lake. It now holds them, and
   closes with the last ([#99](https://github.com/areed145/relay/issues/99)).
 - A close could beat its open in the backlog and leave a case open for good

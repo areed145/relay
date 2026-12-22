@@ -6,7 +6,7 @@ Sigint's forecast alarms before 23:00, about four hours before the rate crosses 
 for at night and approved by day.
 
 ```
-wells register ─▶ Lattice ──▶ Sigint ─▶ Relay ─▶ Dispatch ─▶ pager ─▶ operator console / supervisor phone
+wells register ─▶ Lattice ──▶ Sigint ─▶ Relay ─▶ Dispatch ─▶ pager ─▶ whoever is on shift
                                           │        │  kim (nights) ──handover 06:00──▶ lee (days)
                                           │        └─ brief ◀── Seer
                                           └── Helm ◀── shut-in asked by kim, approved by sue
@@ -22,7 +22,7 @@ respond step's four hours is 90 seconds in Dispatch's config.
 | `register/` | The wells register, loaded by `drill/kit/register.py` |
 | `sigint/assets.yaml`, `sigint/alarms.yaml` | Each well's gas rate limit and forecast, and their alarm records |
 | `seer/lessons.yaml` | MW-04 loads up on cold nights |
-| `config/` | Relay (operator console and supervisor pagers), Dispatch (two shifts, compressed time), Helm (a supervisor approves a shut-in), Seer, Conn |
+| `config/` | Relay (each person's phone), Dispatch (two shifts, compressed time), Helm (a supervisor approves a shut-in), Seer, Conn |
 | `data/` | 18 hours of SCADA readings, and `generate.py`, which wrote them |
 | `drill.py` | The drill |
 
@@ -42,8 +42,9 @@ hours after it opened. What an operations center needs and doesn't get:
   own alarm joins its case without a page ([#114](https://github.com/areed145/relay/issues/114)).
 - A handover is one task at a time with no note; kim's pending command doesn't move; nothing lists what a shift
   leaves in flight; lee's question to Seer isn't on the case.
-- The escalation goes to every supervisor, ned (gone home) as much as sue, and leaves lee, who just took the step
-  over.
+- The escalation went to every supervisor, ned (gone home) as much as sue. Now Dispatch knows who is on, so it is in
+  sue's work and on sue's phone only ([#49](https://github.com/areed145/relay/issues/49)). It still leaves lee, who
+  just took the step over.
 - Helm runs kim's command after kim has gone home.
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

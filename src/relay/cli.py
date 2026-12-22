@@ -1,4 +1,4 @@
-"""``relay``: run a node, manage its streams and kinds, and publish, tail or replay messages from a terminal."""
+"""``relay``: open the terminal console, run a node, manage its streams and kinds, and publish, tail or replay messages."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -51,6 +52,22 @@ def _line(env: Envelope) -> str:
 
 
 # -- commands ------------------------------------------------------------------------------------------------
+def cmd_console(cfg: Config, a: argparse.Namespace) -> int:
+    try:
+        from .console import Node
+        from .tui import TABS, RelayConsole
+    except ImportError as e:
+        err.print(f"[red]the console needs the tui extra:[/] pip install 'relay-bus\\[tui]' ({e})")
+        return 1
+    if a.tab not in TABS:
+        err.print(f"[red]no tab {a.tab!r}[/]: one of {', '.join(TABS)}", highlight=False)
+        return 2
+    url = a.url or os.environ.get("RELAY_URL") or f"http://127.0.0.1:{cfg.http.port}"
+    app = RelayConsole(Node(url, cfg.http.token), tab=a.tab, splash=not a.no_splash and "NO_COLOR" not in os.environ)
+    app.run()
+    return app.return_code or 0
+
+
 def cmd_serve(cfg: Config, a: argparse.Namespace) -> int:
     import uvicorn
 
@@ -60,8 +77,9 @@ def cmd_serve(cfg: Config, a: argparse.Namespace) -> int:
     rt = Runtime(cfg)
     if a.no_bridges:
         cfg.bridges = []
+    cfg.http.host, cfg.http.port = a.host or cfg.http.host, a.port or cfg.http.port  # the served console reads them
     app = create_app(cfg, rt)
-    uvicorn.run(app, host=a.host or cfg.http.host, port=a.port or cfg.http.port, log_level="info")
+    uvicorn.run(app, host=cfg.http.host, port=cfg.http.port, log_level="info")
     return 0
 
 
@@ -89,8 +107,6 @@ async def cmd_streams(cfg: Config, a: argparse.Namespace) -> int:
 
 def cmd_kinds(cfg: Config, a: argparse.Namespace) -> int:
     if a.push:
-        import os
-
         from .registry import push_kinds
 
         if not a.load:
@@ -277,12 +293,17 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="relay",
         formatter_class=RichHelpFormatter,
-        description="Relay: getting a message from whoever said it to whoever cares, reliably.",
+        description="Relay: getting a message from whoever said it to whoever cares, reliably. "
+        "With no command, opens the terminal console on a running node.",
     )
     p.add_argument("-c", "--config", help="config file (default $RELAY_CONFIG)")
     p.add_argument("--site", help="override the config's site")
     p.add_argument("--version", action="version", version=f"relay {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    c = p.add_argument_group("console (the default)")
+    c.add_argument("--url", help="the node to open (default $RELAY_URL, else this machine's)")
+    c.add_argument("--tab", default="home", help="the tab to open on, such as messages or streams")
+    c.add_argument("--no-splash", action="store_true", help="skip the banner")
+    sub = p.add_subparsers(dest="cmd")
 
     s = sub.add_parser(
         "serve", help="run this node: streams, guard, bridges, HTTP API and console", formatter_class=RichHelpFormatter
@@ -352,6 +373,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 COMMANDS = {
+    None: cmd_console,
     "serve": cmd_serve,
     "streams": cmd_streams,
     "kinds": cmd_kinds,

@@ -46,7 +46,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | site | One deployment place with its own Relay node: a house, a field, a platform. The second token of every subject. | Relay | `Source.site` | | location, plant (in subjects), namespace (in subjects) |
 | person | A human who works in Ops OS, by their sign-in id. | Sign-in | | | user, operator (as a role name), human |
 | agent | Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's `agent:`. Agents may request but never approve. | Sign-in | | | **bot**, AI, assistant |
-| actor | Whoever did something, a person or an agent, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. | All | | | user, principal (in payloads) |
+| actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | All | `ActorKind` | | user, principal (in payloads) |
 | correlation | The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's `correlation`, or the cause's `id` if it had none. | Relay | `Envelope.correlation` | every envelope | causation id, trace id, chain id; correlation (for a statistical correlation, say *co-movement* or name the statistic) |
 | cause | The message that caused another. Its `id` starts the correlation when it had none; `Envelope.reply()` follows the rule. | Relay | `Envelope.reply()` | | parent, trigger (for a message) |
 | outbox | The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay. | All | `Outbox` | | event queue, publish queue |
@@ -92,7 +92,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | liveness | Whether a source is online or offline, or a site online or quiet, from its heartbeats. | Relay | `SourceStatus`, `SiteStatus` | `relay.<site>.source.*`, `relay.<site>.site.*` | health (that is Sigint's), presence, uptime |
 | quiet | Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news. | Relay | `SiteStatus.status` | `relay.<hub>.site.quiet` | offline (that is a source's), down, dark, dead |
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
-| page | A notification to a person's phone with a link into Conn, sent by the notify bridge. | Relay | `Page` | | alert (for the notification), push, ping |
+| page | A notification to a person's phone with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
 
 ## Sigint: behavior
 
@@ -130,6 +130,11 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | triage | The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint. | Dispatch | `Triage` | `work.<site>.case.triaged` | review (that is Lattice's), acknowledge |
 | claim, release, hand off, complete | What a person or agent does with a task. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
+| rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
+| on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
+| level | One rung of a queue's escalation: the role paged next when nobody has answered. | Dispatch | `Level` | `data.level` on `work.<site>.page.*` | tier, stage |
+| answered | Said of a page once someone claims, completes or triages what it is about. | Dispatch | | | acknowledged (of a page), seen |
+| mark | A line Dispatch puts on an open task for whoever holds it, such as a command that wasn't approved in time. | Dispatch | `Task.mark` | `work.<site>.task.marked` | note (that is a person's), flag |
 | outcome | How a case ended: a word a person or a process step gave it. | Dispatch | `Case.outcome` | `work.<site>.case.closed` | resolution, result (a result is a task's) |
 | result | What a completed task produced: its filled-in form. | Dispatch | `Task.result` | `work.<site>.task.completed` | output, answer (taken by Seer) |
 | occurrence | One more alert that matched an open case and was counted against it instead of opening another. | Dispatch | `Case.occurrences` | `work.<site>.case.repeated` | duplicate, repeat |
@@ -204,6 +209,13 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.task.handed_off` | Dispatch | A task moved to another person, queue or agent | Built |
 | `work.task.completed` | Dispatch | A task finished with a result | Built |
 | `work.task.escalated` | Dispatch | A task ran past its SLA | Built |
+| `work.task.marked` | Dispatch | Something its holder should know was put on a task | Built |
+| `work.page.requested` | Dispatch | Someone has to be told, by name and in these words | Built |
+| `work.page.updated` | Dispatch | An unanswered page says something new, without a sound | Built |
+| `work.page.cleared` | Dispatch | The alarm cleared before anyone answered its page | Built |
+| `work.page.unrouted` | Dispatch | Nobody holds any role a page could go to | Built |
+| `work.rota.overridden` | Dispatch | Someone was put on call for a while in place of the rota | Built |
+| `work.rota.restored` | Dispatch | An override was taken away | Built |
 | `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Planned |
 | `work.handover.accepted` | Dispatch | A person accepted a shift handover | Planned |
 | `work.update.posted` | Dispatch | A status update was posted on a case | Planned |

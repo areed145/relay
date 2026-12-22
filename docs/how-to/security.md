@@ -20,6 +20,11 @@ it further when needed.
 ## Tokens
 
 - `RELAY_TOKEN` guards the HTTP API and the console. Keep the API on the LAN and tailnet regardless.
+- The [terminal console](../reference/console.md) in a browser asks for the same token once, then keeps a signed cookie
+  for 30 days that opens that console and nothing else. `http.console_sign_in: false` (`RELAY_CONSOLE_SIGN_IN`) opens it
+  to anyone who can reach the node. The console only reads, but it shows every message, and a web site opened
+  on the same network could reach it by pointing its own name at the node (DNS rebinding). The lake hub runs this way for
+  now; the HTTP API there still needs the token.
 - Each webhook has its own token, so a leaked webhook token can only publish that webhook's kind.
 - Secrets come from the environment (`hub.env`, `leaf.env`, or `/etc/relay/relay.env`), never from config files in
   git.

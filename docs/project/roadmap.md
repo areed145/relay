@@ -10,6 +10,7 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 - [x] Site streams and hub sourcing, tested across a real link drop
 - [x] Bridges: Home Assistant, MQTT, webhooks; plug-ins by entry point
 - [x] HTTP API, MCP server, command line and console
+- [x] Terminal console, served in the browser
 - [x] Hub and leaf configs for the lake NUC and the other house
 - [ ] [Running at both houses](https://github.com/areed145/relay/issues/8)
 
@@ -20,4 +21,4 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
    [version rules](https://github.com/areed145/relay/issues/14).
 2. **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35) and
    [readings into the home historian](https://github.com/areed145/relay/issues/38).
-3. **Later:** Sparkplug B, OPC UA, Kafka and Event Hubs bridges, and a terminal console like Lattice's and Sigint's.
+3. **Later:** Sparkplug B, OPC UA, Kafka and Event Hubs bridges.
