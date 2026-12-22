@@ -16,10 +16,10 @@ wrong" from "nothing can reach me".
 1. Sigint at hewie reads the house from Lattice; Lattice knows what each thing is powered by.
 2. 00:10 the power goes out: an alarm crosses the link, a case and a page at the lake; Adam accepts it, Seer briefs
    it, and Adam turns on the backup sump pump through Helm.
-3. 00:40 the fiber modem's battery runs out: the link drops. hewie keeps watching and keeps every alert in its own
-   stream; the lake sees nothing, and Adam's next command goes nowhere.
-4. 03:40 the power comes back, and the internet at 03:52: everything hewie kept reaches the lake at once. Sigint named
-   the outage in each alert, so they join its case, and nobody is paged again.
+3. 00:40 the fiber modem's battery runs out: the link drops. The lake misses a heartbeat, says hewie is quiet, and
+   pages Adam. hewie keeps watching and keeps every alert in its own stream; Helm refuses Adam's next command to the house.
+4. 03:40 the power comes back, and the internet at 03:52: the quiet case closes, and everything hewie kept reaches the
+   lake at once. Sigint named the outage in each alert, so they join its case, and nobody is paged again.
 5. The case lists what the outage set off, and for how long it was behind the dead link.
 6. The house recovers: every alert closes, and with the last one the case.
 
@@ -37,7 +37,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, never, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, never, section, step, until  # noqa: E402
 
 LINK_DOWN, POWER_BACK, LINK_UP = 40, 220, 232  # minutes into the history
 
@@ -90,25 +90,36 @@ def drill(s: Stack) -> int:
 
     # -- 3. the link drops ---------------------------------------------------------------------------------------------
     section("00:40 the fiber modem's battery runs out: hewie is cut off")
+    beat = next(x for x in http.get(f"{s.url('relay')}/api/sites").json() if x["site"] == "hewie")
+    assert beat["status"] == "online", beat
+    pages_at_cut = len(pager.pages)
+    t_cut = time.time()
     s.link.down()
-    time.sleep(3)
+    # relay#110: silence from a house is an alarm of its own
+    qc = until("a case for hewie going quiet", lambda: _quiet_case(s), 30, 0.1)
+    quiet_after = time.time() - t_cut
+    limit = (beat["grace"] + 0.5) * beat["interval_s"]
+    assert quiet_after <= limit, f"the quiet case took {quiet_after:.1f} s; one missed heartbeat is {limit:.1f} s"
+    page = until("the page", lambda: pager.about(qc["id"], pages_at_cut), 15)
+    hewie = next(x for x in http.get(f"{s.url('relay')}/api/sites").json() if x["site"] == "hewie")
+    assert hewie["status"] == "quiet", hewie
+    step(
+        f"One missed heartbeat later ({quiet_after:.0f} s, at {beat['interval_s']:.0f} s a beat) the lake's Relay called "
+        f"hewie quiet; Dispatch opened '{qc['title']}' ({qc['priority']}) and paged {page['service']}"
+    )
+    report["quiet_case_s"] = round(quiet_after, 1)
     cases_before, pages_before = len(s.cases()), len(pager.pages)
-    hewie = until(
-        "the lake to call hewie quiet",
-        lambda: next((x for x in http.get(f"{s.url('relay')}/api/sites").json() if x["status"] == "quiet"), None),
-        15,
-    )
-    step(f"The lake's Relay says hewie is quiet: {hewie['reason']}")
-    note(
-        "Nobody at the lake acts on it yet: no case and no page say hewie went dark, and the power-out case still "
-        "reads as one accepted alarm"
-    )
+    rows = {r["id"]: r for r in http.get(f"{s.url('conn')}/api/panels/cases").json()["rows"]}
+    assert rows[pc["id"]].get("no_news_since") == hewie["last_seen"], rows[pc["id"]]
+    assert "no_news_since" not in rows[qc["id"]], "the quiet case is the lake's own news"
+    no_news = http.get(f"{s.url('conn')}/api/case/{pc['id']}").json()["no_news"]
+    assert no_news == {"site": "hewie", "since": hewie["last_seen"]}, no_news
+    step("Conn marks the power-out case: no news from hewie since it was last heard")
     cmd2 = s.request(pump, "switch.turn_on", "adam", "check the backup sump pump is still on", s.case(pc["id"]))
     cmd2 = s.settled(cmd2["id"])
-    note(
-        f"Helm {cmd2['state']} a command to hewie while hewie is unreachable: nothing in Helm knows which site a "
-        f"target is at, or that the site is offline (the log adapter makes it plain; a real adapter would time out)"
-    )
+    # relay#102: Helm finds the target's house in Lattice and asks Relay whether it is being heard
+    assert cmd2["state"] == "blocked" and "site hewie is not reachable" in cmd2["reasons"][0], cmd2
+    step(f"Helm refused a command to hewie: {cmd2['reasons'][0]}")
     report["command_while_offline"] = cmd2["state"]
 
     offline: list[Any] = []
@@ -137,13 +148,17 @@ def drill(s: Stack) -> int:
     s.link.up()
     held = until("hewie's alerts to join the power-out case", lambda: (c := s.case(pc["id"])) and len(c["alerts"]) == 4 and c, 90)
     t_catch = time.time() - t_up
+    until("the quiet case to close", lambda: s.case(qc["id"])["state"] != "open", 30)
+    cmd3 = s.settled(s.request(pump, "switch.turn_on", "adam", "backup sump pump on, now hewie is back")["id"])
+    assert cmd3["state"] == "succeeded", cmd3
     report["catch_up_s"] = round(t_catch, 1)
     assert {a["id"] for a in held["alerts"] if a["joined"] == "grouped"} == {e.id for e in offline}, held["alerts"]
     assert len(s.cases()) == cases_before, [c["title"] for c in s.cases()]
     step(f"The lake caught up in {t_catch:.0f} s: the {len(offline)} alerts hewie kept joined the power-out case")
+    step("hewie's heartbeat is back, so the quiet case closed, and Helm reaches the house again")
     # one page per root, and none for an alarm that cleared behind the dead link
     never("a page for a knock-on of an outage Adam already has", lambda: len(pager.pages) > pages_before, 8)
-    step("Adam's phone stayed quiet: the outage was one page, at 00:12")
+    step("Adam's phone stayed quiet: one page for the outage, one for the quiet house, none for the backlog")
     report |= {"pages_after_link": 0, "stale_pages": 0}
 
     # -- 5. what the case says -----------------------------------------------------------------------------------------
@@ -171,6 +186,10 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The outage drill works.")
     return 0
+
+
+def _quiet_case(s: Stack) -> dict[str, Any] | None:
+    return next((c for c in s.cases(state="open") if (c.get("data") or {}).get("site") == "hewie"), None)
 
 
 def _labelled(sg: Any, eid: str, want: str, wait: float = 10.0) -> bool:

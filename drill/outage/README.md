@@ -34,13 +34,15 @@ sigint/.venv/bin/python relay/drill/outage/drill.py     # about a minute
 ## What it found
 
 The mesh keeps what it promises: hewie kept every alert in its own stream while cut off, and the hub caught up in
-about a second, in order, with nothing lost or doubled. Around it:
+about a second, in order, with nothing lost or doubled.
 
-- The lake's Relay now says hewie is quiet ([#110](https://github.com/areed145/relay/issues/110)), but nobody acts on
-  it yet: no case, no page. Helm reports success for a command to the house while it is unreachable.
+The first runs found six gaps, which the drill now asserts are fixed:
 
-The first runs found four more, which the drill now asserts are fixed:
-
+- Nothing at the lake said hewie went dark; silence read as all clear. Now the lake's Relay calls hewie quiet after
+  one missed heartbeat, Dispatch opens a case and pages, and Conn marks hewie's open cases as having no news since
+  ([#110](https://github.com/areed145/relay/issues/110)).
+- Helm reported success for a command to the house while it was unreachable. Its `site_reachable` interlock now
+  refuses it ([#102](https://github.com/areed145/relay/issues/102)).
 - Three pages arrived at once when the link came back, one and a half to three hours late, some for alarms that had
   already cleared. Sigint names the outage in each of those alarms
   ([#98](https://github.com/areed145/relay/issues/98)), so they join its case and page nobody
