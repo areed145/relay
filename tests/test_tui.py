@@ -156,6 +156,39 @@ async def test_other_tabs_filter_by_words_and_help_closes_on_any_key() -> None:
         assert not isinstance(app.screen, Help)
 
 
+@pytest.mark.parametrize("tab", list(LISTS))
+async def test_brackets_in_other_peoples_text_are_only_text(tab: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    odd = "no route [/dev/ttyUSB0] [red]"
+
+    def bracket(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: bracket(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [bracket(x) for x in v]
+        return v + odd if isinstance(v, str) and v[:2] != "20" else v  # not the times
+
+    if tab == "messages":
+        monkeypatch.setitem(globals(), "LIVE", bracket(LIVE))
+    else:
+        for path in (LISTS[tab].path, "/api/sites"):
+            monkeypatch.setitem(API, path, bracket(API[path]))
+    app = RelayConsole(node(), tab=tab, splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(1.2 if tab == "messages" else 0.2)
+        assert "[/dev/ttyUSB0] [red]" in shown(app, f"#{tab}-detail").replace("\n", " ")
+
+
+async def test_a_paused_console_keeps_only_so_many() -> None:
+    app = RelayConsole(node(), tab="messages", splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(1.2)
+        await p.press("space")
+        app.live |= {m["id"]: m for m in (message(n) for n in range(1000, 3000))}
+        app.fresh = True
+        await p.pause(1.2)
+        assert len(app.live) <= 541 and len(app.rows["messages"]) == 41
+
+
 async def test_a_refusal_is_on_the_status_line() -> None:
     app = RelayConsole(node(token="wrong"), splash=True)
     async with app.run_test() as p:

@@ -217,14 +217,17 @@ def mount(
             await asyncio.wait({reading, ended}, return_when=asyncio.FIRST_COMPLETED)
             ended.cancel()
         finally:
-            if reading is not None:
-                reading.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await reading
             try:
-                await console.stop()
+                if reading is not None:
+                    reading.cancel()
+                    await asyncio.wait({reading})
+                    if not reading.cancelled() and (e := reading.exception()):
+                        log.error("reading from a console's page failed", exc_info=e)
             finally:
-                running.discard(console)
+                try:
+                    await console.stop()  # whatever went wrong, or its process and its place would never be freed
+                finally:
+                    running.discard(console)
         with contextlib.suppress(RuntimeError, WebSocketDisconnect):  # already closed by the page
             await ws.close(QUIT if console.quit else STOPPED)
 
@@ -248,11 +251,14 @@ async def _read(ws: WebSocket, console: ConsoleProcess) -> None:
             continue
         match message:
             case ["stdin", str(keys)]:
-                await console.send_bytes(keys.encode())
+                await console.send_bytes(keys.encode(errors="replace"))
             case ["resize", {"width": width, "height": height}]:
                 await console.set_terminal_size(_cells(width, 80), _cells(height, 24))
             case ["ping", str(sent)]:
-                await ws.send_json(["pong", sent])
+                try:
+                    await ws.send_json(["pong", sent])
+                except (WebSocketDisconnect, RuntimeError):
+                    return
             case ["focus"]:
                 await console.focus()
             case ["blur"]:

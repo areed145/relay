@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import sys
 from collections.abc import AsyncIterator
@@ -141,6 +142,23 @@ async def test_who_may_not_open_a_console(tmp_path: Path) -> None:
                     return False
 
         await eventually(again)
+
+
+async def test_a_page_that_goes_at_once_leaves_nothing_behind(tmp_path: Path) -> None:
+    def processes() -> int:
+        found = 0
+        for f in Path("/proc").glob("[0-9]*/cmdline"):
+            with contextlib.suppress(OSError):
+                found += str(tmp_path / "tiny.py").encode() in f.read_bytes()
+        return found
+
+    async with serving(tmp_path, sign_in=False, limit=6) as at:
+        for sent in (["ping", "1"], ["stdin", "\ud800"], ["resize", {"width": "x", "height": None}]) * 2:
+            async with connect(f"ws://{at}/terminal/ws") as ws:
+                await ws.send(json.dumps(sent))
+        await eventually(lambda: processes() == 0, timeout=20)
+        async with connect(f"ws://{at}/terminal/ws") as ws:
+            await screen(ws, "args=")  # and there is still room
 
 
 async def test_no_sign_in_when_it_is_off(tmp_path: Path) -> None:

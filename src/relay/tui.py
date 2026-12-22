@@ -432,12 +432,15 @@ class RelayConsole(App[None]):
         wait = 1.0
         while True:
             try:
-                stored = await self.node.get("/api/messages", subject=self.pattern, limit=200, correlation=self.correlation)
-                self.live.update((m["id"], m) for m in stored)
-                self.fresh, wait = True, 1.0
-                if self.tab == "messages":
-                    self._summary("messages")
                 async for m in self.node.tail(self.pattern):
+                    if m is None:  # listening: now the stored ones, so that none falls in between
+                        ask = {"subject": self.pattern, "limit": 200, "correlation": self.correlation}
+                        stored = await self.node.get("/api/messages", **ask)
+                        self.live.update((m["id"], m) for m in stored)
+                        self.fresh, wait = True, 1.0
+                        if self.tab == "messages":
+                            self._summary("messages")
+                        continue
                     if self.pattern == ">" and m["kind"] == "relay.site.heartbeat":
                         continue  # live only, every few seconds, and Liveness shows them
                     if self.correlation in (None, m.get("correlation"), m["id"]):
@@ -450,10 +453,12 @@ class RelayConsole(App[None]):
             wait = min(wait * 2, 15)
 
     def _draw_live(self) -> None:
-        if self.fresh and not self.paused:
-            self.fresh = False
+        if self.fresh:
             newest = sorted(self.live.values(), key=lambda m: str(m["id"]), reverse=True)[:KEPT]  # ids sort by time
             self.live = {m["id"]: m for m in newest}
+            if self.paused:
+                return
+            self.fresh = False
             self.rows["messages"] = newest
             if self.tab == "messages":
                 self._draw("messages")

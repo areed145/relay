@@ -95,12 +95,14 @@ class Node:
         self._check(r, r.text)
         return r.json()
 
-    async def tail(self, subject: str) -> AsyncIterator[Row]:
-        """Live messages, until the connection ends."""
+    async def tail(self, subject: str) -> AsyncIterator[Row | None]:
+        """Live messages, until the connection ends. ``None`` comes first, once the node is listening."""
         try:
             async with self.http.stream("GET", "/api/tail", params={"subject": subject}, timeout=httpx.Timeout(15, read=60)) as r:
                 self._check(r, "")
                 async for line in r.aiter_lines():
+                    if line == ": connected":
+                        yield None
                     if line.startswith("data: "):
                         yield json.loads(line[6:])
         except httpx.HTTPError as e:
@@ -171,12 +173,17 @@ def compact(data: Any) -> str:
     return json.dumps(data, default=str, ensure_ascii=False, separators=(", ", ": "))
 
 
+def plain(v: RenderableType) -> RenderableType:
+    """A string as it is: Rich would read ``[/x]`` in one as markup, and other people's text has brackets."""
+    return Text(v) if isinstance(v, str) else v
+
+
 def grid(*rows: tuple[str, RenderableType]) -> Table:
     t = Table.grid(padding=(0, 2))
     t.add_column(style=DIM, no_wrap=True)
     t.add_column(overflow="fold")
     for k, v in rows:
-        t.add_row(k, v)
+        t.add_row(k, plain(v))
     return t
 
 
@@ -263,7 +270,7 @@ def stream_view(s: Row) -> RenderableType:
         t = table("source", "behind", "last heard")
         for x in s["sources"]:
             heard = x.get("active_s")
-            t.add_row(x["name"], number(x["lag"], warn=True), "" if heard is None else f"{span(_seconds(heard))} ago")
+            t.add_row(plain(x["name"]), number(x["lag"], warn=True), "" if heard is None else f"{span(_seconds(heard))} ago")
         out += [Text(""), t]
     return Group(*out)
 
@@ -380,8 +387,8 @@ def home_view(width: int, info: Row, traffic: Row, sites: list[Row], sources: li
         glance.append(("sources", _tally(sources, "source")))
     busy = table("source", "kind", "messages", "last") if width >= 70 else table("kind", "messages", "last")
     for p in traffic["publishers"][:10]:
-        row = [p["kind"], number(p["count"]), ago(p["last"])]
-        busy.add_row(*([p["source"], *row] if width >= 70 else row))
+        row: list[RenderableType] = [p["kind"], number(p["count"]), ago(p["last"])]
+        busy.add_row(*map(plain, [p["source"], *row] if width >= 70 else row))
     todo: list[RenderableType] = [Text("•", style=DIM) + Text(" ") + a for a in attention]
     return Group(
         banner(width),
