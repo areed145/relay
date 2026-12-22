@@ -27,8 +27,9 @@ saving at once would lose one change, and the next onboarding would remove any a
 
 - The folder no longer says everything about a site. `GET /ops/alarms` and `GET /api/recipients` list the rest, and
   backing up a site means backing up both stores.
-- Two saves to two pieces are not one transaction. The alarm is saved first: until its rule is there, it goes to whoever the
-  site's trigger says. That leaves out one with no response, which is an alert and not an alarm.
+- Two saves to two pieces are not one transaction. Both owners check it first, then the rule
+  is saved, then the alarm, so the alarm is never on with the wrong people told. A refused alarm puts the rule back. No answer
+  isn't a refusal: the rule stays, and the page says to save again, which does no harm.
 - Taking an alarm away is two calls as well: the alarm, then its rule. A rule left behind would speak for the next alarm with
   that id.
 - Going back to a Sigint from before this leaves the assets of these alarms running without their records. Take the alarms

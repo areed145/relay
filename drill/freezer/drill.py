@@ -331,9 +331,11 @@ def drill(s: Stack) -> int:
     run([(20, -4.0)], warm + pd.Timedelta(minutes=35), reading["tag"])
     until("the case to close", lambda: s.case(case["id"])["state"] != "open")
 
-    saves("remove_recipient", version=told["version"])
     saves("remove_alarm", version=saved["version"])
+    saves("remove_recipient", version=told["version"])
     assert asks("alarms") == {"alarms": [], "errors": {}}
+    left = http.get(f"{s.url('dispatch')}/api/recipients")
+    assert left.status_code == 200 and left.json() == [], left.text  # one would speak for the next alarm with that id
     before = {e.id for e in log.all()}
     run([(15, 14.0)], warm + pd.Timedelta(hours=2), reading["tag"])
     assert not [e for e in log.all() if e.id not in before]
