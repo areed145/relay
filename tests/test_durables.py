@@ -16,6 +16,7 @@ from relay import Envelope, Registry, Relay
 from relay.bridges.influxdb import InfluxDbBridge
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig, Config, StateRoute
+from relay.durables import follow
 from relay.service import RelayService
 from relay.topology import apply
 
@@ -276,3 +277,16 @@ async def test_a_changed_state_route_is_kept(relay: Relay, nats_server: Server) 
             await eventually(kept)
         finally:
             await svc.stop()
+
+
+async def test_relay_stops_while_an_old_route_is_being_emptied(relay: Relay, nats_server: Server) -> None:
+    async def fail(env: Envelope) -> None:
+        raise RuntimeError("down")
+
+    async with Relay("bridge", "lake", servers=[nats_server.url]) as own:
+        await follow(own, "x", [ALERTS], fail, history=False)
+    await say(relay, "alert.1")
+    own = await Relay("bridge", "lake", servers=[nats_server.url]).connect()
+    tasks = await follow(own, "x", [ALL], fail, history=False)
+    await asyncio.wait_for(own.close(), 5)
+    assert all(t.done() for t in tasks)

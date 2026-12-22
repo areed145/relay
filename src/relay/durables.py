@@ -76,7 +76,10 @@ async def follow(relay: Relay, prefix: str, patterns: list[str], handler: Handle
             until = last[stream]
             meta = {k: v for k, v in (info.config.metadata or {}).items() if not k.startswith("_nats.")}
             await relay.js.add_consumer(stream, replace(info.config, metadata=meta | {UNTIL: str(until)}))
-        tasks.append(asyncio.create_task(_retire(relay, stream, info, until, handler), name=f"relay-retire-{name}"))
+        task = asyncio.create_task(_retire(relay, stream, info, until, handler), name=f"relay-retire-{name}")
+        relay._tasks.add(task)  # so closing the connection stops it first
+        task.add_done_callback(relay._tasks.discard)
+        tasks.append(task)
     for p, name in names.items():
         tasks.append(await relay.consume(p, name, handler, deliver="all" if history else "new"))
     return tasks
@@ -90,7 +93,7 @@ def _until(info: js_api.ConsumerInfo) -> int | None:
 async def _retire(relay: Relay, stream: str, info: js_api.ConsumerInfo, until: int, handler: Handler) -> None:
     """Handle what a consumer still has waiting up to ``until``, then remove it."""
     name, past = info.name, False
-    while True:
+    while relay._nc is not None:  # nats-py turns a cancel into an error once it is closed, so a cancel isn't enough
         try:
             sub = await relay.js.pull_subscribe(info.config.filter_subject or ">", durable=name, stream=stream)
             try:
