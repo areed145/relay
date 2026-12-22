@@ -36,7 +36,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `GET /api/messages?correlation=` finds a chain however old it is, and so do Conn's case page and `c` in the console. It searched only each domain's newest 1000 messages, so an older case showed no alert, command or answer (#212).
+- `GET /api/messages?correlation=` finds a chain however old it is ([within limits](https://areed145.github.io/relay/explanation/topology/#retention)), and so do Conn's case page and `c` in the console. It searched only each domain's newest 1000 messages, so an older case showed no alert, command or answer (#212).
 - Every drill checks that each task that has ended has one event saying so, and Relay's copy of Dispatch's kinds and the
   glossary have `work.task.cancelled`, for a step whose case ended first (#211).
 - An empty `RELAY_TOKEN`, such as a blank line in an env file, no longer turns off the `http.token` in the config file and leaves the API open (areed145/relay#220). With no token in the file, Relay runs open as before. Relay won't start when `http.token` is a `${VAR}` that is unset or empty, where the text itself was the token or there was none.

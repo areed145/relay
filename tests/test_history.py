@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import yaml
 from conftest import KINDS, ROOT, Server, eventually
+from nats.errors import TimeoutError as NatsTimeout
+from nats.js import JetStreamContext
 
 from relay import service, topology
 from relay.config import Config, parse_duration
@@ -49,7 +51,7 @@ async def test_a_chain_older_than_90_days_is_read_back_whole(nats_server: Server
     scaled = {d: {"max_age": f"{max(1, round(parse_duration(r['max_age']) / timedelta(days=45)))}s"}
               for d, r in deployed("relay.hub.yaml").items() if d not in ("ha", "z2m")}  # fmt: skip
     monkeypatch.setattr(topology, "DUPLICATE_WINDOW", 1.0)  # NATS wants it no longer than the shortest retention
-    svc = RelayService(config(nats_server.url, scaled | {"ha": {"max_age": "2s"}}))
+    svc = RelayService(config(nats_server.url, scaled | {"ha": {"max_age": "3s"}}))
     await svc.start()
     try:
         first = await tell(svc, CHAIN[0], None)
@@ -89,6 +91,15 @@ async def test_a_chain_is_found_behind_newer_messages(nats_server: Server, monke
         await eventually(lambda: _count(svc, "RELAY_WORK", 4104))
         assert len(await svc.messages(">", correlation=first)) == 4
         assert await svc.messages(">", correlation="not-a-ulid") == []
+        await tell(svc, "work.case.opened", "legacy-1")  # an id that says no time is looked for among the newest
+        await eventually(lambda: _count(svc, "RELAY_WORK", 4105))
+        assert len(await svc.messages("work.>", correlation="legacy-1")) == 1
+
+        async def slow(*_: object) -> None:
+            raise NatsTimeout
+
+        monkeypatch.setattr(JetStreamContext.PullSubscription, "consumer_info", slow)
+        assert await svc.messages(">", correlation=first) == []  # NATS didn't answer in time: no crash, and it is logged
     finally:
         await svc.stop()
 

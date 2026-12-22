@@ -41,7 +41,7 @@ not counts from a house: `GET /api/streams` shows each stream's real `messages` 
 - The history shares those 20 GB with the readings, which have no `max_bytes` either. If the store fills, NATS refuses every
   new message, alerts included, so its size is worth a look now and then ([Run and watch it](../../how-to/operate.md)).
 - NATS can't pick messages by a header, so finding a chain reads up to 5000 messages in each domain from its start, and
-  the newest 1000: about a second with busy readings.
+  the newest 1000: about a second with busy readings. Several at once wait for each other.
 - A message that comes later in its chain than that is missed: after 50 days at 100 messages a day in its domain, or 5 days at 1000.
   `since` reads on from there.
 

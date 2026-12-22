@@ -35,6 +35,7 @@ log = logging.getLogger("relay.service")
 # How many messages are read in each domain to find a chain: from when it began, and the newest. NATS can't pick messages
 # by a header, and reading 5000 takes about 0.2 s, so these keep the whole answer within the 3 s Conn waits.
 CHAIN_SCAN, CHAIN_NEWEST = 5000, 1000
+CHAIN_WAIT_S = 10.0
 
 
 def _row(e: Envelope) -> dict[str, Any]:
@@ -203,10 +204,12 @@ class RelayService:
         ``CHAIN_NEWEST``, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is."""
         if correlation:
             check_pattern(pattern)
+            asked = since is not None
             if since is None and (born := made_at(correlation)):
                 since = born - timedelta(minutes=5)  # the clocks of two machines differ a little
-            async with self._chains:  # one after the other, so that several at once don't all take too long
-                got = await asyncio.gather(*(self._chain(p, correlation, since) for p in self._by_domain(pattern)))
+            # one after the other, so that several at once don't all take too long; a queue nobody waits for any more ends
+            async with asyncio.timeout(CHAIN_WAIT_S), self._chains:
+                got = await asyncio.gather(*(self._chain(p, correlation, since, asked) for p in self._by_domain(pattern)))
             chain = sorted((e for some in got for e in some), key=lambda e: e.id)
             return [_row(e) for e in (chain[-limit:] if last else chain[:limit])]
         check_pattern(pattern)
@@ -229,22 +232,26 @@ class RelayService:
         own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
         return [f"{d}.{rest or '>'}" for d in sorted([*self.cfg.topology.domains, *own])]
 
-    async def _chain(self, pattern: str, correlation: str, since: datetime | None) -> list[Envelope]:
-        """One domain's part of a chain: from ``since``, then from the newest if there is more than that."""
+    async def _chain(self, pattern: str, correlation: str, since: datetime | None, asked: bool) -> list[Envelope]:
+        """One domain's part of a chain: from ``since``, then the newest if there is more than that and the caller didn't
+        ask for that start. With no start to go by, it looks further back."""
         stream = await self.relay.stream_for(pattern)
         found: dict[str, Envelope] = {}
         reads: list[tuple[int, dict[str, Any]]] = []
         if since is not None:
             reads.append((CHAIN_SCAN, {"deliver_policy": js_api.DeliverPolicy.BY_START_TIME, "opt_start_time": since}))
-        newest = max(1, (await self.relay.js.stream_info(stream)).state.last_seq - CHAIN_NEWEST + 1)
-        reads.append((CHAIN_NEWEST, {"deliver_policy": js_api.DeliverPolicy.BY_START_SEQUENCE, "opt_start_seq": newest}))
+        if not asked:
+            back = CHAIN_NEWEST if since is not None else CHAIN_NEWEST * 4
+            newest = max(1, (await self.relay.js.stream_info(stream)).state.last_seq - back + 1)
+            reads.append((back, {"deliver_policy": js_api.DeliverPolicy.BY_START_SEQUENCE, "opt_start_seq": newest}))
         for most, start in reads:
             cfg = js_api.ConsumerConfig(
                 filter_subject=pattern, ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0, **start
             )
             sub = await self.relay.js.pull_subscribe(pattern, stream=stream, config=cfg)
+            left, read = 1, 0
             try:
-                left, read = (await sub.consumer_info()).num_pending or 0, 0
+                left = (await sub.consumer_info()).num_pending or 0
                 while left and read < most:
                     msgs = await sub.fetch(min(500, left, most - read), timeout=2)
                     read, left = read + len(msgs), msgs[-1].metadata.num_pending
