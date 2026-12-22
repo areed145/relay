@@ -39,6 +39,7 @@ from nats.js import api as js_api
 from nats.js.errors import BucketNotFoundError, KeyNotFoundError, NoKeysError
 from nats.js.kv import KeyValue
 
+from .durables import assign
 from .envelope import Envelope, utcnow
 from .subjects import matches
 
@@ -467,13 +468,17 @@ class StateKeeper:
         self.tasks: list[asyncio.Task[None]] = []
 
     async def start(self) -> None:
-        for i, route in enumerate(self.cfg.state.routes):
-            durable = f"relay-state-{self.cfg.site}-{i}"
-            self.tasks.append(await self.relay.consume(route.match, durable, self._handler(route), deliver="all"))
+        routes: dict[str, list[StateRoute]] = {}
+        for route in self.cfg.state.routes:
+            routes.setdefault(route.match, []).append(route)
+        names = await assign(self.relay, f"relay-state-{self.cfg.site}", list(routes))
+        for pattern, durable in names.items():
+            self.tasks.append(await self.relay.consume(pattern, durable, self._handler(routes[pattern]), deliver="all"))
 
-    def _handler(self, route: StateRoute) -> Any:
+    def _handler(self, routes: list[StateRoute]) -> Any:
         async def handle(env: Envelope) -> None:
-            for c in components_from(env, route):
-                await self.view.put(c)
+            for route in routes:
+                for c in components_from(env, route):
+                    await self.view.put(c)
 
         return handle

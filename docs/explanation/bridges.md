@@ -86,6 +86,9 @@ through a durable consumer, so a historian that was down catches up, and writes 
 Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
 envelope's `time`. A value that isn't a number is skipped. Sigint reads the same bucket for its monitors.
 
+A route whose `match` changes is read again from the start of the stream. Points already written are written over with
+the same values.
+
 ## Pager
 
 The `notify` bridge gets pages to people's phones, with a link into Conn. Dispatch decides who is told, when and in what

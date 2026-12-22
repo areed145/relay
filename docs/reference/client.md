@@ -43,6 +43,11 @@ envs = await relay.replay("ha.hewie.state.changed", since=yesterday, limit=500)
 a restart. A handler that raises is retried with backoff; after `max_deliver` tries (default 5) the message goes to
 dead letters with the error. Raise `relay.Reject` for a message that will never succeed, to skip the retries.
 
+A durable asked for with another pattern changes to it. With `deliver="new"` (the default) it keeps its place and its
+order: what it missed on subjects both patterns cover is still handled, and subjects only the new one covers start from
+the change. With `all` or `since` it starts again from there, so the handler sees messages it has seen before. This
+holds within one stream; on a hub, a pattern in another domain makes a new consumer and leaves the old one behind.
+
 ## Last values
 
 | Method | Does |

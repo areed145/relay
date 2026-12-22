@@ -25,7 +25,8 @@ overwrites it, so a link that comes back with a backlog can't roll the view back
 
 Which messages set components, and where each part sits in the payload, is configuration (`state.routes`). The
 default reads the Home Assistant bridge's `ha.*.state.changed`, whose payload carries `component` (the entity's
-`device_class`, else its domain) and `quality`.
+`device_class`, else its domain) and `quality`. A route whose `match` changes is read from the start of the stream, so
+it has its last values at once.
 
 ## Quality
 
