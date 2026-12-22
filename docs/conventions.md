@@ -302,6 +302,8 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
   its other secrets. A limit keeps a busy day from filling the host.
 - **Sign-in.** With a token configured, a browser gives it once and keeps a signed cookie for that console only. A
   deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token.
+- **Open means read-only.** Without a sign-in, or without a token to sign in with, nobody has said who they are, so the
+  console only shows things. `http.console_act` lets such a console act as the person the piece is configured for.
 - **Addresses.** `/#<tab>` opens a tab, and the page keeps its address on the tab a person is on.
 - **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
   action has a key in the footer to tap.
@@ -468,10 +470,11 @@ missing files and settings.
 | Piece | Gap |
 |---|---|
 | Lattice | Starlette instead of FastAPI; errors as `{"error": "..."}`; no MCP server; info at `/api` rather than `/api/info`; lists return their own key (`entities`, `records`) rather than `items`; the default branch on GitHub is not `main` |
-| Sigint | Routes at the root rather than under `/api/`; health at `/health`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098; `--connect` rather than `--url`; terminal console uses green as its accent instead of the shared tokens |
+| Sigint | Routes at the root rather than under `/api/`; health at `/health`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098; terminal console uses green as its accent instead of the shared tokens |
 | Lattice and Sigint | Terminal banners still draw the old logos; neither publishes on Relay yet ([phase 2](https://github.com/areed145/relay/milestone/2)) |
 | Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
-| Lattice, Sigint | The terminal console isn't served in the browser yet; `/` is the web page |
-| Dispatch, Helm, Seer, Conn | No terminal console yet; lists page by `limit` only and return bare arrays |
+| Helm, Seer | No terminal console yet |
+| Lattice, Sigint | A terminal console opened without a sign-in can still change things |
+| Dispatch, Helm, Seer, Conn | Lists page by `limit` only and return bare arrays |
 | Relay | `/healthz` returns 503 without NATS; that check moves to `/readyz` |
 | All seven | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback |

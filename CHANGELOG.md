@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
 - `/` is now the terminal console; the web page moved to `/web` (#158).
+- The conventions and decision record 5: a terminal console opened without a sign-in only shows things unless told to act. Dispatch and Conn have consoles now, and Lattice and Sigint serve theirs (#174).
 
 ### Fixed
 
