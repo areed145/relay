@@ -13,7 +13,7 @@ import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
@@ -30,6 +30,10 @@ from .store import open_store
 from .subjects import Kind, Subject, SubjectError, check_pattern
 from .topology import apply as apply_streams
 from .topology import dlq_stream, domain_stream, plan, site_stream
+
+if TYPE_CHECKING:
+    from .bridges.notify import NotifyBridge
+    from .reach import Reach
 
 log = logging.getLogger("relay.service")
 
@@ -85,6 +89,8 @@ class RelayService:
         self.space = SpaceWatch(self.relay, cfg.space)
         self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space)
         self._guard_tasks: list[asyncio.Task[None]] = []
+        self.pager: NotifyBridge | None = None  # the running one, when this node runs it
+        self._reach: Reach | None = None
         self.started = time.time()
 
     # -- lifecycle -------------------------------------------------------------------------------------------
@@ -164,6 +170,30 @@ class RelayService:
         )
         errors = self.registry.errors(env)
         return {"ok": not errors, "kind": kind, "schema": env.schema_version, "errors": errors}
+
+    # -- how people are reached ------------------------------------------------------------------------------
+    def reach(self) -> Reach:
+        """How each person is reached, through the first ``notify`` bridge that delivers pages. A node that doesn't run it
+        (the MCP server, the command line, a bridge on its own) reads the same config and store."""
+        from .bridges import build
+        from .bridges.notify import NotifyBridge
+        from .reach import Reach
+
+        if self._reach is None or (self.pager and self._reach.pager is not self.pager):
+            pager = self.pager
+            for bc in self.cfg.bridges if pager is None else []:
+                if bc.enabled and bc.type == "notify" and any(r.get("page") for r in bc.options.get("routes") or []):
+                    try:
+                        built = build(self.relay, bc)
+                    except ValueError as e:
+                        raise LookupError(str(e)) from e
+                    if isinstance(built, NotifyBridge):
+                        built.store, pager = self.registry.store, built
+                        break
+            if pager is None:
+                raise LookupError("this Relay delivers no pages: it has no notify bridge with a page route")
+            self._reach = Reach(pager, self.registry.store)
+        return self._reach
 
     # -- messages --------------------------------------------------------------------------------------------
     async def publish(

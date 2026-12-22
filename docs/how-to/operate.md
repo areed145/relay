@@ -59,7 +59,8 @@ A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NA
 ## Backups
 
 The streams live in each NATS server's JetStream store (`/data/jetstream`). The registry lives in the Relay store
-and in the kind files, which are in git. A stream drops messages older than its `max_age`,
+and in the kind files, which are in git. How people [chose to be reached](page-people.md#let-people-choose) is only in the
+Relay store, so back it up. A stream drops messages older than its `max_age`,
 and its oldest past its `max_bytes`.
 Readings belong in the time series store. The history of alerts, cases, commands and answers is in the hub's streams
 [for five years](../explanation/topology.md#retention), so include the hub's `nats-data` volume in the host's backups. Stop NATS while it is copied, or take a copy of the running

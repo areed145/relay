@@ -24,6 +24,13 @@ with a single way to reach people, its failure is silent: with Home Assistant do
 - **People accept in Conn, from every channel.** Each page is a link. A button that accepted by itself would need a
   credential inside the page, readable by whoever holds the phone or the mailbox, and Dispatch wouldn't know who
   pressed it ([decision 6](0006-who-is-asking.md)).
+- **People change their own ways, and the site's config stays the start** ([#223](https://github.com/areed145/relay/issues/223)).
+  The channels and their passwords are the site's. Which of them reach a person, and when, is theirs to say, in Conn, kept in
+  Relay's store beside the config. The other way, writing the config from a screen, would put one person's change in
+  everyone's file. Nobody else can change it, not even for them, and no agent can.
+- **A way works once its person said a test page arrived.** No service can say that. A new address starts out untested, and a
+  way whose service refuses pages shows as failing. Relay knows this and Dispatch knows who is on call, so Conn is where the
+  two meet.
 - **Delivered means the service took it.** None of these can say more, so an unanswered page climbs, as before.
 
 ## The channels
@@ -43,6 +50,9 @@ and email are where work sites already are.
 
 ## What it costs
 
+- The config no longer says everything about who is reached how. `relay reach` does, and Relay's store belongs in the backups.
+- Relay has one token, so until people sign in to Conn, whoever opens it can say they are someone else and change how that person
+  is reached.
 - A page can arrive more than once, on two channels.
 - A service that has a page and doesn't answer within a minute may get it again: a page twice beats a page lost.
 - The bridge remembers in memory which pages went a conditional way. After a restart, the "cleared" note for one of

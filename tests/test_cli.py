@@ -143,5 +143,5 @@ def test_every_command_signs_in_to_the_broker(
     with pytest.raises(TimeoutError):  # it listens until it is stopped
         asyncio.run(listen())
     assert "listening on demo.>" in capsys.readouterr().err
-    others = {None, "serve", "kinds", "bridge", "mcp"}  # these don't connect, or sign in through Relay.from_config
+    others = {None, "serve", "kinds", "reach", "bridge", "mcp"}  # these don't connect, or sign in through Relay.from_config
     assert {a[0] for a in ran} | {"sub"} | others == set(COMMANDS)  # a new command belongs in one of them

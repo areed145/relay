@@ -33,6 +33,7 @@ bridges:
       case: "http://127.0.0.1:8310/m/#/case/{case_id}"
       triage: "http://127.0.0.1:8310/m/#/"
       command: "http://127.0.0.1:8310/m/#/command/{command_id}"
+      reach: "http://127.0.0.1:8310/m/#/reach/{test}"
       handover: "http://127.0.0.1:8310/m/#/handover/{handover_id}"
     routes:
       - {match: "work.*.page.*", page: true}     # Dispatch says who, when and in what words

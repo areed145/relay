@@ -105,6 +105,12 @@ def build_server(service: RelayService) -> Any:
         return await svc.messages(subject, since=datetime.fromisoformat(since) if since else None, limit=max(1, min(limit, 500)))
 
     @mcp.tool
+    def reachable(people: list[str] | None = None) -> list[dict[str, Any]]:
+        """Whether each person has a working way to be paged: confirmed, untested, failing or none, and what is wrong.
+        Only a person can change how they are reached, in Conn."""
+        return svc.reach().people(people)
+
+    @mcp.tool
     async def streams() -> list[dict[str, Any]]:
         """JetStream streams on this node: message counts, and how far behind each source site is."""
         await _ready()

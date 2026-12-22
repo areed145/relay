@@ -21,4 +21,5 @@ relay mcp -c /etc/relay/relay.yaml --transport http --port 8097
 | `recent_messages` | Stored messages on a subject pattern |
 | `streams` | Streams, counts and source lag |
 | `consumers` | Durable consumers and their lag |
+| `reachable` | Whether each person has a working way to be paged, and what is wrong. Only a person can change it |
 | `dead_letters` | What couldn't be handled, and why |

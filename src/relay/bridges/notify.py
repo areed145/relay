@@ -19,8 +19,12 @@ how to reach each person. A ``page: true`` route delivers such a message as it i
         case: "https://conn.field.example/m/#/case/{case_id}"
         triage: "https://conn.field.example/m/#/"
         command: "https://conn.field.example/m/#/command/{command_id}"
+        reach: "https://conn.field.example/m/#/reach/{test}"    # a test page: opening it says it arrived
       routes:
         - {match: "work.*.page.*", page: true}
+
+A person can put their own ways in place of these (:mod:`relay.reach`), on any channel that doesn't say ``choose: false``
+(a webhook has to say ``choose: true``).
 
 One channel for everybody can be written shorter, as ``target``, with ``phones`` for ``people`` and ``services`` for
 ``everyone``::
@@ -73,6 +77,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from itertools import groupby
 from typing import Any
 
@@ -81,6 +86,7 @@ import httpx
 from ..client import Reject
 from ..durables import follow
 from ..envelope import Envelope
+from ..store import ReachRow
 from ..subjects import check_pattern, matches
 from . import Bridge
 from .channels import AT_ONCE, Channel, Page, Undelivered
@@ -90,6 +96,7 @@ from .templating import fields, fill, wanted
 WHENS = ("always", "failed", "unanswered")
 TAGS_KEPT = 1000  # tags whose pages went a way that isn't always used, remembered so what follows goes there too
 RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
+STORE_WAIT_S = 3.0  # for a person's own ways; past it a page goes by the last ones read, or the site's
 DONE_KEPT = 1000  # messages that were delivered, remembered in case the broker didn't hear so and sends one again
 Key = tuple[str, str, str]  # what went where: tag, channel, address
 
@@ -131,6 +138,7 @@ class NotifyBridge(Bridge):
         ]
         self.channels, self.people, self.everyone = self._ways(client)
         self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
+        self._own: dict[str, ReachRow | None] = {}  # what people chose, as last read, for when the store doesn't answer
         self._done: dict[str, None] = {}  # ids of messages that were delivered
         self._room = {name: asyncio.Semaphore(AT_ONCE) for name in self.channels}
         self._went: dict[str, set[Way]] = {}  # tag -> the ways not always used that took a page about it
@@ -183,8 +191,28 @@ class NotifyBridge(Bridge):
             except ValueError as e:
                 raise ValueError(f"bridge {self.name!r}, {who}: {e}") from None
             ways.append(Way(str(channel), str(address), when))
+        try:
+            self.check_ways(who, ways)
+        except ValueError as e:
+            raise ValueError(f"bridge {self.name!r}: {e}") from None
+        return ways
+
+    def check_ways(self, who: str, ways: list[Way]) -> None:
+        if unknown := {w.when for w in ways} - set(WHENS):
+            raise ValueError(f"when is one of {', '.join(WHENS)}, not {', '.join(sorted(unknown))}")
         if ways and ways[0].when != "always":
-            raise ValueError(f"bridge {self.name!r}: the first way to reach {who} must be for every page")
+            raise ValueError(f"the first way to reach {who} must be for every page")
+
+    def usable(self, who: str, kept: list[dict[str, str]]) -> list[Way]:
+        """The ways someone chose that the config still allows. Without the first, the next is for every page."""
+        ways: list[Way] = []
+        for w in kept:
+            try:
+                self.channels[w["channel"]].check(w["address"])
+            except (KeyError, ValueError):
+                self.log.warning("%s chose a way on %r that this site doesn't have any more", who, w.get("channel"))
+                continue
+            ways.append(Way(w["channel"], w["address"], w["when"] if ways else "always"))
         return ways
 
     # -- what a message says ---------------------------------------------------------------------------------------
@@ -228,9 +256,20 @@ class NotifyBridge(Bridge):
         ]
 
     # -- getting it there ------------------------------------------------------------------------------------------
-    def ways(self, page: Page) -> list[Way]:
+    async def own(self, who: str) -> list[Way]:
+        """The ways someone chose for themselves, or none. A store that fails or hangs never holds up a page."""
+        if self.store is None or not who:
+            return []
+        try:
+            self._own[who] = await asyncio.wait_for(asyncio.to_thread(self.store.reach, who), STORE_WAIT_S)
+        except Exception as e:
+            self.log.warning("can't read how %s chose to be reached (%s): using what was last read", who, type(e).__name__)
+        row = self._own.get(who)
+        return self.usable(who, row.ways) if row and row.ways else []
+
+    def ways(self, page: Page, own: list[Way] | None = None) -> list[Way]:
         """The ways to a page's person, or everyone's when it names nobody we know, that this page may go."""
-        found = self.people.get(page.to) or self.everyone
+        found = own or self.people.get(page.to) or self.everyone
         if not found:
             where = "people" if self.options.get("channels") else "target.phones"
             raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's {where}")
@@ -253,13 +292,15 @@ class NotifyBridge(Bridge):
             if key not in reached:
                 if key not in tries:
                     tries[key] = asyncio.create_task(self._try(page, way))
-                if problem := await tries[key]:
+                problem = await tries[key]
+                await self._note(page, way, problem)
+                if problem:
                     failed.append(problem)
                     return
                 reached.add(key)
             took = True
 
-        ways = [w for w in self.ways(page) if self.channels[w.channel].shows(page)]
+        ways = [w for w in self.ways(page, await self.own(page.to)) if self.channels[w.channel].shows(page)]
         for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):
             if not fallback:
                 await asyncio.gather(*(use(w) for w in group))
@@ -269,6 +310,24 @@ class NotifyBridge(Bridge):
                     await use(way)
         if failed:
             raise failed[0]
+
+    async def deliver(self, page: Page, way: Way) -> Undelivered | None:
+        """Send a page one way, whatever that way is for, and keep how it went."""
+        problem = await self._try(page, way)
+        await self._note(page, way, problem)
+        return problem
+
+    async def _note(self, page: Page, way: Way, problem: Undelivered | None) -> None:
+        """Keep how a way went for its person, so Conn can say when someone on call can't be reached."""
+        if self.store is None or not page.to:
+            return
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        what = {"problem": str(problem), "failed": now} if problem else {"sent": now, "problem": None, "failed": None}
+        note = partial(self.store.note_try, page.to, way.channel, way.address, **what)
+        try:
+            await asyncio.wait_for(asyncio.to_thread(note), STORE_WAIT_S)
+        except Exception as e:
+            self.log.warning("can't keep how a page to %s went (%s)", page.to, type(e).__name__)
 
     async def _try(self, page: Page, way: Way) -> Undelivered | None:
         """Send a page one way, and say what went wrong. A channel that hangs has only so many pages waiting on it."""

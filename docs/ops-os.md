@@ -145,7 +145,8 @@ person has accepted. See [A handover is an offer](explanation/decisions/0007-a-h
    filter and the flame sensor; respond within 2 hours; priority normal in `away`. It publishes
    `sigint.<site>.alert.opened` with the furnace's Lattice id and the time until the house falls below 10 °C.
 3. **Dispatch** opens a case in triage, sets its impact from Lattice (the furnace heats the whole house), and pages
-   whoever is on call: it reads the rota, writes the page, and Relay's notify bridge delivers it. With no answer, the
+   whoever is on call: it reads the rota, writes the page, and Relay's notify bridge delivers it, the way each person
+   chose in Conn. With no answer, the
    page climbs to the next level. The person accepts it from their phone; time to accept starts there.
 4. **Seer** starts investigating as the case opens: recent commands, mode changes, past cases on this furnace and its
    linked manual. It posts hypotheses marked validated or not, each with evidence, and proposes the playbook's next

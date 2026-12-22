@@ -73,6 +73,8 @@ class Channel(abc.ABC):
     quiets: bool = False  # can arrive without a sound
     replaces: bool = False  # a page with the same tag takes the place of the one before it
     withdraws: bool = False  # can take a page away
+    chosen: ClassVar[bool] = True  # people may put themselves on it, unless its ``choose`` says otherwise
+    address_is: ClassVar[str] = "The address there"  # what someone who puts themselves on it has to give
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         self.name = name
@@ -105,6 +107,21 @@ class Channel(abc.ABC):
     def check(self, address: str) -> None:  # noqa: B027 - most channels take any address
         """Raise ``ValueError`` for an address that can never work, so the config is refused rather than a page lost."""
 
+    @property
+    def open(self) -> bool:
+        """Whether a person may put themselves on this channel."""
+        return bool(self.options.get("choose", self.chosen))
+
+    def check_chosen(self, address: str) -> None:
+        """As :meth:`check`, for an address a person typed: nothing but one plain address."""
+        if not address or address != address.strip() or len(address) > 200 or not address.isprintable():
+            raise ValueError(f"that isn't one address on {self.name}")
+        self.check(address)
+
+    async def addresses(self) -> list[str]:
+        """The addresses there are to pick from, when the service has a list of them."""
+        return []
+
     def can(self) -> dict[str, bool]:
         return {"quiet": self.quiets, "replace": self.replaces, "withdraw": self.withdraws}
 
@@ -135,10 +152,33 @@ class HomeAssistant(HttpChannel):
     type = "homeassistant"
     token_env = "HA_TOKEN"
     quiets = replaces = withdraws = True
+    address_is = "Your phone's name in Home Assistant, such as mobile_app_adams_phone"
+
+    @property
+    def url(self) -> str:
+        return str(self.options.get("url", "http://homeassistant.local:8123")).rstrip("/")
+
+    def check(self, address: str) -> None:
+        # it becomes part of the URL, and any other service there would be control
+        if not re.fullmatch(r"[A-Za-z0-9_]+", address):
+            raise ValueError(f"channel {self.name!r}: {address!r} isn't a notify service (letters, digits and _)")
+
+    def check_chosen(self, address: str) -> None:
+        super().check_chosen(address)
+        if not address.startswith("mobile_app_"):
+            raise ValueError(f"{self.name} reaches phones: give the name that starts with mobile_app_")
+
+    async def addresses(self) -> list[str]:
+        """The phones with Home Assistant's app."""
+        try:
+            r = await self.client.get(f"{self.url}/api/services", headers=self.headers, timeout=CONNECT_S)
+            services = next((d.get("services") or {} for d in r.json() if d.get("domain") == "notify"), {})
+        except (httpx.HTTPError, ValueError, AttributeError, TypeError):
+            return []  # they are only suggestions
+        return sorted(s for s in services if str(s).startswith("mobile_app_"))
 
     async def send(self, page: Page, address: str) -> None:
-        base = str(self.options.get("url", "http://homeassistant.local:8123")).rstrip("/")
-        await self.call("POST", f"{base}/api/services/notify/{address}", self.body(page))
+        await self.call("POST", f"{self.url}/api/services/notify/{address}", self.body(page))
 
     def body(self, page: Page) -> dict[str, Any]:
         data: dict[str, Any] = {"tag": page.tag, "group": "ops-os"}
@@ -159,6 +199,7 @@ class Ntfy(HttpChannel):
 
     type = "ntfy"
     quiets = replaces = withdraws = True
+    address_is = "The topic your ntfy app is subscribed to"
     PRIORITIES: ClassVar[dict[str, int]] = {"low": 3, "normal": 3, "high": 4, "urgent": 5}  # 2 makes no sound
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
@@ -187,6 +228,7 @@ class Teams(HttpChannel):
     """Microsoft Teams, through a Workflows webhook. An address is a name in ``webhooks``, whose URL is a secret."""
 
     type = "teams"
+    address_is = "The Teams channel or chat"
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         super().__init__(name, options, client)
@@ -201,6 +243,9 @@ class Teams(HttpChannel):
             raise ValueError(
                 f"channel {self.name!r}: a person's address there is a name in webhooks ({', '.join(self.webhooks)})"
             )
+
+    async def addresses(self) -> list[str]:
+        return sorted(self.webhooks)
 
     async def send(self, page: Page, address: str) -> None:
         card = {"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None, "content": self.card(page)}
@@ -223,6 +268,7 @@ class Email(Channel):
     """Email over SMTP. An address is the person's. With an ``originator``, Outlook shows an Adaptive Card in its place."""
 
     type = "email"
+    address_is = "Your email address"
     PORTS: ClassVar[dict[str, int]] = {"starttls": 587, "tls": 465, "none": 25}
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
@@ -239,6 +285,11 @@ class Email(Channel):
         # threads of its own: the shared ones also look up host names for every other channel
         self._threads = ThreadPoolExecutor(AT_ONCE, thread_name_prefix=f"relay-{name}")
         self.originator = str(options.get("originator", ""))
+
+    def check_chosen(self, address: str) -> None:
+        super().check_chosen(address)
+        if not re.fullmatch(r"[^\s@,;:<>\"()]+@[^\s@,;:<>\"()]+", address):  # one, or a page would go to several people
+            raise ValueError(f"{self.name} needs one email address, such as jo@field.example")
 
     async def send(self, page: Page, address: str) -> None:
         try:
@@ -315,6 +366,7 @@ class Webhook(HttpChannel):
     """Any other pager with an HTTP API: ``body`` shapes the JSON it gets."""
 
     type = "webhook"
+    chosen = False  # Relay can't know what a pager's address may be, or what a page through it costs
 
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         super().__init__(name, options, client)

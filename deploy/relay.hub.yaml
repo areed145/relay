@@ -85,5 +85,6 @@ bridges:
     links:
       case: "http://lake-nuc:8110/m/#/case/{case_id}"
       triage: "http://lake-nuc:8110/m/#/"
+      reach: "http://lake-nuc:8110/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}
