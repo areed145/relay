@@ -48,7 +48,8 @@ tower, a second house behind a hub, and an operations center.
 Once per node, not per site:
 
 - **Helm** asks for a caller with its own token that may change setups, since a setup decides who approves a command. It
-  also keeps the `adapters`, which hold the addresses and secrets of equipment.
+  also keeps the `adapters`, which hold the addresses and secrets of equipment. Give a Home Assistant adapter a `site`, and the config a `lattice` section, and a
+  device added to Lattice needs no edit there.
 - **Dispatch** needs a `paging` section to page anyone (`paging: {}` is enough), and a caller with `may: [setup]` if its
   API asks for a token.
 - **Sigint** needs `LATTICE_URL`, and `LATTICE_TOKEN` if Lattice asks for one.
