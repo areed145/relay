@@ -23,7 +23,10 @@ bridges:
   - name: pager
     type: notify
     target: {type: homeassistant, url: "http://127.0.0.1:8123", token_env: DRILL_HA_TOKEN,
-             services: [mobile_app_adams_phone]}
-    link: "http://127.0.0.1:8110/m/#/case/{case_id}"
+             phones: {adam: [mobile_app_adams_phone]}}
+    links:
+      case: "http://127.0.0.1:8110/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8110/m/#/"
+      command: "http://127.0.0.1:8110/m/#/command/{command_id}"
     routes:
-      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
+      - {match: "work.*.page.*", page: true}     # Dispatch says who, when and in what words

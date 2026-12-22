@@ -1,6 +1,5 @@
 # Relay for the field drill on one machine (drill/gas-lift): the work site's own hub, beside the home one
-# on other ports, with the pager pointed at the drill's stand-in. The pager's only target is Home Assistant's notify
-# service, so the field drill pages a stand-in shaped like it; a field has no Home Assistant.
+# on other ports. A field has no Home Assistant, so its pager posts JSON to a webhook, here the drill's stand-in.
 deployment: field
 site: northfield
 service: relay
@@ -22,13 +21,11 @@ http: {port: 8196}
 bridges:
   - name: pager
     type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8223", token_env: DRILL_PAGER_TOKEN,
-             services: [oncall_operator]}
-    link: "http://127.0.0.1:8210/m/#/case/{case_id}"
+    target: {type: webhook, url: "http://127.0.0.1:8223/pages", token_env: DRILL_PAGER_TOKEN,
+             phones: {jo: [field_operator], sam: [control_room]}}
+    links:
+      case: "http://127.0.0.1:8210/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8210/m/#/"
+      command: "http://127.0.0.1:8210/m/#/command/{command_id}"
     routes:
-      - {match: work.*.task.created, when: {step: triage}, title: "{site}: {title}", message: "New alarm: tap to triage"}
-      - match: control.*.command.requested
-        when: {state: pending}
-        title: "Approve a command at {site}"
-        message: "{action} on {target}: {reason}"
-        link: "http://127.0.0.1:8210/m/#/command/{command_id}"
+      - {match: "work.*.page.*", page: true}     # Dispatch says who, when and in what words

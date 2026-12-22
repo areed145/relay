@@ -130,7 +130,8 @@ with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-a
    filter and the flame sensor; respond within 2 hours; priority normal in `away`. It publishes
    `sigint.<site>.alert.opened` with the furnace's Lattice id and the time until the house falls below 10 °C.
 3. **Dispatch** opens a case in triage, sets its impact from Lattice (the furnace heats the whole house), and pages
-   whoever is on call through the notify bridge. The person accepts it from their phone; time to accept starts there.
+   whoever is on call: it reads the rota, writes the page, and Relay's notify bridge delivers it. With no answer, the
+   page climbs to the next level. The person accepts it from their phone; time to accept starts there.
 4. **Seer** starts investigating as the case opens: recent commands, mode changes, past cases on this furnace and its
    linked manual. It posts hypotheses marked validated or not, each with evidence, and proposes the playbook's next
    step as a typed action.

@@ -22,9 +22,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The gas lift drill reads its 28 assets from Lattice as three `select`s, one for the wells and one each for the compressors and the header, with each tag's role from its Lattice attribute (#101).
 - The lake drill cools the kitchen again within an hour of it warming up, and checks that a second case opens and pages (#159).
 - The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
+- Pages go to people, not phones (#121, #100). A `page: true` route on the `notify` bridge delivers Dispatch's
+  `work.<site>.page.*`: to each person's own phones (`target.phones`), quietly for an update or a "cleared" note, with a link by
+  what the page is about. One delivered late is dropped when a later one replaced it. The new `webhook` target pages
+  through any HTTP API, for a site without Home Assistant. The hub config uses it, so Dispatch needs its `paging`
+  section first. Decision 4 says why Dispatch decides.
+- The drills assert it: the outage's quiet-house page becomes a note, the field's trip rings once and then counts its
+  knock-ons, the tower's expired command and overdue lights reach whoever can act (#113), and the shift change pages
+  only who is on shift (#49).
 - `ha-registry` in the hub's compose file loads the lake's Home Assistant registry into Lattice, at the address in `hub.env`, so the
   Lattice lookup can be switched on. The home deployment page has the steps (#151).
 - A bridge's `entities` lookup takes `enabled`, and the hub config switches the InfluxDB historian and the Lattice lookup with `LAKE_HISTORIAN` and `LAKE_LATTICE`, so a house without those services can turn them off in `hub.env` instead of filling the log with retries. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long the hub keeps Home Assistant events and its site buffer (default 30d and 14d); `relay streams --apply` puts a change into effect.
