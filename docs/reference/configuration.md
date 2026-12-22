@@ -80,6 +80,7 @@ bridges:
 | `RELAY_NATS_URL` | `nats.servers`, comma-separated |
 | `RELAY_NATS_USER`, `RELAY_NATS_PASSWORD`, `RELAY_NATS_CREDS` | NATS credentials, for `relay serve` and every command that connects |
 | `RELAY_TOKEN`, `RELAY_PORT` | `http.token`, `http.port` |
+| `OPS_OS_LINKS` | Where a person opens each piece's console, for the [switcher](console.md#going-to-another-piece): `conn=:8110,relay=:8096`. Every piece reads it, so give them all the same value. |
 
 Bridge secrets are named by each bridge's `token_env`.
 

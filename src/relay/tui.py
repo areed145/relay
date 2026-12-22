@@ -18,7 +18,7 @@ from typing import Any, TypeVar
 from rich.console import RenderableType
 from rich.text import Text
 from textual import on, work
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
 from textual.screen import ModalScreen
@@ -28,6 +28,7 @@ from textual.widgets import DataTable, Footer, Header, Input, Static, TabbedCont
 
 from . import console as C
 from .console import ACCENT, ACCENT_SOFT, BAD, CANVAS, DIM, GOOD, INK, LINE, PANEL, WARN, Node, Row, Unreachable
+from .switcher import Switching
 
 THEME = Theme(
     name="areed145-dark",
@@ -63,6 +64,7 @@ HELP = f"""[b {ACCENT}]Keys[/]
 [b]/[/]      filter this tab
 [b]esc[/]    clear the filter
 [b]r[/]      refresh now
+[b]0[/]      go to another piece, when it is set up
 [b]q[/]      quit
 
 [b {ACCENT}]Messages[/]
@@ -264,7 +266,7 @@ class MessageRows(Rows):
     BINDINGS = [Binding("c", "app.chain", "same correlation"), Binding("space", "app.pause", "pause")]
 
 
-class RelayConsole(App[None]):
+class RelayConsole(Switching[None]):
     TITLE = "relay"
     ENABLE_COMMAND_PALETTE = False
     CSS = f"""
@@ -301,7 +303,7 @@ class RelayConsole(App[None]):
         self.first_tab = tab
         self.splash = splash
         self.every = refresh
-        self.where = node.url
+        self.where = self.switch_base = node.url
         self.rows: dict[str, list[Row]] = {t: [] for t in LISTS}
         self.filters: dict[str, str] = dict.fromkeys(LISTS, "")
         self.pattern = ">"

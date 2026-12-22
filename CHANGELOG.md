@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `0` in the terminal console goes to another piece's, in the same browser tab, and a phone's key bar has a button for it.
+  `OPS_OS_LINKS` says where the pieces are, with one value for all of them. `switcher.py` and `links.py` are shared: `tools/sync_devkit.py`
+  copies them to every piece with a served console (#193).
+
 ### Changed
 
 - The architecture page, the glossary and the onboarding how-to say that Helm reads a target's Home Assistant entity from Lattice, and what a command *acts on* (areed145/helm#23).

@@ -15,7 +15,8 @@ Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`
 about a domain.
 
 A piece whose terminal console is served in the browser also gets Relay's ``terminal.py`` and ``static/terminal.html``,
-which serve it, as they are. A new one starts with an empty ``src/<piece>/terminal.py``.
+which serve it, and ``switcher.py`` and ``links.py``, which go from it to another piece's, as they are. A new one starts with an
+empty ``src/<piece>/terminal.py``.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ SECTION = KIT / "claude-section.md"
 SECTION_HEADING = "## Working here"
 WORKSPACE = "ops-os.code-workspace"
 GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/", ".nats/", ".claude/settings.local.json"]
-TERMINAL = ("terminal.py", "static/terminal.html")
+TERMINAL = ("terminal.py", "links.py", "switcher.py", "static/terminal.html")
 EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
 
 
