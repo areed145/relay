@@ -283,7 +283,7 @@ class Onboarding:
         return self.done
 
     def _check_lattice(self, reg: tuple[dict[str, Any], dict[str, Any]] | None, lessons: list[dict[str, Any]]) -> None:
-        known = {n["name"]: n for n in self._call("lattice", "GET", "/api/ns")["namespaces"]}
+        known = {n["name"]: n for n in self._call("lattice", "GET", "/api")["namespaces"]}
         there = self._call("lattice", "GET", f"/api/ns/{self.site.ns}") if self.site.ns in known else None
         if reg is None and there is None:
             raise OnboardError(f"Lattice has no namespace {self.site.ns}, and site.yaml has no register to fill it with")
