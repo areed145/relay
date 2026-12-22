@@ -12,17 +12,19 @@ the injection header loses pressure, and every well on it loses casing pressure.
 What it checks, in order:
 
 1. Sigint reads the station, its three units and the 24 wells from Lattice, with their historian tags; Lattice also
-   knows which station each well takes its lift gas from.
+   says which way a failure travels: a unit takes its station down, and the station the wells it lifts.
 2. Before the trip: GL-07's low casing pressure opens an alarm, a case, a page; the operator accepts it in Conn and
-   Seer briefs it.
-3. The trip: unit B, the header and 23 more wells alarm. Each alarm is its own case and its own page (the flood).
-4. Triage in Conn: the operator accepts the trip and merges the header's and the 23 wells' cases into it, one by
-   one. Sigint labels the trip ``true`` and the rest ``consequential``; GL-07's case stays its own.
-5. Seer briefs the trip from the field's lessons, on the trip's chain.
+   Seer briefs it, without the lesson about trips, because nothing upstream is wrong.
+3. The trip: unit B, the header and 23 more wells alarm. Sigint names the trip in the other 24, so Dispatch opens one
+   case, sends one page, and lists the 24 on it. GL-07's alarm is older than the trip and keeps its own case.
+4. The operator accepts the trip in Conn; nobody merges anything. Sigint labels the trip ``true`` and counts the rest
+   as consequential. Conn's case page lists the 24 in one block and one line of the timeline.
+5. Seer briefs the trip from the field's lessons, on the trip's chain, and Conn shows what it answered.
 6. The operator asks Helm to start unit B; the pager asks the control room to approve; the operator can't approve
    their own command, and the supervisor approves it in Conn. The command runs (on the "log" adapter) on the trip's
    correlation, so Conn's case page shows alert, case, answer and command as one chain.
-7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case, and GL-07's stays open.
+7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case after the last one, and GL-07's
+   stays open.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -39,7 +41,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, never, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, never, section, step, until  # noqa: E402
 
 TRIP_UNIT = "glc-unit-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
@@ -65,7 +67,7 @@ def drill(s: Stack) -> int:
     step(f"{TRIP_UNIT} is {unit.entity} ({unit.name}); its tags: {', '.join(unit.tags.values())}")
     glc = s.entity("af_element=northfield/GLC")
     fed = s.neighbors(glc, "lift_gas_from")
-    step(f"Lattice: {len(fed)} wells take their lift gas from GLC ({glc}); nothing downstream reads that yet")
+    step(f"Lattice: {len(fed)} wells take their lift gas from GLC ({glc})")
     report["wells_on_header"] = len(fed)
     lesson_id = s.lessons["glc-trip"]
 
@@ -103,9 +105,9 @@ def drill(s: Stack) -> int:
     )
     cited = (brief.get("result") or {}).get("lessons") or []
     step(f"Seer briefed it: {(brief.get('result') or {}).get('answer', '').splitlines()[0]}")
-    if cited:
-        note("Seer cited the lesson about GLC trips for GL-07's own fault, before any trip: lessons match on words")
-    report["gl07_brief_cites_trip_lesson"] = bool(cited)
+    assert not cited, f"relay#104: nothing upstream of GL-07 is wrong, so the lesson about trips doesn't apply: {cited}"
+    step("It cites no lesson: the one about GLC trips waits for a trip")
+    report["gl07_brief_cites_trip_lesson"] = False
 
     # -- 3. the trip ----------------------------------------------------------------------------------------------------
     section("The trip: unit B stops, the header falls, the wells lose lift")
@@ -123,52 +125,60 @@ def drill(s: Stack) -> int:
         f"{TRIP_UNIT}, glc and {len(swept)} wells (GL-07's stays open as it was)"
     )
     per10 = pd.Series(1.0, index=sorted(pd.Timestamp(e.start) for e in opened)).rolling("10min").sum()
-    trip_cases = {e.asset: case_for(e.id, 60) for e in opened}
-    in_triage = [c for c in cases(triage="pending")]
-    step(f"Dispatch opened {len(trip_cases)} cases, all waiting in triage ({len(in_triage)} in the queue)")
-    until("a page per case", lambda: len(PAGES) - pages_before >= len(trip_cases), 60)
+    trip_alert = by_asset[TRIP_UNIT]
+    knock_on = {k: e for k, e in by_asset.items() if k != TRIP_UNIT}
+    assert len(knock_on) == 24, sorted(knock_on)
+    assert trip_alert.consequence_of is None, trip_alert.consequence_of
+    astray = {k: e.consequence_of for k, e in knock_on.items() if e.consequence_of != trip_alert.id}
+    assert not astray, f"relay#98: alerts that don't name the trip: {astray}"
+    assert log.get(gl07.id).consequence_of is None, "GL-07's fault is older than the trip"
+    step(f"The other {len(knock_on)} name the trip in consequence_of; GL-07's doesn't")
+    trip = case_for(trip_alert.id, 60)
+
+    def trip_case() -> dict[str, Any]:
+        return s.case(trip["id"])
+
+    held = until("the knock-ons to join the trip's case", lambda: (c := trip_case()) and len(c["alerts"]) == 25 and c, 60)
+    assert {a["id"] for a in held["alerts"] if a["joined"] == "grouped"} == {e.id for e in knock_on.values()}
+    new_cases = [c for c in cases() if c["id"] != gl07_case["id"]]
+    assert [c["id"] for c in new_cases] == [trip["id"]], [c["title"] for c in new_cases]
+    step(f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alerts joined it")
+    reached = [x["name"] for x in held["impact"]]
+    fed_names = {e["name"] for e in fed}
+    assert fed_names <= set(reached), reached
+    step(f"It says what the trip affects, from Lattice: {reached[0]} and {len(fed_names)} wells")
+    until("the trip's page", lambda: len(PAGES) > pages_before, 30)
+    never("a second page for one trip", lambda: len(PAGES) - pages_before > 1, 5)
     flood_pages = PAGES[pages_before:]
-    span = flood_pages[-1]["at"] - flood_pages[0]["at"]
-    step(f"The pager sent {len(flood_pages)} pages to one phone in {span:.0f} s of wall time")
+    assert trip["id"] in json.dumps(flood_pages[0]), flood_pages[0]
+    step(f"The pager sent one page: '{flood_pages[0]['title']}'")
     report["pages"] = len(flood_pages)
     report |= {
         "alerts": len(opened),
-        "cases": len(trip_cases),
+        "cases": len(new_cases),
         "worst_10min_alarms": int(per10.max()),
         "plant_minutes_first_to_last": round((last - first).total_seconds() / 60),
         "replay_seconds": round(time.time() - t_flood, 1),
     }
-    note(
-        f"ISA-18.2 calls more than 10 alarms in 10 minutes for one operator a flood: the worst 10 minutes here had "
-        f"{int(per10.max())}"
+    step(
+        f"ISA-18.2 calls more than 10 alarms in 10 minutes a flood: the worst 10 minutes here had {int(per10.max())}, "
+        f"and the operator got one"
     )
 
-    # -- 4. triage: accept the trip, merge the rest into it -------------------------------------------------------------
-    section("Triage in Conn: one cause, many symptoms")
-    trip = trip_cases[TRIP_UNIT]
+    # -- 4. triage: accept the trip, and nothing else -------------------------------------------------------------------
+    section("Triage in Conn: one cause, one case")
     conn_act("accept_case", trip["id"], "jo").raise_for_status()
     step(f"jo accepted '{trip['title']}' ({trip['priority']})")
-    t0 = time.time()
-    merged = 0
-    for asset, c in trip_cases.items():
-        if asset == TRIP_UNIT:
-            continue
-        conn_act("merge_case", c["id"], "jo", into=trip["id"]).raise_for_status()
-        merged += 1
-    step(f"jo merged {merged} cases into it, one tap each ({time.time() - t0:.1f} s here; on a phone, minutes)")
-    report["merges_by_hand"] = merged
-    until(
-        "Sigint's consequential labels",
-        lambda: all(
-            (e := log.get(by_asset[k].id)) is not None and e.label == "consequential" for k in by_asset if k != TRIP_UNIT
-        ),
-    )
-    until("the trip's label", lambda: (e := log.get(by_asset[TRIP_UNIT].id)) is not None and e.label == "true")
-    step(f"Sigint labelled the trip true and the {merged} others consequential")
-    tc = http.get(f"{s.url('dispatch')}/cases/{trip['id']}").json()
-    assert tc["occurrences"] == merged + 1, tc["occurrences"]
+    until("the trip's label", lambda: (e := log.get(trip_alert.id)) is not None and e.label == "true")
+    records = sg.kpis()["records"]
+    consequential = sum(rec["consequential"] for rec in records)
+    assert consequential == len(knock_on), {rec["record"]: rec["consequential"] for rec in records if rec["events"]}
+    step(f"Sigint labelled the trip true and counts the {consequential} others as consequential; nobody merged a case")
+    report["merges_by_hand"] = 0
+    tc = trip_case()
+    assert tc["occurrences"] == len(knock_on) + 1, tc["occurrences"]
     g7 = http.get(f"{s.url('dispatch')}/cases/{gl07_case['id']}").json()
-    assert g7["state"] == "open" and g7["triage"] == "accepted"
+    assert g7["state"] == "open" and g7["triage"] == "accepted" and len(g7["alerts"]) == 1
     step(f"The trip's case counts {tc['occurrences']} occurrences; GL-07's case is still its own ({g7['state']})")
 
     # -- 5. Seer's brief ------------------------------------------------------------------------------------------------
@@ -186,6 +196,7 @@ def drill(s: Stack) -> int:
     )
     res = brief.get("result") or {}
     assert lesson_id in (res.get("lessons") or []), res
+    assert res["lessons"][0] == lesson_id, res["lessons"]
     step(f"Seer's answer cites the lesson: {res['answer'].splitlines()[-1]}")
 
     # -- 6. the restart, through Helm -----------------------------------------------------------------------------------
@@ -246,22 +257,24 @@ def drill(s: Stack) -> int:
     cv = http.get(f"{s.url('conn')}/api/command/{cmd['id']}").json()
     assert cv["command"]["state"] == "succeeded"
     report["chain_kinds"] = kinds
+    listed = [a for a in view["case"]["alerts"] if a["joined"] == "grouped"]
+    assert len(listed) == len(knock_on) and all(a["title"] for a in listed), listed
+    joins = [m for m in view["timeline"] if m["kind"] == "work.case.repeated"]
+    assert len(joins) <= 2 and all(m["what"] for m in joins), joins  # relay#103: it was 24 blank lines
+    said = next(m["what"] for m in view["timeline"] if m["kind"] == "agents.answer.given")
+    assert said == next(line.strip() for line in res["answer"].splitlines() if line.strip()), said
+    step(f"It lists the {len(listed)} alarms the trip set off, in {len(joins)} timeline line(s), and Seer's answer: {said}")
 
     # -- 7. recovery ----------------------------------------------------------------------------------------------------
     section("The header recovers")
-
-    def trip_case() -> dict[str, Any]:
-        out: dict[str, Any] = http.get(f"{s.url('dispatch')}/cases/{trip['id']}").json()
-        return out
-
-    waiting: list[str] | None = None  # the merged alerts still open when the trip itself cleared
+    waiting: list[str] | None = None  # the knock-ons still open when the trip itself cleared
     t = at["after"]
     while t < data.index[-1]:  # in 15 minute polls, as Sigint would read the historian
         replay(t, t + pd.Timedelta(minutes=15))
         t += pd.Timedelta(minutes=15)
         if waiting is None and log.get(by_asset[TRIP_UNIT].id).open is False:
             waiting = sorted(e.asset for e in log.all() if e.open and e.asset != OWN_FAULT)
-            if waiting:  # relay#99: the case holds its merged alerts and waits for the last one
+            if waiting:  # relay#99: the case holds its knock-ons and waits for the last one
                 never("the trip's case to close while its wells are still low", lambda: trip_case()["state"] != "open", 3)
                 step(f"Unit B runs again; the trip's case stays open for the {len(waiting)} wells still recovering")
     replay(t, None)
@@ -270,7 +283,7 @@ def drill(s: Stack) -> int:
     step(f"Sigint closed every alert but GL-07's: open now {still}")
     closed = until("Dispatch to close the trip's case", lambda: (c := trip_case())["state"] != "open" and c)
     alerts = (closed.get("data") or {}).get("_alerts") or {}
-    assert closed["state"] == "closed" and len(alerts) == merged + 1 and set(alerts.values()) == {"cleared"}, (
+    assert closed["state"] == "closed" and len(alerts) == len(knock_on) + 1 and set(alerts.values()) == {"cleared"}, (
         closed["state"],
         alerts,
     )

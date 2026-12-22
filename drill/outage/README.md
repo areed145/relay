@@ -34,20 +34,24 @@ sigint/.venv/bin/python relay/drill/outage/drill.py     # about a minute
 ## What it found
 
 The mesh keeps what it promises: hewie kept every alert in its own stream while cut off, and the hub caught up in
-about a second, in order, with nothing lost or doubled. Around it:
+about a second, in order, with nothing lost or doubled.
 
-- *Fixed, and asserted by the drill ([#110](https://github.com/areed145/relay/issues/110)).* Nothing at the lake said
-  hewie went dark; silence read as all clear. Now the lake's Relay calls hewie quiet after one missed heartbeat,
-  Dispatch opens a case and pages, and Conn marks hewie's open cases as having no news since.
-- *Fixed, and asserted ([#102](https://github.com/areed145/relay/issues/102), its site check).* Helm reported success
-  for a command to the house while it was unreachable. Its `site_reachable` interlock now refuses it.
-- *Fixed, and asserted ([#109](https://github.com/areed145/relay/issues/109)).* Sigint at a leaf never heard triage:
-  `work.lake.case.triaged` lived only at the hub. hewie's Relay now keeps it too (`topology.from_hub`).
-- After the link comes back, three pages arrive at once, one and a half to three hours late, two or three of them
-  for alarms that have already cleared, and they say neither.
-- Dispatch's open and close are two consumers: in the backlog a close beat its open, matched no case, and was
-  dropped, so two cases never close (a race: two of three runs; the drill closes them by hand and says so).
-- The outage's own case closed when the power came back, before its symptoms reached the lake, so they can't be
-  merged into it, although Lattice knows they are all on the panel.
+The first runs found six gaps, which the drill now asserts are fixed:
+
+- Nothing at the lake said hewie went dark; silence read as all clear. Now the lake's Relay calls hewie quiet after
+  one missed heartbeat, Dispatch opens a case and pages, and Conn marks hewie's open cases as having no news since
+  ([#110](https://github.com/areed145/relay/issues/110)).
+- Helm reported success for a command to the house while it was unreachable. Its `site_reachable` interlock now
+  refuses it ([#102](https://github.com/areed145/relay/issues/102)).
+- Three pages arrived at once when the link came back, one and a half to three hours late, some for alarms that had
+  already cleared. Sigint names the outage in each of those alarms
+  ([#98](https://github.com/areed145/relay/issues/98)), so they join its case and page nobody
+  ([#72](https://github.com/areed145/relay/issues/72)): the outage is one page.
+- The outage's case closed when the power came back, before its symptoms reached the lake. It now holds them, and
+  closes with the last ([#99](https://github.com/areed145/relay/issues/99)).
+- A close could beat its open in the backlog and leave a case open for good
+  ([#108](https://github.com/areed145/relay/issues/108)).
+- Sigint at a leaf never heard triage: `work.lake.case.triaged` lived only at the hub. hewie's Relay now keeps it too
+  (`topology.from_hub`, [#109](https://github.com/areed145/relay/issues/109)).
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

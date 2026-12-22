@@ -142,6 +142,44 @@ bridges:
     assert cfg.topology.retention("other").max_age == "7d"
 
 
+def test_config_expands_environment_references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    f = tmp_path / "relay.yaml"
+    f.write_text("""
+bridges:
+  - name: lake-ha
+    type: homeassistant
+    url: "ws://${HA_HOST:-homeassistant.local}:8123/api/websocket"
+    path: "${UNSET_NO_DEFAULT}"
+    tags: ["${HA_HOST}"]
+""")
+    monkeypatch.delenv("UNSET_NO_DEFAULT", raising=False)
+    monkeypatch.setenv("HA_HOST", "")
+    assert load_config(f).bridges[0].options["url"] == "ws://homeassistant.local:8123/api/websocket"
+    monkeypatch.setenv("HA_HOST", "192.168.4.20")
+    opts = load_config(f).bridges[0].options
+    assert opts["url"] == "ws://192.168.4.20:8123/api/websocket"
+    assert opts["path"] == "${UNSET_NO_DEFAULT}"
+    assert opts["tags"] == ["192.168.4.20"]
+
+
+def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.MonkeyPatch) -> None:
+    from relay.entities import no_entities, resolver_from
+
+    hub = Path(__file__).parent.parent / "deploy" / "relay.hub.yaml"
+    monkeypatch.delenv("LAKE_LATTICE", raising=False)
+    monkeypatch.delenv("LAKE_HISTORIAN", raising=False)
+    cfg = {b.name: b for b in load_config(hub).bridges}
+    assert cfg["historian"].enabled and resolver_from(cfg["lake-ha"].options["entities"]) is not no_entities
+    monkeypatch.setenv("LAKE_LATTICE", "false")
+    monkeypatch.setenv("LAKE_HISTORIAN", "false")
+    cfg = {b.name: b for b in load_config(hub).bridges}
+    assert not cfg["historian"].enabled
+    assert resolver_from(cfg["lake-ha"].options["entities"]) is no_entities
+    monkeypatch.setenv("LAKE_HA_RETENTION", "7d")
+    topo = load_config(hub).topology
+    assert topo.retention("ha").max_age == "7d" and topo.site_buffer.max_age == "14d"
+
+
 def test_config_refuses_reserved_domains() -> None:
     from relay.config import Config
 

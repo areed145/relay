@@ -11,6 +11,8 @@ roles:
   jo:  [on-call, operator]          # the field operator on call tonight
   sam: [control-room, supervisor]   # the control room supervisor, who approves commands
 
+lattice: {url: "http://127.0.0.1:8195", namespace: field}
+
 processes:
   # An alarm is triaged by the on-call operator (paged), Seer gathers what is known about the entity, and whoever
   # accepted it responds. It closes when Sigint clears the alarm.
@@ -23,8 +25,8 @@ processes:
       - {name: respond, title: Do what the alarm's response says, sla: 1h, escalate_to: supervisor}
 
 triggers:
-  # Every alarm-class alert opens its own case, closed when Sigint closes the alert. A trip and the 24 well alarms it
-  # causes open 26 cases: the trigger keys on the alert, and nothing in a well's alert names the trip upstream.
+  # An alarm-class alert opens a case, closed when Sigint closes the last of its alerts. A trip and the 24 alarms it
+  # sets off are one case: Sigint names the trip in each, and group_by puts them in its case.
   - name: sigint-alarms
     open: "sigint.*.alert.opened"
     close: "sigint.*.alert.closed"
@@ -32,6 +34,9 @@ triggers:
     process: lift-gas-alarm
     triage: true
     feedback: data.alert_id
+    group_by: data.root_entity      # a knock-on, as Sigint marks it, joins its root's case
+    window: 4h
+    impact: {depth: 6}              # ask Lattice what the case affects
     key: [data.alert_id]
     title: "{data[summary]}"
     priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

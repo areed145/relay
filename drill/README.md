@@ -60,7 +60,7 @@ new drills say which of those fixes are patterns every site needs and which belo
 
 | Pattern | Gas lift | Tower | Outage | Shift change | Issues |
 |---|---|---|---|---|---|
-| **Group symptoms under their cause, by what is upstream in Lattice.** The relation is the site's (`lift_gas_from`, `powered_by`, `online_via`, `serves`), never a word in code | 24 wells under one trip | | Freezer, sump and battery all on the panel | | [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72) |
+| **Group symptoms under their cause, by what is upstream in Lattice.** The relation is the site's (`lift_gas_from`, `powered_by`, `online_via`, `serves`), never a word in code. Built: the ontology marks it with `impact`, and both drills assert one case and one page | 24 wells under one trip | | Freezer, sump and battery all on the panel | | [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72) |
 | **A case lives as long as its alerts, in any order they arrive** | Trip closed with 23 symptoms open | | The cause closed before its symptoms reached the hub; a close that beat its open left cases open forever | | [#99](https://github.com/areed145/relay/issues/99), [#108](https://github.com/areed145/relay/issues/108) |
 | **Paging is a policy: to whom, how many, how stale** | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
 | **Who is on, and handing over** | | Relief mid-fault: no hand-off in Conn, no briefing, the command stays with the relieved | | Escalation to the off-shift supervisor; handover one task at a time; the command doesn't move | | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) |
@@ -78,7 +78,7 @@ new drills say which of those fixes are patterns every site needs and which belo
   the permissive read from live state, now including "is the target's site reachable" (the outage drill).
 - **Lessons recalled by entity** ([#104](https://github.com/areed145/relay/issues/104)): the three new drills name
   their lessons' entities and Seer cited the right ones; the miss showed only at the field, where one lesson's words
-  fit a neighbor's fault. Still right in principle, and lower in the order.
+  fit a neighbor's fault. Built with the relations of #98.
 - **ISA-18.2's flood count** (more than 10 alarms in 10 minutes): an industrial operator's measure. At home the same
   pattern is four pages from one outage, still worth one page.
 
@@ -86,7 +86,7 @@ new drills say which of those fixes are patterns every site needs and which belo
 
 1. [#108](https://github.com/areed145/relay/issues/108): cases that never close after any reconnect or replay.
 2. [#98](https://github.com/areed145/relay/issues/98) and [#72](https://github.com/areed145/relay/issues/72) with
-   the relation configurable per namespace, then [#99](https://github.com/areed145/relay/issues/99).
+   the relation configurable per namespace, then [#99](https://github.com/areed145/relay/issues/99). Done.
 3. [#100](https://github.com/areed145/relay/issues/100) and [#113](https://github.com/areed145/relay/issues/113):
    one page per flood, saying when and whether still open; deadlines that reach someone.
 4. [#49](https://github.com/areed145/relay/issues/49) and [#50](https://github.com/areed145/relay/issues/50): who is

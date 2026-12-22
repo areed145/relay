@@ -275,12 +275,39 @@ ENV = {
 }
 
 
+_ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+
+
+def expand_env(value: Any) -> Any:
+    """Replace ``${VAR}`` and ``${VAR:-default}`` in every string of a loaded config with the environment's value.
+
+    As in the shell, ``:-`` uses the default when the variable is unset or empty.
+    A ``${VAR}`` that isn't set and has no default is left as written, so the mistake shows where it is used.
+    """
+    if isinstance(value, str):
+
+        def sub(m: re.Match[str]) -> str:
+            name, default = m.group(1), m.group(2)
+            if os.environ.get(name):
+                return os.environ[name]
+            if default is not None:
+                return default
+            return os.environ.get(name, m.group(0))
+
+        return _ENV_REF.sub(sub, value)
+    if isinstance(value, dict):
+        return {k: expand_env(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [expand_env(v) for v in value]
+    return value
+
+
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
-    """Read ``path`` (or ``$RELAY_CONFIG``), then apply ``RELAY_*`` environment variables, then ``overrides``."""
+    """Read ``path`` (or ``$RELAY_CONFIG``), expand ``${VAR}`` in it, apply ``RELAY_*`` variables, then ``overrides``."""
     path = path or os.environ.get("RELAY_CONFIG")
     raw: dict[str, Any] = {}
     if path and Path(path).exists():
-        raw = yaml.safe_load(Path(path).read_text()) or {}
+        raw = expand_env(yaml.safe_load(Path(path).read_text()) or {})
     for var, keys in ENV.items():
         if var in os.environ:
             node = raw
