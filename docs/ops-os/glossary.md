@@ -92,7 +92,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | liveness | Whether a source is online or offline, or a site online or quiet, from its heartbeats. | Relay | `SourceStatus`, `SiteStatus` | `relay.<site>.source.*`, `relay.<site>.site.*` | health (that is Sigint's), presence, uptime |
 | quiet | Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news. | Relay | `SiteStatus.status` | `relay.<hub>.site.quiet` | offline (that is a source's), down, dark, dead |
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
-| page | A notification to a person's phone with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
+| page | A notification to a person, on their phone or another channel, with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
+| channel | A service pages go through: ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which reach each person, and when. | Relay | `Channel` | | target, medium, transport |
 
 ## Sigint: behavior
 

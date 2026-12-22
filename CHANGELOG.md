@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Relay.consume(apart=...)` handles messages with different names side by side, and tells the broker while one is still being worked on. The pager uses it, so a channel that hangs delays only its own pages (#36).
+- Pages reach people without Home Assistant (#36). The `notify` bridge has `channels`: ntfy, Teams (an Adaptive Card through a
+  Workflows webhook), email (with an Adaptive Card in Outlook for a registered sender), Home Assistant and a webhook.
+  `people` gives each person one or more, and a way can be kept for when the others failed or nobody answered. `target`
+  and `phones` work as before, except that a webhook `body` without `{tag}` no longer gets updates it would show as new pages. `GET /api/info` says what each channel can do and how it last went. The field drill
+  pages by email while ntfy is down; the tower is on ntfy. How-to, decision record 10, and channel in the glossary.
 - `0` in the terminal console goes to another piece's, in the same browser tab, and a phone's key bar has a button for it.
   `OPS_OS_LINKS` says where the pieces are, with one value for all of them. `switcher.py` and `links.py` are shared: `tools/sync_devkit.py`
   copies them to every piece with a served console (#193).
@@ -28,6 +34,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The conventions and decision record 5: a terminal console opened without a sign-in only shows things unless told to act. Dispatch and Conn have consoles now, and Lattice and Sigint serve theirs (#174).
 
 ### Fixed
+
+- The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home
+  Assistant only now (#36).
 
 - A NATS credentials file (`nats.creds`, `RELAY_NATS_CREDS`) works on a stock install. Every command that connects
   stopped with `No module named 'nkeys'`, which nats-py needs to read one and Relay didn't ask for (#184).

@@ -1,6 +1,6 @@
 # Relay for the tower drill: the tower's own hub. Dispatch pages whoever is on a position, and each
-# position has one phone: local control, the controller in charge's desk and tech ops. The stand-in is shaped like
-# Home Assistant's notify service.
+# position has one phone: local control, the controller in charge's desk and tech ops. They are on ntfy, which
+# a tower can run itself with no outside cloud; here it is the drill's stand-in.
 deployment: tower
 site: harbor
 service: relay
@@ -22,8 +22,13 @@ http: {port: 8296}
 bridges:
   - name: pager
     type: notify
-    target: {type: homeassistant, url: "http://127.0.0.1:8323", token_env: DRILL_PAGER_TOKEN,
-             phones: {ana: [local_control], ben: [local_control], cat: [cic_desk], dee: [techops]}}
+    channels:
+      ntfy: {type: ntfy, url: "http://127.0.0.1:8323/ntfy", token_env: DRILL_PAGER_TOKEN}
+    people:
+      ana: {ntfy: local_control}
+      ben: {ntfy: local_control}
+      cat: {ntfy: cic_desk}
+      dee: {ntfy: techops}
     links:
       case: "http://127.0.0.1:8310/m/#/case/{case_id}"
       triage: "http://127.0.0.1:8310/m/#/"

@@ -25,6 +25,7 @@ import os
 import shutil
 import signal
 import socket
+import socketserver
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from email import message_from_bytes, policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -94,6 +96,16 @@ def never(what: str, check: Callable[[], Any], wait: float) -> None:
 
 # -- the stand-in pager ----------------------------------------------------------------------------------------------
 def _page(path: str, body: dict[str, Any]) -> dict[str, Any]:
+    if "topic" in body:  # ntfy: 2 and under make no sound
+        data = {"url": body.get("click"), "tag": body["sequence_id"]}
+        return {"service": body["topic"], "at": time.time(), "quiet": body["priority"] <= 2, **body, "data": data}
+    if "attachments" in body:  # Teams: a card, which is never quiet and replaces nothing
+        card = body["attachments"][0]["content"]
+        title, message, *_ = [x["inlines"][0]["text"] for x in card["body"]] + [""]
+        data = {"url": card["actions"][0]["url"], "tag": None}
+        return {"service": path.rsplit("/", 1)[-1], "at": time.time(), "quiet": False, "title": title, "message": message} | {
+            "data": data
+        }
     if "address" in body:  # the webhook's own shape
         return {"service": body["address"], "at": time.time(), **body, "data": {"url": body.get("link"), "tag": body.get("tag")}}
     level = ((body.get("data") or {}).get("push") or {}).get("interruption-level")
@@ -103,29 +115,43 @@ def _page(path: str, body: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass
 class Pager:
-    """Stands in for both targets of Relay's notify bridge, Home Assistant's ``/api/services/notify/<service>`` and a
-    webhook, keeping each page with the phone it went to and whether it made a sound."""
+    """Stands in for the services behind Relay's notify bridge (Home Assistant's ``/api/services/notify/<service>``,
+    ntfy at ``/ntfy``, a Teams webhook, any other webhook, and a mail server when it has a ``mail`` port), keeping each
+    page with the phone or address it went to and whether it made a sound. The paths in ``down`` answer 503."""
 
     port: int
+    mail: int | None = None
+    down: set[str] = field(default_factory=set)
     pages: list[dict[str, Any]] = field(default_factory=list)
 
     def start(self) -> Pager:
-        pages = self.pages
+        pages, down = self.pages, self.down
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802 - the stdlib's name
                 body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
+                if any(self.path.startswith(p) for p in down):
+                    self.send_response(503)
+                    self.end_headers()
+                    return
                 pages.append(_page(self.path, body))
                 self.send_response(200)
                 self.send_header("content-type", "application/json")
                 self.end_headers()
                 self.wfile.write(b"[]")
 
+            def do_DELETE(self) -> None:  # noqa: N802 - ntfy takes a page away
+                topic, tag = self.path.split("/")[-2:]
+                pages.append({"service": topic, "at": time.time(), "quiet": True, "title": "", "data": {"url": None, "tag": tag}})
+                self.send_response(200)
+                self.end_headers()
+
             def log_message(self, *args: Any) -> None:
                 pass
 
         self.srv = ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.smtp = _mail_server(self.mail, pages) if self.mail else None
         return self
 
     def since(self, n: int) -> list[dict[str, Any]]:
@@ -140,6 +166,43 @@ class Pager:
 
     def stop(self) -> None:
         self.srv.shutdown()
+        if self.smtp:
+            self.smtp.shutdown()
+
+
+def _mail_server(port: int, pages: list[dict[str, Any]]) -> socketserver.BaseServer:
+    """Just enough SMTP to take a page: no sign-in, no TLS, nothing sent on."""
+
+    class Mail(socketserver.StreamRequestHandler):
+        def say(self, line: str) -> None:
+            self.wfile.write(f"{line}\r\n".encode())
+
+        def handle(self) -> None:
+            self.say("220 drill")
+            to = ""
+            while line := self.rfile.readline().decode().strip():
+                verb = line.split(" ")[0].split(":")[0].upper()
+                if verb == "RCPT":
+                    to = line.partition("<")[2].partition(">")[0]
+                if verb == "DATA":
+                    self.say("354 go on")
+                    raw = b""
+                    while (part := self.rfile.readline()) not in (b".\r\n", b""):
+                        raw += part.removeprefix(b".") if part.startswith(b"..") else part
+                    msg: Any = message_from_bytes(raw, policy=policy.default)
+                    message, _, link = msg.get_body(("plain",)).get_content().strip().partition("\n\n")
+                    page = {"service": to, "at": time.time(), "title": str(msg["subject"]), "message": message}
+                    pages.append(page | {"quiet": msg["importance"] == "low", "data": {"url": link, "tag": msg["references"]}})
+                self.say("221 bye" if verb == "QUIT" else "250 ok")
+                if verb == "QUIT":
+                    return
+
+    class Server(socketserver.ThreadingTCPServer):
+        allow_reuse_address, daemon_threads = True, True
+
+    srv = Server(("127.0.0.1", port), Mail)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
 
 
 # -- a network link that can be cut ----------------------------------------------------------------------------------
@@ -228,7 +291,7 @@ class Stack:
         self.procs: dict[str, subprocess.Popen[bytes]] = {}
         self.sigint_state = f"sqlite:///{self.state}/sigint.db"
         self.http = httpx.Client(timeout=15, event_hooks={"request": [self._sign]})
-        self.pager = Pager(self.ports["pager"])
+        self.pager = Pager(self.ports["pager"], self.ports.get("mail"))
         self.link: Link | None = None
         self.report: dict[str, Any] = {"scenario": folder.name, "site": self.site}
         self.sigint: Sigint | None = None
@@ -381,7 +444,7 @@ class Stack:
         each piece's own API, from the scenario's ``site.yaml``. Then once more, which must change nothing."""
         section("Onboard the site")
         relays = [self.url("relay")] + ([f"http://127.0.0.1:{self.spec['leaf']['relay']}"] if self.spec.get("leaf") else [])
-        urls = {p: self.url(p) for p in self.ports if p not in ("nats", "pager")} | {"relay": ",".join(relays)}
+        urls = {p: self.url(p) for p in self.ports if p not in ("nats", "pager", "mail")} | {"relay": ",".join(relays)}
         self._empty()
 
         def send(say: Callable[[str], None]) -> Any:

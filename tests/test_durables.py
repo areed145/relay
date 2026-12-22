@@ -15,6 +15,7 @@ from conftest import Server, eventually, standalone_config
 from nats.js import JetStreamContext
 
 from relay import Envelope, Registry, Relay
+from relay.bridges.channels import Undelivered
 from relay.bridges.influxdb import InfluxDbBridge
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig, Config, StateRoute
@@ -214,14 +215,15 @@ async def test_a_retired_route_stops_where_the_new_ones_start(relay: Relay, nats
 
     def make(r: Relay) -> NotifyBridge:
         b = pager(r, got, ALL)
-        post = b._post
+        phone = b.channels["homeassistant"]
+        send = phone.send
 
         async def flaky(*a: Any) -> None:
             if down:
-                raise httpx.ConnectError("down")
-            await post(*a)
+                raise Undelivered("down")
+            await send(*a)
 
-        b._post = flaky  # type: ignore[method-assign]
+        phone.send = flaky  # type: ignore[method-assign]
         return b
 
     async with running(nats_server.url, lambda r: pager(r, got, ALERTS)):

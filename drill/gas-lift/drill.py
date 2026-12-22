@@ -81,6 +81,7 @@ def drill(s: Stack) -> int:
 
     # -- 2. before the trip: GL-07's own fault ------------------------------------------------------------------------
     section("Before the trip: GL-07's unloading valve is stuck open")
+    s.pager.down.add("/ntfy")  # relay#36: the field's pager is down as the first alarm comes
     new = replay(None, at["trip"])
     assert [e.asset for e in new] == [OWN_FAULT], [(e.asset, e.monitor) for e in new]
     gl07 = new[0]
@@ -88,7 +89,14 @@ def drill(s: Stack) -> int:
     gl07_case = case_for(gl07.id)
     step(f"Dispatch opened case {gl07_case['id']} '{gl07_case['title']}' ({gl07_case['priority']}), in triage")
     page = until("GL-07's page", lambda: next((x for x in PAGES if gl07_case["id"] in json.dumps(x)), None))
-    step(f"Paged {page['service']}: '{page['title']}'")
+    assert page["service"] == "jo@field.example" and page["title"] == gl07_case["title"], page
+    step(f"The field's ntfy was down, so the page went by email to {page['service']}: '{page['title']}'")
+    s.pager.down.clear()
+    phone = until(
+        "the phone's page once ntfy is back", lambda: next((x for x in PAGES if x["service"] == "field_operator"), None), 60
+    )
+    assert gl07_case["id"] in phone["data"]["url"] and not phone["quiet"], phone
+    step(f"ntfy came back, and the same page rang {phone['service']}")
     conn_act("accept_case", gl07_case["id"], "jo").raise_for_status()
     until("GL-07's label", lambda: (e := log.get(gl07.id)) is not None and e.label == "true")
     step("jo accepted it in Conn; Sigint labelled the alert true")
@@ -230,7 +238,11 @@ def drill(s: Stack) -> int:
     assert cmd["state"] == "pending", cmd
     step(f"Helm holds {cmd['id']} ({cmd['action']} on {cmd['target']}) for the control room's approval")
     pg = until("the approval page", lambda: next((x for x in PAGES[pages_before:] if cmd["id"] in json.dumps(x)), None))
-    step(f"Paged for approval: '{pg['title']}' -> {(pg.get('data') or {}).get('url')}")
+    both = {"control_room", "control_room_teams"}
+    until(
+        "it on the phone and in Teams", lambda: {x["service"] for x in PAGES[pages_before:] if cmd["id"] in json.dumps(x)} == both
+    )
+    step(f"Paged the control room, on its phone and in Teams: '{pg['title']}' -> {pg['data']['url']}")
     own = conn_act("approve_command", cmd["id"], "jo")
     assert own.status_code >= 400 and "own command" in own.text, own.text
     step(f"jo can't approve their own command: Conn passes on Helm's refusal, as a {own.status_code}")
