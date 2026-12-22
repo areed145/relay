@@ -1,4 +1,4 @@
-# 4. Terminal consoles, served in the browser, come first
+# 5. Terminal consoles, served in the browser, come first
 
 Accepted December 2026. Issues: [#158](https://github.com/areed145/relay/issues/158),
 [#138](https://github.com/areed145/relay/issues/138).

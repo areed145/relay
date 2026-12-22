@@ -294,7 +294,7 @@ The console reads through the same service or HTTP API as everything else and wr
 
 **In the browser.** The terminal console is the main console people open, at the piece's own address: `<piece> serve`
 serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serve), on the same port as the API
-([decision 4](explanation/decisions/0004-terminal-consoles-in-the-browser.md)).
+([decision 5](explanation/decisions/0005-terminal-consoles-in-the-browser.md)).
 
 - **One file.** `src/<piece>/terminal.py` and `static/terminal.html` are the same in every piece, copied from Relay by
   `tools/sync_devkit.py`. `app.py` calls `mount()` with the console's command. Change them in Relay.
