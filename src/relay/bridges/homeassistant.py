@@ -41,7 +41,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..config import parse_duration
-from ..envelope import Envelope, Source
+from ..envelope import Envelope, Source, utcnow
 from . import Bridge
 
 STATE_KIND = "ha.state.changed"
@@ -64,7 +64,7 @@ def quality_of(new_state: dict[str, Any] | None) -> str:
 def read_at(states: list[dict[str, Any]]) -> str | None:
     """When Home Assistant gave this answer, by its own clock: the newest time on any of its states. Relay's clock could
     be ahead, or a change could come while the answer is on its way, and then an older state would count as newer than
-    the change that followed it."""
+    the change that followed it. Never later than now, though: one entity with a wrong time would put them all ahead."""
     times = []
     for s in states:
         for key in ("last_reported", "last_updated", "last_changed"):
@@ -73,7 +73,7 @@ def read_at(states: list[dict[str, Any]]) -> str | None:
             except ValueError:
                 continue
             times.append(t if t.tzinfo else t.replace(tzinfo=UTC))
-    return max(times).isoformat() if times else None
+    return min(max(times), utcnow()).isoformat() if times else None
 
 
 class HomeAssistantBridge(Bridge):
@@ -149,7 +149,7 @@ class HomeAssistantBridge(Bridge):
             {
                 "event_type": "state_changed",
                 "time_fired": as_of or s.get("last_changed"),
-                "context": s.get("context"),
+                "context": None if as_of else s.get("context"),  # a repeat is no part of what caused the change
                 "data": {"entity_id": s.get("entity_id"), "old_state": None, "new_state": s},
             }
             for s in states
@@ -221,7 +221,11 @@ class HomeAssistantBridge(Bridge):
         while True:
             await asyncio.sleep(every)
             last += 1
-            await ws.send(json.dumps({"id": last, "type": "get_states"}))
+            try:
+                await ws.send(json.dumps({"id": last, "type": "get_states"}))
+            except Exception as e:  # the connection is gone, and the session that reads it is ending too
+                self.log.debug("could not ask for the states again: %s", e)
+                return
 
     async def _publish(self, event: dict[str, Any]) -> None:
         try:

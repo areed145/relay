@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
@@ -14,9 +15,10 @@ from conftest import Server, eventually, standalone_config
 from relay import Envelope, Registry
 from relay.app import Runtime, create_app
 from relay.bridges import available, build
-from relay.bridges.homeassistant import HomeAssistantBridge
+from relay.bridges.homeassistant import HomeAssistantBridge, read_at
 from relay.bridges.influxdb import HistorianRoute, line
 from relay.config import BridgeConfig, Config
+from relay.envelope import utcnow
 from relay.service import RelayService
 
 TOKEN = "t0ken"
@@ -254,7 +256,7 @@ async def test_home_assistant_bridge_reads_doors_again_while_connected(
             asked.append(ask["id"])
             state, changed = ("off", "2026-12-01T08:00:00+00:00") if n < 3 else ("unavailable", now)
             door = {"entity_id": "binary_sensor.front_door", "state": state, "attributes": {"device_class": "door"},
-                    "last_changed": changed, "last_updated": changed}
+                    "last_changed": changed, "last_updated": changed, "context": {"id": "ctx-shut"}}
             other = {"entity_id": "sensor.power", "state": "5", "attributes": {}, "last_changed": clock[0], "last_updated": now}
             await ws.send(json.dumps({"id": ask["id"], "type": "result", "success": True, "result": [other, door]}))
         await asyncio.sleep(10)
@@ -278,11 +280,20 @@ async def test_home_assistant_bridge_reads_doors_again_while_connected(
         # when it changed, for whoever missed that, then as of each answer by Home Assistant's own clock
         assert [m["time"][:13] for m in got] == ["2026-12-01T08", *(t[:13] for t in clock)]
         assert [m["data"]["quality"] for m in got] == ["good"] * 4 + ["bad"]
+        assert [m["correlation"] for m in got] == ["ctx-shut"] + [None] * 4  # the repeats don't fill that change's chain
         assert all(m["data"]["old_state"] is None for m in got) and asked == sorted(set(asked))
         route = HistorianRoute("ha.*.state.changed", "door", value="new_state.state", values={"on": 1.0, "off": 0.0})
         said = [line(Envelope.model_validate({k: v for k, v in m.items() if k != "subject"}), route) for m in got]
         assert all(said[:4]) and said[4] is None
         await svc.stop()
+
+
+def test_an_answer_is_never_from_the_future() -> None:
+    soon = utcnow() + timedelta(hours=6)
+    read = read_at([{"last_changed": "2026-12-20T20:00:00+00:00", "last_updated": None}, {"last_updated": soon.isoformat()}])
+    assert read and datetime.fromisoformat(read) <= utcnow()
+    assert read_at([{"last_changed": "2026-12-20T20:00:00+00:00"}, {}]) == "2026-12-20T20:00:00+00:00"
+    assert read_at([]) is None
 
 
 @pytest.mark.parametrize("bad", [{"reread_every": "1h"}, {"reread": ["door"], "reread_every": "0s"},

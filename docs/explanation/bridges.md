@@ -38,7 +38,8 @@ states again at that pace, as of the time they were read. A sensor that works th
 is `unavailable` has none in the historian, so Sigint's `silent_after` can tell them apart: at the lake, a door or the UPS
 that has been unavailable for a day is a quiet page. Without `reread_every`, `silent_after` on a door would call it dead
 whenever nobody used it for that long. The time is the newest on any state in Home Assistant's answer, so it is Home
-Assistant's own clock and never later than a change that follows. A sensor that Home Assistant doesn't notice is gone keeps its last state there, and here.
+Assistant's own clock and never later than a change that follows. A sensor that Home Assistant doesn't notice is gone keeps its last state there, and here. In [last values](state.md) the
+age is then since it was last read; when it changed is `new_state.last_changed` in the message.
 
 ## MQTT
 
