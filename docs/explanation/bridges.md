@@ -86,6 +86,9 @@ through a durable consumer, so a historian that was down catches up, and writes 
 Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
 envelope's `time`. A value that isn't a number is skipped. Sigint reads the same bucket for its monitors.
 
+A route whose `match` changes is read again from the start of the stream. Points already written are written over with
+the same values.
+
 ## Pager
 
 The `notify` bridge gets pages to people's phones, with a link into Conn. Dispatch decides who is told, when and in what
@@ -139,6 +142,12 @@ A route without `page: true` makes a page out of any message, for everyone in `t
 `title`, `message` and `link` templates. They name the payload's top-level fields and `site`, `kind`, `event`,
 `correlation` and `entity`. Sending a notification is delivery; calling any other Home Assistant service is control,
 and belongs to Helm.
+
+Routes can be changed, split, merged or put in another order. After the restart, a page that was waiting still goes out
+if a route still wants it, and subjects no route read before start from the change. When upgrading from a Relay that
+named a route's consumer by its position (before #178), restart on the new version with the routes as they are, and
+edit them after that. Merging or removing routes in the same restart can lose a page that was waiting. After going back to the older version and upgrading again, pages sent in between can
+ring twice.
 
 ## Entity ids
 

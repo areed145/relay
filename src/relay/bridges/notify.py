@@ -66,6 +66,7 @@ from typing import Any
 import httpx
 
 from ..client import Reject
+from ..durables import follow
 from ..envelope import Envelope
 from ..subjects import check_pattern, matches
 from . import Bridge
@@ -282,11 +283,9 @@ class NotifyBridge(Bridge):
 
     async def run(self) -> None:
         durable = str(self.options.get("durable", f"relay-{self.name}"))
-        for i, route in enumerate(self.routes):
-            # a page route has a name of its own: a durable that already exists keeps the pattern it was made with, so a
-            # pager moved over from template routes would go on reading the old one
-            name = f"{durable}-page-{i}" if route.page else f"{durable}-{i}"
-            await self.relay.consume(route.match, name, self.handle, deliver="new")
+        before = [f"{durable}-page-{i}" if r.page else f"{durable}-{i}" for i, r in enumerate(self.routes)]
+        patterns = [r.match for r in self.routes]
+        await follow(self.relay, durable, patterns, self.handle, history=False, before=before)
         await asyncio.Event().wait()
 
 

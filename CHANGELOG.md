@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A route whose `match` changes is read after a restart: the pager's, the historian's and `state.routes`. Their durable consumers kept the old pattern, so a changed page route paged nobody. A page missed during the restart still arrives if a route still wants it, and old ones on newly covered subjects don't, whether routes are changed, split, merged or put in another order. The first start with this version takes over the consumers the routes have now, so upgrade first and change routes after. `Relay.consume` does this for every piece, so Dispatch's triggers get it too (#178, areed145/dispatch#22).
 - The outage drill reads Conn's whole overview, and checks that every panel draws and every piece is well; the drills read single panels before, so none noticed when the overview was a 500 (areed145/conn#13).
 - The terminal console: two quick keys on its help no longer close it, a tap on a tab moves the keys to that tab's table, its footer shows those keys in a browser from the start, and control characters in a message no longer reach the terminal (#171).
 - The outage drill asserts what a cut-off house now sets off: a case and a page within one missed heartbeat, `no news since` on its open cases in Conn, a command refused by Helm's `site_reachable`, and all of it cleared when the link returns (#110, #102).

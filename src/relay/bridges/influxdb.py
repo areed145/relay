@@ -37,6 +37,7 @@ from typing import Any
 
 import httpx
 
+from ..durables import follow
 from ..envelope import Envelope
 from ..state import lookup
 from ..subjects import check_pattern, matches
@@ -134,6 +135,6 @@ class InfluxDbBridge(Bridge):
 
     async def run(self) -> None:
         durable = str(self.options.get("durable", f"relay-{self.name}"))
-        for i, route in enumerate(self.routes):
-            await self.relay.consume(route.match, f"{durable}-{i}", self.handle, deliver="all")
+        patterns, before = [r.match for r in self.routes], [f"{durable}-{i}" for i in range(len(self.routes))]
+        await follow(self.relay, durable, patterns, self.handle, history=True, before=before)
         await asyncio.Event().wait()

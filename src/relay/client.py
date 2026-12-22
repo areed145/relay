@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
@@ -33,13 +35,15 @@ from nats.js.errors import NoStreamResponseError, NotFoundError
 
 from .envelope import Envelope, Source, utcnow
 from .registry import Registry
-from .subjects import Kind, Subject, SubjectError, check_pattern
+from .subjects import Kind, Subject, SubjectError, check_pattern, matches
 from .topology import dlq_subject, domain_stream, site_stream
 
 log = logging.getLogger("relay.client")
 
 Handler = Callable[[Envelope], Awaitable[None]]
 Responder = Callable[[Envelope], Awaitable[Any]]
+
+MOVES = "relay-moves"  # a durable's metadata: [[the pattern it had, the stream's last sequence when it changed], ...]
 
 
 class RelayError(RuntimeError):
@@ -244,9 +248,14 @@ class Relay:
 
         A consumer that was down picks up where it left off. ``deliver`` is ``new``, ``all`` or ``since``. A message
         whose handler keeps failing goes to the dead-letter stream after ``max_deliver`` tries.
+
+        A ``durable`` that was made with another pattern on the same stream changes to this one. With ``new`` it keeps
+        its place and its order: what it missed on subjects both patterns cover is still handled, and subjects only
+        the new one covers start from the change. With ``all`` or ``since`` it starts again from there.
         """
         check_pattern(pattern)
         stream = stream or await self.stream_for(pattern)
+        moves = await self._repoint(stream, durable, pattern, keep=deliver == "new")
         policy = {"new": js_api.DeliverPolicy.NEW, "all": js_api.DeliverPolicy.ALL, "since": js_api.DeliverPolicy.BY_START_TIME}[
             deliver
         ]
@@ -275,6 +284,9 @@ class Relay:
                         await asyncio.sleep(1)
                         continue
                     for msg in msgs:
+                        if _before_move(msg, moves):
+                            await msg.ack()
+                            continue
                         await self._handle(msg, handler, durable, max_deliver)
             finally:
                 with contextlib.suppress(Exception):
@@ -284,6 +296,31 @@ class Relay:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return task
+
+    async def _repoint(self, stream: str, durable: str, pattern: str, *, keep: bool) -> list[tuple[str, int]]:
+        """Give an existing durable ``pattern``: NATS keeps the filter it was made with, whatever is asked for later.
+
+        Returns the changes it is still catching up over. They are kept on the consumer, in the same call that changes
+        its filter, so a restart in the middle neither loses nor repeats anything."""
+        try:
+            info = await self.js.consumer_info(stream, durable)
+        except NotFoundError:
+            return []
+        done = info.ack_floor.stream_seq if info.ack_floor else 0
+        meta = {k: v for k, v in (info.config.metadata or {}).items() if not k.startswith("_nats.")}
+        moves = [(str(was), int(at)) for was, at in json.loads(meta.get(MOVES, "[]")) if at > done]
+        was = info.config.filter_subject
+        if was == pattern:
+            return moves
+        if not keep:
+            log.info("%s changes from %s to %s, from the start", durable, was, pattern)
+            await self.js.delete_consumer(stream, durable)
+            return []
+        log.info("%s changes from %s to %s", durable, was, pattern)
+        moves.append((was or ">", (await self.js.stream_info(stream)).state.last_seq))
+        cfg = replace(info.config, filter_subject=pattern, metadata=meta | {MOVES: json.dumps(moves)})
+        await self.js.add_consumer(stream, cfg)
+        return moves
 
     async def _handle(self, msg: Msg, handler: Handler, durable: str, max_deliver: int) -> None:
         env = _decode(msg)
@@ -430,6 +467,11 @@ class Relay:
         sub = await self.nc.subscribe(subject, queue=queue or f"{self.source.service}", cb=cb)
         await self.nc.flush()
         return sub
+
+
+def _before_move(msg: Msg, moves: list[tuple[str, int]]) -> bool:
+    """Whether ``msg`` was stored before its consumer changed to a pattern that covers it."""
+    return any(msg.metadata.sequence.stream <= at and not matches(was, msg.subject) for was, at in moves)
 
 
 def _decode(msg: Msg) -> Envelope | None:
