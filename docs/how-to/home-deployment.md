@@ -55,6 +55,33 @@ At the hub, `relay streams --status` should show `SITE_HEWIE` as a source of eac
 Each house's Relay runs a Home Assistant bridge with a long-lived access token from that house's Home Assistant
 (Profile, Security, Long-lived access tokens), in `LAKE_HA_TOKEN` or `HEWIE_HA_TOKEN`.
 
+## Lattice, for entity ids
+
+With Lattice beside the hub, every Home Assistant message carries the Lattice id of the thing it is about. Until it
+runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up and fill the log.
+
+1. Start Lattice from the lattice repo, after the hub (it joins the hub's Docker network):
+
+    ```bash
+    cd lattice/deploy
+    cp lake.env.example lake.env        # LATTICE_TOKEN: a new one; RELAY_TOKEN: the same as in hub.env
+    docker compose -f docker-compose.lake.yml --env-file lake.env up -d
+    ```
+
+2. Put the same `LATTICE_TOKEN` in `hub.env`, and load the house's registry from Relay's `deploy/`:
+
+    ```bash
+    docker compose -f docker-compose.hub.yml --env-file hub.env run --build --rm ha-registry
+    ```
+
+    It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT` and writes only to Lattice. Run it again whenever
+    devices change; a second run with no changes adds nothing.
+
+3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
+
+New `ha.lake.state.changed` messages in the console now have an id under `entities`. Relay remembers each answer
+for 10 minutes, so a device added later gets its id within 10 minutes of the next load.
+
 ## Checking the link-drop promise
 
 Phase 1 is done when Home Assistant events from both houses arrive at the hub and survive a link drop. To see it:
