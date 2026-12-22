@@ -30,7 +30,7 @@ http:
 bridges:
   - name: hewie-ha
     type: homeassistant
-    url: ws://${HEWIE_HA_HOST:-homeassistant.local}:8123/api/websocket
+    url: ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket
     token_env: HEWIE_HA_TOKEN
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather]

@@ -32,5 +32,5 @@ Helm, with its own approval, not an ordinary subscription.
 
 ## Next
 
-Credentials from the shared sign-in (Authentik at home, Microsoft at work) through NATS's auth callout, and
+Credentials from the shared sign-in (Pocket ID at home, Microsoft at work) through NATS's auth callout, and
 NKEY or JWT credentials in place of passwords, are planned.
