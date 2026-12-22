@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake house drill makes an alarm in Conn for the chest freezer, chooses who hears about it, sees it page them, and takes it
+  away, with no file edited. The architecture page says which pieces Conn's alarm form asks (#200).
 - Decision record 11: an alarm made on a screen is kept by Sigint and Dispatch beside the site's folder, and a change names
   the version it changes. The kinds `work.recipient.changed` and `work.recipient.removed`, and *single alarm* and *recipient
   rule* in the glossary (#199).

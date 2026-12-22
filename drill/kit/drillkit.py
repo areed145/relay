@@ -626,6 +626,12 @@ class Sigint:
         rows: list[dict[str, Any]] = r.json()["assets"]
         return rows
 
+    def reread(self) -> None:
+        """Take in what was changed over Sigint's API since: it keeps its own copy of the alarm records, as this does."""
+        from sigint.setups import alarm_book
+
+        self.sink.book = alarm_book(self.state_url)
+
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""
         from sigint.assets import run_assets
