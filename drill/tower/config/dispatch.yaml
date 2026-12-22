@@ -8,6 +8,8 @@ nats: {servers: ["nats://127.0.0.1:4224"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8300}
 sla: {sweep: 5s}
+helm: {url: "http://127.0.0.1:8302"}                    # a relief takes the commands waiting on someone too
+handover: {accept_within: 2m, escalate_to: cic}
 
 roles:
   ana: [local-control]

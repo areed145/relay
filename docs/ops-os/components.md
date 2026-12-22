@@ -64,7 +64,7 @@ the new work lands here, because most of an operations center's work is deciding
 | Triage: accept, decline, merge | incident.io: commit only to real problems | 1 | [#84](https://github.com/areed145/relay/issues/84) |
 | Case lifecycle: statuses apart from severity, timestamps, a post-incident flow | incident.io's lifecycle | 2 | [#85](https://github.com/areed145/relay/issues/85) |
 | Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | Built | [#72](https://github.com/areed145/relay/issues/72) |
-| On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | 2 | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
+| On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | Built | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
 | Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |
@@ -115,7 +115,7 @@ empties only its panels.
 | Phone first at home, opened from a page | At home the console is a phone | 1 | [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
 | The entity view: one entity assembled from every owner, with its case timeline | The federated ontology, seen whole | 2 | [#32](https://github.com/areed145/relay/issues/32) |
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
-| A proposals list; triage, shelve, hold and handover as verbs | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
+| A proposals list; triage, shelve and hold as verbs, beside handover (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
 | The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms; sign-in | Complete tasks and request commands as yourself | 3, 2 | [#33](https://github.com/areed145/relay/issues/33), [#35](https://github.com/areed145/relay/issues/35) |
 
