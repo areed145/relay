@@ -5,7 +5,7 @@
 It starts an operations center's stack from nothing (drill/kit) and onboards it: every piece's kinds to Relay, the
 wells ontology and six gas wells with their sales line to Lattice, a lesson about MW-04 to Seer, the wells' limits
 and alarm record to Sigint. Then it replays 18 hours of SCADA readings (``data/historian.csv.gz``), shifted so they
-end now. A night is minutes here, so the respond step's four hours is 90 seconds in Dispatch's config.
+end now. A night is minutes here, so MW-04's four hours to respond is 90 seconds (the trigger's ``sla_from`` scale).
 
 What an operations center asks of Ops OS that a single alarm didn't: a problem that builds for hours before anything
 crosses a limit, a case that outlives the shift that opened it, and a handover of everything in flight (the case, the
@@ -91,6 +91,9 @@ def drill(s: Stack) -> int:
     step("kim accepted it in Conn; Seer briefed it" + (" from the lesson: shut it in an hour to unload it" if cited else ""))
     respond = s.task(case["id"], "respond")
     assert respond["assignee"] == "kim"
+    r = case["data"].get("_respond") or {}  # #112: due by MW-04's time to respond, counted from the alarm's case
+    assert r.get("within_s") == 90 and pd.Timestamp(respond["due"]) == pd.Timestamp(r["by"]), (r, respond["due"])
+    step("The respond step is due by MW-04's time to respond (4 h, 90 s here), from when the case opened")
 
     # -- 3. a command for the morning ----------------------------------------------------------------------------------
     section("kim asks for a shut-in; the night supervisor leaves it for the day")

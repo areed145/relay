@@ -34,6 +34,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -83,11 +84,8 @@ def drill(s: Stack) -> int:
     report |= {"alert_to_case_s": round(t_case, 1), "alert_to_page_s": round(t_page, 1)}
     triage = s.task(case["id"], "triage")
     sla_s = (pd.Timestamp(triage["due"]) - pd.Timestamp(triage["created"])).total_seconds()
-    note(
-        f"The glide slope's alarm record gives a controller 2 minutes (respond_within on the alert) and the edge lights "
-        f"15; Dispatch's triage SLA is the process's {sla_s:.0f} s for both: a case's time limit doesn't come from "
-        f"its alarm"
-    )
+    respond_by = _respond_by(case, 120)  # #112: the glide slope's record gives a controller 2 minutes
+    step(f"The case is due by its alarm's time to respond, 2 min after it opened; triage keeps its own {sla_s:.0f} s")
     report["triage_sla_s"] = sla_s
 
     t1 = time.time()
@@ -105,6 +103,7 @@ def drill(s: Stack) -> int:
     )
     respond = s.task(case["id"], "respond")
     assert respond["assignee"] == "ana", respond
+    assert pd.Timestamp(respond["due"]) == respond_by, (respond["due"], respond_by)
     step(f"The respond step is ana's ({respond['state']}), due in {_left(respond)}")
 
     # -- 3. a command that needs a person ------------------------------------------------------------------------------
@@ -170,6 +169,8 @@ def drill(s: Stack) -> int:
     c2 = s.case_for(lights.id, 15)
     pg = until("the page", lambda: pager.about(c2["id"], n), 15)
     step(f"Dispatch opened '{c2['title']}' ({c2['priority']}); paged {pg['service']}")
+    _respond_by(c2, 900)  # the edge lights' record gives 15 minutes
+    step("Its time to respond is the edge lights' 15 min, not the glide slope's 2")
     tri = s.task(c2["id"], "triage")
     esc = until(
         "the escalation",
@@ -241,6 +242,15 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The tower drill works.")
     return 0
+
+
+def _respond_by(case: dict[str, Any], within_s: float) -> pd.Timestamp:
+    """The case carries its alarm's time to respond: due ``within_s`` after it opened (#112)."""
+    r = (case.get("data") or {}).get("_respond") or {}
+    assert r.get("within_s") == within_s, r
+    by = pd.Timestamp(r["by"])
+    assert by - pd.Timestamp(case["opened"]) == pd.Timedelta(seconds=within_s), (r, case["opened"])
+    return by
 
 
 def _left(task: dict[str, object]) -> str:
