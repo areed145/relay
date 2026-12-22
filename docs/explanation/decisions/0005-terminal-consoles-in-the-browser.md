@@ -23,6 +23,9 @@ Its own server needs a second port and a fixed public address, and has no sign-i
 - **A cookie signs a browser in,** because a page can't put a bearer token on a WebSocket. It is signed with the piece's
   token, opens that console and nothing else, and ends when the token changes. Shared sign-in
   ([#35](https://github.com/areed145/relay/issues/35)) will replace it.
+- **A console opened without a sign-in only shows things,** in the pieces whose console can act, unless `http.console_act`
+  is set. A page on the house's network says nothing about who is at it, and what they change would be recorded as the
+  configured person's.
 - **Every piece carries a copy of the same two files,** since pieces don't import each other's code.
 
 ## What it costs
