@@ -14,6 +14,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -109,7 +110,11 @@ def _now() -> str:
 
 
 def _reach_row(r: Sequence[Any]) -> ReachRow:
-    return ReachRow(r[0], int(r[1]), None if r[2] is None else json.loads(r[2]), r[3], r[4])
+    try:
+        ways = None if r[2] is None else json.loads(r[2])
+    except ValueError:
+        ways = None  # one spoiled row must not hide everyone else's
+    return ReachRow(r[0], int(r[1]), ways if isinstance(ways, list) else None, r[3], r[4])
 
 
 def _row(r: Sequence[Any]) -> KindRow:
@@ -200,21 +205,35 @@ class PostgresStore(_Reach):
     def __init__(self, url: str) -> None:
         import psycopg
 
-        self._conn = psycopg.connect(url, autocommit=True)
+        # a server that is gone is noticed in seconds, and one that is back is connected to again
+        self._connect = partial(psycopg.connect, url, autocommit=True, connect_timeout=5, tcp_user_timeout=10_000)
+        self._lost = psycopg.OperationalError
+        self._conn = self._connect()
         self._lock = threading.Lock()
         with self._cursor() as cur:
             for sql in (SCHEMA_SQL, REACH_SQL, TRIES_SQL):
                 cur.execute(sql)
 
     def _all(self, sql: str, args: Sequence[Any] = ()) -> list[Sequence[Any]]:
+        try:
+            return self._run(sql, args)
+        except self._lost:
+            if not self._conn.closed:
+                raise
+            return self._run(sql, args)  # it went away since the last statement
+
+    def _run(self, sql: str, args: Sequence[Any]) -> list[Sequence[Any]]:
         with self._cursor() as cur:
             cur.execute(sql.replace("?", "%s"), tuple(args))
             return cur.fetchall() if cur.description else []
 
     @contextmanager
     def _cursor(self) -> Iterator[Any]:
-        with self._lock, self._conn.cursor() as cur:
-            yield cur
+        with self._lock:
+            if self._conn.closed:
+                self._conn = self._connect()
+            with self._conn.cursor() as cur:
+                yield cur
 
     def put_kind(self, kind: str, version: int, schema: dict[str, Any], description: str) -> KindRow:
         row = KindRow(kind, version, schema, description, _now())

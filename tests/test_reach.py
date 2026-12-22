@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,10 +16,11 @@ import pytest
 
 from relay import Envelope, Source
 from relay.app import Runtime, create_app
+from relay.bridges.channels import Undelivered
 from relay.bridges.notify import NotifyBridge
 from relay.cli import main
 from relay.config import BridgeConfig, Config
-from relay.reach import Changed, Reach, TooSoon
+from relay.reach import Changed, NoAnswer, Reach, TooSoon
 from relay.service import RelayService
 from relay.store import MemoryStore, SqliteStore, Store, open_store
 
@@ -76,6 +80,28 @@ def page(*to: str, **data: Any) -> Envelope:
 
 def way(channel: str, address: str, when: str = "always") -> dict[str, str]:
     return {"channel": channel, "address": address, "when": when}
+
+
+def kept(r: Reach) -> None:
+    """Wait until how the last pages went is in the store."""
+    r.pager._store_thread.submit(lambda: None).result()
+
+
+class Stuck:
+    """A store that hangs from when ``stuck`` is set, or fails from when ``broken`` is."""
+
+    def __init__(self) -> None:
+        self.real, self.go, self.broken = MemoryStore(), threading.Event(), False
+        self.go.set()
+
+    def __getattr__(self, name: str) -> Any:
+        def call(*args: Any, **kw: Any) -> Any:
+            self.go.wait(20)
+            if self.broken:
+                raise OSError("the store is gone")
+            return getattr(self.real, name)(*args, **kw)
+
+        return call
 
 
 def later(r: Reach, person: str) -> None:
@@ -166,7 +192,7 @@ async def test_only_the_person_changes_their_own() -> None:
         ([way("pigeon", "a")], "pigeon"),
         ([way("sms", "+15550199")], "sms"),  # it may cost money: the site says who is on it
         ([way("teams", "https://evil.example/hook")], "webhooks"),
-        ([way("home", "../light/turn_on")], "notify service"),
+        ([way("home", "../light/turn_on")], "mobile_app_"),
         ([way("home", "persistent_notification")], "mobile_app_"),
         ([way("email", "a@b.example,c@d.example")], "one email"),
         ([way("email", "a@b.example\nBcc: c@d.example")], "one address"),
@@ -237,8 +263,11 @@ async def test_someone_every_way_fails_for_shows_until_one_works_again() -> None
     far.down = {"ntfy"}
     with pytest.raises(Exception, match="500"):
         await r.pager.handle(page("jo"))
+    kept(r)
     [jo] = r.people(["jo"])  # teams still works, but only once nobody answered
     assert (jo["reached"], jo["problem"]) == ("failing", "ntfy answered 500")
+    r.confirm("jo", by="jo", test=sent["test"])  # the old test's link once more: it says nothing about now
+    assert r.people(["jo"])[0]["reached"] == "failing"
     later(r, "jo")
     assert await r.test("jo", by="jo", channel="ntfy", address="jos-own") | {"test": ""} == {
         "test": "",
@@ -247,17 +276,77 @@ async def test_someone_every_way_fails_for_shows_until_one_works_again() -> None
     }
     far.down = set()
     await r.pager.handle(page("jo"))
+    kept(r)
     assert r.people(["jo"])[0]["reached"] == "confirmed"
 
 
-async def test_a_store_that_is_down_never_holds_up_a_page() -> None:
-    far = Far()
-    r = pager(far)
+async def test_a_store_that_hangs_holds_up_no_page_after_the_first() -> None:
+    far, store = Far(), Stuck()
+    r = pager(far, store)  # type: ignore[arg-type]
     r.save("jo", [way("ntfy", "jos-own")], by="jo", version=0)
     await r.pager.handle(page("jo"))
-    r.store._db.close()  # type: ignore[attr-defined]
-    await r.pager.handle(page("jo", "sam"))
-    assert sorted(far.went()) == ["ntfy/jos-own", "ntfy/jos-own", "ntfy/site-sam"]  # what was last read, and the site's
+    r.save("jo", [way("ntfy", "jos-newer")], by="jo", version=1)
+    far.went()
+    store.go.clear()
+    began = time.monotonic()
+    await r.pager.handle(page("jo"))
+    first = time.monotonic()
+    for _ in range(20):
+        await r.pager.handle(page("jo", "sam"))
+    assert first - began < 2 and time.monotonic() - first < 1
+    assert set(far.went()) == {"ntfy/jos-newer", "ntfy/site-sam"}
+    began = time.monotonic()
+    asked = asyncio.create_task(r.person("jo"))
+    await asyncio.sleep(0.05)
+    assert time.monotonic() - began < 0.5  # the loop goes on
+    store.go.set()
+    assert (await asked)["person"] == "jo"
+
+
+async def test_a_store_that_never_answered_loses_no_page() -> None:
+    far, store = Far(), Stuck()
+    r = pager(far, store)  # type: ignore[arg-type]
+    r.save("kim", [way("ntfy", "kims")], by="kim", version=0)
+    store.broken = True
+    await r.pager.handle(page("jo"))
+    assert far.went() == ["ntfy/site-jo", "sms/+15550100"]  # the site's, since hers aren't known
+    with pytest.raises(Undelivered):  # so it is tried again, where a Reject would end it
+        await r.pager.handle(page("kim"))
+    with pytest.raises(NoAnswer):
+        await r.person("kim")
+    store.broken = False
+    await r.pager.handle(page("kim"))
+    assert far.went() == ["ntfy/kims"]
+
+
+@pytest.mark.parametrize("ways", [["ntfy"], "x", [{"channel": "ntfy", "address": 7, "when": "always"}], [{"channel": "ntfy"}]])
+async def test_a_spoiled_row_falls_back_to_the_sites(ways: Any) -> None:
+    far = Far()
+    r = pager(far)
+    r.store.put_reach("sam", ways, "sam", 0)
+    await r.pager.handle(page("sam"))
+    assert far.went() == ["ntfy/site-sam"] and r.people(["jo", "sam"])[1]["set_by"] == "site"
+
+
+async def test_what_follows_a_page_goes_where_it_went() -> None:
+    far = Far()
+    r = pager(far)
+    await r.pager.handle(page("sam"))
+    r.save("sam", [way("ntfy", "sams-new")], by="sam", version=0)
+    far.went()
+    cleared = page("sam").model_copy(update={"kind": "work.page.cleared", "id": "m_cleared"})
+    await r.pager.handle(cleared)
+    assert sorted(far.went()) == ["ntfy/sams-new", "ntfy/site-sam"]
+
+
+async def test_a_way_whose_channel_is_gone_for_now_isnt_lost_by_a_save() -> None:
+    store = MemoryStore()
+    pager(Far(), store).save("jo", [way("ntfy", "jos-own"), way("teams", "control-room")], by="jo", version=0)
+    r = pager(Far(), store, channels={k: v for k, v in SPEC["channels"].items() if k != "teams"})
+    shown = (await r.person("jo"))["ways"]
+    assert [(w["channel"], w["state"]) for w in shown] == [("ntfy", "untested"), ("teams", "failing")]
+    r.save("jo", [{k: w[k] for k in ("channel", "address", "when")} for w in shown], by="jo", version=1)
+    assert [w["channel"] for w in store.reach("jo").ways] == ["ntfy", "teams"]  # type: ignore[union-attr]
 
 
 async def test_what_there_is_to_choose_from() -> None:

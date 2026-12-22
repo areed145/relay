@@ -158,15 +158,10 @@ class HomeAssistant(HttpChannel):
     def url(self) -> str:
         return str(self.options.get("url", "http://homeassistant.local:8123")).rstrip("/")
 
-    def check(self, address: str) -> None:
-        # it becomes part of the URL, and any other service there would be control
-        if not re.fullmatch(r"[A-Za-z0-9_]+", address):
-            raise ValueError(f"channel {self.name!r}: {address!r} isn't a notify service (letters, digits and _)")
-
     def check_chosen(self, address: str) -> None:
         super().check_chosen(address)
-        if not address.startswith("mobile_app_"):
-            raise ValueError(f"{self.name} reaches phones: give the name that starts with mobile_app_")
+        if not re.fullmatch(r"mobile_app_[A-Za-z0-9_]+", address):  # it becomes part of the URL: a phone, and nothing else there
+            raise ValueError(f"{self.name} reaches phones: give the name that starts with mobile_app_ (letters, digits and _)")
 
     async def addresses(self) -> list[str]:
         """The phones with Home Assistant's app."""

@@ -95,12 +95,12 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
 | page | A notification to a person, on their phone or another channel, with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
 | channel | A service pages go through: ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which there are. | Relay | `Channel` | | target, medium, transport |
+| way | How one person is reached: an address on a channel, and when it is used. The site's config gives it, or the person in Conn. It works once a test page through it arrived. | Relay | `Way`, `Reach` | | contact, subscription, notification setting |
 
 ## Sigint: behavior
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
-| way | How one person is reached: an address on a channel, and when it is used. The site's config gives it, or the person in Conn. It works once a test page through it arrived. | Relay | `Way`, `Reach` | | contact, subscription, notification setting |
 | tag | One measured series in the historian: a PI point, an InfluxDB field. | Sigint | | | point, signal, sensor (for the series), channel |
 | monitor | A configured watch on one entity or tag set: its detectors, thresholds and schedule. | Sigint | `Monitor`, `MonitorService`, `AssetMonitor` | `monitor` in alert payloads | rule (for a monitor), check, watcher |
 | detector | An algorithm that scores how unusual each sample is. | Sigint | `BaseDetector`, `StreamingDetector`, `DetectionResult` | | model (for a detector), algorithm |

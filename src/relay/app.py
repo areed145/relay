@@ -30,7 +30,7 @@ from .bridges.webhook import WebhookBridge
 from .client import RelayError
 from .config import Config
 from .envelope import Envelope
-from .reach import Changed, TooSoon
+from .reach import Changed, NoAnswer, TooSoon
 from .registry import ValidationFailed
 from .service import RelayService
 from .subjects import SubjectError, check_pattern
@@ -373,12 +373,15 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(429, str(e)) from e
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
+        except NoAnswer as e:
+            raise HTTPException(503, str(e)) from e
 
     @app.get("/api/reach", dependencies=guarded)
-    def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:
+    async def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:
         """Whether each person has a working way to be reached (default: everyone with a way). Never an address."""
         with refusals():
-            return svc.reach().people(person)
+            r = svc.reach()
+            return await r.ask(lambda: r.people(person))
 
     @app.get("/api/reach/{person}", dependencies=guarded)
     async def reach(person: str) -> dict[str, Any]:
@@ -387,17 +390,19 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             return await svc.reach().person(person)
 
     @app.put("/api/reach/{person}", dependencies=guarded)
-    def set_reach(person: str, body: WaysIn, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+    async def set_reach(person: str, body: WaysIn, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
         """A person's own ways, in place of the site's. ``version`` is the one they change: 409 if it is an old one."""
         with refusals():
             given = [w.model_dump() for w in body.ways]
-            return {"person": person, "version": svc.reach().save(person, given, by=by, version=version)}
+            r = svc.reach()
+            return {"person": person, "version": await r.ask(lambda: r.save(person, given, by=by, version=version))}
 
     @app.delete("/api/reach/{person}", dependencies=guarded)
-    def clear_reach(person: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+    async def clear_reach(person: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
         """Back to the site's ways."""
         with refusals():
-            return {"person": person, "version": svc.reach().clear(person, by=by, version=version)}
+            r = svc.reach()
+            return {"person": person, "version": await r.ask(lambda: r.clear(person, by=by, version=version))}
 
     @app.post("/api/reach/{person}/test", dependencies=guarded)
     async def test_reach(person: str, body: ReachTestIn) -> dict[str, Any]:
@@ -406,10 +411,11 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             return await svc.reach().test(person, by=body.by, channel=body.channel, address=body.address)
 
     @app.post("/api/reach/{person}/arrived", dependencies=guarded)
-    def arrived(person: str, body: ArrivedIn) -> dict[str, Any]:
+    async def arrived(person: str, body: ArrivedIn) -> dict[str, Any]:
         """The person says a test page arrived."""
         with refusals():
-            return svc.reach().confirm(person, by=body.by, test=body.test)
+            r = svc.reach()
+            return await r.ask(lambda: r.confirm(person, by=body.by, test=body.test))
 
     # -- streams, consumers, dead letters, traffic --
     @app.get("/api/streams", dependencies=guarded)
