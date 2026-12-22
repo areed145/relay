@@ -41,15 +41,21 @@ sigint/.venv/bin/python relay/drill/gas-lift/drill.py   # starts NATS :4223 and 
 
 Each run starts from a fresh state folder and onboards the field first: every piece's kinds to Relay, the field's
 ontology and register to Lattice, the GLC lesson to Seer, the assets and alarm records to Sigint. It replays the day
-shifted to end now, and checks every hop: the alerts on Relay, a case and a page for each, the
-operator accepting the trip and merging the rest into it in Conn, Sigint's labels, Seer's brief from the field's
-lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
+shifted to end now, and checks every hop: the alerts on Relay, the 24 that name the trip as
+their cause, one case and one page for all 25, the operator accepting it in Conn, Sigint's labels, Seer's brief from
+the field's lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
 and the cases closing as the header recovers. Lines marked `!` are findings, not failures. `--report out.json`
 writes the numbers, and `--keep` leaves the stack running to look at in Conn.
 
 ## What it found
 
-The drill passes, but a cascade shows where Ops OS still assumes a house: 25 alarms become 25 cases and 25 pages,
-someone merges 24 of them by hand, and the trip's case closes while 23 of the alerts merged into it are still open.
-The findings, and the issues filed to fix them, are in
+The first runs showed where Ops OS still assumed a house: 25 alarms were 25 cases and 25 pages, someone merged 24 of
+them by hand, the trip's case closed while 23 of the alerts merged into it were still open, and Seer cited the lesson
+about trips for GL-07's stuck valve. The findings, and the issues filed to fix them, are in
 [#106](https://github.com/areed145/relay/issues/106).
+
+The drill now asserts the fixes. Sigint names the trip in the other 24 alarms, from the relations Lattice's ontology
+marks with `impact` ([#98](https://github.com/areed145/relay/issues/98)); Dispatch keeps them in one case with one page
+([#72](https://github.com/areed145/relay/issues/72)) that closes with the last of them
+([#99](https://github.com/areed145/relay/issues/99)); GL-07's own fault, older than the trip, stays out of it; and
+Seer recalls the lesson for the trip and not for GL-07 ([#104](https://github.com/areed145/relay/issues/104)).

@@ -49,6 +49,7 @@ nothing about what anyone does.
 | An alarm record per alarm: cause, consequence, response, time to respond, priority | Every alarm demands a response | 1 | [#47](https://github.com/areed145/relay/issues/47) |
 | Mode-aware alarms, suppressed by design and recorded | The biggest single cut to nuisance alarms | 2 | [#48](https://github.com/areed145/relay/issues/48) |
 | Take triage labels from Dispatch (declined is false, merged is consequential) | Every case teaches the alarm | 1 | [#84](https://github.com/areed145/relay/issues/84) |
+| Mark knock-on alarms with the alert that caused them, from Lattice's `impact` relations | One failure is one cause | Built | [#98](https://github.com/areed145/relay/issues/98) |
 | Lead forecasts with time to threshold | Projection is the product | 1 | [#47](https://github.com/areed145/relay/issues/47) |
 | Become a standard piece: service class, `/api/`, MCP tools, health routes | 44 conventions gaps | 2 | [#83](https://github.com/areed145/relay/issues/83) |
 
@@ -62,7 +63,7 @@ the new work lands here, because most of an operations center's work is deciding
 | The alert-to-case flow at home | The first real cases | 1 | [#15](https://github.com/areed145/relay/issues/15) |
 | Triage: accept, decline, merge | incident.io: commit only to real problems | 1 | [#84](https://github.com/areed145/relay/issues/84) |
 | Case lifecycle: statuses apart from severity, timestamps, a post-incident flow | incident.io's lifecycle | 2 | [#85](https://github.com/areed145/relay/issues/85) |
-| Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | 2 | [#72](https://github.com/areed145/relay/issues/72) |
+| Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | Built | [#72](https://github.com/areed145/relay/issues/72) |
 | On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | 2 | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
 | Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
@@ -101,6 +102,7 @@ never decides and never approves.
 | Proposed typed actions, staged for review in Conn, with a reasoning log | AIP Logic proposals | 2 | [#79](https://github.com/areed145/relay/issues/79) |
 | Its own identity and scope | Agents inherit scope, never widen it | 2 | [#80](https://github.com/areed145/relay/issues/80) |
 | Lessons from closed cases; reviews; document readers and links; evals | Learn by retrieval | 3 | [#28](https://github.com/areed145/relay/issues/28), [#59](https://github.com/areed145/relay/issues/59), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82), [#30](https://github.com/areed145/relay/issues/30) |
+| Recall lessons by entity and relationship, not only words | A lesson about a trip isn't about a valve | Built | [#104](https://github.com/areed145/relay/issues/104) |
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
 
 ## Conn: the person's window

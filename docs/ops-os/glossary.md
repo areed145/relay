@@ -65,6 +65,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | record source | The system a record came from: `sap`, `maximo`, `homeassistant`. Outside Lattice say *record source*, because *source* alone is a message's publisher. | Lattice | | | origin, feed |
 | identifier | A value in a scheme that names what a record describes: a serial number, a tag key. | Lattice | | | key, code |
 | relation | A typed, directed link between two entities, optionally dated: `installed_at`, `part_of`. | Lattice | | | edge, link, association |
+| impact | Which way a failure travels along a relation: `upstream` (what it points at can bring this down) or `downstream` (it points at what this can bring down). Also what a case affects, as Lattice answers it. | Lattice | | `impact` on `work.<site>.case.opened` | dependency, blast radius, severity (for impact) |
 | hierarchy | A tree made of relation types, such as `physical` (part of, located in). | Lattice | | | tree, taxonomy |
 | suggestion | A possible match between records that the scoring proposed and a person hasn't decided yet. | Lattice | | `lattice.<site>.review.added` | candidate, proposal (taken by Seer) |
 | review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |
@@ -107,6 +108,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | alarm record | The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond. | Sigint | `AlarmRecord` | | alarm definition, alarm config |
 | asset | Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity. | Sigint | `Asset`, `AssetRegistry`, `LatticeAssets` | | equipment, device |
 | data source | Where Sigint reads tags from: PI, Kusto, InfluxDB, a file. | Sigint | `FrameSource`, `FileSource`, `PISource`, `KustoSource` | | source (alone: that is a message's publisher), feed |
+| knock-on | An alert that opened while something upstream of it was alerting. Sigint marks it `consequence_of` its root; a person's label can still say otherwise. | Sigint | | `data.consequence_of` | child alert, duplicate |
+| root | The first alert in a chain of knock-ons, and the entity it is about. What the marks point at, not a diagnosis. | Sigint | | `data.root_entity`, `data.root_correlation` | root cause (that is a conclusion), parent |
 | label | What triage learned about an alert: `true`, `false` or `consequential`. Comes back from Dispatch and tunes thresholds. | Sigint | | `work.<site>.case.triaged` | tag, **verdict**, feedback, ground truth |
 | sink | Where Sigint sends alerts: a log, a webhook, PI, Relay. | Sigint | `RelaySink` | | output, destination, exporter |
 | explanation | Why an alert fired: the top contributing tags, the matched signature, the time to a limit. | Sigint | `Explanation` | `data.details` | root cause (that is a person's or Seer's conclusion), diagnosis |
@@ -122,6 +125,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | step | One entry in a process; it becomes a task when the case reaches it. | Dispatch | `Step` | `data.step` | stage, phase, activity |
 | queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
+| grouping | Putting a knock-on in its root's open case (`group_by`) instead of opening another. Undone when the root is declined. | Dispatch | | `joined: grouped` on `work.<site>.case.repeated` | merge (that is a person's), correlation, deduplication |
 | triage | The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint. | Dispatch | `Triage` | `work.<site>.case.triaged` | review (that is Lattice's), acknowledge |
 | claim, release, hand off, complete | What a person or agent does with a task. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
@@ -151,6 +155,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | question | What a person or a task asks Seer. | Seer | | `data.question` | prompt, query |
 | answer | Seer's reply to a question, with the lessons and tool calls it drew on. | Seer | `Answer` | `agents.<site>.answer.given` | response, completion, recommendation |
 | lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
+| recalled lesson | A lesson picked for an answer, with why it was picked and whether it applies here. | Seer | `RecalledLesson` | | match, hit |
 | provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
 | tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |
 | hypothesis, proposal | Planned: a possible cause Seer posts on a case, and a suggested change waiting for a person (a proposal for equipment becomes a Helm command request). | Seer | | `agents.<site>.hypothesis.posted`, `agents.<site>.proposal.*` (planned) | suggestion (that is Lattice's), recommendation |

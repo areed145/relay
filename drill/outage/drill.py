@@ -18,9 +18,10 @@ wrong" from "nothing can reach me".
    it, and Adam turns on the backup sump pump through Helm.
 3. 00:40 the fiber modem's battery runs out: the link drops. hewie keeps watching and keeps every alert in its own
    stream; the lake sees nothing, and Adam's next command goes nowhere.
-4. 03:40 the power comes back, and the internet at 03:52: everything hewie kept reaches the lake at once.
-5. Triage after the fact: cases for alarms that already cleared, a cause that closed before its symptoms arrived.
-6. The house recovers: every alert closes, and every case.
+4. 03:40 the power comes back, and the internet at 03:52: everything hewie kept reaches the lake at once. Sigint named
+   the outage in each alert, so they join its case, and nobody is paged again.
+5. The case lists what the outage set off, and for how long it was behind the dead link.
+6. The house recovers: every alert closes, and with the last one the case.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -36,7 +37,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, kpis, note, section, step, until  # noqa: E402
+from drillkit import Stack, args, kpis, never, note, section, step, until  # noqa: E402
 
 LINK_DOWN, POWER_BACK, LINK_UP = 40, 220, 232  # minutes into the history
 
@@ -134,62 +135,39 @@ def drill(s: Stack) -> int:
     section("03:52 the internet is back: hewie's backlog reaches the lake")
     t_up = time.time()
     s.link.up()
-    got = {e.asset: s.case_for(e.id, 90) for e in offline}
-    until("the power-out case to close", lambda: s.case(pc["id"])["state"] != "open", 60)
+    held = until("hewie's alerts to join the power-out case", lambda: (c := s.case(pc["id"])) and len(c["alerts"]) == 4 and c, 90)
     t_catch = time.time() - t_up
     report["catch_up_s"] = round(t_catch, 1)
-    step(f"The lake caught up in {t_catch:.0f} s: a case for each alert hewie kept, and the power-out case closed")
-    burst = until("the pages", lambda: (p := pager.since(pages_before)) and len(p) >= len(got) and p, 30)
-    ages = []
-    stale = 0
-    for e in offline:
-        p = pager.about(got[e.asset]["id"], pages_before)
-        assert p is not None, e.asset
-        ages.append((p["at"] - pd.Timestamp(e.start).timestamp()) / 60)
-        if not sg.get(e.id).open:  # it cleared at hewie before the page went out
-            stale += 1
-    span = burst[-1]["at"] - burst[0]["at"]
-    step(
-        f"Adam's phone got {len(burst)} pages in {span:.0f} s, {min(ages):.0f} to {max(ages):.0f} minutes after "
-        f"their alarms started"
-    )
-    note(
-        f"{stale} of those pages are for alarms that had already cleared at hewie: a page says what opened, not "
-        f"that it opened hours ago behind a dead link and has closed since (the page has no start time either)"
-    )
-    report |= {"pages_after_link": len(burst), "page_age_min": [round(a) for a in ages], "stale_pages": stale}
-    states = {a: s.case(c["id"])["state"] for a, c in got.items()}
-    step("Their cases now: " + ", ".join(f"{a} {st}" for a, st in states.items()))
+    assert {a["id"] for a in held["alerts"] if a["joined"] == "grouped"} == {e.id for e in offline}, held["alerts"]
+    assert len(s.cases()) == cases_before, [c["title"] for c in s.cases()]
+    step(f"The lake caught up in {t_catch:.0f} s: the {len(offline)} alerts hewie kept joined the power-out case")
+    # one page per root, and none for an alarm that cleared behind the dead link
+    never("a page for a knock-on of an outage Adam already has", lambda: len(pager.pages) > pages_before, 8)
+    step("Adam's phone stayed quiet: the outage was one page, at 00:12")
+    report |= {"pages_after_link": 0, "stale_pages": 0}
 
-    # -- 5. triage after the fact --------------------------------------------------------------------------------------
-    section("Triage after the fact")
-    fz = next(e for e in offline if e.asset == "hewie-freezer")
-    r = s.act("merge_case", got["hewie-freezer"]["id"], "adam", into=pc["id"])
-    if r.status_code >= 400:
-        note(
-            f"Adam can't merge the freezer into the outage ({r.status_code}: {r.json().get('detail', r.text)[:80]}): "
-            f"the cause's case closed when the power came back, before its symptoms reached the lake. Lattice knows "
-            f"the freezer, the sump and the UPS's loads are all on the panel"
-        )
-    for c in got.values():
-        if s.case(c["id"])["state"] == "open":
-            s.act("accept_case", c["id"], "adam").raise_for_status()
-    assert _labelled(sg, fz.id, "true"), "the freezer's label never reached Sigint at hewie"
-    step("Adam accepted what is still open; the labels reached Sigint at hewie")
+    # -- 5. what the case says -----------------------------------------------------------------------------------------
+    section("What the outage's case says")
+    view = http.get(f"{s.url('conn')}/api/case/{pc['id']}").json()
+    knock_on = [a for a in view["case"]["alerts"] if a["joined"] == "grouped"]
+    assert len(knock_on) == len(offline) and all(a["title"] for a in knock_on), knock_on
+    step("Conn lists what it set off: " + "; ".join(f"{a['title']} ({a['state']})" for a in knock_on))
+    reached = {x["name"].split("/", 1)[-1] for x in view["case"]["impact"]}
+    assert set(on_panel) | set(on_ups) <= reached, reached
+    step(f"And what the panel affects, from Lattice: {', '.join(sorted(reached))}")
 
     # -- 6. recovery ---------------------------------------------------------------------------------------------------
     section("The house recovers")
     sg.replay(data, at(LINK_UP), None)
     assert not sg.open(), [e.asset for e in sg.open()]
     step("Sigint at hewie closed every alert")
-    time.sleep(5)
-    stuck = {a: c for a, c in got.items() if s.case(c["id"])["state"] == "open"}
-    for a, c in got.items():
-        if a not in stuck:
-            step(f"{a}'s case is {s.case(c['id'])['state']}")
-    # relay#108: an alert's open and close are one stream, read in order, so no case is left open after the backlog
-    assert not stuck, f"{len(stuck)} case(s) never closed after the link returned: {', '.join(stuck)}"
-    report["cases_stuck_open"] = sorted(stuck)
+    # relay#108: an alert's open and close are one stream, read in order, so the case isn't left open after the backlog
+    done = until("the outage's case to close", lambda: (c := s.case(pc["id"]))["state"] != "open" and c, 30)
+    assert {a["state"] for a in done["alerts"]} == {"cleared"}, done["alerts"]
+    still = [c["title"] for c in s.cases(state="open")]
+    assert not still, still
+    step(f"The outage's case is {done['state']} ({done.get('outcome')}), with the last of its {len(done['alerts'])} alerts")
+    report["cases_stuck_open"] = []
     kpis(s)
     print("The outage drill works.")
     return 0

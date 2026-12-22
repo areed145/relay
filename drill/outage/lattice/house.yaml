@@ -1,5 +1,6 @@
 # The house namespace: what a house's equipment register says exists and how it gets power and internet, loaded by
-# drill/kit/register.py. powered_by says what loses power with what; online_via what loses the internet with what.
+# drill/kit/register.py. powered_by says what loses power with what; online_via what loses the internet with what. impact: upstream says
+# that a failure of what the relation points at reaches the thing that points.
 label: House
 description: A house's supply, backup power, network and appliances, how each is powered, and the readings on each.
 strict: true
@@ -16,8 +17,8 @@ kinds:
 
 relations:
   part_of:    {label: Part of, from: [tag, supply, ups, network, computer, appliance, pump], to: [supply, ups, network, computer, appliance, pump, site]}
-  powered_by: {label: Powered by, from: [ups, network, computer, appliance, pump], to: [supply, ups]}
-  online_via: {label: Online via, from: [network, computer], to: [network]}
+  powered_by: {label: Powered by, from: [ups, network, computer, appliance, pump], to: [supply, ups], impact: upstream}
+  online_via: {label: Online via, from: [network, computer], to: [network], impact: upstream}
 
 identifiers:
   element: {match: exact, unique: true}       # hewie/FREEZER
