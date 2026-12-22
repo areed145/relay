@@ -19,7 +19,7 @@ from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
 from nats.js.errors import NotFoundError
 
-from .client import Reject, Relay
+from .client import Reject, Relay, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source
 from .registry import Registry
@@ -123,7 +123,7 @@ class RelayService:
             "domains": sorted(self.cfg.topology.domains),
             "registry_mode": self.registry.mode.value,
             "kinds": len(self.registry.kinds()),
-            "nats": {"servers": self.cfg.nats.servers, "connected": self.relay.connected},
+            "nats": {"servers": shown(self.cfg.nats.servers), "connected": self.relay.connected},
             "uptime_s": round(time.time() - self.started),
             "rate_per_s": round(self.traffic.rate(), 3),
         }

@@ -19,6 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A user, password or token that is part of a NATS address (`nats://relay:secret@hub:4222`) is no longer shown: not in
+  "cannot reach NATS", not by `relay check`, and not in `GET /api/info`, where anyone who may read could see it (#185).
 - `Relay.subscribe` on `>`, and so `GET /api/tail`, `relay sub` and the Live tab, no longer repeats messages. It also heard the broker's own deliveries to every durable consumer and to whoever was replaying, so a message showed several times and a replay's old ones showed as live (#162).
 - `relay replay`, `pub`, `sub`, `state`, `sources`, `sites` and `demo` sign in to NATS with the config's credentials, as `check` and `streams` do. They left them out, so a broker that asks for a sign-in, as both houses' do, refused them with `Authorization Violation` (#147).
 - A route whose `match` changes is read after a restart: the pager's, the historian's and `state.routes`. Their durable consumers kept the old pattern, so a changed page route paged nobody. A page missed during the restart still arrives if a route still wants it, and old ones on newly covered subjects don't, whether routes are changed, split, merged or put in another order. The first start with this version takes over the consumers the routes have now, so upgrade first and change routes after. `Relay.consume` does this for every piece, so Dispatch's triggers get it too (#178, areed145/dispatch#22).

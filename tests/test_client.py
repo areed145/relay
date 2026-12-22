@@ -8,8 +8,28 @@ import pytest
 from conftest import Server, eventually, standalone_config
 
 from relay import Envelope, Registry, Reject, Relay, RelayError, RemoteError, ValidationFailed
+from relay.client import shown
 from relay.service import RelayService
 from relay.topology import apply
+
+
+@pytest.mark.parametrize(("address", "safe"), [
+    ("nats://hub:4222", "nats://hub:4222"),
+    ("nats://relay:s3cret@hub:4222", "nats://hub:4222"),
+    ("nats://s3cret@hub:4222", "nats://hub:4222"),
+    ("tls://relay:s3/c@ret@hub:4222", "tls://hub:4222"),
+    ("relay:s3cret@hub:4222", "hub:4222"),
+    ("nats://relay:s3cret@a:4222,nats://relay:s3cret@b:4222", "nats://b:4222"),
+])
+def test_an_address_is_shown_without_its_password(address: str, safe: str) -> None:
+    assert shown([address]) == [safe]
+
+
+async def test_a_failed_connection_and_the_nodes_info_keep_the_password_out() -> None:
+    cfg = standalone_config("nats://relay:s3cret@127.0.0.1:1")
+    with pytest.raises(RelayError, match="cannot reach NATS at nats://127.0.0.1:1 after"):
+        await Relay.from_config(cfg).connect(wait=0.2)
+    assert RelayService(cfg).info()["nats"]["servers"] == ["nats://127.0.0.1:1"]
 
 
 async def node(srv: Server, registry: Registry, service: str = "test") -> Relay:
