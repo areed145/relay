@@ -90,7 +90,9 @@ def drill(s: Stack) -> int:
 
         page = until("the page to the phone", lambda: next((x for x in PAGES if case["id"] in json.dumps(x)), None))
         link = (page.get("data") or {}).get("url") or (page.get("data") or {}).get("clickAction")
-        step(f"Paged {page['service']}: '{page.get('title')}' -> {link}")
+        said = str(page.get("message"))
+        assert "57 °F" in said and "below 60 since" in said and "normal" not in said.lower(), said
+        step(f"Paged {page['service']}: '{page.get('title')}', '{said}' -> {link}")
 
         view = until(
             "the case in Conn",
