@@ -7,7 +7,7 @@
 targets: {low: 80, normal: 15, high: 5}
 records:
   - id: compressor-trip
-    match: {monitor: "limits:unit_*_speed", asset: "glc-unit-*"}
+    match: {monitor: "limits:speed", asset: "glc-?"}
     summary: "{name} tripped"
     cause: A shutdown on the unit's panel (high discharge temperature, vibration, low suction), or a power loss
     consequence: The injection header loses a third of its gas; every well on it loses lift and production falls

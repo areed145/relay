@@ -1,100 +1,23 @@
 # The assets Sigint watches at the field, read from Lattice's field namespace (Sigint reads it from
 # SIGINT_LATTICE_ASSETS). Each asset is a Lattice element (the station, a compressor unit, a well); its tags are the
-# historian tags that are part of it, named as the historian names them (GL-03.casing_p). A tag's role is the part
-# of its name after the first dot (casing_p, unit_B_speed): Sigint takes Home Assistant's device_class, or else that.
+# historian tags that are part of it, named as the historian names them (GL-03.casing_p). A tag's role is its attribute
+# in the asset register (casing_p, speed).
 #
-# Every well needs its own entry, and its limit, even though all 24 share one: assets.yaml has no "every well that
-# takes lift gas from GLC" selector yet (the anchor below only saves typing).
+# Each entry selects by kind, so a well added to the register, or moved off this station, needs no change here.
 lattice: {url: "${LATTICE_URL}", namespace: field, token_env: LATTICE_TOKEN}
 tag_scheme: scada_tag
+role_attribute: attribute
 refresh: 1h
 assets:
-  - entity: af_element=northfield/GLC                 # the compression station: its injection header
-    id: glc
+  - select: {kind: station}                         # the compression station: its injection header
+    id: "{name}"
     limits:
       header_p: {low: 1110, on_delay: 15min}
-  - entity: af_element=northfield/GLC-A
-    id: glc-unit-a
+  - select: {kind: compressor, part_of: af_element=northfield/GLC}
+    id: "{name}"
     limits:
-      unit_A_speed: {low: 300, on_delay: 2min}       # stopped: a trip
-  - entity: af_element=northfield/GLC-B
-    id: glc-unit-b
+      speed: {low: 300, on_delay: 2min}             # stopped: a trip
+  - select: {kind: well, lift_gas_from: af_element=northfield/GLC}
+    id: "{name}"
     limits:
-      unit_B_speed: {low: 300, on_delay: 2min}       # stopped: a trip
-  - entity: af_element=northfield/GLC-C
-    id: glc-unit-c
-    limits:
-      unit_C_speed: {low: 300, on_delay: 2min}       # stopped: a trip
-  - entity: af_element=northfield/GL-01
-    id: gl-01
-    limits: &well_limits
-      casing_p: {low: 920, on_delay: 30min}   # lift gas pressure at the casing
-  - entity: af_element=northfield/GL-02
-    id: gl-02
-    limits: *well_limits
-  - entity: af_element=northfield/GL-03
-    id: gl-03
-    limits: *well_limits
-  - entity: af_element=northfield/GL-04
-    id: gl-04
-    limits: *well_limits
-  - entity: af_element=northfield/GL-05
-    id: gl-05
-    limits: *well_limits
-  - entity: af_element=northfield/GL-06
-    id: gl-06
-    limits: *well_limits
-  - entity: af_element=northfield/GL-07
-    id: gl-07
-    limits: *well_limits
-  - entity: af_element=northfield/GL-08
-    id: gl-08
-    limits: *well_limits
-  - entity: af_element=northfield/GL-09
-    id: gl-09
-    limits: *well_limits
-  - entity: af_element=northfield/GL-10
-    id: gl-10
-    limits: *well_limits
-  - entity: af_element=northfield/GL-11
-    id: gl-11
-    limits: *well_limits
-  - entity: af_element=northfield/GL-12
-    id: gl-12
-    limits: *well_limits
-  - entity: af_element=northfield/GL-13
-    id: gl-13
-    limits: *well_limits
-  - entity: af_element=northfield/GL-14
-    id: gl-14
-    limits: *well_limits
-  - entity: af_element=northfield/GL-15
-    id: gl-15
-    limits: *well_limits
-  - entity: af_element=northfield/GL-16
-    id: gl-16
-    limits: *well_limits
-  - entity: af_element=northfield/GL-17
-    id: gl-17
-    limits: *well_limits
-  - entity: af_element=northfield/GL-18
-    id: gl-18
-    limits: *well_limits
-  - entity: af_element=northfield/GL-19
-    id: gl-19
-    limits: *well_limits
-  - entity: af_element=northfield/GL-20
-    id: gl-20
-    limits: *well_limits
-  - entity: af_element=northfield/GL-21
-    id: gl-21
-    limits: *well_limits
-  - entity: af_element=northfield/GL-22
-    id: gl-22
-    limits: *well_limits
-  - entity: af_element=northfield/GL-23
-    id: gl-23
-    limits: *well_limits
-  - entity: af_element=northfield/GL-24
-    id: gl-24
-    limits: *well_limits
+      casing_p: {low: 920, on_delay: 30min}         # lift gas pressure at the casing
