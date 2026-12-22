@@ -323,12 +323,27 @@ def _read(path: Path) -> dict[str, Any]:
     raise ConfigError(f"{path}: this isn't valid YAML{at}" if raw is None else f"{path}: this should be a mapping of settings")
 
 
+def _check_token(http: Any) -> None:
+    """A token whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
+
+    ``RELAY_TOKEN`` wins over the file, so with it set the file's token isn't used. ``${VAR:-}`` asks for no token.
+    """
+    token = http.get("token") if isinstance(http, dict) else None
+    if not isinstance(token, str) or os.environ.get("RELAY_TOKEN"):
+        return
+    for m in _ENV_REF.finditer(token):
+        if m.group(2) is None and not os.environ.get(m.group(1)):
+            raise ConfigError(f"http.token is {m.group(0)}, and that variable isn't set")
+
+
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     """Read ``path`` (or ``$RELAY_CONFIG``), expand ``${VAR}`` in it, apply ``RELAY_*`` variables, then ``overrides``."""
     path = path or os.environ.get("RELAY_CONFIG")
     raw: dict[str, Any] = {}
     if path and Path(path).exists():
-        raw = expand_env(_read(Path(path)))
+        raw = _read(Path(path))
+        _check_token(raw.get("http"))
+        raw = expand_env(raw)
     for var, keys in ENV.items():
         if var in os.environ:
             node = raw
@@ -337,6 +352,8 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
                 node = node[k]
                 if not isinstance(node, dict):
                     raise ConfigError(f"{path}: {k} should be a mapping of settings")
+            if var == "RELAY_TOKEN" and not os.environ[var]:
+                continue  # empty is the same as unset: it must not turn off the token the file asks for
             node[keys[-1]] = os.environ[var]
     if "RELAY_NATS_URL" in os.environ:
         raw["nats"] = raw.get("nats") or {}
