@@ -347,8 +347,9 @@ the owner's API.
     - **A verified caller is only itself**, whatever name the request gives. The shared token says nothing about who is
       asking, so with `sign_in` on it may only read.
 
-    Helm, Dispatch and Conn do this today, except that with neither set they still listen everywhere and log nothing about it.
-    Seer, Relay, Lattice, Sigint and the terminal consoles are
+    Helm, Dispatch, Sigint and Conn do this today, except that Helm, Dispatch and Conn with neither set still listen everywhere
+    and log nothing about it. Sigint keeps its callers and sign-in in the file that `SIGINT_ACCESS` names. Seer, Relay, Lattice,
+    Sigint's MCP server and the terminal consoles are
     [still to come](https://github.com/areed145/relay/issues/35).
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
   environment when it loads. A piece whose file names a variable for `http.token` doesn't start when it is unset or empty;

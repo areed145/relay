@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The conventions say how Sigint knows who is calling, and decision record 11 why an agent may only draft an alarm (#222).
 - The drills run Sigint with an API key, as the lake does. Conn at the lake had none, which no drill noticed (#200).
 - The lake house drill runs a new alarm on trial, where it goes off and nobody is told, before turning it on. *Draft* and *trial*
   in the glossary, and why Sigint keeps both in decision record 11 (#221).

@@ -26,6 +26,9 @@ saving at once would lose one change, and the next onboarding would remove any a
   ([#221](https://github.com/areed145/relay/issues/221)). Silence at the source needs no rule in Dispatch or the pager to hold
   something back, so none can be forgotten. Who would hear waits in Dispatch. A trial never turns itself on, and an alarm that
   is on can't become either, because it would fall silent unseen.
+- **Each half says who saved it last, and an agent only drafts** ([#222](https://github.com/areed145/relay/issues/222)). A
+  person turns an alarm on and says who hears. Both owners refuse an agent, in Sigint also for the monitors behind an alarm,
+  since a refitted one would leave an alarm that says it is on and never goes off.
 
 ## What it costs
 
