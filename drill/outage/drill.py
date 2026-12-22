@@ -65,6 +65,13 @@ def drill(s: Stack) -> int:
     on_ups = sorted(e["name"].split("/", 1)[-1] for e in s.neighbors(ups, "powered_by"))
     step(f"Lattice: the panel powers {', '.join(on_panel)}; the UPS powers {', '.join(on_ups)}")
     report["powered_by_panel"] = on_panel
+    # conn#13: one piece's answer, such as Lattice's plain-text health, never empties the whole screen
+    r = http.get(f"{s.url('conn')}/api/overview")
+    assert r.status_code == 200, f"Conn's overview answered {r.status_code}: {r.text[:200]}"
+    panels = {p["name"]: p for p in r.json()}
+    assert not (errors := {name: p["error"] for name, p in panels.items() if p["error"]}), errors
+    assert not (unwell := [x for x in panels["health"]["rows"] if not x["ok"]]), unwell
+    step(f"Conn draws all {len(panels)} panels, and says all {len(panels['health']['rows'])} pieces it reads are well")
 
     # -- 2. the power goes out -----------------------------------------------------------------------------------------
     section("00:10 the power goes out at hewie")

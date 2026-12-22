@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage drill reads Conn's whole overview, and checks that every panel draws and every piece is well; the drills read single panels before, so none noticed when the overview was a 500 (areed145/conn#13).
 - The terminal console: two quick keys on its help no longer close it, a tap on a tab moves the keys to that tab's table, its footer shows those keys in a browser from the start, and control characters in a message no longer reach the terminal (#171).
 - The outage drill asserts what a cut-off house now sets off: a case and a page within one missed heartbeat, `no news since` on its open cases in Conn, a command refused by Helm's `site_reachable`, and all of it cleared when the link returns (#110, #102).
 - The tower and shift-change drills take each case's respond step time limit from its alarm's time to respond (Dispatch's `sla_from`, #112), and assert it: 2 min for the glide slope, 15 min for the edge lights, and MW-04's 4 h scaled to 90 s.
