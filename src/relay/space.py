@@ -49,12 +49,9 @@ class Room:
             said.append(f"has used {_gb(self.used)} of the {_gb(self.max_store)} its messages may take")
         return "is running out of room: " + " and ".join(said) if said else "has room for its messages"
 
-    def view(self) -> dict[str, Any] | None:
-        """For the heartbeat. None while nothing is known to be low and something isn't known to be fine: the hub then
-        keeps what it was told before this node restarted."""
-        if self.unsure and not self.low:
-            return None
-        return {k: v for k, v in asdict(self).items() if k != "unsure"} | {"low": list(self.low), "summary": self.summary}
+    def view(self) -> dict[str, Any]:
+        """For the heartbeat. The hub keeps a part it was told is low until that part is neither low nor unsure."""
+        return {**asdict(self), "low": list(self.low), "unsure": list(self.unsure), "summary": self.summary}
 
 
 def _gb(n: int) -> str:

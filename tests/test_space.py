@@ -14,7 +14,7 @@ import yaml
 from conftest import ROOT, Pair, Server, eventually
 from nats.js import api as js_api
 
-from relay import Envelope, space
+from relay import Envelope, Source, space
 from relay.app import Runtime, create_app
 from relay.config import Config, Retention, SpaceConfig, expand_env, parse_size
 from relay.service import RelayService
@@ -90,12 +90,12 @@ def test_a_node_that_just_started_does_not_say_it_is_fine_before_it_knows() -> N
     c = SpaceConfig.model_validate({"min_free": "2GB", "max_store": "10GB"})
     for free, used in ((2_100_000_000, GB), (None, GB), (5 * GB, None), (5 * GB, 7_500_000_000)):
         first = judge(c, free, used)
-        assert first.low == () and first.unsure and first.view() is None, (free, used)
-        assert judge(c, free, used, first).view() is None  # still not known
-        fine = judge(c, 5 * GB, GB, first).view()
-        assert fine and fine["low"] == []
-    low = judge(c, GB, None).view()  # one part known to be low is enough
-    assert low and low["low"] == ["disk"]
+        assert first.low == () and first.unsure, (free, used)
+        assert judge(c, free, used, first).unsure == first.unsure  # still not known
+        fine = judge(c, 5 * GB, GB, first)
+        assert (fine.low, fine.unsure) == ((), ())
+    one = judge(c, GB, None)  # one part known to be low is enough
+    assert (one.low, one.unsure) == (("disk",), ("store",))
 
 
 # -- against NATS ------------------------------------------------------------------------------------------------
@@ -251,6 +251,64 @@ async def test_a_low_that_could_not_be_said_is_said_at_the_next_heartbeat(
         # a Relay from before this says nothing of its room, which is not that it has any
         await svc.site_keeper.heard(svc.relay.envelope("relay.site.heartbeat", {"interval_s": 3600}))
         assert (await svc.sites())[0]["low_space"] == "lake is low"
+    finally:
+        await svc.stop()
+
+
+async def test_each_part_recovers_on_its_own(nats_server: Server) -> None:
+    """A part nobody can judge doesn't hold back word that the other has room again, or a later warning."""
+    svc = RelayService(cfg(nats_server.url, topology={"sites": ["lake"]}, liveness={"interval": "1h"}))
+    limits = SpaceConfig.model_validate({"min_free": "2GB", "max_store": "10GB"})
+    await svc.start(guard=False)
+    try:
+        await asyncio.sleep(0.5)  # its own first heartbeat
+        room: space.Room | None = None
+
+        async def beat(free: int, used: int, *, restarted: bool = False) -> list[str]:
+            nonlocal room
+            room = judge(limits, free, used, None if restarted else room)
+            await svc.site_keeper.heard(
+                svc.relay.envelope("relay.site.heartbeat", {"interval_s": 3600, "space": room.view()}))
+            return [m["kind"].rsplit(".", 1)[1] for m in await svc.messages("relay.*.space.*")]
+
+        between = 7_500_000_000  # better than low, not yet fine
+        assert await beat(9 * GB, between, restarted=True) == []
+        assert await beat(GB, between) == ["low"]
+        assert await beat(9 * GB, between) == ["low", "ok"]
+        assert await beat(9 * GB, 8 * GB) == ["low", "ok", "low"]
+        assert await beat(9 * GB, between, restarted=True) == ["low", "ok", "low"]  # not known to be over
+        assert (await svc.sites())[0]["low_space"].startswith("lake is running out of room: has used 8.0 GB")
+        assert await beat(9 * GB, GB) == ["low", "ok", "low", "ok"]
+        assert (await svc.sites())[0]["low_space"] is None
+    finally:
+        await svc.stop()
+
+
+async def test_a_quiet_site_the_bucket_refused_is_kept_at_the_next_look(
+    nats_server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    svc = RelayService(cfg(nats_server.url))
+    await svc.start(guard=False)
+    try:
+        keeper = svc.site_keeper
+        hewie = Source(service="relay", site="hewie")
+        await keeper.heard(Envelope(source=hewie, kind="relay.site.heartbeat", data={"interval_s": 1}))
+        kv = await svc.state.sites_bucket()
+        put = kv.put
+
+        async def refused(*a: Any, **kw: Any) -> int:
+            raise RuntimeError("no room")
+
+        monkeypatch.setattr(kv, "put", refused)
+        await eventually(lambda: keeper.sites["hewie"].status == "quiet", timeout=8)
+        assert (await svc.state.site_statuses())["hewie"].status == "online"
+        monkeypatch.setattr(kv, "put", put)
+
+        async def kept() -> bool:
+            return (await svc.state.site_statuses())["hewie"].status == "quiet"
+
+        await eventually(kept)
+        assert [m["kind"] for m in await svc.messages("relay.*.site.*")] == ["relay.site.quiet"]
     finally:
         await svc.stop()
 

@@ -281,6 +281,7 @@ class SiteStatus:
     event: str | None = None  # the relay.site.quiet message, while quiet
     space: str | None = None  # what the site last said of its room, while that is low
     space_event: str | None = None  # the relay.space.low message, while low
+    space_low: tuple[str, ...] = ()  # which parts it said that of: disk, store
 
     def encode(self) -> bytes:
         return json.dumps(
@@ -294,6 +295,7 @@ class SiteStatus:
                 "event": self.event,
                 "space": self.space,
                 "space_event": self.space_event,
+                "space_low": list(self.space_low),
             }
         ).encode()
 
@@ -310,6 +312,7 @@ class SiteStatus:
             event=d.get("event"),
             space=d.get("space"),
             space_event=d.get("space_event"),
+            space_low=tuple(d.get("space_low") or ()),
         )
 
     @property

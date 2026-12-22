@@ -64,6 +64,7 @@ class SiteKeeper:
         self.sites: dict[str, SiteStatus] = {}
         self.listening: datetime | None = None  # since when the hub has been able to hear; None while it can't
         self.tasks: list[asyncio.Task[None]] = []
+        self._unkept: set[str] = set()  # sites whose last put failed: a quiet one sends no heartbeat to try it again
         self._lock = asyncio.Lock()
 
     async def start(self) -> None:
@@ -87,7 +88,9 @@ class SiteKeeper:
 
     async def _keep(self, st: SiteStatus) -> None:
         self.sites[st.site] = st  # first, so an event just published isn't said again when the bucket refuses this
+        self._unkept.add(st.site)
         await (await self.view.sites_bucket()).put(st.site, st.encode())
+        self._unkept.discard(st.site)
 
     # -- this site's heartbeat -------------------------------------------------------------------------------
     async def _beat(self) -> None:
@@ -125,23 +128,26 @@ class SiteKeeper:
                 )
                 log.info("site %s is back after %.0fs", site, gap or 0)
             await self._keep(st)
-            if isinstance(data.get("space"), dict):  # else it doesn't know, or is older than this
+            if isinstance(data.get("space"), dict):  # a Relay older than this says nothing of its room
                 await self._room(st, data["space"])
 
     async def _room(self, st: SiteStatus, space: dict[str, Any]) -> None:
         """Say once that a site is running out of room, and once that it isn't. A publish that fails is tried again at
         the next heartbeat."""
-        data = {"site": st.site, **space, "summary": f"{st.site} {space.get('summary')}"}
-        if space.get("low"):
-            event = st.space_event
+        unsure = set(space.get("unsure") or ())  # it restarted and can't tell: what it said before still holds
+        low = tuple(sorted({*(space.get("low") or ()), *(p for p in st.space_low if p in unsure)}))
+        data = {"site": st.site, **{k: v for k, v in space.items() if k != "unsure"},
+                "summary": f"{st.site} {space.get('summary')}"}  # fmt: skip
+        if low:
+            event, said = st.space_event, data["summary"] if space.get("low") else st.space
             if event is None:
                 event = (await self.relay.publish(LOW, data)).id
-                log.warning("%s", data["summary"])
-            if (event, data["summary"]) != (st.space_event, st.space):
-                await self._keep(replace(st, space=data["summary"], space_event=event))
+                log.warning("%s", said)
+            if (event, said, low) != (st.space_event, st.space, st.space_low):
+                await self._keep(replace(st, space=said, space_event=event, space_low=low))
         elif st.space_event is not None:
             await self.relay.publish(OK, data, correlation=st.space_event, causation=st.space_event)
-            await self._keep(replace(st, space=None, space_event=None))
+            await self._keep(replace(st, space=None, space_event=None, space_low=()))
             log.info("%s", data["summary"])
 
     async def check(self, now: datetime | None = None) -> list[str]:
@@ -166,6 +172,8 @@ class SiteKeeper:
                 await self._keep(replace(st, status="quiet", since=now, event=env.id))
                 log.warning("site %s is quiet: last heard %s", st.site, st.last_seen.isoformat())
                 out.append(st.site)
+            for site in list(self._unkept):
+                await self._keep(self.sites[site])
         return out
 
     async def _watch(self) -> None:
