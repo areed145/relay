@@ -271,7 +271,9 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 3. **Write the alarm philosophy and the first ten alarms** ([#64](https://github.com/areed145/relay/issues/64),
    [#65](https://github.com/areed145/relay/issues/65)), each with a response and a playbook.
 4. **Understand:** Sigint's alerts on Relay ([#10](https://github.com/areed145/relay/issues/10)), rationalized
-   ([#47](https://github.com/areed145/relay/issues/47)) and mode-aware ([#48](https://github.com/areed145/relay/issues/48)).
+   ([#47](https://github.com/areed145/relay/issues/47)) and mode-aware ([#48](https://github.com/areed145/relay/issues/48)),
+   with rules over several things ([#197](https://github.com/areed145/relay/issues/197)) and a designer in Conn to make
+   them ([#200](https://github.com/areed145/relay/issues/200)).
 5. **Decide:** cases from alerts ([#15](https://github.com/areed145/relay/issues/15)), on call at home
    ([#49](https://github.com/areed145/relay/issues/49)), playbooks ([#53](https://github.com/areed145/relay/issues/53)),
    and Seer investigating each case ([#67](https://github.com/areed145/relay/issues/67), [#31](https://github.com/areed145/relay/issues/31)).

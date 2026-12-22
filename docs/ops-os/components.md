@@ -48,6 +48,9 @@ nothing about what anyone does.
 | Read the hierarchy and tag map from Lattice | One model of what exists | 1 | [#78](https://github.com/areed145/relay/issues/78) |
 | An alarm record per alarm: cause, consequence, response, time to respond, priority | Every alarm demands a response | 1 | [#47](https://github.com/areed145/relay/issues/47) |
 | Mode-aware alarms, suppressed by design and recorded | The biggest single cut to nuisance alarms | 2 | [#48](https://github.com/areed145/relay/issues/48) |
+| Alarm rules: a few conditions on several things, joined by and, or and not | Most real problems show in more than one value | 2 | [#197](https://github.com/areed145/relay/issues/197) |
+| Try an alarm on past data before turning it on | A noisy alarm is caught before it pages someone | 2 | [#198](https://github.com/areed145/relay/issues/198) |
+| Add or change one alarm without resending the site's setup | A person changes one alarm, not a site | 2 | [#199](https://github.com/areed145/relay/issues/199) |
 | Take triage labels from Dispatch (declined is false, merged is consequential) | Every case teaches the alarm | 1 | [#84](https://github.com/areed145/relay/issues/84) |
 | Mark knock-on alarms with the alert that caused them, from Lattice's `impact` relations | One failure is one cause | Built | [#98](https://github.com/areed145/relay/issues/98) |
 | Lead forecasts with time to threshold | Projection is the product | 1 | [#47](https://github.com/areed145/relay/issues/47) |
@@ -65,6 +68,7 @@ the new work lands here, because most of an operations center's work is deciding
 | Case lifecycle: statuses apart from severity, timestamps, a post-incident flow | incident.io's lifecycle | 2 | [#85](https://github.com/areed145/relay/issues/85) |
 | Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | Built | [#72](https://github.com/areed145/relay/issues/72) |
 | On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | Built | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
+| Add or change one rule for who hears about an alarm, without resending the site's setup | The alarm designer saves it here | 2 | [#199](https://github.com/areed145/relay/issues/199) |
 | Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |
@@ -115,6 +119,7 @@ empties only its panels.
 | Phone first at home, opened from a page | At home the console is a phone | 1 | [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
 | The entity view: one entity assembled from every owner, with its case timeline | The federated ontology, seen whole | 2 | [#32](https://github.com/areed145/relay/issues/32) |
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
+| An alarm designer: what to watch, what it means, who hears about it, tried on the past week | Nobody in a control room edits config files | 2 | [#200](https://github.com/areed145/relay/issues/200) |
 | A proposals list; triage, shelve and hold as verbs, beside handover (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
 | The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms; sign-in | Complete tasks and request commands as yourself | 3, 2 | [#33](https://github.com/areed145/relay/issues/33), [#35](https://github.com/areed145/relay/issues/35) |
