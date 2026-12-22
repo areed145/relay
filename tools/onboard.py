@@ -1,0 +1,341 @@
+"""Onboard a site: give each piece of Ops OS what it owns about it, over the piece's own API, from one folder.
+
+    python tools/onboard.py sites/hewie --check      # ask every piece whether it would take its part; change nothing
+    python tools/onboard.py sites/hewie              # the same check, then send everything, in order
+
+Run it as often as you like: every step replaces what the last run sent, so a second run changes nothing, and a run
+that stopped halfway is finished by the next. The folder's ``site.yaml`` says what there is, and a site without a part
+leaves that piece alone::
+
+    site: hewie
+    lattice: {namespace: house, ontology: lattice/house.yaml, register: register}   # loader: my_register.py
+    dispatch: setup/dispatch.yaml        # processes, triggers, roles, rotas, escalation and page rules
+    helm: setup/helm.yaml                # policies, routes and roles
+    sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+    seer: seer/lessons.yaml
+
+Where the pieces are comes from the environment, so no address or secret is in the folder: ``RELAY_URL`` (several, with
+commas between, when the site is a leaf with its own Relay), ``LATTICE_URL``, ``DISPATCH_URL``, ``HELM_URL``,
+``SIGINT_URL`` and ``SEER_URL``, each with its ``ONBOARD_<PIECE>_TOKEN`` when it asks for one.
+
+The order is the one in which each piece needs the last: Relay the kinds every piece publishes, Lattice the site's
+things, Dispatch who does what, Helm what may be done, then Sigint, whose first alarm can then open a case, and Seer.
+It needs only ``relay-bus``. See https://areed145.github.io/relay/how-to/onboard-a-site/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import os
+import sys
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import httpx
+import yaml
+
+from relay.registry import push_kinds
+
+TOOLS = Path(__file__).resolve().parent
+KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
+PIECES = ("relay", "lattice", "dispatch", "helm", "sigint", "seer")
+HEALTH = {"sigint": "/health"}  # else /healthz
+SIGINT_ASSETS = ("tag_scheme", "role_attribute", "refresh", "assets")  # of the assets file, what a setup takes
+
+
+class OnboardError(Exception):
+    """What stopped it, in words a person can act on."""
+
+
+@dataclass
+class Done:
+    """What a run did: a line per piece, what each warned about, and the ids that came back."""
+
+    lines: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    assets: list[dict[str, Any]] = field(default_factory=list)
+    lessons: dict[str, str] = field(default_factory=dict)  # a lesson's key, else its title -> its id in Seer
+
+
+def load_module(path: Path) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    if not (spec and spec.loader):
+        raise OnboardError(f"{path} isn't a Python file")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class Site:
+    """A site's folder, read and checked as far as it can be without asking anyone."""
+
+    def __init__(self, folder: Path) -> None:
+        self.dir = folder
+        self.spec: dict[str, Any] = self._yaml("site.yaml")
+        if unknown := sorted(set(self.spec) - {"site", *PIECES[1:]}):
+            raise OnboardError(f"{folder / 'site.yaml'} has no part named {', '.join(unknown)}")
+        if not self.spec.get("site"):
+            raise OnboardError(f"{folder / 'site.yaml'} needs a site id")
+        self.site = str(self.spec["site"])
+        lat = self.spec.get("lattice") or {}
+        self.ns: str | None = lat.get("namespace")
+        for part in ("sigint", "seer"):
+            if self.spec.get(part) and not self.ns:
+                raise OnboardError(f"{part}'s part names things in Lattice: say which namespace in lattice")
+
+    def has(self, piece: str) -> bool:
+        return piece == "relay" or bool(self.spec.get(piece))
+
+    def _yaml(self, name: str) -> dict[str, Any]:
+        try:
+            got = yaml.safe_load((self.dir / name).read_text()) or {}
+        except (OSError, yaml.YAMLError) as e:
+            raise OnboardError(f"can't read {self.dir / name}: {e}") from e
+        if not isinstance(got, dict):
+            raise OnboardError(f"{self.dir / name} must be a mapping")
+        return got
+
+    def register(self) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """The ontology, and the register as one Lattice source; None when another site's folder keeps the namespace."""
+        lat = self.spec["lattice"]
+        if not lat.get("register"):
+            return None
+        onto = self._yaml(lat["ontology"])
+        loader = self.dir / lat["loader"] if lat.get("loader") else TOOLS / "register.py"
+        try:
+            source: dict[str, Any] = load_module(loader).load(self.site, self.dir / lat["register"])
+        except (OSError, ValueError, KeyError) as e:
+            raise OnboardError(f"the register doesn't load: {e}") from e
+        recs, rels = source["records"], source["relations"]
+        for what, used in (
+            ("kinds", {r["kind"] for r in recs}),
+            ("relations", {r["type"] for r in rels}),
+            ("identifiers", {s for r in recs for s in r.get("identifiers", {})}),
+        ):
+            if missing := sorted(used - set(onto.get(what) or {})):
+                raise OnboardError(f"the register uses {what} its ontology doesn't have: {', '.join(missing)}")
+        return onto, source
+
+    def setup(self, piece: str) -> dict[str, Any]:
+        """What Dispatch, Helm or Sigint is sent."""
+        part = self.spec[piece]
+        if piece != "sigint":
+            return self._yaml(part)
+        assets = self._yaml(part["assets"])
+        records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
+        return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records}
+
+    def lessons(self) -> list[dict[str, Any]]:
+        got: list[dict[str, Any]] = self._yaml(self.spec["seer"]).get("lessons") or []
+        titles = [le.get("title") for le in got]
+        if None in titles or len(titles) != len(set(titles)):
+            raise OnboardError("each lesson needs a title of its own: it is how the next run finds it")
+        return got
+
+
+class Onboarding:
+    """One site and the pieces it is for. ``urls`` and ``tokens`` are by piece; Relay's url may be several."""
+
+    def __init__(
+        self,
+        site: Site,
+        urls: dict[str, str],
+        tokens: dict[str, str] | None = None,
+        say: Callable[[str], None] = print,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.site, self.say, self.tokens = site, say, tokens or {}
+        self.pieces = [p for p in PIECES if site.has(p)]
+        if missing := [f"{p.upper()}_URL" for p in self.pieces if not urls.get(p)]:
+            raise OnboardError(f"set {', '.join(missing)}: {site.dir / 'site.yaml'} has a part for each")
+        self.urls = {p: [u.strip().rstrip("/") for u in urls[p].split(",") if u.strip()] for p in self.pieces}
+        self.http = httpx.Client(timeout=60, transport=transport)
+        self.done = Done()
+
+    @classmethod
+    def from_env(cls, site: Site) -> Onboarding:
+        env = os.environ
+        return cls(
+            site,
+            {p: env.get(f"{p.upper()}_URL", "") for p in PIECES},
+            {p: t for p in PIECES if (t := env.get(f"ONBOARD_{p.upper()}_TOKEN"))},
+        )
+
+    # -- calls ------------------------------------------------------------------------------------------------------
+    def _call(self, piece: str, method: str, path: str, url: str | None = None, **kw: Any) -> Any:
+        token = self.tokens.get(piece)
+        headers = {"X-API-Key": token} if token and piece == "sigint" else {"Authorization": f"Bearer {token}"} if token else {}
+        base = url or self.urls[piece][0]
+        try:
+            r = self.http.request(method, f"{base}{path}", headers=headers, **kw)
+        except httpx.HTTPError as e:
+            raise OnboardError(f"{piece.title()} doesn't answer at {base}: {e or type(e).__name__}") from e
+        if r.status_code >= 400:
+            try:
+                body = r.json()
+                why = body.get("detail") or body.get("error") or body
+            except (ValueError, AttributeError):
+                why = r.text[:300]
+            hint = ""
+            if r.status_code in (401, 403):
+                hint = f". ONBOARD_{piece.upper()}_TOKEN must be a token that may do this"
+            raise OnboardError(f"{piece.title()} refused {method} {path} ({r.status_code}): {why}{hint}")
+        if not r.headers.get("content-type", "").startswith("application/json"):
+            if path in ("/health", "/healthz"):
+                return None  # Lattice's health check says "ok"
+            raise OnboardError(f"{base} doesn't answer {path} as {piece.title()} would: is it the right address?")
+        return r.json()
+
+    def _setup(self, piece: str, dry_run: bool) -> dict[str, Any]:
+        path = f"/ops/setups/{self.site.site}" if piece == "sigint" else f"/api/setups/{self.site.site}"
+        got: dict[str, Any] = self._call(
+            piece, "PUT", path, json=self.site.setup(piece), params={"dry_run": "true"} if dry_run else {}
+        )
+        if not dry_run:
+            self.done.warnings += [f"{piece.title()}: {w}" for w in got.get("warnings") or []]
+        return got
+
+    def _line(self, text: str) -> None:
+        self.done.lines.append(text)
+        self.say(text)
+
+    # -- the two passes ---------------------------------------------------------------------------------------------
+    def check(self) -> list[str]:
+        """Ask every piece whether it would take its part, before any of them is sent one. Returns what they warn of."""
+        site, warned = self.site, []
+        if site.has("lattice"):
+            site.register()
+        if site.has("seer"):
+            site.lessons()
+        for piece in self.pieces:
+            for url in self.urls[piece]:
+                self._call(piece, "GET", HEALTH.get(piece, "/healthz"), url)
+        for piece in ("dispatch", "helm", "sigint"):
+            if site.has(piece):
+                warned += [f"{piece.title()}: {w}" for w in self._setup(piece, dry_run=True).get("warnings") or []]
+        return warned
+
+    def run(self) -> Done:
+        """Check, then send each piece its part in order. ``OnboardError`` says what stopped it."""
+        self.check()
+        self._relay()
+        if self.site.has("lattice"):
+            self._lattice()
+        for piece in ("dispatch", "helm"):
+            if self.site.has(piece):
+                got = self._setup(piece, dry_run=False)
+                holds = "; ".join(f"{k.replace('_', ' ')} {', '.join(v)}" for k, v in got["names"].items() if v)
+                self._line(f"{piece.title()}: {holds or 'nothing'}{'' if got['changed'] else ' (as it was)'}")
+        if self.site.has("sigint"):
+            self._sigint()
+        if self.site.has("seer"):
+            self._seer()
+        self._healthy()
+        return self.done
+
+    # -- each piece -------------------------------------------------------------------------------------------------
+    def _relay(self) -> None:
+        kinds: list[str] = []
+        for url in self.urls["relay"]:
+            try:
+                kinds = push_kinds(url, sorted(KINDS.glob("*.yaml")), token=self.tokens.get("relay"))
+            except httpx.HTTPStatusError as e:
+                raise OnboardError(f"Relay at {url} refused a kind ({e.response.status_code}): {e.response.text[:300]}") from e
+            except httpx.HTTPError as e:
+                raise OnboardError(f"Relay doesn't answer at {url}: {e or type(e).__name__}") from e
+        at = f", at {len(self.urls['relay'])} Relays" if len(self.urls["relay"]) > 1 else ""
+        self._line(f"Relay: {len(kinds)} kinds from every piece ({', '.join(sorted({k.split('.')[0] for k in kinds}))}){at}")
+
+    def _lattice(self) -> None:
+        reg = self.site.register()
+        if reg is None:
+            return
+        onto, source = reg
+        base = f"/api/ns/{self.site.ns}"
+        self._call("lattice", "PUT", base, json={"ontology": onto})
+        self._call("lattice", "POST", f"{base}/sync", json={"sources": [source]})
+        kinds = ", ".join(f"{n} {k}" for k, n in Counter(r["kind"] for r in source["records"]).items())
+        rels = ", ".join(f"{t} ×{n}" for t, n in Counter(r["type"] for r in source["relations"]).items())
+        self._line(f"Lattice: namespace {self.site.ns}, {kinds}; relations {rels}")
+
+    def _sigint(self) -> None:
+        got = self._setup("sigint", dry_run=False)
+        self.done.assets = got["assets"]
+        bad = [r for r in got["assets"] if r["result"] == "error"]
+        if bad:
+            raise OnboardError("Sigint can't read " + "; ".join(f"{r['entity']}: {r['note']}" for r in bad))
+        what = ", ".join(f"{n} {k}" for k, n in Counter(r["result"] for r in got["assets"]).items())
+        self._line(f"Sigint: {len(got['records'])} alarm records; assets from Lattice: {what or 'none'}")
+
+    def _entity(self, ref: str) -> str:
+        if "=" not in ref:
+            return ref  # a Lattice id
+        found = self._call("lattice", "GET", f"/api/ns/{self.site.ns}/lookup", params={"ref": ref})["entities"]
+        if len(found) != 1:
+            raise OnboardError(f"a lesson names {ref}, and Lattice has {len(found) or 'nothing'} by that name")
+        return str(found[0])
+
+    def _seer(self) -> None:
+        source, most = f"site:{self.site.site}", 500  # the most Seer answers with
+        kept = self._call("seer", "GET", "/lessons", params={"limit": most})
+        if len(kept) >= most:  # one it doesn't show would be added a second time
+            raise OnboardError(f"Seer has {most} lessons or more, too many to tell which of this site's it has")
+        have = {le["title"]: le for le in kept if le["source"] == source}
+        news: Counter[str] = Counter()
+        for le in self.site.lessons():
+            body = {
+                "title": le["title"],
+                "body": le.get("body", ""),
+                "tags": le.get("tags", []),
+                "entities": [self._entity(r) for r in le.get("entities", [])],
+                "source": source,
+            }
+            old = have.get(le["title"])
+            if old is None:
+                new, did = self._call("seer", "POST", "/lessons", json=body), "added"
+            elif any(old[k] != v for k, v in body.items()):
+                new, did = self._call("seer", "PATCH", f"/lessons/{old['id']}", json=body), "changed"
+            else:
+                new, did = old, "as they were"
+            news[did] += 1
+            self.done.lessons[le.get("key", le["title"])] = new["id"]
+        self._line("Seer: lessons: " + (", ".join(f"{n} {did}" for did, n in news.items()) or "none"))
+
+    def _healthy(self) -> None:
+        """Each piece still says it is well, now that it runs the site."""
+        for piece in self.pieces:
+            for url in self.urls[piece]:
+                h = self._call(piece, "GET", HEALTH.get(piece, "/healthz"), url)
+                if isinstance(h, dict) and h.get("ok") is False:
+                    self.done.warnings.append(f"{piece.title()} says it isn't well: {h.get('detail') or h}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Onboard a site to every piece of Ops OS, from its folder.")
+    p.add_argument("folder", type=Path, help="the site's folder, with its site.yaml")
+    p.add_argument("--check", action="store_true", help="only ask each piece whether it would take its part")
+    a = p.parse_args(argv)
+    try:
+        onboarding = Onboarding.from_env(Site(a.folder))
+        if a.check:
+            warnings = onboarding.check()
+            print(f"{onboarding.site.site}: every piece would take its part. Nothing was changed.")
+        else:
+            warnings = onboarding.run().warnings
+            print(f"{onboarding.site.site} is onboarded.")
+    except OnboardError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

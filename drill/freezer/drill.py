@@ -55,7 +55,7 @@ def drill(s: Stack) -> int:
     assert s.sigint
     sg, http, PAGES = s.sigint, s.http, s.pager.pages
     section("Sigint reads the kitchen from Lattice")
-    room = sg.la.registry.get("lake-kitchen")
+    room = sg.registry.get("lake-kitchen")
     assert room is not None and room.status == "active"
     tag = room.tags["temperature"]
     step(f"lake-kitchen is the area {room.entity} ({room.name}); its temperature is {tag}")
@@ -154,7 +154,7 @@ def drill(s: Stack) -> int:
     from sigint.assets import check_silence
 
     def silence(hours: float) -> list[str]:  # what Sigint's runner does on every pass
-        return list(check_silence(sg.la.registry.get("lake-kitchen"), t0 + pd.Timedelta(hours=hours), log))
+        return list(check_silence(sg.registry.get("lake-kitchen"), t0 + pd.Timedelta(hours=hours), log))
 
     before = {e.id for e in log.all()}
     assert silence(12) == [] and silence(12.5) == ["temperature"]  # the last reading was at 6h14
@@ -179,9 +179,9 @@ def drill(s: Stack) -> int:
     def sync_registry() -> str:
         src = ha.records("lake", reg)
         s.http.post(f"{s.url('lattice')}/api/ns/{s.ns}/sync", json={"sources": [src]}, timeout=60).raise_for_status()
-        row = next(r for r in sg.la.sync() if r.get("asset") == "lake-kitchen")
+        row = next(r for r in sg.sync() if r.get("asset") == "lake-kitchen")
         assert row["entity"] == room.entity and "note" not in row, row
-        return str(sg.la.registry.get("lake-kitchen").tags["temperature"])
+        return str(sg.registry.get("lake-kitchen").tags["temperature"])
 
     old = next(d for d in reg["device_registry"] if d["name"] == "Kitchen Sensor")
     reg["device_registry"].append({**old, "id": "new-sensor", "name": "New Sensor", "identifiers": [["ecobee", "new"]]})

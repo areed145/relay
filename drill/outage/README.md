@@ -16,11 +16,12 @@ uplink (a TCP proxy between the leaf and the hub's leaf node port) and cuts it.
 
 | File | What it is |
 |---|---|
-| `scenario.yaml` | The hub's ports (the freezer drill's + 300), the leaf's NATS, Relay and uplink, and what the kit onboards |
+| `scenario.yaml` | The hub's ports (the freezer drill's + 300), the leaf's NATS, Relay and uplink |
 | `lattice/house.yaml` | The `house` namespace: supply, battery backup, network, appliances, pumps, `powered_by`, `online_via` |
-| `register/` | hewie's equipment register, loaded by `drill/kit/register.py` |
+| `register/` | hewie's equipment register, loaded by `tools/register.py` |
 | `sigint/assets.yaml`, `sigint/alarms.yaml` | Mains voltage, battery, freezer and sump limits; their alarm records |
 | `seer/lessons.yaml` | What to do first when hewie loses power |
+| `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
 | `config/` | The hub's Relay, Dispatch, Helm, Seer and Conn, and hewie's leaf Relay |
 | `data/` | 4 h 40 min of hewie's readings, and `generate.py`, which wrote them |
 | `drill.py` | The drill |

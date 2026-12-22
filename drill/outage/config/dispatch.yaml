@@ -6,55 +6,11 @@ nats: {servers: ["nats://127.0.0.1:4225"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8400}
 sla: {sweep: 5s}
-
-roles:
-  adam: [on-call, owner]
-
 on_call:
   timezone: America/Chicago
-  rotas:
-    on-call: [{people: [adam]}]
-
-# Who is told that work waits, and who is next while nobody answers. The pager only knows each person's phone.
 paging:
-  escalation:
-    on-call: [{to: on-call}, {to: on-call, after: 5m}]
   batch: 5s
   sweep: 1s
   settle: 5s
 
 lattice: {url: "http://127.0.0.1:8395", namespace: house}
-
-processes:
-  house-alarm:
-    description: Triage a house alarm, brief it, respond, and close when it clears
-    close_on: [cleared]
-    steps:
-      - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m}
-      - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
-      - {name: respond, title: Do what the alarm's response says, sla: 2h}
-
-triggers:
-  - name: sigint-alarms
-    open: "sigint.*.alert.opened"
-    close: "sigint.*.alert.closed"
-    when: {data.class: alarm}
-    process: house-alarm
-    triage: true
-    feedback: data.alert_id
-    group_by: data.root_entity      # a knock-on, as Sigint marks it, joins its root's case
-    window: 4h
-    impact: {depth: 6}              # ask Lattice what the case affects
-    key: [data.alert_id]
-    title: "{data[summary]}"
-    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
-  # A site gone quiet is an alarm of its own (comm-fail): Relay at the hub says so when a site's heartbeats stop, and
-  # again when they are back, which closes the case.
-  - name: quiet-sites
-    open: "relay.*.site.quiet"
-    close: "relay.*.site.back"
-    process: house-alarm
-    triage: true
-    key: [data.site]
-    title: "{data[site]} went quiet"
-    priority: high

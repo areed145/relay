@@ -105,6 +105,7 @@ nav:
       - Secure Relay: how-to/security.md
       - Operate Relay: how-to/operate.md
       - Write a bridge: how-to/write-a-bridge.md
+      - Onboard a site: how-to/onboard-a-site.md
       - Work on all seven repos: how-to/workspace.md
   - Reference:
       - reference/index.md
@@ -131,6 +132,7 @@ nav:
           - 5. Terminal consoles in the browser: explanation/decisions/0005-terminal-consoles-in-the-browser.md
           - 6. Who is asking: explanation/decisions/0006-who-is-asking.md
           - 7. A handover is an offer: explanation/decisions/0007-a-handover-is-an-offer.md
+          - 8. A site is sent to its owners: explanation/decisions/0008-a-site-is-sent-to-its-owners.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

@@ -1,0 +1,25 @@
+# What harbor adds to Helm, sent over its API: PUT /api/setups/harbor.
+roles:
+  ana: [controller]
+  ben: [controller]
+  cat: [cic]
+  dee: [techops]
+
+routes:
+  - {match: {action: "navaid.*"}, adapter: rcsu}
+  - {match: {action: "lighting.*"}, adapter: rcsu}
+
+policies:
+  - name: navaid-transfer
+    match: {action: navaid.transfer}
+    approvals: 1
+    approvers: [techops]
+    expires: 1m
+    limits:
+      to: {allowed: [main, standby], required: true}
+  - name: lighting-step
+    match: {action: lighting.step}
+    approvals: 1                       # any second person
+    expires: 5m
+    limits:
+      step: {min: 1, max: 5, required: true}

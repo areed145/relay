@@ -5,23 +5,13 @@ service: helm
 store: "sqlite:///${STATE}/helm.db"
 nats: {servers: ["nats://127.0.0.1:4225"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
-http: {port: 8402}
-
-roles:
-  adam: [owner]
+http:
+  port: 8402
+  token: "${HELM_TOKEN}"                # Conn, Dispatch and the drill, on a person's behalf
+  callers: [{name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}]
 
 adapters:
   ha: {type: log}
 
-routes:
-  - {match: {action: "switch.*"}, adapter: ha}
-
 # Asked which house a target is at, for the site_reachable interlock.
 lattice: {url: "http://127.0.0.1:8395", namespace: house, scheme: site}
-
-policies:
-  - name: house-switches
-    match: {action: "switch.*"}
-    approvals: 0
-    interlocks: [{type: site_reachable}]   # nothing is sent to a house nobody hears from
-    expires: 15m

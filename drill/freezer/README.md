@@ -20,7 +20,8 @@ Home Assistant ─▶ Relay (hub) ─▶ InfluxDB ─▶ Sigint ─▶ Relay ─
 | `sample/ha-lake/` | A small recorded registry (a kitchen sensor, a chest freezer, a fridge, a sump pump), for the drill and the tests |
 | `sigint/alarms.yaml` | The home's alarm records: what each alarm means, what to do, and how fast (#47) |
 | `sigint/assets.yaml` | Which Lattice devices Sigint watches, and their limits (#78) |
-| `scenario.yaml` | The site and ports the drill kit starts, and what it onboards |
+| `scenario.yaml` | The site and ports the drill kit starts |
+| `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, and where the rest is |
 | `config/` | Relay, Dispatch and Conn for the drill on one machine |
 | `compose.yaml`, `home.env.example` | Lattice, InfluxDB, Sigint, Dispatch and Conn on the NUC, beside `deploy/docker-compose.hub.yml` |
 | `drill.py` | The end-to-end test: a cold kitchen pages the phone, is accepted or declined in Conn, and closes when it warms up (#13) |

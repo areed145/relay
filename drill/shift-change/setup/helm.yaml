@@ -1,0 +1,18 @@
+# What mesa adds to Helm, sent over its API: PUT /api/setups/mesa.
+roles:
+  kim: [operator]
+  ned: [supervisor]
+  lee: [operator]
+  sue: [supervisor]
+
+routes:
+  - {match: {action: "well.*"}, adapter: scada}
+
+policies:
+  - name: well-shut-in
+    match: {action: well.shut_in}
+    approvals: 1
+    approvers: [supervisor]
+    expires: 12h
+    limits:
+      minutes: {min: 15, max: 240, required: true}

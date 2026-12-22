@@ -1,9 +1,5 @@
 # The shift-change drill: a gas well loads up slowly overnight, its alarm comes near the end of the night shift, and
 # the case, a command waiting for approval and an escalation all cross the 06:00 handover at the operations center.
 site: mesa
-ports: {nats: 4227, lattice: 8495, relay: 8496, dispatch: 8500, helm: 8502, seer: 8504, conn: 8510, pager: 8523}
-lattice:
-  namespace: wells
-  ontology: lattice/wells.yaml
-  register: register               # drill/kit/register.py: elements.csv and attributes.csv
+ports: {nats: 4227, lattice: 8495, relay: 8496, dispatch: 8500, helm: 8502, sigint: 8506, seer: 8504, conn: 8510, pager: 8523}
 history: {freq: 5min}              # data/historian.csv.gz: 18:00 to 12:00, every 5 minutes

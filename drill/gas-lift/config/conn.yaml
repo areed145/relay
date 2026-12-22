@@ -6,6 +6,6 @@ neighbors:
   lattice:  {url: "http://127.0.0.1:8195"}
   relay:    {url: "http://127.0.0.1:8196"}
   dispatch: {url: "http://127.0.0.1:8200"}
-  helm:     {url: "http://127.0.0.1:8202"}
+  helm:     {url: "http://127.0.0.1:8202", token: "${HELM_TOKEN}"}
   seer:     {url: "http://127.0.0.1:8204"}
 panels: [triage, health, sources, state, work, cases, alerts, commands, answers]

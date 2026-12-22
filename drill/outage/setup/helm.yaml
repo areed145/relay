@@ -1,0 +1,13 @@
+# What hewie adds to Helm, sent over its API: PUT /api/setups/hewie.
+roles:
+  adam: [owner]
+
+routes:
+  - {match: {action: "switch.*"}, adapter: ha}
+
+policies:
+  - name: house-switches
+    match: {action: "switch.*"}
+    approvals: 0
+    interlocks: [{type: site_reachable}]   # nothing is sent to a house nobody hears from
+    expires: 15m

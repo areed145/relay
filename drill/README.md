@@ -34,17 +34,19 @@ Everything a drill needs is in its folder; nothing reads another repo's files:
 
 | In `drill/<scenario>/` | What the kit does with it |
 |---|---|
-| `scenario.yaml` | The site, the ports, the namespace and register; for `outage`, the leaf site and its uplink |
-| `config/` | Starts each piece with its file (`${STATE}` and `${KINDS}` filled in): the only way Dispatch and Helm take processes and policies |
-| `lattice/`, `register/` | **Onboards** Lattice: creates the namespace with the ontology, then syncs the register (the generic `kit/register.py`, or the site's own loader) |
+| `scenario.yaml` | The site, the ports and the history; for `outage`, the leaf site and its uplink |
+| `site.yaml` | What [`tools/onboard.py`](../docs/how-to/onboard-a-site.md) sends to each piece, as for any real site |
+| `config/` | Starts each piece with its file (`${STATE}` and `${KINDS}` filled in), with nothing about the site but Helm's adapters |
+| `setup/` | **Onboards** Dispatch (processes, triggers, roles, rotas, escalation, page rules) and Helm (policies, routes, roles) |
+| `lattice/`, `register/` | **Onboards** Lattice: creates the namespace with the ontology, then syncs the register (the generic `tools/register.py`, or the site's own loader) |
 | `seer/lessons.yaml` | **Onboards** Seer: posts each lesson, its entities resolved to Lattice ids |
-| `sigint/assets.yaml`, `sigint/alarms.yaml` | **Onboards** Sigint: reads its assets and their tags from Lattice, and its alarm records |
+| `sigint/assets.yaml`, `sigint/alarms.yaml` | **Onboards** Sigint: it reads the assets and their tags from Lattice, and takes the alarm records |
 | `data/historian.csv.gz` | The recorded history the drill replays, shifted so it ends now (`data/generate.py` wrote the synthetic ones) |
 | `drill.py` | The steps, each through a piece's own API: Conn for what a person does, the owner's API for the rest |
 
-Every piece's kinds are pushed to Relay at the start from `examples/kinds`, where Relay keeps a copy of each piece's.
-Sigint runs inside the drill: it has no service yet that reads Lattice assets and a historian on its own, so the drill
-is its runner. The pager is a stand-in for both targets of Relay's notify bridge: Home Assistant's notify service, and
+Every drill onboards its site twice, and the second time must change nothing. The kinds come from `examples/kinds`, where
+Relay keeps a copy of each piece's. `sigint serve` holds the site's assets and alarm records, and the drill is its runner,
+on the same state store: it replays hours of history faster than any schedule. The pager is a stand-in for both targets of Relay's notify bridge: Home Assistant's notify service, and
 a webhook at the field.
 
 `kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
@@ -68,7 +70,7 @@ new drills say which of those fixes are patterns every site needs and which belo
 | **Only people approve, and Helm knows who** | Two-person rule rests on a name | An agent approved under a policy with no roles | | A night operator's command runs after they leave | [#111](https://github.com/areed145/relay/issues/111), [#35](https://github.com/areed145/relay/issues/35) |
 | **Silence is a signal, and the edge keeps learning** | | | Fixed: the hub said nothing when the house went dark; triage never reached the house's Sigint; a command to the dark house "succeeded" | | [#110](https://github.com/areed145/relay/issues/110), [#109](https://github.com/areed145/relay/issues/109), [#102](https://github.com/areed145/relay/issues/102) (permissives), [#89](https://github.com/areed145/relay/issues/89) |
 | **Sigint's assets from Lattice in a site's shape, trends included** | 28 entries, roles from tag names | 6 near-identical entries | | 6 identical entries; a decline 6 h before its limit (fixed: `forecast`) | [#101](https://github.com/areed145/relay/issues/101), [#114](https://github.com/areed145/relay/issues/114) |
-| **A site is onboarded over each piece's API** | Every drill | Every drill | Every drill | Every drill | [#115](https://github.com/areed145/relay/issues/115), [#105](https://github.com/areed145/relay/issues/105) (done here) |
+| **A site is onboarded over each piece's API.** Built: one tool, run twice by every drill | Every drill | Every drill | Every drill | Every drill | [#115](https://github.com/areed145/relay/issues/115), [#105](https://github.com/areed145/relay/issues/105) |
 | **Conn forwards an owner's answer unchanged** | Helm's 409 as a 502 | No hand-off action (now built) | Dispatch's 409 as a 502 | Seer's answer not on the case (now there) | [#103](https://github.com/areed145/relay/issues/103), [#50](https://github.com/areed145/relay/issues/50) |
 
 ### Specific to one kind of site

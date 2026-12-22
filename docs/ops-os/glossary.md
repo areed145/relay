@@ -132,6 +132,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | handover | Offering your work to the next person: a whole shift's cases, tasks and waiting commands, or one task, with a note. The next person *accepts* or *declines* it, and until then it is still yours. | Dispatch | `Handover`, `Handovers`, `HandoverState`, `HandoverConfig`, `HandedCase`, `HandedTask`, `HandedCommand`, `Note`, `Scope` | `work.<site>.handover.*` | transfer, shift report, turnover |
 | offer | What a task shows while a handover of it waits for an answer: who offered it, and to whom. | Dispatch | `Offer`, `Task.offer` | `work.<site>.handover.offered` | pending assignment, invitation |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
+| setup | What one site adds to a node: its processes and people in Dispatch, its policies in Helm, its assets and alarm records in Sigint. Sent whole over the piece's API, and replaced whole. *Onboarding* a site sends every piece its part. | Dispatch, Helm, Sigint | `Setup` | `work.<site>.setup.*`, `control.<site>.setup.*` | configuration (that is the node's file), tenant, profile |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
 | on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
 | level | One rung of a queue's escalation: the role paged next when nobody has answered. | Dispatch | `Level` | `data.level` on `work.<site>.page.*` | tier, stage |
@@ -227,6 +228,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.handover.lapsed` | Dispatch | The one task it offered ended or went elsewhere first | Built |
 | `work.handover.escalated` | Dispatch | Nobody answered it in time | Built |
 | `work.update.posted` | Dispatch | A status update was posted on a case | Planned |
+| `work.setup.changed` | Dispatch | What a site adds was sent or changed, by name | Built |
+| `work.setup.removed` | Dispatch | What a site added was taken away | Built |
 | `control.command.requested` | Helm | A command was asked for | Built |
 | `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
 | `control.command.approved` | Helm | A person approved it | Built |
@@ -238,6 +241,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.command.succeeded` | Helm | Its adapter finished | Built |
 | `control.command.failed` | Helm | Its adapter failed | Built |
 | `control.command.confirmed` | Helm | The world was seen to change | Planned |
+| `control.setup.changed` | Helm | What a site adds was sent or changed, by name | Built |
+| `control.setup.removed` | Helm | What a site added was taken away | Built |
 | `control.hold.*` | Helm | One hold stops every command, and is released | Planned |
 | `agents.answer.given` | Seer | Seer answered a question | Built |
 | `agents.lesson.added` | Seer | A lesson was added | Built |

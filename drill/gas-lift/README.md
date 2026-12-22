@@ -26,7 +26,8 @@ open), so one well alarm is real and must stay its own case.
 | `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal) |
 | `seer/lessons.yaml` | The lesson about GLC trips Seer starts with |
 | `data/historian.csv.gz` | 04:00 to 14:30 on the day of the trip: every tag as the historian polled it |
-| `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100), and what it onboards |
+| `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |
+| `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
 | `config/` | Relay, Dispatch, Helm, Seer and Conn for the drill on one machine |
 | `drill.py` | The drill |
 

@@ -1,0 +1,10 @@
+# The operations center's wells, as tools/onboard.py sends them to each piece.
+site: mesa
+lattice:
+  namespace: wells
+  ontology: lattice/wells.yaml
+  register: register               # tools/register.py: elements.csv and attributes.csv
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml

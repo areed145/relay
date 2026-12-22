@@ -8,63 +8,11 @@ nats: {servers: ["nats://127.0.0.1:4224"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8300}
 sla: {sweep: 5s}
-helm: {url: "http://127.0.0.1:8302"}                    # a relief takes the commands waiting on someone too
+helm: {url: "http://127.0.0.1:8302", token: "${HELM_TOKEN}"}                    # a relief takes the commands waiting on someone too
 handover: {accept_within: 2m, escalate_to: cic}
-
-roles:
-  ana: [local-control]
-  ben: [local-control]
-  cat: [cic]
-  dee: [techops]
-
-# Who is on the position now. A relief is an override, made when it happens.
 on_call:
   timezone: America/Los_Angeles
-  rotas:
-    local-control: [{people: [ana]}]
-
-# Who is told that work waits, and who is next while nobody answers. The pager only knows each person's phone.
 paging:
-  escalation:
-    local-control: [{to: local-control}]
   batch: 5s
   sweep: 1s
   settle: 5s
-  events:
-    - name: approvals
-      match: control.*.command.requested
-      when: {data.state: pending}
-      answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
-      ref: data.command_id
-      to: techops
-      about: command
-      title: "Approve a command at {site}"
-      message: "{data[action]} on {data[target]}"
-    - name: expired                              # nobody approved it in time: whoever has the step hears of it
-      match: control.*.command.expired
-      ref: data.command_id
-      title: "Not approved in time: {data[action]}"
-      message: "For {title}"
-      mark: "{data[action]} was not approved in time ({time})"
-
-processes:
-  facility-alarm:
-    description: Triage a facility alarm at the position, brief it, act on it, and close when it clears
-    close_on: [cleared]
-    steps:
-      - {name: triage, title: "Accept, decline or merge this alarm", role: local-control, sla: 1m, escalate_to: cic}
-      - {name: brief, title: "What do we know about this facility and its alarm?", agent: seer, sla: 30s}
-      - {name: respond, title: Do what the alarm's response says, sla: 5m, escalate_to: cic}
-
-triggers:
-  - name: sigint-alarms
-    open: "sigint.*.alert.opened"
-    close: "sigint.*.alert.closed"
-    when: {data.class: alarm}
-    process: facility-alarm
-    triage: true
-    feedback: data.alert_id
-    key: [data.alert_id]
-    title: "{data[summary]}"
-    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
-    sla_from: {field: data.respond_within_s, steps: [respond]}   # the alarm's time to respond (#112)

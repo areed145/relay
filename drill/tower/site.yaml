@@ -1,0 +1,10 @@
+# Harbor tower, as tools/onboard.py sends it to each piece.
+site: harbor
+lattice:
+  namespace: airfield
+  ontology: lattice/airfield.yaml
+  register: register               # tools/register.py: elements.csv and attributes.csv
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml

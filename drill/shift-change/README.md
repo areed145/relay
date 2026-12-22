@@ -17,11 +17,12 @@ respond step's four hours is 90 seconds in Dispatch's config.
 
 | File | What it is |
 |---|---|
-| `scenario.yaml` | The site, ports (the freezer drill's + 400) and what the kit onboards |
+| `scenario.yaml` | The site, ports (the freezer drill's + 400) |
 | `lattice/wells.yaml` | The `wells` namespace: wells, the sales line, SCADA readings, and `flows_to` |
-| `register/` | The wells register, loaded by `drill/kit/register.py` |
+| `register/` | The wells register, loaded by `tools/register.py` |
 | `sigint/assets.yaml`, `sigint/alarms.yaml` | Each well's gas rate limit and forecast, and their alarm records |
 | `seer/lessons.yaml` | MW-04 loads up on cold nights |
+| `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
 | `config/` | Relay (each person's phone), Dispatch (two shifts, compressed time), Helm (a supervisor approves a shut-in), Seer, Conn |
 | `data/` | 18 hours of SCADA readings, and `generate.py`, which wrote them |
 | `drill.py` | The drill |

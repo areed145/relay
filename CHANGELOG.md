@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The drills start Dispatch, Helm and Sigint with no site in their config and onboard it with `tools/onboard.py`, twice, and the second run must change nothing. Sigint now runs as a service there. What a site adds is in `site.yaml` and `setup/`; the generic register loader moved to `tools/register.py` (#115).
 - The shift-change drill hands kim's case, step and waiting shut-in to lee in Conn as one offer with a note, and checks that it stays kim's until lee accepts and that neither can approve the command; the tower drill relieves ana the same way. Decision record 7, and handover, offer and owner in the glossary (#50, #51).
 - Relay's copies of Dispatch's and Helm's kinds have `work.handover.*` and `control.command.reassigned` (#50).
 - How a piece knows who is asking: the Security conventions and decision record 6 (#35).
@@ -25,6 +26,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `tools/onboard.py` onboards a site from one folder: kinds, entities, processes, policies, assets, alarm records and lessons, each to the piece that owns it over its own API. It checks with every piece first, and can be run again. A how-to, decision record 8, *setup* in the glossary, and `ops-os.sh onboard` (#115).
+- Relay's copies of Dispatch's and Helm's kinds have `work.setup.*` and `control.setup.*` (#115).
 - The shift-change drill's wells have a `forecast` as well as a limit: the drill asserts that MW-04's alarm opens within an hour of a plain decline and before midnight, and that the limit crossed hours later joins its case and pages nobody (#114).
 - The gas lift drill reads its 28 assets from Lattice as three `select`s, one for the wells and one each for the compressors and the header, with each tag's role from its Lattice attribute (#101).
 - The lake drill cools the kitchen again within an hour of it warming up, and checks that a second case opens and pages (#159).
