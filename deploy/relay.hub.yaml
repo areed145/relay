@@ -42,12 +42,13 @@ bridges:
     token_env: LAKE_HA_TOKEN
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
-    entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
+    entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
                token_env: LATTICE_TOKEN}
 
   # Readings into the home historian (InfluxDB), where Sigint reads them.
   - name: historian
     type: influxdb
+    enabled: ${LAKE_HISTORIAN:-true}
     url: http://influxdb:8086
     org: home
     bucket: readings
