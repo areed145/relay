@@ -29,3 +29,10 @@ def test_a_file_that_asks_for_no_token_still_runs_open(tmp_path: Path, monkeypat
     assert not load_config(f).http.token
     monkeypatch.delenv("RELAY_TOKEN")
     assert not load_config(f).http.token
+
+
+def test_an_empty_http_section_and_an_empty_token_still_run_open(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    f = tmp_path / "relay.yaml"
+    f.write_text("http:\n  # token: from RELAY_TOKEN\n")
+    monkeypatch.setenv("RELAY_TOKEN", "")
+    assert not load_config(f).http.token

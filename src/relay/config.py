@@ -346,14 +346,14 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
         raw = expand_env(raw)
     for var, keys in ENV.items():
         if var in os.environ:
-            if var == "RELAY_TOKEN" and not os.environ[var]:
-                continue  # empty is the same as unset: it must not turn off the token the file asks for
             node = raw
             for k in keys[:-1]:
                 node[k] = node.get(k) or {}
                 node = node[k]
                 if not isinstance(node, dict):
                     raise ConfigError(f"{path}: {k} should be a mapping of settings")
+            if var == "RELAY_TOKEN" and not os.environ[var]:
+                continue  # empty is the same as unset: it must not turn off the token the file asks for
             node[keys[-1]] = os.environ[var]
     if "RELAY_NATS_URL" in os.environ:
         raw["nats"] = raw.get("nats") or {}
