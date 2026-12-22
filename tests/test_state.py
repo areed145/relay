@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -244,6 +245,12 @@ def test_push_kinds_over_http(tmp_path: Any) -> None:
 
 
 # -- against NATS --------------------------------------------------------------------------------------------
+def ageless(entity: dict[str, Any]) -> dict[str, Any]:
+    """An entity's state without how old each value is, which is worked out anew at every read."""
+    parts = {name: {k: v for k, v in c.items() if k != "age_s"} for name, c in entity["components"].items()}
+    return entity | {"components": parts}
+
+
 async def test_state_keeper_keeps_last_values(nats_server: Server, registry: Registry) -> None:
     cfg = standalone_config(nats_server.url)
     svc = RelayService(cfg, registry)
@@ -270,7 +277,9 @@ async def test_state_keeper_keeps_last_values(nats_server: Server, registry: Reg
         assert freezer["components"]["temperature"]["value"] == "-8.5"
         assert freezer["components"]["temperature"]["quality"] == "good"
         assert freezer["refs"] == ["sensor.freezer_temperature"]
-        assert await svc.entity_state("sensor.freezer_temperature") == [freezer]  # found by its ref too
+        await asyncio.sleep(0.15)  # its age has moved on by the next read
+        [by_ref] = await svc.entity_state("sensor.freezer_temperature")  # found by its ref too
+        assert ageless(by_ref) == ageless(freezer)
         [front] = await svc.relay.state("binary_sensor.front_door")
         assert front["components"]["door"]["value"] == "on"
 
