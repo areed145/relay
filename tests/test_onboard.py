@@ -30,6 +30,7 @@ class Pieces:
         self.refuse: dict[str, tuple[int, str]] = {}
         self.warn: list[str] = []
         self.unwell = False
+        self.records = 0  # how many Lattice has from the register
         self.headers: dict[str, httpx.Headers] = {}
 
     def __call__(self, r: httpx.Request) -> httpx.Response:
@@ -46,8 +47,14 @@ class Pieces:
             code, why = self.refuse[piece]
             return httpx.Response(code, json={"detail": why})
         body = json.loads(r.content) if r.content else None
+        if piece == "lattice" and path == "/api/ns":
+            return httpx.Response(200, json={"namespaces": [{"name": "airfield"}] if self.records else []})
+        if piece == "lattice" and path == "/api/ns/airfield" and r.method == "GET":
+            return httpx.Response(200, json={"sources": [{"source": "register_harbor", "records": self.records}]})
         if piece == "lattice" and path.endswith("/lookup"):
             return httpx.Response(200, json={"entities": [f"lt-{r.url.params['ref']}"]})
+        if path.endswith("/sync"):
+            self.forced = body["force"]
         if "/setups/" in path:
             changed = self.sent.get(piece) != body
             if not dry:
@@ -185,6 +192,10 @@ def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:
         ("{site: a, dispach: x}", "no part named dispach"),
         ("{site: a, seer: x}", "which namespace"),
         ("[a]", "must be a mapping"),
+        ("{site: a, lattice: airfield}", "lattice takes namespace"),
+        ("{site: a, lattice: {namespace: x}, sigint: {alarms: x}}", "sigint takes assets, alarms, and needs assets"),
+        ("{site: a, lattice: {namespace: x, register: r}}", "needs its ontology"),
+        ("{site: a, dispatch: {file: x}}", "must name a file"),
     ],
 )
 def test_a_site_file_that_cant_work_is_refused(tmp_path: Path, spec: str, why: str) -> None:
@@ -199,6 +210,44 @@ def test_a_register_its_ontology_doesnt_cover_is_refused_first(folder: Path) -> 
     with pytest.raises(OnboardError, match="kinds its ontology doesn't have: .*navaid"):
         _at(folder, p).run()
     assert p.calls == []
+
+
+def test_a_date_in_a_rota_is_sent_as_text(folder: Path) -> None:
+    f = folder / "setup" / "dispatch.yaml"
+    f.write_text(f.read_text().replace("{people: [ana]}", "{people: [ana, ben], every: 7d, since: 2026-12-21T09:00:00}"))
+    p = Pieces()
+    _at(folder, p).run()
+    assert p.sent["dispatch"]["on_call"]["rotas"]["local-control"][0]["since"] == "2026-12-21T09:00:00"
+
+
+@pytest.mark.parametrize("piece", ["lattice", "seer"])
+def test_a_token_that_is_refused_is_found_before_anything_changes(folder: Path, piece: str, kinds: list[Any]) -> None:
+    p = Pieces()
+    p.refuse[piece] = (401, "a valid bearer token is required")
+    with pytest.raises(OnboardError, match=f"ONBOARD_{piece.upper()}_TOKEN"):
+        _at(folder, p).run()
+    assert p.calls == [] and kinds == []
+
+
+def test_a_lesson_about_something_unknown_is_found_first(folder: Path) -> None:
+    lessons = yaml.safe_load((folder / "seer" / "lessons.yaml").read_text())["lessons"]
+    _edit(folder / "seer" / "lessons.yaml", lessons=[lessons[0] | {"entities": ["element=harbor/NOPE"]}])
+    p = Pieces()
+    with pytest.raises(OnboardError, match="NOPE"):
+        _at(folder, p).run()
+    assert p.calls == []
+
+
+def test_a_register_that_lost_most_of_itself_needs_a_yes(folder: Path) -> None:
+    p = Pieces()
+    p.records = 1000
+    with pytest.raises(OnboardError, match="--shrink"):
+        _at(folder, p).run()
+    assert p.calls == []
+    o = _at(folder, p)
+    o.shrink = True
+    o.run()
+    assert p.forced is True
 
 
 def test_the_command_reads_the_environment(

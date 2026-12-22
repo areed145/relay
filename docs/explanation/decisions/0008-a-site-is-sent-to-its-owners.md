@@ -26,7 +26,8 @@ from one version beside a service of another, and mistakes found one restart at 
 
 ## What it costs
 
-- Six calls to six services are not one transaction. The check first, and being able to run it again, stand in for that.
+- Six calls to six services are not one transaction. The check first, and being able to run it again, stand in for that. Only Dispatch,
+  Helm and Sigint can check a whole part without taking it; for the others the tool looks for the refusals it knows.
 - Three pieces have two places for the same settings. The file is for a node that serves one site and changes rarely.
 - A person's role in one setup counts at every site on that node.
 

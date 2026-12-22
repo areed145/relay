@@ -26,6 +26,7 @@ It needs only ``relay-bus``. See https://areed145.github.io/relay/how-to/onboard
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import importlib.util
 import os
 import sys
@@ -45,6 +46,13 @@ TOOLS = Path(__file__).resolve().parent
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
 PIECES = ("relay", "lattice", "dispatch", "helm", "sigint", "seer")
 HEALTH = {"sigint": "/health"}  # else /healthz
+PARTS = {  # what site.yaml may hold: a file, or the keys of a mapping, the first ones needed
+    "lattice": (("namespace",), ("ontology", "register", "loader")),
+    "dispatch": None,
+    "helm": None,
+    "sigint": (("assets",), ("alarms",)),
+    "seer": None,
+}
 SIGINT_ASSETS = ("tag_scheme", "role_attribute", "refresh", "assets")  # of the assets file, what a setup takes
 
 
@@ -60,6 +68,15 @@ class Done:
     warnings: list[str] = field(default_factory=list)
     assets: list[dict[str, Any]] = field(default_factory=list)
     lessons: dict[str, str] = field(default_factory=dict)  # a lesson's key, else its title -> its id in Seer
+
+
+def plain(value: Any) -> Any:
+    """YAML as JSON can carry it: ``since: 2026-12-21`` is a date in YAML, and its text everywhere else."""
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    return value.isoformat() if isinstance(value, dt.date) else value
 
 
 def load_module(path: Path) -> ModuleType:
@@ -83,11 +100,26 @@ class Site:
         if not self.spec.get("site"):
             raise OnboardError(f"{folder / 'site.yaml'} needs a site id")
         self.site = str(self.spec["site"])
+        for part, keys in PARTS.items():
+            self._shape(part, self.spec.get(part), keys)
         lat = self.spec.get("lattice") or {}
         self.ns: str | None = lat.get("namespace")
         for part in ("sigint", "seer"):
             if self.spec.get(part) and not self.ns:
                 raise OnboardError(f"{part}'s part names things in Lattice: say which namespace in lattice")
+
+    def _shape(self, part: str, given: Any, keys: tuple[tuple[str, ...], tuple[str, ...]] | None) -> None:
+        if not given:
+            return
+        if keys is None:
+            if not isinstance(given, str):
+                raise OnboardError(f"site.yaml: {part} must name a file, not {given!r}")
+            return
+        needed, others = keys
+        if not isinstance(given, dict) or set(given) - {*needed, *others} or not all(given.get(k) for k in needed):
+            raise OnboardError(f"site.yaml: {part} takes {', '.join(needed + others)}, and needs {', '.join(needed)}")
+        if part == "lattice" and given.get("register") and not given.get("ontology"):
+            raise OnboardError("site.yaml: lattice has a register, so it needs its ontology too")
 
     def has(self, piece: str) -> bool:
         return piece == "relay" or bool(self.spec.get(piece))
@@ -99,7 +131,8 @@ class Site:
             raise OnboardError(f"can't read {self.dir / name}: {e}") from e
         if not isinstance(got, dict):
             raise OnboardError(f"{self.dir / name} must be a mapping")
-        return got
+        out: dict[str, Any] = plain(got)
+        return out
 
     def register(self) -> tuple[dict[str, Any], dict[str, Any]] | None:
         """The ontology, and the register as one Lattice source; None when another site's folder keeps the namespace."""
@@ -149,7 +182,9 @@ class Onboarding:
         tokens: dict[str, str] | None = None,
         say: Callable[[str], None] = print,
         transport: httpx.BaseTransport | None = None,
+        shrink: bool = False,
     ) -> None:
+        self.shrink = shrink  # let the register drop more than half of what Lattice has from it
         self.site, self.say, self.tokens = site, say, tokens or {}
         self.pieces = [p for p in PIECES if site.has(p)]
         if missing := [f"{p.upper()}_URL" for p in self.pieces if not urls.get(p)]:
@@ -159,12 +194,13 @@ class Onboarding:
         self.done = Done()
 
     @classmethod
-    def from_env(cls, site: Site) -> Onboarding:
+    def from_env(cls, site: Site, shrink: bool = False) -> Onboarding:
         env = os.environ
         return cls(
             site,
             {p: env.get(f"{p.upper()}_URL", "") for p in PIECES},
             {p: t for p in PIECES if (t := env.get(f"ONBOARD_{p.upper()}_TOKEN"))},
+            shrink=shrink,
         )
 
     # -- calls ------------------------------------------------------------------------------------------------------
@@ -207,15 +243,22 @@ class Onboarding:
 
     # -- the two passes ---------------------------------------------------------------------------------------------
     def check(self) -> list[str]:
-        """Ask every piece whether it would take its part, before any of them is sent one. Returns what they warn of."""
+        """Find what would stop it before any piece is sent its part. Returns what they warn of.
+
+        Dispatch, Helm and Sigint check their part themselves. Relay, Lattice and Seer have no such check, so this reads
+        from each with its token, and looks for what is known to be refused."""
         site, warned = self.site, []
-        if site.has("lattice"):
-            site.register()
-        if site.has("seer"):
-            site.lessons()
+        reg = site.register() if site.has("lattice") else None
+        lessons = site.lessons() if site.has("seer") else []
         for piece in self.pieces:
             for url in self.urls[piece]:
                 self._call(piece, "GET", HEALTH.get(piece, "/healthz"), url)
+        for url in self.urls["relay"]:
+            self._call("relay", "GET", "/api/kinds", url)
+        if site.has("lattice"):
+            self._check_lattice(reg, lessons)
+        if site.has("seer"):
+            self._lessons()
         for piece in ("dispatch", "helm", "sigint"):
             if site.has(piece):
                 warned += [f"{piece.title()}: {w}" for w in self._setup(piece, dry_run=True).get("warnings") or []]
@@ -239,6 +282,28 @@ class Onboarding:
         self._healthy()
         return self.done
 
+    def _check_lattice(self, reg: tuple[dict[str, Any], dict[str, Any]] | None, lessons: list[dict[str, Any]]) -> None:
+        known = {n["name"]: n for n in self._call("lattice", "GET", "/api/ns")["namespaces"]}
+        there = self._call("lattice", "GET", f"/api/ns/{self.site.ns}") if self.site.ns in known else None
+        if reg is None and there is None:
+            raise OnboardError(f"Lattice has no namespace {self.site.ns}, and site.yaml has no register to fill it with")
+        coming: set[str] = set()
+        if reg is not None:
+            source = reg[1]
+            n = len(source["records"])
+            had = next((s["records"] for s in (there or {}).get("sources", []) if s["source"] == source["source"]), 0)
+            if n < had / 2 and not self.shrink:  # Lattice would refuse it, after it took the ontology
+                raise OnboardError(
+                    f"the register has {n} records, and Lattice has {had} from it. If that many are really gone, add --shrink"
+                )
+            for r in source["records"]:
+                for scheme, ids in r.get("identifiers", {}).items():
+                    coming |= {f"{scheme}={i}" for i in (ids if isinstance(ids, list) else [ids])}
+        for ref in {r for le in lessons for r in le.get("entities") or []} - coming:
+            if there is None:
+                raise OnboardError(f"a lesson names {ref}, which is not in the register")
+            self._entity(ref)
+
     # -- each piece -------------------------------------------------------------------------------------------------
     def _relay(self) -> None:
         kinds: list[str] = []
@@ -259,7 +324,7 @@ class Onboarding:
         onto, source = reg
         base = f"/api/ns/{self.site.ns}"
         self._call("lattice", "PUT", base, json={"ontology": onto})
-        self._call("lattice", "POST", f"{base}/sync", json={"sources": [source]})
+        self._call("lattice", "POST", f"{base}/sync", json={"sources": [source], "force": self.shrink})
         kinds = ", ".join(f"{n} {k}" for k, n in Counter(r["kind"] for r in source["records"]).items())
         rels = ", ".join(f"{t} ×{n}" for t, n in Counter(r["type"] for r in source["relations"]).items())
         self._line(f"Lattice: namespace {self.site.ns}, {kinds}; relations {rels}")
@@ -281,12 +346,16 @@ class Onboarding:
             raise OnboardError(f"a lesson names {ref}, and Lattice has {len(found) or 'nothing'} by that name")
         return str(found[0])
 
-    def _seer(self) -> None:
-        source, most = f"site:{self.site.site}", 500  # the most Seer answers with
+    def _lessons(self) -> dict[str, dict[str, Any]]:
+        """This site's lessons that Seer has, by title."""
+        most = 500  # the most Seer answers with
         kept = self._call("seer", "GET", "/lessons", params={"limit": most})
         if len(kept) >= most:  # one it doesn't show would be added a second time
             raise OnboardError(f"Seer has {most} lessons or more, too many to tell which of this site's it has")
-        have = {le["title"]: le for le in kept if le["source"] == source}
+        return {le["title"]: le for le in kept if le["source"] == f"site:{self.site.site}"}
+
+    def _seer(self) -> None:
+        source, have = f"site:{self.site.site}", self._lessons()
         news: Counter[str] = Counter()
         for le in self.site.lessons():
             body = {
@@ -319,22 +388,24 @@ class Onboarding:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Onboard a site to every piece of Ops OS, from its folder.")
     p.add_argument("folder", type=Path, help="the site's folder, with its site.yaml")
-    p.add_argument("--check", action="store_true", help="only ask each piece whether it would take its part")
+    p.add_argument("--check", action="store_true", help="only look for what would stop it; change nothing")
+    p.add_argument("--shrink", action="store_true", help="let the register drop more than half of its records in Lattice")
     a = p.parse_args(argv)
+    onboarding, failed, warnings = None, False, []
     try:
-        onboarding = Onboarding.from_env(Site(a.folder))
+        onboarding = Onboarding.from_env(Site(a.folder), shrink=a.shrink)
         if a.check:
             warnings = onboarding.check()
-            print(f"{onboarding.site.site}: every piece would take its part. Nothing was changed.")
+            print(f"{onboarding.site.site}: nothing found that would stop it. Nothing was changed.")
         else:
             warnings = onboarding.run().warnings
             print(f"{onboarding.site.site} is onboarded.")
     except OnboardError as e:
         print(f"error: {e}", file=sys.stderr)
-        return 1
+        failed, warnings = True, onboarding.done.warnings if onboarding else []
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
-    return 0
+    return int(failed)
 
 
 if __name__ == "__main__":

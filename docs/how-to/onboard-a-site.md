@@ -65,14 +65,16 @@ Once per node, not per site:
 
     When the site is a leaf with its own Relay, name both with a comma between: `RELAY_URL=http://hub:8096,http://leaf:8097`.
 
-2. Check it. This reaches every piece and asks Dispatch, Helm and Sigint whether they would take their part. It changes
-   nothing:
+2. Check it. Dispatch, Helm and Sigint each check their whole part. Relay, Lattice and Seer have no such check, so the
+   tool reads from each with its token, and looks in the register and the lessons for what they are known to refuse. It
+   changes nothing:
 
     ```bash
     relay/.venv/bin/python relay/tools/onboard.py sites/hewie --check
     ```
 
-3. Send it. The same check runs first, so a mistake in one part stops the run before any piece is changed:
+3. Send it. The same check runs first, so most mistakes stop the run before any piece is changed. What it can't foresee is
+   a piece that goes down halfway, or a token that may read but not write. Fix that and run it again:
 
     ```bash
     relay/.venv/bin/python relay/tools/onboard.py sites/hewie
@@ -80,13 +82,16 @@ Once per node, not per site:
 
 In a workspace, `tools/ops-os.sh onboard sites/hewie` does the same.
 
-It exits 1 and says what stopped it, and you run it again once that is fixed. A `warning:` is something that works but
+It exits 1 and says what stopped it. A `warning:` is something that works but
 won't do what you may expect, such as a step for a role that pages nobody, or a limit whose sensor Lattice doesn't have.
 
 ## Change a site, or take it away
 
 Edit the folder and run it again. What you left out is gone from Dispatch and Helm, and paused in Sigint. A lesson you
 left out stays in Seer, and so does a kind in Relay.
+
+Lattice refuses a register with fewer than half the records it had, since that is usually a broken export. If they are
+really gone, add `--shrink`.
 
 To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch and Helm, `/ops/setups/<site>` at
 Sigint. Its entities, events, cases and audit log are history, and they stay.
