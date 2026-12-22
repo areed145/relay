@@ -43,6 +43,7 @@ expiry and Dispatch's escalation within 2 s of their deadlines. What a tower nee
 - A relief can't go through Conn (it has no hand-off), the hand-off carries no briefing, and the command ana asked
   for stays hers: ben can't cancel or take it over.
 - When tech ops lets the approval window close, nobody is told; the escalation page to the CIC has no title.
-- An agent approved a lighting step change: the policy named no approver roles, and Helm's HTTP API takes any name.
+- An agent approved a lighting step change, because its policy named no approver roles. Fixed: Helm refuses an agent under
+  every policy, and the drill checks it ([#111](https://github.com/areed145/relay/issues/111)).
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).
