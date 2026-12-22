@@ -36,8 +36,8 @@ A hub, or a standalone node, also keeps one stream per domain, **sourced** from 
 | `RELAY_<DOMAIN>` | `SITE_<site>` filtered to `<domain>.>`, for every site |
 | `RELAY_DLQ` | `DLQ_<site>`, for every site |
 
-It also stores what it says itself about its sites (`relay.<hub>.site.quiet` and `.back`, see
-[Sites](state.md#sites)) in `RELAY_RELAY`.
+It also stores what it says itself about its sites (`relay.<hub>.site.quiet` and `.back`, `relay.<hub>.space.low` and `.ok`,
+see [Sites](state.md#sites)) in `RELAY_RELAY`.
 
 A leaf's stream is reached through its JetStream domain, `$JS.<site>.API`. When the link comes back, the hub picks
 up from the last message it copied, in order. Because every message has a unique id inside a two-minute
@@ -73,6 +73,7 @@ happen, and nothing crosses that nobody is listening for. Leaf nodes can also re
 
 Each domain has its own `max_age` and `max_bytes` at the hub (`topology.domains`); the site buffers keep
 `topology.site_buffer` (14 days by default), which is how long a site can be cut off without losing anything.
+Past its `max_bytes` a stream drops its oldest messages, however new they are. Without one, only age limits it.
 
 The two houses' deploy files keep what happened for five years, and the readings it was about for much less:
 
@@ -80,9 +81,13 @@ The two houses' deploy files keep what happened for five years, and the readings
 |---|---|---|
 | `sigint`, `work`, `control`, `agents` | 5 years (`1825d`) | An alert, its case, its commands and Seer's answers: one chain, so all four are kept equally long |
 | `lattice` | 90 days | Lattice keeps its own history for good |
-| `ha` | 30 days | Readings are in the historian |
-| `z2m` | 7 days | The same readings, as the devices sent them |
-| Dead letters, and sites going quiet and back | 7 days (`topology.defaults`) | |
+| `ha` | 30 days, and at most 3 GB at the lake | Readings are in the historian |
+| `z2m` | 7 days, and at most 500 MB at the lake | The same readings, as the devices sent them |
+| Dead letters | 14 days and at most 250 MB at the lake (`topology.dead_letters`) | |
+| Sites going quiet or running out of room, and recovering | 7 days (`topology.defaults`) | |
+
+Readings have a size limit and what happened has none, so on a full disk [the readings give
+way](../how-to/operate.md#when-it-runs-out-of-room).
 
 They are in the hub's JetStream store, `RELAY_<DOMAIN>`, and nowhere else as one chain. Dispatch and Helm also keep
 their own events in their own stores. [Decision 12](decisions/0012-history-stays-in-the-streams.md) has the space this

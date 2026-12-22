@@ -22,8 +22,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   `OPS_OS_LINKS` says where the pieces are, with one value for all of them. `switcher.py` and `links.py` are shared: `tools/sync_devkit.py`
   copies them to every piece with a served console (#193).
 
+- Relay says a site is running out of room while it still has some: `/healthz` answers `"ok": false` with why, the console and
+  `GET /api/sites` show it, and the hub stores `relay.<hub>.space.low`, then `.ok`, for itself and each leaf. `space` in the config says how much
+  is too little. A consumer needs this version of `relay-bus` to read the two kinds (#235).
+- `max_bytes` takes a size such as `3GB`, `topology.dead_letters` limits the dead-letter streams, and `GET /api/streams` has each stream's `max_bytes` (#235).
+
 ### Changed
 
+- At the lake, readings, the site buffer and dead letters have a size limit and drop their oldest messages at it, so a full store no longer refuses alerts. NATS's `max_file_store` there is 10 GB, down from 20 GB (#235).
 - The houses' deploy files keep `sigint`, `work`, `control` and `agents` messages for five years, up from 90 days (365 for `control`), so an alert, its case and its commands can be compared across seasons. The topology page says how long everything is kept, and decision record 12 why (#212).
 - The plan, the components page and the roadmap's path to running the home include alarm rules over several things, trying an alarm on past data, changing one alarm at a time, and an alarm designer in Conn (#200).
 - The consoles page says that all seven pieces ship a terminal console, and that Helm's only shows things (#194).

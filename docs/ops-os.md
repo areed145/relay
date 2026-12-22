@@ -219,6 +219,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built; `hypothesis.posted` and `proposal.*` planned ([#67](https://github.com/areed145/relay/issues/67), [#79](https://github.com/areed145/relay/issues/79)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live); `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
+| Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
 | Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through ntfy, Teams, email or Home Assistant | Built |
 

@@ -352,7 +352,8 @@
       r[0].forEach(function (s) {
         var tr = el("tr");
         tr.appendChild(td(s.site, "mono")); tr.appendChild(td(s.status, tone(s.status)));
-        tr.appendChild(td(when(s.since), "mono")); tr.appendChild(td(when(s.last_seen), "mono")); tr.appendChild(td(s.reason));
+        tr.appendChild(td(when(s.since), "mono")); tr.appendChild(td(when(s.last_seen), "mono"));
+        tr.appendChild(td([s.reason, s.low_space].filter(Boolean).join("; ")));
         body.appendChild(tr);
       });
       var sb = fill("sourcesbody", r[1], 6, "No sources: this node runs no bridges");

@@ -24,7 +24,11 @@ topology:
     work: {max_age: 1825d}
     control: {max_age: 1825d}
     agents: {max_age: 1825d}
-  site_buffer: {max_age: 14d}
+  site_buffer: {max_age: 14d}   # no size limit: it holds alerts too, and they wait here while the link is down
+space:                          # say so before this house's disk or store is full; the hub hears it and opens a case
+  path: /var/lib/relay
+  min_free: "${HEWIE_MIN_FREE:-1GB}"
+  max_store: 10GB               # max_file_store in nats/leaf.conf: change them together
 http:
   port: 8096
 bridges:

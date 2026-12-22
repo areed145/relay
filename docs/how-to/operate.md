@@ -10,16 +10,57 @@
 | Source lag on `RELAY_<DOMAIN>` | Console, Streams (`4`); `relay streams --status` | A site's link is down or slow. It's catching up when the number falls. |
 | Consumer lag | Console, Consumers | A consumer is down or slower than its traffic |
 | Dead letters | Console, Dead letters | A consumer failed on a message, or the guard rejected one |
-| Size of the streams | Console, Streams; `GET /api/streams` (`bytes`) | Nearing `max_file_store` in `hub.conf` (20 GB): when it is full NATS refuses every new message. Shorten `ha` first. |
+| Room for messages | `/healthz` (`ok: false`, with why), console home, `GET /api/sites` (`low_space`), the stored event `relay.<hub>.space.low` | A site's disk or store is nearly full. See [When it runs out of room](#when-it-runs-out-of-room). |
+| Size of the streams | Console, Streams; `GET /api/streams` (`bytes`, `max_bytes`) | A stream at its `max_bytes` is dropping its oldest messages |
 | Rejected counts | Console, Publishers | A producer is sending payloads that don't fit its schema |
-| `/healthz` | Docker healthcheck, uptime monitors | Relay can't reach its NATS server |
+| `/healthz` | Docker healthcheck, uptime monitors | 503: Relay can't reach its NATS server. 200 with `"ok": false`: it works, and is running out of room |
 
 NATS has its own monitoring on port 8222 (`/varz`, `/jsz`, `/leafz`), kept local in the shipped configs.
+
+## When it runs out of room
+
+When NATS's disk is full, or its streams reach `max_file_store`, NATS refuses **every** new message, an alert as much as a
+reading. What is stored stays, and new messages are taken again as soon as there is room. Two things keep a hub from
+getting there.
+
+**Readings give way first.** In the lake's deploy file the readings (`ha`, `z2m`), the site's buffer and the dead letters
+have a `max_bytes`. At that size a stream drops its own oldest messages. `sigint`, `work`, `control`, `agents` and `lattice`
+have none, so what happened is never dropped to make room.
+
+| At the lake | Limit | Set with |
+|---|---|---|
+| `RELAY_HA` | 3 GB | `LAKE_HA_MAX_BYTES` |
+| `SITE_LAKE` | 3 GB | `LAKE_SITE_BUFFER_MAX_BYTES` |
+| `RELAY_Z2M` | 500 MB | `deploy/relay.hub.yaml` |
+| `DLQ_LAKE`, `RELAY_DLQ` | 250 MB each | `deploy/relay.hub.yaml` |
+| Everything | 10 GB | `max_file_store` in `deploy/nats/hub.conf`, and `space.max_store` beside it |
+
+In December 2026 the lake stored about 260 MB of readings a day in each of the first two, so 3 GB is 11 days of them, and a
+compressed disk held it in a fifth of that. Before you lower a limit, look at `bytes` in `GET /api/streams`: **a stream over
+its new limit drops the excess at once.** The limits together must fit in `max_file_store` with room for the history, because
+NATS sets each one aside; Relay won't start if they add up to more than `space.max_store`.
+
+A site's buffer holds alerts beside readings and drops whatever is oldest, so it must hold far more than arrives before the
+hub has copied it. At the hub that is under a second. At a leaf it is as long as the link can be down, so the other house's
+deploy file sets no limit.
+
+**Relay says so while there is still room**, when the disk has less than `space.min_free` left (1 GB, and `LAKE_MIN_FREE` or
+2 GB at the lake) or the streams have used 80% of `space.max_store`. `/healthz` then answers `"ok": false`, which Conn shows, and
+the hub publishes `relay.<hub>.space.low`, for itself and for each leaf, which a Dispatch trigger turns into a case.
+`relay.<hub>.space.ok` follows once it is a tenth better.
+
+| What it says | Do |
+|---|---|
+| `has 1.4 GB of disk left` | Something else is often to blame: `docker system df`, then `docker builder prune` for old build layers. Or give the disk more room. |
+| `has used 8.1 GB of the 10.0 GB its messages may take` | Lower `LAKE_HA_MAX_BYTES`, or raise `max_file_store` and `space.max_store` together if the disk allows |
+
+A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NATS.
 
 ## Backups
 
 The streams live in each NATS server's JetStream store (`/data/jetstream`). The registry lives in the Relay store
-and in the kind files, which are in git. A stream drops messages older than its `max_age`.
+and in the kind files, which are in git. A stream drops messages older than its `max_age`,
+and its oldest past its `max_bytes`.
 Readings belong in the time series store. The history of alerts, cases, commands and answers is in the hub's streams
 [for five years](../explanation/topology.md#retention), so include the hub's `nats-data` volume in the host's backups. Stop NATS while it is copied, or take a copy of the running
 server with `nats account backup`.

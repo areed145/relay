@@ -5,7 +5,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 
 | Route | Does |
 |---|---|
-| `GET /healthz` | 200 when connected to NATS, 503 otherwise |
+| `GET /healthz` | 200 when connected to NATS, 503 otherwise. `ok` is `false`, with a `detail`, while it is [running out of room](../how-to/operate.md#when-it-runs-out-of-room) |
 | `GET /` | The [terminal console](console.md), or a redirect to `/web` when it is off or not installed |
 | `GET /web` | The [web page](console.md#the-web-page) |
 | `GET`, `POST /terminal/session`, `/terminal/ws` | How the console's page signs in and runs; not for other callers |
@@ -18,14 +18,14 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `POST /api/publish` `{kind, data, service?, entities?, correlation?, causation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
 | `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, [however old](../explanation/topology.md#retention) at the hub |
 | `GET /api/tail?subject=` | Messages as server-sent events, as they are published. Not what is only stored or read back: a replay, or what a site sends the hub after an outage or keeps off the live link with `deny_exports`. On `>`, a message that goes to dead letters shows again |
-| `GET /api/streams` | Streams, counts and source lag |
+| `GET /api/streams` | Streams, counts, bytes, size limits (`max_bytes`, null for none) and source lag |
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
 | `GET /api/traffic` | Message counts and rejects per source and kind |
 | `GET /api/state?site=` | Every entity's [live components](../explanation/state.md), with quality and age, and any that expired (`stale`) |
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
-| `GET /api/sites` | Each site as this hub hears it: `online`, `quiet` or `unknown`, since when, last heartbeat and why. Empty at a leaf. |
+| `GET /api/sites` | Each site as this hub hears it: `online`, `quiet` or `unknown`, since when, last heartbeat and why, and `low_space` while it is running out of room. Empty at a leaf. |
 | `POST /hooks/<name>` | A [webhook bridge](../explanation/bridges.md#webhooks) |
 
 ```bash

@@ -67,6 +67,11 @@ open cases as having no news since, and Helm refuses commands to it.
 | `quiet` | It was heard, and its heartbeats stopped. A dead link and a dead house look the same from here |
 | `unknown` | It is configured and has never been heard, such as a site not installed yet. Nothing is published |
 
+The heartbeat also carries how much room the site has for messages. When a site says it is running out, the hub publishes
+`relay.<hub>.space.low`, once, with the site in `data.site` and the reason in `data.summary`, and `relay.<hub>.space.ok` when it
+has room again, with the `low` message's id as its correlation. Both are stored with the two above. A heartbeat isn't stored,
+so a site whose disk is already full can still say so ([Run and watch it](../how-to/operate.md#when-it-runs-out-of-room)).
+
 The hub judges only while it can hear: after it restarts, or when its own connection to NATS returns, every site gets
 its full patience again. The status is kept in `RELAY_SITES`, and reads as `quiet` once nobody refreshes it, so a hub
 whose Relay has stopped doesn't vouch for its sites. A leaf keeps no status of other sites.
