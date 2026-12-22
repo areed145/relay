@@ -244,12 +244,16 @@ class Help(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         yield VerticalScroll(Static(HELP))
 
+    def close(self) -> None:
+        if self.is_current:  # a second key can be waiting behind the one that closed it
+            self.dismiss()
+
     def on_key(self, event: Any) -> None:
         event.stop()
-        self.dismiss()
+        self.close()
 
     def on_click(self) -> None:
-        self.dismiss()
+        self.close()
 
 
 class Rows(DataTable[Any]):
@@ -332,6 +336,8 @@ class RelayConsole(App[None]):
         self._focus()
         if self.splash:
             self.push_screen(Splash())
+        if self.is_web:  # a page starts without the focus, and the footer would hide the table's keys until a tap
+            self.call_after_refresh(setattr, self, "app_focus", True)
         self.follow()
         self.poll()
         self.set_interval(1.0, self._draw_live)
@@ -531,6 +537,7 @@ class RelayConsole(App[None]):
     @on(TabbedContent.TabActivated)
     def _tab_changed(self) -> None:
         self._close_filter()
+        self._focus()  # also after a tap on the tab, so that the table's keys work and show
         if self.is_web:
             self.open_url(f"#{self.tab}", new_tab=False)  # the page puts it in its address (static/terminal.html)
         if self.tab in LISTS:
