@@ -17,6 +17,8 @@ declined):
    alert's event ``true`` (or ``false``).
 6. The kitchen warms up: Sigint closes the alert, and Dispatch closes the case.
 
+Between the two, the kitchen gets cold again within an hour of warming up, which opens a second case and pages again.
+
 Then the kitchen's sensor goes silent: after six hours without a reading Sigint opens an alert that pages like any
 other, and closes it when readings return.
 
@@ -130,7 +132,22 @@ def drill(s: Stack) -> int:
     assert not log.all(), [e.id for e in log.all()]
     step("30 minutes at exactly 60 °F and 10 minutes at 57 °F open no alert")
 
-    drill(1, "accepted", t0 + pd.Timedelta(hours=2))
+    first = drill(1, "accepted", t0 + pd.Timedelta(hours=2))
+
+    section("The kitchen gets cold again, within an hour of warming up")
+    run([(25, 57.0)], t0 + pd.Timedelta(hours=3, minutes=15))
+    again = until(
+        "a second case",
+        lambda: next(
+            (c for c in http.get(f"{s.url('dispatch')}/cases").json() if c["state"] == "open" and c["id"] != first), None
+        ),
+    )
+    page = until("its page", lambda: next((x for x in PAGES if again["id"] in json.dumps(x)), None))
+    step(f"Sigint opened the alert again, Dispatch case {again['id']}, and the phone got '{page['title']}'")
+    run([(30, 68.0)], t0 + pd.Timedelta(hours=3, minutes=40))
+    until("the case to close", lambda: http.get(f"{s.url('dispatch')}/cases/{again['id']}").json()["state"] != "open")
+    step("warm again: Sigint closed the alert, and Dispatch the case")
+
     drill(2, "declined", t0 + pd.Timedelta(hours=5))
 
     section("The kitchen's sensor goes silent")

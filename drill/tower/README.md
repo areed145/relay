@@ -45,6 +45,7 @@ expiry and Dispatch's escalation within 2 s of their deadlines. What a tower nee
 - When tech ops let the approval window close, nobody was told, and the escalation page to the CIC had no title. Now
   the page and a mark on the respond step reach ben, who took it over, and the CIC's page names the edge lights
   ([#113](https://github.com/areed145/relay/issues/113)).
-- An agent approved a lighting step change: the policy named no approver roles, and Helm's HTTP API takes any name.
+- An agent approved a lighting step change, because its policy named no approver roles. Fixed: Helm refuses an agent under
+  every policy, and the drill checks it ([#111](https://github.com/areed145/relay/issues/111)).
 
 How these compare with the gas lift findings, and the issues filed, is in [drill/README.md](../README.md).

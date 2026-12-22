@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The tower drill checks that Helm refuses an agent's approval where any second person may approve, instead of noting that it went through (#111).
 - The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
 - The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
 
@@ -20,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake drill cools the kitchen again within an hour of it warming up, and checks that a second case opens and pages (#159).
 - The lake house's kitchen alarm pages when its sensor has sent nothing for six hours (`silent_after`, and a `sensor-silent` alarm record), and the lake drill checks it (#154).
 - `entity-service` in the hub's compose file loads the homelab entity service's export into Lattice: both houses' things, matched across Home Assistant and Proxmox, and what each connects to. It joins what `ha-registry` loads, in either order. In the `home` ontology, `mac` and `zigbee` are no longer `unique`, since one thing can have several (#155).
 - Pages go to people, not phones (#121, #100). A `page: true` route on the `notify` bridge delivers Dispatch's
