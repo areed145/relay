@@ -16,11 +16,11 @@ topology:
   domains:              # every node of the deployment lists the same domains
     ha: {max_age: "${LAKE_HA_RETENTION:-30d}"}
     z2m: {max_age: 7d}
-    sigint: {max_age: 90d}
+    sigint: {max_age: 1825d}
     lattice: {max_age: 90d}
-    work: {max_age: 90d}
-    control: {max_age: 365d}
-    agents: {max_age: 90d}
+    work: {max_age: 1825d}
+    control: {max_age: 1825d}
+    agents: {max_age: 1825d}
   site_buffer: {max_age: "${LAKE_SITE_BUFFER:-14d}"}
 state:                  # last values (relay state <entity>) and liveness (relay sources)
   heartbeat: 30s

@@ -74,6 +74,25 @@ happen, and nothing crosses that nobody is listening for. Leaf nodes can also re
 Each domain has its own `max_age` and `max_bytes` at the hub (`topology.domains`); the site buffers keep
 `topology.site_buffer` (14 days by default), which is how long a site can be cut off without losing anything.
 
+The two houses' deploy files keep what happened for five years, and the readings it was about for much less:
+
+| Domain | Kept at the hub | Why |
+|---|---|---|
+| `sigint`, `work`, `control`, `agents` | 5 years (`1825d`) | An alert, its case, its commands and Seer's answers: one chain, so all four are kept equally long |
+| `lattice` | 90 days | Lattice keeps its own history for good |
+| `ha` | 30 days | Readings are in the historian |
+| `z2m` | 7 days | The same readings, as the devices sent them |
+| Dead letters, and sites going quiet and back | 7 days (`topology.defaults`) | |
+
+They are in the hub's JetStream store, `RELAY_<DOMAIN>`, and nowhere else as one chain. Dispatch and Helm also keep
+their own events in their own stores. [Decision 12](decisions/0012-history-stays-in-the-streams.md) has the space this
+takes and why nothing is exported.
+
+`GET /api/messages?correlation=` reads a chain back however old it is, because the id that ties a chain together says
+when it was made. It reads each domain's first 5000 messages from then on, and its newest 1000. If the correlation isn't
+a ULID (alone, or behind a prefix such as `case_`), it reads the newest 4000 instead. With `since`, it reads 5000 from there.
+Ask the hub: a leaf holds only its site buffer, one stream for all its domains, and what it keeps from the hub.
+
 ## Tested
 
 `tests/test_topology.py` runs a real hub and leaf: both houses publish, the hub's subscriber sees both live, then the

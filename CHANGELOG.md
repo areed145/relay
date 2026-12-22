@@ -22,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The houses' deploy files keep `sigint`, `work`, `control` and `agents` messages for five years, up from 90 days (365 for `control`), so an alert, its case and its commands can be compared across seasons. The topology page says how long everything is kept, and decision record 12 why (#212).
 - The plan, the components page and the roadmap's path to running the home include alarm rules over several things, trying an alarm on past data, changing one alarm at a time, and an alarm designer in Conn (#200).
 - The consoles page says that all seven pieces ship a terminal console, and that Helm's only shows things (#194).
 - The glossary, the architecture page and the copy of Sigint's kinds have a limit alert's *reading*, and the lake house drill checks that the kitchen's page says its temperature (#208).
@@ -38,6 +39,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `GET /api/messages?correlation=` finds a chain however old it is ([within limits](https://areed145.github.io/relay/explanation/topology/#retention)), and so do Conn's case page and `c` in the console. It searched only each domain's newest 1000 messages, so an older case showed no alert, command or answer (#212).
 - Every drill checks that each task that has ended has one event saying so, and Relay's copy of Dispatch's kinds and the
   glossary have `work.task.cancelled`, for a step whose case ended first (#211).
 - An empty `RELAY_TOKEN`, such as a blank line in an env file, no longer turns off the `http.token` in the config file and leaves the API open (areed145/relay#220). With no token in the file, Relay runs open as before. Relay won't start when `http.token` is a `${VAR}` that is unset or empty, where the text itself was the token or there was none.

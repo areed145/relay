@@ -19,7 +19,7 @@ topology:
   sites: [lake, hewie]
   domains:                       # retention at the hub, per domain
     ha: {max_age: 30d}
-    sigint: {max_age: 90d}
+    sigint: {max_age: 1825d}     # five years
   defaults: {max_age: 7d}        # for domains without their own
   site_buffer: {max_age: 14d}    # how long a site can be cut off without losing anything
 state:                           # last values and liveness (NATS KV), see Explanation > Last values

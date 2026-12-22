@@ -16,7 +16,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `PUT /api/kinds/<kind>` `{version, schema, description}` | Register a version |
 | `POST /api/validate` `{kind, data, schema?}` | `{ok, errors}` without publishing |
 | `POST /api/publish` `{kind, data, service?, entities?, correlation?, causation?, time?, schema?, durable?}` | Publish at this node's site. 422 with `errors` if the payload doesn't fit. |
-| `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, among the newest 1000 |
+| `GET /api/messages?subject=&since=&limit=&correlation=` | Stored messages, newest last. `correlation` keeps one chain: the messages that carry it and the one whose id started it, [however old](../explanation/topology.md#retention) at the hub |
 | `GET /api/tail?subject=` | Messages as server-sent events, as they are published. Not what is only stored or read back: a replay, or what a site sends the hub after an outage or keeps off the live link with `deny_exports`. On `>`, a message that goes to dead letters shows again |
 | `GET /api/streams` | Streams, counts and source lag |
 | `GET /api/consumers` | Durable consumers, by how far behind they are |

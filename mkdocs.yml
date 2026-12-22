@@ -137,6 +137,7 @@ nav:
           - 9. One key goes to another piece: explanation/decisions/0009-one-key-to-another-piece.md
           - 10. A person has several channels: explanation/decisions/0010-a-person-has-several-channels.md
           - 11. An alarm made on a screen: explanation/decisions/0011-an-alarm-on-its-own.md
+          - 12. History stays in the streams: explanation/decisions/0012-history-stays-in-the-streams.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

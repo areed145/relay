@@ -11,7 +11,7 @@ import json
 import os
 import threading
 import time as _time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -38,6 +38,17 @@ def new_id() -> str:
             n = _last_id + 1
         _last_id = n
     return "".join(_CROCKFORD[(n >> (5 * i)) & 31] for i in reversed(range(26)))
+
+
+def made_at(ident: str) -> datetime | None:
+    """When a ULID was made, alone or behind a prefix such as ``case_``. None for any other kind of id."""
+    n, text = 0, ident.rpartition("_")[2].upper()
+    if len(text) != 26 or text[0] > "7" or any(ch not in _CROCKFORD for ch in text):
+        return None
+    for ch in text[:10]:
+        n = n << 5 | _CROCKFORD.index(ch)
+    t = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=n) if n < 1 << 47 else None
+    return t if t and datetime(2020, 1, 1, tzinfo=UTC) < t < utcnow() + timedelta(days=1) else None
 
 
 def utcnow() -> datetime:
