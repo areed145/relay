@@ -25,6 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   is too little. A consumer needs this version of `relay-bus` to read the two kinds (#235).
 - `max_bytes` takes a size such as `3GB`, `topology.dead_letters` limits the dead-letter streams, and `GET /api/streams` has each stream's `max_bytes` (#235).
 
+- `reread_every` on the `homeassistant` bridge publishes the `reread` states again at that pace, so a door that nobody uses can be told from one whose sensor has died. At the lake it is 1 hour, and a door or the UPS that has been unavailable for a day is a quiet page (`silent_after: 1d`). Install this before that limit. The lake house drill checks it (#216).
+
 ### Changed
 
 - At the lake, readings, the site buffer and dead letters have a size limit and drop their oldest messages at it, so a full store no longer refuses alerts. NATS's `max_file_store` there is 10 GB, down from 20 GB (#235).

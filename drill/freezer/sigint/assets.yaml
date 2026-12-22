@@ -15,15 +15,17 @@ assets:
     id: lake-kitchen-fridge
     limits:
       temperature: {high: 7, on_delay: 20min}
-  # One Home Assistant entity each. A door and a UPS report only when they change, so their last word holds.
+  # One Home Assistant entity each. A door and a UPS report only when they change, so their last word holds. Relay reads
+  # them again each hour (reread_every on its lake-ha bridge), so a day with no reading means unavailable, not unused.
+  # Without reread_every, silent_after would call every door nobody used for a day broken.
   - entity: ha_entity=lake/binary_sensor.front_door
     id: lake-front-door
     limits:
-      door: {high: 0.5, on_delay: 10min, holds: true}              # 1 is open (Relay's historian route says so)
+      door: {high: 0.5, on_delay: 10min, holds: true, silent_after: 1d}              # 1 is open (Relay's historian route says so)
   - entity: ha_entity=lake/sensor.ups_status_data
     id: lake-ups
     limits:
-      ups_status_data: {low: 0.5, on_delay: 2min, holds: true}     # 1 is on mains, 0 on battery
+      ups_status_data: {low: 0.5, on_delay: 2min, holds: true, silent_after: 1d}     # 1 is on mains, 0 on battery
   - entity: ha_entity=lake/sensor.outdoor_temperature
     id: lake-outside
     limits:

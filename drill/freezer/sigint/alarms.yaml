@@ -48,7 +48,7 @@ records:
     respond_within: 24h
   - id: sensor-quiet
     match: {monitor: "silent:*"}          # any other sensor
-    summary: "{name} sensor has stopped reporting: replace its battery or pair it again"
+    summary: "{name} has stopped reporting: check it in Home Assistant, and its battery"
     severity: minor                       # no response, so an alert: Dispatch sends it as a quiet page
   - id: battery-low
     match: {monitor: "limits:battery"}

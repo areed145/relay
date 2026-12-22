@@ -11,10 +11,11 @@ import httpx
 import pytest
 from conftest import Server, eventually, standalone_config
 
-from relay import Registry
+from relay import Envelope, Registry
 from relay.app import Runtime, create_app
 from relay.bridges import available, build
 from relay.bridges.homeassistant import HomeAssistantBridge
+from relay.bridges.influxdb import HistorianRoute, line
 from relay.config import BridgeConfig, Config
 from relay.service import RelayService
 
@@ -231,6 +232,69 @@ async def test_home_assistant_bridge_reads_doors_again_on_each_connection(
         assert now["data"]["old_state"] is None and now["data"]["component"] == "door"
         assert now["time"].startswith("2026-12-20T20:07:00")  # when it closed, not when Relay found out
         await svc.stop()
+
+
+async def test_home_assistant_bridge_reads_doors_again_while_connected(
+    nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A shut door keeps a recent reading while its sensor works, and has none that says anything once it doesn't (#216)."""
+    import websockets
+
+    clock = [f"2026-12-20T2{h}:00:00+00:00" for h in range(4)]
+    asked: list[int] = []
+
+    async def fake_ha(ws: Any) -> None:
+        await ws.send(json.dumps({"type": "auth_required"}))
+        await ws.recv()
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        await ws.recv()
+        for n, now in enumerate(clock):
+            ask = json.loads(await ws.recv())
+            assert ask["type"] == "get_states"
+            asked.append(ask["id"])
+            state, changed = ("off", "2026-12-01T08:00:00+00:00") if n < 3 else ("unavailable", now)
+            door = {"entity_id": "binary_sensor.front_door", "state": state, "attributes": {"device_class": "door"},
+                    "last_changed": changed, "last_updated": changed}
+            other = {"entity_id": "sensor.power", "state": "5", "attributes": {}, "last_changed": clock[0], "last_updated": now}
+            await ws.send(json.dumps({"id": ask["id"], "type": "result", "success": True, "result": [other, door]}))
+        await asyncio.sleep(10)
+
+    async with websockets.serve(fake_ha, "127.0.0.1", 0) as ha:
+        monkeypatch.setenv("HA_TOKEN", "ha-secret")
+        svc = RelayService(standalone_config(nats_server.url), registry)
+        await svc.start(guard=False)
+        port = next(iter(ha.sockets)).getsockname()[1]
+        spec = {"name": "lake-ha", "type": "homeassistant", "url": f"ws://127.0.0.1:{port}", "reread": ["door"],
+                "reread_every": "1s"}
+        task = asyncio.create_task(build(svc.relay, BridgeConfig.model_validate(spec)).run())
+
+        async def five() -> bool:
+            return len(await svc.messages("ha.>")) == 5
+
+        await eventually(five, timeout=8)
+        task.cancel()
+        got = await svc.messages("ha.>")
+        assert [m["data"]["entity_id"] for m in got] == ["binary_sensor.front_door"] * 5
+        # when it changed, for whoever missed that, then as of each answer by Home Assistant's own clock
+        assert [m["time"][:13] for m in got] == ["2026-12-01T08", *(t[:13] for t in clock)]
+        assert [m["data"]["quality"] for m in got] == ["good"] * 4 + ["bad"]
+        assert all(m["data"]["old_state"] is None for m in got) and asked == sorted(set(asked))
+        route = HistorianRoute("ha.*.state.changed", "door", value="new_state.state", values={"on": 1.0, "off": 0.0})
+        said = [line(Envelope.model_validate({k: v for k, v in m.items() if k != "subject"}), route) for m in got]
+        assert all(said[:4]) and said[4] is None
+        await svc.stop()
+
+
+@pytest.mark.parametrize("bad", [{"reread_every": "1h"}, {"reread": ["door"], "reread_every": "0s"},
+                                 {"reread": ["door"], "reread_every": "hourly"}])  # fmt: skip
+async def test_a_reread_that_cannot_work_stops_the_bridge(
+    bad: dict[str, Any], registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HA_TOKEN", "x")
+    relay = RelayService(standalone_config("nats://127.0.0.1:1"), registry).relay
+    spec = {"name": "lake-ha", "type": "homeassistant", "url": "ws://127.0.0.1:1", **bad}
+    with pytest.raises(ValueError, match="reread_every|duration"):
+        await build(relay, BridgeConfig.model_validate(spec)).run()
 
 
 def test_bridge_plugins_are_discovered() -> None:

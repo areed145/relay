@@ -10,6 +10,7 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
       exclude_domains: [sun, weather]                               # entity_id domains to skip
       entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity}
       reread: [door, lock]                                          # read again on each connection
+      reread_every: 1h                                              # and this often while connected
 
 ``state_changed`` becomes ``ha.state.changed``; any other event becomes ``ha.event.fired`` with its
 ``event_type``. A state change also carries ``component``, the kind of fact it is (the entity's ``device_class``,
@@ -20,6 +21,10 @@ token, and offline when the connection drops.
 Home Assistant sends changes only, so one that happens while the connection is down is never sent. ``reread`` names the
 components or entity ids whose silence would mislead, such as a door that closed meanwhile: on every connection their
 current states are published too, as ``ha.state.changed`` with no ``old_state`` and the time they last changed.
+
+A door also says nothing for weeks when all is well, and nothing when its battery is dead. With ``reread_every`` those
+states are published again at that pace, as of the time they were read. While a sensor works its readings then keep
+coming, and one that is ``unavailable`` has none that say anything, so whoever judges sensors can tell the two apart.
 
 The time on the envelope is Home Assistant's ``time_fired``. Messages are published durably, so
 when the house's link to the hub drops they wait in the site's stream and arrive when it comes back.
@@ -32,8 +37,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from datetime import UTC, datetime
 from typing import Any
 
+from ..config import parse_duration
 from ..envelope import Envelope, Source
 from . import Bridge
 
@@ -54,6 +61,21 @@ def quality_of(new_state: dict[str, Any] | None) -> str:
     return "bad" if str(new_state.get("state")) in BAD_STATES else "good"
 
 
+def read_at(states: list[dict[str, Any]]) -> str | None:
+    """When Home Assistant gave this answer, by its own clock: the newest time on any of its states. Relay's clock could
+    be ahead, or a change could come while the answer is on its way, and then an older state would count as newer than
+    the change that followed it."""
+    times = []
+    for s in states:
+        for key in ("last_reported", "last_updated", "last_changed"):
+            try:
+                t = datetime.fromisoformat(str(s.get(key)))
+            except ValueError:
+                continue
+            times.append(t if t.tzinfo else t.replace(tzinfo=UTC))
+    return max(times).isoformat() if times else None
+
+
 class HomeAssistantBridge(Bridge):
     type = "homeassistant"
     reports_liveness = True
@@ -61,6 +83,17 @@ class HomeAssistantBridge(Bridge):
     @property
     def service(self) -> str:
         return str(self.options.get("service", "home-assistant"))
+
+    def _every(self) -> float | None:
+        """Seconds between reads of the ``reread`` states while connected; None for on connection only."""
+        text = self.options.get("reread_every")
+        if text is None:
+            return None
+        if not self.options.get("reread"):
+            raise ValueError(f"bridge {self.name!r}: reread_every needs reread, the components or entities to read again")
+        if (every := parse_duration(text).total_seconds()) <= 0:
+            raise ValueError(f"bridge {self.name!r}: reread_every must be more than zero")
+        return every
 
     def _token(self) -> str:
         env = self.options.get("token_env", "HA_TOKEN")
@@ -108,13 +141,14 @@ class HomeAssistantBridge(Bridge):
             **kw,
         )
 
-    def current(self, states: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Home Assistant's answer to ``get_states`` as the events of the entities to ``reread``, oldest first."""
+    def current(self, states: list[dict[str, Any]], as_of: str | None = None) -> list[dict[str, Any]]:
+        """Home Assistant's answer to ``get_states`` as the events of the entities to ``reread``, oldest first: each at
+        the time it last changed, or all ``as_of`` one time."""
         wanted = set(self.options.get("reread", []))
         events = [
             {
                 "event_type": "state_changed",
-                "time_fired": s.get("last_changed"),
+                "time_fired": as_of or s.get("last_changed"),
                 "context": s.get("context"),
                 "data": {"entity_id": s.get("entity_id"), "old_state": None, "new_state": s},
             }
@@ -127,6 +161,7 @@ class HomeAssistantBridge(Bridge):
         import websockets
 
         url, token, delay = self.options["url"], self._token(), 1.0
+        self._every()  # a mistake in it stops the bridge here, rather than being taken for a lost connection
         while True:
             try:
                 async with websockets.connect(url, max_size=16 * 2**20) as ws:
@@ -160,15 +195,33 @@ class HomeAssistantBridge(Bridge):
         reread = len(events) + 1 if self.options.get("reread") else None
         if reread:  # asked after subscribing, so a change in between is heard twice rather than never
             await ws.send(json.dumps({"id": reread, "type": "get_states"}))
-        async for raw in ws:
-            msg = json.loads(raw)
-            if reread and msg.get("type") == "result" and msg.get("id") == reread:
-                if not msg.get("success"):
-                    self.log.warning("could not read the current states: %s", msg.get("error"))
-                for event in self.current(msg.get("result") or []):
+        every = self._every()
+        asking = asyncio.create_task(self._ask(ws, reread, every)) if reread and every else None
+        try:
+            async for raw in ws:
+                msg = json.loads(raw)
+                if reread and msg.get("type") == "result" and msg.get("id") >= reread:
+                    if not msg.get("success"):
+                        self.log.warning("could not read the current states: %s", msg.get("error"))
+                    states = msg.get("result") or []
+                    if msg["id"] == reread:
+                        for event in self.current(states):
+                            await self._publish(event)
+                    if every and (at := read_at(states)):
+                        for event in self.current(states, at):
+                            await self._publish(event)
+                elif msg.get("type") == "event" and self.wanted(event := msg.get("event") or {}):
                     await self._publish(event)
-            elif msg.get("type") == "event" and self.wanted(event := msg.get("event") or {}):
-                await self._publish(event)
+        finally:
+            if asking:
+                asking.cancel()
+
+    async def _ask(self, ws: Any, last: int, every: float) -> None:
+        """Ask for every state again each ``every`` seconds; the answers arrive among the events."""
+        while True:
+            await asyncio.sleep(every)
+            last += 1
+            await ws.send(json.dumps({"id": last, "type": "get_states"}))
 
     async def _publish(self, event: dict[str, Any]) -> None:
         try:
