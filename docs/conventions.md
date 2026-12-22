@@ -214,6 +214,8 @@ Scripting commands print tables for a person and take `--json` for a program. Co
   `ans_01JF...`. The prefix says what it is; the ULID sorts by time and needs no coordination.
 - **Times** are stored and sent in UTC, as ISO 8601 with a `Z` (`2026-12-20T20:41:07Z`). Only consoles convert to
   local time, for display.
+- **Clocks.** Every host keeps time with NTP. An envelope's `time` is the source's time for what happened and `sent` is
+  when Relay's client sent it, so ages, expiries and time limits are honest across sites.
 - **Durations** in config are `30s`, `15m`, `12h`, `7d` or `2w`.
 
 ## Data

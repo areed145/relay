@@ -196,6 +196,23 @@ async def cmd_sources(cfg: Config, a: argparse.Namespace) -> int:
     return 0
 
 
+async def cmd_sites(cfg: Config, a: argparse.Namespace) -> int:
+    async with Relay("cli", cfg.site, servers=cfg.nats.servers) as relay:
+        rows = await relay.sites()
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    if not rows:
+        err.print("[yellow]no site liveness here: only a hub running `relay serve` keeps it[/]")
+        return 1
+    colors = {"online": "green", "quiet": "red", "unknown": "yellow"}
+    t = Table("site", "status", "since", "last heartbeat", "reason", box=None, header_style="dim")
+    for r in rows:
+        t.add_row(r["site"], f"[{colors[r['status']]}]{r['status']}[/]", r["since"], r["last_seen"] or "", r["reason"] or "")
+    out.print(t)
+    return 0
+
+
 async def cmd_bridge(cfg: Config, a: argparse.Namespace) -> int:
     from .bridges import build
 
@@ -294,6 +311,9 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("sources", help="which sources are online", formatter_class=RichHelpFormatter)
     s.add_argument("--at", dest="at_site", metavar="SITE", help="only this site")
 
+    s = sub.add_parser("sites", help="which sites the hub is hearing from", formatter_class=RichHelpFormatter)
+    s.add_argument("--json", action="store_true")
+
     s = sub.add_parser("pub", help="publish one message", formatter_class=RichHelpFormatter)
     s.add_argument("kind")
     s.add_argument("data", nargs="?", help="JSON payload")
@@ -340,6 +360,7 @@ COMMANDS = {
     "replay": cmd_replay,
     "state": cmd_state,
     "sources": cmd_sources,
+    "sites": cmd_sites,
     "bridge": cmd_bridge,
     "mcp": cmd_mcp,
     "demo": cmd_demo,

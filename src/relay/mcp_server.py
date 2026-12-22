@@ -71,6 +71,13 @@ def build_server(service: RelayService) -> Any:
         return await svc.sources(site)
 
     @mcp.tool
+    async def sites() -> list[dict[str, Any]]:
+        """Each site's liveness as this hub hears it: online, quiet (heartbeats stopped, so there is no news from it,
+        not good news) or unknown (never heard)."""
+        await _ready()
+        return await svc.sites()
+
+    @mcp.tool
     def validate(kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
         """Check a payload against a kind's schema without publishing it."""
         return svc.validate(kind, data, schema)

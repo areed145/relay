@@ -2,7 +2,7 @@
 
 Consumers often need "what is it now" without replaying a stream: Helm's interlocks and confirmations, Conn's
 screens, Sigint's mode-aware alarms. Relay keeps the last value of each entity, and whether each source is alive,
-in two NATS KV buckets at every node. Keeping the last value is buffering, so it is Relay's; deciding what a value
+in NATS KV buckets at every node, and a hub also keeps whether each site is alive. Keeping the last value is buffering, so it is Relay's; deciding what a value
 means is not.
 
 ## Components
@@ -33,7 +33,7 @@ Every value is `good`, `uncertain` or `bad`, as OPC UA and SCADA platforms mark 
 
 - A source says `bad` itself. The Home Assistant bridge marks `unavailable` and `unknown` states `bad`.
 - Relay downgrades `good` to `uncertain` once a value is older than its expected interval (`stale_after`), or when
-  its source is offline. The reading says why.
+  its source is offline, or its whole site is quiet. The reading says why.
 - A decision made on stale data is the classic silent failure, so readers see the quality next to every value.
 
 ## Liveness
@@ -44,8 +44,32 @@ bridges are online while they run. Every online source sends a heartbeat each `s
 default), and a source whose heartbeats stop reads as offline after two intervals, which is the last will: a crashed
 process or a pulled cable says so within a minute.
 
-A change is also said live on `relay.<site>.source.online` and `relay.<site>.source.offline`, the only kinds in the
-reserved `relay` domain. They are not stored; the lasting record is the `RELAY_SOURCES` bucket.
+A change is also said live on `relay.<site>.source.online` and `relay.<site>.source.offline`. They are not
+stored; the lasting record is the `RELAY_SOURCES` bucket.
+
+## Sites
+
+A site that loses its link stops sending, and silence reads as all clear unless someone notices. So every node says it
+is there: `relay serve` publishes `relay.<site>.site.heartbeat` each `liveness.interval` (20 seconds by default), and
+the hub listens. When `liveness.grace` heartbeats in a row are missed (2 by default, so within 45 seconds), the hub
+publishes `relay.<hub>.site.quiet` with the site and when it was last heard, and `relay.<hub>.site.back` when it hears
+the site again. `back` carries the `quiet` message's id as its correlation and causation.
+
+These two are stored at the hub, in `RELAY_RELAY`, so a consumer that was down still hears of them; heartbeats are not.
+The subject's site is the hub's, because the hub is who says so; the quiet site is `data.site`. Others decide what it
+means: a Dispatch trigger turns it into a case and a page, Sigint marks the site's open alerts stale, Conn marks its
+open cases as having no news since, and Helm refuses commands to it.
+
+| Status | Means |
+|---|---|
+| `online` | The hub is hearing its heartbeats |
+| `quiet` | It was heard, and its heartbeats stopped. A dead link and a dead house look the same from here |
+| `unknown` | It is configured and has never been heard, such as a site not installed yet. Nothing is published |
+
+The hub judges only while it can hear: after it restarts, or when its own connection to NATS returns, every site gets
+its full patience again. The status is kept in `RELAY_SITES`, and reads as `quiet` once nobody refreshes it, so a hub
+whose Relay has stopped doesn't vouch for its sites. A leaf keeps no status of other sites.
+[Decision 1](decisions/0001-site-liveness.md) says why it works this way.
 
 ## Time
 
@@ -55,10 +79,11 @@ reserved `relay` domain. They are not stored; the lasting record is the `RELAY_S
 
 | Door | Call |
 |---|---|
-| Command line | `relay state [ENTITY]`, `relay sources` |
-| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources` |
-| Python | `await relay.state("sensor.freezer_temperature")`, `await relay.sources()` |
-| MCP | `get_state`, `sources` |
+| Command line | `relay state [ENTITY]`, `relay sources`, `relay sites` |
+| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites` |
+| Python | `await relay.state("sensor.freezer_temperature")`, `await relay.sources()`, `await relay.sites()` |
+| MCP | `get_state`, `sources`, `sites` |
+| Console | The Liveness tab: sites and sources |
 
 ```console
 $ relay state sensor.lake_freezer_temperature

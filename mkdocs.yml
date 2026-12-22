@@ -123,6 +123,8 @@ nav:
       - Sites and streams: explanation/topology.md
       - Bridges: explanation/bridges.md
       - Last values and liveness: explanation/state.md
+      - Decisions:
+          - 1. Site liveness: explanation/decisions/0001-site-liveness.md
   - Project:
       - project/index.md
       - Plan: project/plan.md
