@@ -50,8 +50,8 @@ the bedroom's sensor going silent, and the door's or the UPS's being unavailable
 that an alarm reads, like the kitchen's, pages out loud. A door nobody uses for a day says nothing, because Relay reads it
 again each hour.
 
-Then a person makes an alarm in Conn for the chest freezer, chooses who hears about it and takes it away again, with no file
-edited and nothing restarted. It ends with the alarm KPIs: one true and one false alarm.
+Then a person makes an alarm in Conn for the chest freezer, chooses who hears about it, runs it on trial, turns it on and
+takes it away again, with no file edited and nothing restarted. It ends with the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
 
