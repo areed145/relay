@@ -175,6 +175,9 @@ def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.Monk
     cfg = {b.name: b for b in load_config(hub).bridges}
     assert not cfg["historian"].enabled
     assert resolver_from(cfg["lake-ha"].options["entities"]) is no_entities
+    monkeypatch.setenv("LAKE_HA_RETENTION", "7d")
+    topo = load_config(hub).topology
+    assert topo.retention("ha").max_age == "7d" and topo.site_buffer.max_age == "14d"
 
 
 def test_config_refuses_reserved_domains() -> None:

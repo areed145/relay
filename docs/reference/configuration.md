@@ -87,4 +87,5 @@ A `${VAR}` that isn't set and has no default stays as written.
 The same way, a house can switch off a piece of the config until what it talks to exists. A bridge's `enabled`, and
 `enabled` in a bridge's `entities` lookup, take `false` (or `0`, `no`, `off`): `enabled: ${LAKE_HISTORIAN:-true}`.
 The lake's `hub.env` turns off the InfluxDB historian with `LAKE_HISTORIAN=false` and the Lattice lookup with
-`LAKE_LATTICE=false`.
+`LAKE_LATTICE=false`. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long it keeps Home Assistant events and its
+site buffer, such as `7d` while testing; run `relay streams --apply` after changing them.
