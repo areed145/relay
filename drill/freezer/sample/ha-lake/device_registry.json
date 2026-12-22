@@ -83,5 +83,73 @@
   ],
   "disabled_by": null,
   "entry_type": "service"
+ },
+ {
+  "id": "1a2b3c4d5e6f708192a3b4c5d6e7f809",
+  "name": "Front Door",
+  "name_by_user": null,
+  "area_id": "entrance",
+  "manufacturer": "abode",
+  "model": "Contact Sensor",
+  "connections": [],
+  "identifiers": [
+   [
+    "abode",
+    "front_door"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "2b3c4d5e6f708192a3b4c5d6e7f8091a",
+  "name": "Weather Station",
+  "name_by_user": null,
+  "area_id": null,
+  "manufacturer": "WeatherFlow",
+  "model": "Tempest",
+  "connections": [],
+  "identifiers": [
+   [
+    "weatherflow",
+    "weather_station"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "3c4d5e6f708192a3b4c5d6e7f8091a2b",
+  "name": "Bedroom Sensor",
+  "name_by_user": null,
+  "area_id": "bedroom",
+  "manufacturer": "ecobee Inc.",
+  "model": "EBERS41",
+  "connections": [],
+  "identifiers": [
+   [
+    "ecobee",
+    "bedroom_sensor"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "4d5e6f708192a3b4c5d6e7f8091a2b3c",
+  "name": "UPS",
+  "name_by_user": null,
+  "area_id": "utility",
+  "manufacturer": "CPS",
+  "model": "UPS",
+  "connections": [],
+  "identifiers": [
+   [
+    "nut",
+    "ups"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
  }
 ]

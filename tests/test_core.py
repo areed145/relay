@@ -52,8 +52,9 @@ def test_ids_sort_by_time() -> None:
 
 
 def test_envelope_wire_format() -> None:
-    env = Envelope(source=SRC, kind="sigint.alert.opened", data={"a": 1}, entities=["e1", "e1", "e2", ""],
-                   time=datetime(2026, 12, 20, 12, 0))
+    env = Envelope(
+        source=SRC, kind="sigint.alert.opened", data={"a": 1}, entities=["e1", "e1", "e2", ""], time=datetime(2026, 12, 20, 12, 0)
+    )
     assert env.entities == ["e1", "e2"]
     assert env.time.tzinfo is UTC
     assert str(env.subject) == "sigint.lake.alert.opened"
@@ -80,8 +81,16 @@ def test_reply_carries_correlation_and_entities() -> None:
 
 
 def test_cloudevents_round_trip() -> None:
-    env = Envelope(source=SRC, kind="sigint.alert.opened", schema=2, data={"x": 1}, entities=["e1", "e2"],
-                   correlation="c1", causation="m0", sent=datetime.now(UTC))
+    env = Envelope(
+        source=SRC,
+        kind="sigint.alert.opened",
+        schema=2,
+        data={"x": 1},
+        entities=["e1", "e2"],
+        correlation="c1",
+        causation="m0",
+        sent=datetime.now(UTC),
+    )
     ce = env.to_cloudevent()
     assert ce["type"] == "sigint.alert.opened" and ce["source"] == "/relay/lake/sigint"
     assert ce["dataschema"] == "relay:sigint.alert.opened/v2" and ce["relaycausation"] == "m0"
@@ -160,6 +169,21 @@ bridges:
     assert opts["url"] == "ws://192.168.4.20:8123/api/websocket"
     assert opts["path"] == "${UNSET_NO_DEFAULT}"
     assert opts["tags"] == ["192.168.4.20"]
+
+
+def test_lake_config_writes_doors_and_the_ups_as_numbers() -> None:
+    from relay.bridges.influxdb import InfluxDbBridge, line
+
+    cfg = {b.name: b for b in load_config(Path(__file__).parent.parent / "deploy" / "relay.hub.yaml").bridges}
+    [route] = InfluxDbBridge(None, cfg["historian"]).routes  # type: ignore[arg-type]
+
+    def value(state: str) -> str | None:
+        data = {"entity_id": "x.y", "component": "door", "quality": "good", "new_state": {"state": state, "attributes": {}}}
+        p = line(Envelope(source=Source(service="home-assistant", site="lake"), kind="ha.state.changed", data=data), route)
+        return p.split(" ")[1] if p else None
+
+    assert [value(s) for s in ("on", "off", "unlocked", "OL CHRG", "OB DISCHRG")] == [f"value={v}.0" for v in (1, 0, 0, 1, 0)]
+    assert value("unavailable") is None and value("unknown") is None
 
 
 def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.MonkeyPatch) -> None:

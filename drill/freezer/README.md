@@ -42,7 +42,11 @@ link, the chain on Conn's case page, the label back in Sigint, and the case clos
 the two, the kitchen gets cold again within the hour, which must open a second case and page again.
 
 Then the sensor goes silent for six hours, which pages too. Last, the drill swaps the kitchen's sensor in the registry,
-and the alarm follows with no change to Sigint's files. It ends with the alarm KPIs: one true and one false alarm.
+and the alarm follows with no change to Sigint's files.
+
+Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10
+minutes though it sends nothing more. The UPS on battery alarms after 2 minutes, and a night below 40 °F is a quiet
+page. It ends with the alarm KPIs: one true and one false alarm.
 
 ## Run it at the lake house
 
@@ -56,7 +60,8 @@ and the alarm follows with no change to Sigint's files. It ends with the alarm K
    than one temperature sensor, or one that two integrations report, name the one to use: Settings > Areas, edit the
    area, Temperature sensor. `sigint ops lattice-sync` then shows `lake-kitchen` active, or says what is in the way.
    The limit in `sigint/assets.yaml` is in the unit Home Assistant reports: 60 for °F, 15.6 for °C. Take out the assets
-   the house doesn't have, such as the sample fridge.
+   the house doesn't have, such as the sample fridge, and put your own entity ids in the rest. Give each outside door
+   an entry like the front door's. `deploy/relay.hub.yaml` writes a door's `on` and a UPS's `OB` as numbers for them.
 5. Open `http://lake-nuc:8110/m/` on the phone once and give it Conn's token.
 6. Drill it for real: set the limit a few degrees above the room's temperature, wait for the page (15 minutes, and at
    least two readings below the limit), then put it back to 60.

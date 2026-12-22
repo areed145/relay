@@ -17,6 +17,7 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
   events: [state_changed, automation_triggered]   # default state_changed; "*" for every event
   exclude_domains: [sun, weather]
   entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}
+  reread: [door, lock, sensor.ups_status_data]   # components or entity ids to read again on each connection
 ```
 
 `state_changed` becomes `ha.state.changed` (`entity_id`, `old_state`, `new_state`, plus `component`, the entity's
@@ -25,6 +26,11 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
 is Home Assistant's context id, so the events one automation causes share it. Publishes are durable: when the house's
 link drops they wait in the site stream. The bridge reports its source online and offline; see
 [Last values and liveness](state.md).
+
+Home Assistant sends changes only, so one that happens while the connection is down is never sent. For most sensors the
+next reading puts that right. A door that closed meanwhile would look open until it is next used. `reread` names what
+matters like that: each time the bridge connects, it publishes those states as they are now, with no `old_state` and
+the time they last changed.
 
 ## MQTT
 
@@ -81,10 +87,13 @@ through a durable consumer, so a historian that was down catches up, and writes 
       value: new_state.state
       unit: new_state.attributes.unit_of_measurement
       quality: quality
+      values: {"on": 1, "off": 0, locked: 1, unlocked: 0}   # words written as numbers
 ```
 
 Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
-envelope's `time`. A value that isn't a number is skipped. Sigint reads the same bucket for its monitors.
+envelope's `time`. A value that isn't a number is skipped, unless the route's `values` names the number that word
+stands for. Quote `"on"` and `"off"`: YAML reads them as true and false otherwise, and the bridge refuses to start.
+Leave out words that say nothing, such as `unavailable`, and they stay skipped. Sigint reads the same bucket for its monitors.
 
 A route whose `match` changes is read again from the start of the stream. Points already written are written over with
 the same values.

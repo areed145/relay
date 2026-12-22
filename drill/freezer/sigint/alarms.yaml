@@ -18,6 +18,26 @@ records:
     severity: minor
     response: Check the door is shut and the fridge has power
     respond_within: 4h
+  - id: door-left-open
+    match: {monitor: "limits:door"}
+    summary: "{name} has been left open"
+    cause: Someone left it open, or it didn't latch
+    consequence: Heat, animals and anyone at all get through it
+    severity: minor
+    response: Shut it, or decline this if it is open on purpose
+    respond_within: 1h
+  - id: power-out
+    match: {monitor: "limits:ups_status_data"}
+    summary: "The power is out: the UPS is on battery"
+    cause: The mains failed, or the UPS's breaker or plug
+    consequence: The heat is off, and when the battery is empty so are the network and these alarms
+    severity: major
+    response: Check with the power company; if it lasts, have someone see to the heat and the pipes
+    respond_within: 30min
+  - id: cold-night
+    match: {monitor: "limits:temperature", asset: "*-outside"}
+    summary: "It is below 40 °F outside: check the heat, and drip the taps if it will freeze"
+    severity: minor                       # no response, so an alert: Dispatch sends it as a quiet page
   - id: sensor-silent
     match: {monitor: "silent:*"}
     summary: "{name} sensor has stopped reporting"

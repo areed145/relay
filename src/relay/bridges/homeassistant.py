@@ -9,12 +9,17 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
       events: [state_changed, automation_triggered, call_service]   # default: state_changed only; "*" for all
       exclude_domains: [sun, weather]                               # entity_id domains to skip
       entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity}
+      reread: [door, lock]                                          # read again on each connection
 
 ``state_changed`` becomes ``ha.state.changed``; any other event becomes ``ha.event.fired`` with its
 ``event_type``. A state change also carries ``component``, the kind of fact it is (the entity's ``device_class``,
 such as ``temperature`` or ``door``, else its domain), and ``quality``: ``bad`` when Home Assistant says the entity is
 ``unavailable`` or ``unknown``, otherwise ``good``. The bridge reports itself online once Home Assistant accepts its
 token, and offline when the connection drops.
+
+Home Assistant sends changes only, so one that happens while the connection is down is never sent. ``reread`` names the
+components or entity ids whose silence would mislead, such as a door that closed meanwhile: on every connection their
+current states are published too, as ``ha.state.changed`` with no ``old_state`` and the time they last changed.
 
 The time on the envelope is Home Assistant's ``time_fired``. Messages are published durably, so
 when the house's link to the hub drops they wait in the site's stream and arrive when it comes back.
@@ -103,6 +108,21 @@ class HomeAssistantBridge(Bridge):
             **kw,
         )
 
+    def current(self, states: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Home Assistant's answer to ``get_states`` as the events of the entities to ``reread``, oldest first."""
+        wanted = set(self.options.get("reread", []))
+        events = [
+            {
+                "event_type": "state_changed",
+                "time_fired": s.get("last_changed"),
+                "context": s.get("context"),
+                "data": {"entity_id": s.get("entity_id"), "old_state": None, "new_state": s},
+            }
+            for s in states
+            if {str(s.get("entity_id")), component_of(str(s.get("entity_id") or ""), s)} & wanted
+        ]
+        return sorted((e for e in events if self.wanted(e)), key=lambda e: str(e["time_fired"]))
+
     async def run(self) -> None:
         import websockets
 
@@ -137,14 +157,21 @@ class HomeAssistantBridge(Bridge):
             for i, et in enumerate(events, start=1):
                 await ws.send(json.dumps({"id": i, "type": "subscribe_events", "event_type": et}))
         self.log.info("subscribed to %s", events)
+        reread = len(events) + 1 if self.options.get("reread") else None
+        if reread:  # asked after subscribing, so a change in between is heard twice rather than never
+            await ws.send(json.dumps({"id": reread, "type": "get_states"}))
         async for raw in ws:
             msg = json.loads(raw)
-            if msg.get("type") != "event":
-                continue
-            event = msg.get("event") or {}
-            if not self.wanted(event):
-                continue
-            try:
-                await self.relay.publish_envelope(await self.translate(event))
-            except Exception as e:
-                self.log.warning("dropped %s: %s", event.get("event_type"), e)
+            if reread and msg.get("type") == "result" and msg.get("id") == reread:
+                if not msg.get("success"):
+                    self.log.warning("could not read the current states: %s", msg.get("error"))
+                for event in self.current(msg.get("result") or []):
+                    await self._publish(event)
+            elif msg.get("type") == "event" and self.wanted(event := msg.get("event") or {}):
+                await self._publish(event)
+
+    async def _publish(self, event: dict[str, Any]) -> None:
+        try:
+            await self.relay.publish_envelope(await self.translate(event))
+        except Exception as e:
+            self.log.warning("dropped %s: %s", event.get("event_type"), e)
