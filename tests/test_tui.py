@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 import pytest
+from textual import events
 from textual.widgets import DataTable, Input, Static
 
 from relay import console as C
@@ -142,6 +143,16 @@ async def test_messages_follow_hold_the_selection_and_filter() -> None:
         assert "01M007" in {r.url.params.get("correlation") for r in asked}
 
 
+async def test_terminal_commands_in_other_peoples_text_do_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    odd = "P\x1b[2J\x1b]52;c;aGk=\x07ump\x9b\n\tok"
+    monkeypatch.setitem(LIVE["data"], "title", odd)
+    monkeypatch.setitem(API["/api/sources"][0], "reason", odd)
+    n, says = node(), "P[2J]52;c;aGk=ump\n\tok"
+    assert (await n.get("/api/sources"))[0]["reason"] == says
+    assert [m["data"]["title"] async for m in n.tail(">") if m] == [says, says]
+    await n.close()
+
+
 async def test_other_tabs_filter_by_words_and_help_closes_on_any_key() -> None:
     app = RelayConsole(node(), tab="kinds", splash=False)
     async with app.run_test(size=(120, 40)) as p:
@@ -154,6 +165,14 @@ async def test_other_tabs_filter_by_words_and_help_closes_on_any_key() -> None:
         assert app.query_one("#kinds-rows", DataTable).row_count == 2 and isinstance(app.screen, Help)
         await p.press("x")
         assert not isinstance(app.screen, Help)
+        await p.press("question_mark")
+        for _ in range(2):  # the second is waiting behind the one that closes it
+            app.post_message(events.Key("x", None))
+        await p.pause(0.2)
+        assert len(app.screen_stack) == 1
+        await p.click("#--content-tab-streams")
+        await p.pause(0.2)
+        assert app.focused is app.query_one("#streams-rows")
 
 
 @pytest.mark.parametrize("tab", list(LISTS))
