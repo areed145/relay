@@ -1,5 +1,5 @@
 # The wells namespace: an operations center's gas wells and the sales line they flow to, loaded by
-# drill/kit/register.py.
+# tools/register.py.
 label: Wells
 description: Gas wells, the sales line they flow to, and the SCADA readings on each.
 strict: true

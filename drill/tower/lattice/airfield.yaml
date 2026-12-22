@@ -1,5 +1,5 @@
 # The airfield namespace: what a tower's facilities register says exists (runways, the navaids and lighting
-# regulators that serve them, the monitor readings on each), loaded by drill/kit/register.py. Element identifiers are
+# regulators that serve them, the monitor readings on each), loaded by tools/register.py. Element identifiers are
 # qualified with the site ("harbor/GS-28R"); monitor tags keep their own names ("GS-28R.ddm").
 label: Airfield
 description: Runways, the navaids and lighting that serve them, and the monitor readings on each.

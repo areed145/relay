@@ -1,0 +1,10 @@
+# The house that loses its power, as tools/onboard.py sends it: hewie, not the lake hub it is a leaf of.
+site: hewie
+lattice:
+  namespace: house
+  ontology: lattice/house.yaml
+  register: register               # tools/register.py: elements.csv and attributes.csv
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml

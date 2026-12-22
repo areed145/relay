@@ -12,7 +12,8 @@ import pytest
 import yaml
 
 DRILL = Path(__file__).resolve().parents[1] / "drill"
-KIT = DRILL / "kit"
+sys.path.insert(0, str(DRILL.parent / "tools"))
+import onboard  # noqa: E402
 
 
 def _loader():  # type: ignore[no-untyped-def]
@@ -242,10 +243,8 @@ def _load(path: Path):  # type: ignore[no-untyped-def]
 
 
 def _source(folder: Path) -> tuple[dict, dict]:  # type: ignore[type-arg]
-    spec = yaml.safe_load((folder / "scenario.yaml").read_text())
-    lat = spec["lattice"]
-    mod = _load(folder / lat.get("loader", "../kit/register.py"))
-    return spec, mod.load(lat.get("site", spec["site"]), folder / lat["register"])
+    onto, src = onboard.Site(folder).register() or ({}, {})
+    return onto, src
 
 
 def test_there_are_five_drills() -> None:
@@ -266,6 +265,15 @@ def test_a_drill_is_self_contained(folder: Path) -> None:
     assert len(ports) == len(set(ports))
 
 
+@pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)
+def test_a_drills_nodes_start_with_nothing_about_the_site(folder: Path) -> None:
+    dispatch = yaml.safe_load((folder / "config" / "dispatch.yaml").read_text())
+    assert not {"processes", "triggers", "roles"} & set(dispatch)
+    assert "rotas" not in dispatch["on_call"] and not {"escalation", "events"} & set(dispatch["paging"])
+    if (folder / "config" / "helm.yaml").exists():
+        assert not {"policies", "routes", "roles"} & set(yaml.safe_load((folder / "config" / "helm.yaml").read_text()))
+
+
 def test_drills_can_run_side_by_side() -> None:
     seen: dict[int, str] = {}
     for folder in SCENARIOS:
@@ -277,8 +285,7 @@ def test_drills_can_run_side_by_side() -> None:
 
 @pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)
 def test_a_drills_register_fits_its_ontology(folder: Path) -> None:
-    spec, src = _source(folder)
-    onto = yaml.safe_load((folder / spec["lattice"]["ontology"]).read_text())
+    onto, src = _source(folder)
     assert {r["kind"] for r in src["records"]} <= set(onto["kinds"])
     assert {r["type"] for r in src["relations"]} <= set(onto["relations"])
     assert {s for r in src["records"] for s in r.get("identifiers", {})} <= set(onto["identifiers"])
@@ -318,7 +325,7 @@ def test_relay_carries_every_pieces_kinds() -> None:
 
 
 def test_the_generic_register_names_tags_by_element_and_attribute() -> None:
-    reg = _load(KIT / "register.py")
+    reg = _load(DRILL.parent / "tools" / "register.py")
     src = reg.load("harbor", DRILL / "tower" / "register")
     recs = {r["key"]: r for r in src["records"]}
     assert recs["element/GS-28R"]["identifiers"] == {"element": "harbor/GS-28R"}
@@ -329,7 +336,7 @@ def test_the_generic_register_names_tags_by_element_and_attribute() -> None:
 
 
 def test_the_generic_register_refuses_a_relation_to_nothing(tmp_path: Path) -> None:
-    reg = _load(KIT / "register.py")
+    reg = _load(DRILL.parent / "tools" / "register.py")
     (tmp_path / "elements.csv").write_text("element,kind,parent,serves\nA,navaid,,NOPE\n")
     (tmp_path / "attributes.csv").write_text("element,attribute,tag,unit\n")
     with pytest.raises(ValueError, match="NOPE"):

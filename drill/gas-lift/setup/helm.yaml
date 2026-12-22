@@ -1,0 +1,16 @@
+# What northfield adds to Helm, sent over its API: PUT /api/setups/northfield.
+roles:
+  jo:  [operator]
+  sam: [control-room]
+
+routes:
+  - {match: {action: "compressor.*"}, adapter: scada}
+
+policies:
+  # Starting a tripped unit: the operator asks, the control room approves (never the same person), within 15 minutes.
+  - name: compressor-start
+    match: {action: compressor.start}
+    approvals: 1
+    approvers: [control-room]
+    expires: 15m
+    max_per_hour: 2

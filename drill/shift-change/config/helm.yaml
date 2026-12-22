@@ -5,25 +5,10 @@ service: helm
 store: "sqlite:///${STATE}/helm.db"
 nats: {servers: ["nats://127.0.0.1:4227"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
-http: {port: 8502}
-
-roles:
-  kim: [operator]
-  ned: [supervisor]
-  lee: [operator]
-  sue: [supervisor]
+http:
+  port: 8502
+  token: "${HELM_TOKEN}"                # Conn, Dispatch and the drill, on a person's behalf
+  callers: [{name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}]
 
 adapters:
   scada: {type: log}
-
-routes:
-  - {match: {action: "well.*"}, adapter: scada}
-
-policies:
-  - name: well-shut-in
-    match: {action: well.shut_in}
-    approvals: 1
-    approvers: [supervisor]
-    expires: 12h
-    limits:
-      minutes: {min: 15, max: 240, required: true}

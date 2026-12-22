@@ -1,0 +1,10 @@
+# The lake house, as tools/onboard.py sends it to each piece. The house itself runs on files (compose.yaml); its
+# registries reach Lattice from Home Assistant.
+site: lake
+lattice:
+  namespace: home
+  ontology: lattice/home.yaml
+  loader: ha_registry.py           # Home Assistant's saved registries
+  register: sample/ha-lake
+dispatch: setup/dispatch.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}

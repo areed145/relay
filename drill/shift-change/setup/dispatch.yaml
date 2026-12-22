@@ -1,0 +1,61 @@
+# What mesa adds to Dispatch, sent over its API: PUT /api/setups/mesa.
+roles:
+  kim: [operator]       # nights
+  ned: [supervisor]     # nights
+  lee: [operator]       # days
+  sue: [supervisor]     # days
+
+on_call:
+  rotas:
+    operator:
+      - {people: [kim], starts: "18:00", ends: "06:00"}
+      - {people: [lee], starts: "06:00", ends: "18:00"}
+    supervisor:
+      - {people: [ned], starts: "18:00", ends: "06:00"}
+      - {people: [sue], starts: "06:00", ends: "18:00"}
+
+# Who is told that work waits, and who is next while nobody answers. The pager only knows each person's phone.
+paging:
+  escalation:
+    operator: [{to: operator}, {to: supervisor, after: 10m}]
+  events:
+    - name: approvals
+      match: control.*.command.requested
+      when: {data.state: pending}
+      answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
+      ref: data.command_id
+      to: supervisor
+      about: command
+      title: "Approve a command at {site}"
+      message: "{data[action]} on {data[target]}"
+    - name: expired                              # nobody approved it in time: whoever has the step hears of it
+      match: control.*.command.expired
+      ref: data.command_id
+      title: "Not approved in time: {data[action]}"
+      message: "For {title}"
+      mark: "{data[action]} was not approved in time ({time})"
+
+processes:
+  well-alarm:
+    description: Triage a well alarm, brief it, work it until it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: operator, sla: 15m, escalate_to: supervisor}
+      - {name: brief, title: "What do we know about this well and its alarm?", agent: seer, sla: 5m}
+      - {name: respond, title: Do what the alarm's response says, sla: 90s, escalate_to: supervisor}
+
+triggers:
+  - name: sigint-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: well-alarm
+    triage: true
+    feedback: data.alert_id
+    key: [data.alert_id]
+    group_by: data.root_entity      # a limit crossed after its forecast alarmed joins the forecast's case (#114)
+    window: 8h                      # longer than the forecast's 6 h horizon
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}
+    # the alarm's time to respond (#112), MW-04's 4 h as 90 s: a night is minutes here
+    sla_from: {field: data.respond_within_s, steps: [respond], scale: 0.00625}

@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import gzip
-import importlib.util
 import json
 import os
 import shutil
@@ -35,7 +34,6 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import httpx
@@ -47,7 +45,11 @@ DRILLS = KIT.parent
 RELAY = DRILLS.parent
 SRC = Path(os.environ.get("OPS_OS_SRC", RELAY.parent))
 KINDS = RELAY / "examples" / "kinds"  # every piece's kinds, Relay's copies: the only kinds a drill pushes
+TOKEN, ONBOARD = "drill", "drill-onboard"  # Helm's tokens on this machine: Conn's and the drill's, and the onboarding tool's
 
+sys.path.insert(0, str(RELAY / "tools"))
+import onboard  # noqa: E402
+from onboard import load_module  # noqa: E402, F401 - the drills use it too
 
 # -- output --------------------------------------------------------------------------------------------------------
 FINDINGS: list[str] = []
@@ -210,15 +212,6 @@ def _bin(piece: str) -> str:
     return found
 
 
-def load_module(path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
 class Stack:
     """One scenario's Ops OS on this machine, from a fresh state folder, and the calls a drill makes on it."""
 
@@ -226,13 +219,15 @@ class Stack:
         self.dir = folder
         self.spec: dict[str, Any] = yaml.safe_load((folder / "scenario.yaml").read_text())
         self.site: str = self.spec["site"]
-        self.ns: str = self.spec["lattice"]["namespace"]
+        self.onboarding = onboard.Site(folder)  # the site being onboarded: at the outage, the hub's leaf
+        self.ns = str(self.onboarding.ns)
         self.ports: dict[str, int] = dict(self.spec["ports"])
         self.args = args or argparse.Namespace(keep=False, state=None, report=None, clock=None)
         self.state = Path(self.args.state or tempfile.mkdtemp(prefix=f"ops-os-{folder.name}-"))
         self.state.mkdir(parents=True, exist_ok=True)
         self.procs: dict[str, subprocess.Popen[bytes]] = {}
-        self.http = httpx.Client(timeout=15)
+        self.sigint_state = f"sqlite:///{self.state}/sigint.db"
+        self.http = httpx.Client(timeout=15, event_hooks={"request": [self._sign]})
         self.pager = Pager(self.ports["pager"])
         self.link: Link | None = None
         self.report: dict[str, Any] = {"scenario": folder.name, "site": self.site}
@@ -241,6 +236,11 @@ class Stack:
     # urls
     def url(self, piece: str) -> str:
         return f"http://127.0.0.1:{self.ports[piece]}"
+
+    def _sign(self, r: httpx.Request) -> None:
+        """Helm has callers, so it asks everyone for a token: the drill's calls carry the one Conn has."""
+        if r.url.port == self.ports.get("helm"):
+            r.headers["Authorization"] = f"Bearer {TOKEN}"
 
     # lifecycle -------------------------------------------------------------------------------------------------
     def __enter__(self) -> Stack:
@@ -334,13 +334,20 @@ class Stack:
         if leaf:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
+        tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD}
         for piece in ("dispatch", "helm", "seer", "conn"):
             if piece in self.ports:
-                self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"])
+                self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"], tokens)
                 self._wait(piece, f"{self.url(piece)}/healthz")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SIGINT_")}
+        env |= {"LATTICE_URL": self.url("lattice"), "SIGINT_STATE_URL": self.sigint_state, "SIGINT_CONSOLE": "off"}
+        self._run("sigint", [_bin("sigint"), "serve", "--port", str(self.ports["sigint"])], env)
+        self._wait("sigint", f"{self.url('sigint')}/health")
         self.pager.start()
         up = ", ".join(
-            f"{p.title()} :{self.ports[p]}" for p in ("lattice", "relay", "dispatch", "helm", "seer", "conn") if p in self.ports
+            f"{p.title()} :{self.ports[p]}"
+            for p in ("lattice", "relay", "dispatch", "helm", "sigint", "seer", "conn")
+            if p in self.ports
         )
         step(
             f"up: NATS :{self.ports['nats']}, {up}"
@@ -370,52 +377,38 @@ class Stack:
 
     # onboarding ------------------------------------------------------------------------------------------------
     def onboard(self) -> None:
-        """Give each piece what it owns about this site, through its own API: Relay the kinds every piece publishes,
-        Lattice the ontology and the register, Seer the site's lessons, Sigint the assets and alarm records.
-        Dispatch's processes and Helm's policies are in the configs they started with: neither takes them over HTTP."""
+        """Give each piece what it owns about this site with ``tools/onboard.py``, as a real site is onboarded: over
+        each piece's own API, from the scenario's ``site.yaml``. Then once more, which must change nothing."""
         section("Onboard the site")
-        pushed = self.push_kinds(self.url("relay"))
-        if self.spec.get("leaf"):
-            self.push_kinds(f"http://127.0.0.1:{self.spec['leaf']['relay']}")
-        step(f"Relay: {len(pushed)} kinds from every piece ({', '.join(sorted({k.split('.')[0] for k in pushed}))})")
-        out = self.lattice_onboard()
-        step(f"Lattice: namespace {self.ns}, {out}")
-        lessons = self.seer_onboard()
-        if lessons:
-            step(f"Seer: {len(lessons)} lesson(s): " + "; ".join(f"'{t}'" for t in lessons))
+        relays = [self.url("relay")] + ([f"http://127.0.0.1:{self.spec['leaf']['relay']}"] if self.spec.get("leaf") else [])
+        urls = {p: self.url(p) for p in self.ports if p not in ("nats", "pager")} | {"relay": ",".join(relays)}
+        self._empty()
+
+        def send(say: Callable[[str], None]) -> Any:
+            try:
+                return onboard.Onboarding(self.onboarding, urls, {"helm": ONBOARD}, say).run()
+            except onboard.OnboardError as e:
+                raise SystemExit(f"  ✗ {e}") from e
+
+        done = send(step)
+        assert not done.warnings, done.warnings
+        self.lessons: dict[str, str] = done.lessons
+        again = send(lambda line: None)
+        assert not again.warnings and again.lessons == self.lessons, (again.warnings, again.lessons)
+        assert {r["result"] for r in again.assets} == {"unchanged"}, again.assets
+        for piece in ("dispatch", "helm"):
+            if piece in self.ports:
+                info = self.http.get(f"{self.url(piece)}/api/info").json()
+                assert info["setups"] == [self.onboarding.site] and not info.get("refused_events"), info
+        step("sent a second time, it changes nothing: no asset, no lesson twice")
         self.sigint = Sigint(self)
-        n = self.sigint.onboard()
-        step(f"Sigint: {n} assets from Lattice, each with its tags and limits; alarm records from sigint/alarms.yaml")
-        procs = self.http.get(f"{self.url('dispatch')}/api/processes").json()
-        pol = self.http.get(f"{self.url('helm')}/api/policies").json() if "helm" in self.ports else []
-        step(
-            f"Dispatch runs {', '.join(p['name'] for p in procs)}"
-            + (f"; Helm holds {len(pol)} policies" if pol else "")
-            + " (from their config files: neither takes them over its API)"
-        )
 
-    def push_kinds(self, url: str) -> list[str]:
-        from relay.registry import push_kinds
-
-        return push_kinds(url, sorted(KINDS.glob("*.yaml")))
-
-    def lattice_onboard(self) -> str:
-        reg = self.spec["lattice"]
-        mod = load_module(self.dir / reg.get("loader", "../kit/register.py"))
-        source = mod.load(reg.get("site", self.site), self.dir / reg["register"])
-        onto = yaml.safe_load((self.dir / reg["ontology"]).read_text())
-        base = f"{self.url('lattice')}/api/ns/{self.ns}"
-        r = self.http.put(base, json={"ontology": onto})
-        r.raise_for_status()
-        r = self.http.post(f"{base}/sync", json={"sources": [source]}, timeout=60)
-        r.raise_for_status()
-        kinds: dict[str, int] = {}
-        for rec in source["records"]:
-            kinds[rec["kind"]] = kinds.get(rec["kind"], 0) + 1
-        rels: dict[str, int] = {}
-        for rel in source["relations"]:
-            rels[rel["type"]] = rels.get(rel["type"], 0) + 1
-        return ", ".join(f"{n} {k}" for k, n in kinds.items()) + "; relations " + ", ".join(f"{k} ×{n}" for k, n in rels.items())
+    def _empty(self) -> None:
+        """Every piece starts knowing nothing of the site: what it does later, it was told over its API."""
+        assert self.http.get(f"{self.url('dispatch')}/api/info").json()["triggers"] == []
+        assert self.http.get(f"{self.url('sigint')}/ops/assets").json() == []
+        if "helm" in self.ports:
+            assert self.http.get(f"{self.url('helm')}/api/policies").json() == []
 
     def entity(self, ref: str) -> str:
         """The Lattice id for an identifier (``element=harbor/GS-28R``)."""
@@ -428,19 +421,6 @@ class Stack:
             f"{self.url('lattice')}/api/ns/{self.ns}/entities/{eid}/neighbors", params={"type": rtype, "direction": direction}
         ).json()["entities"]
         return [e for e in got if e["id"] != eid]  # Lattice lists the entity itself among its neighbors
-
-    def seer_onboard(self) -> list[str]:
-        f = self.dir / "seer" / "lessons.yaml"
-        if "seer" not in self.ports or not f.exists():
-            return []
-        self.lessons: dict[str, str] = {}
-        for le in yaml.safe_load(f.read_text())["lessons"]:
-            body = {**le, "entities": [self.entity(r) for r in le.get("entities", [])], "source": f"{self.dir.name} drill"}
-            body.pop("key", None)
-            r = self.http.post(f"{self.url('seer')}/lessons", json=body)
-            r.raise_for_status()
-            self.lessons[le.get("key", le["title"])] = r.json()["id"]
-        return [le for le in self.lessons]
 
     # history ---------------------------------------------------------------------------------------------------
     def history(self, end_at: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Timedelta]:
@@ -554,32 +534,34 @@ class Stack:
 
 
 class Sigint:
-    """Sigint for the drill: its Lattice assets, its alarm records and its event log, publishing on Relay. It runs in
-    this process because Sigint has no service that reads Lattice assets and a historian on its own yet."""
+    """Sigint's runner for the drill. ``sigint serve`` holds the site's assets and alarm records, which it was given over
+    its API; this feeds them the recorded history on the same state store and publishes on Relay. It runs in this
+    process because the history is replayed faster than any schedule."""
 
-    def __init__(self, s: Stack, nats_port: int | None = None, site: str | None = None) -> None:
-        self.s = s
-        os.environ["LATTICE_URL"] = s.url("lattice")
-        os.environ["SIGINT_ALARMS"] = str(s.dir / "sigint" / "alarms.yaml")
-        self.state_url = f"sqlite:///{s.state}/sigint.db"
-        os.environ["SIGINT_STATE_URL"] = self.state_url
-        self.port = nats_port or (s.spec["leaf"]["nats"] if s.spec.get("sigint_at") == "leaf" else s.ports["nats"])
-        self.site = site or (s.spec["leaf"]["site"] if s.spec.get("sigint_at") == "leaf" else s.site)
-
-    def onboard(self) -> int:
+    def __init__(self, s: Stack) -> None:
+        from sigint.assets import AssetRegistry
         from sigint.events import EventLog
-        from sigint.lattice_assets import LatticeAssets
         from sigint.relay_link import RelaySink
+        from sigint.state import make_store
 
-        self.la = LatticeAssets.from_file(str(self.s.dir / "sigint" / "assets.yaml"), self.state_url)
-        rows = self.la.sync()
-        bad = [r for r in rows if r.get("result") not in ("added", "updated", "unchanged", "resumed") or r.get("note")]
-        assert not bad, bad
-        self.assets = {x.id: x for x in self.la.registry.all() if x.status == "active"}
+        self.s = s
+        self.state_url = os.environ["SIGINT_STATE_URL"] = s.sigint_state
+        leaf = s.spec["leaf"] if s.spec.get("sigint_at") == "leaf" else None
+        self.port, self.site = (leaf["nats"], leaf["site"]) if leaf else (s.ports["nats"], s.site)
+        self.registry, self.store = AssetRegistry.from_url(self.state_url), make_store(self.state_url)
+        self.assets = {x.id: x for x in self.registry.all() if x.status == "active"}
         self.sink = RelaySink.from_url(f"relay+nats://127.0.0.1:{self.port}?site={self.site}")
         self.log = EventLog.from_url(self.state_url, sinks=[self.sink])
-        self.sink.listen(lambda eid, lab, n: self.log.set_label(eid, lab, n, self.la.store))
-        return len(self.assets)
+        self.sink.listen(lambda eid, lab, n: self.log.set_label(eid, lab, n, self.store))
+
+    def sync(self) -> list[dict[str, Any]]:
+        """Send the site's setup again, so Sigint reads its assets from Lattice now rather than at the next refresh."""
+        r = self.s.http.put(
+            f"{self.s.url('sigint')}/ops/setups/{self.s.onboarding.site}", json=self.s.onboarding.setup("sigint"), timeout=60
+        )
+        r.raise_for_status()
+        rows: list[dict[str, Any]] = r.json()["assets"]
+        return rows
 
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""
@@ -589,7 +571,7 @@ class Sigint:
         chunk = data.loc[start:end]
         if end is not None:
             chunk = chunk[chunk.index < end]
-        run_assets(chunk, self.la.registry, self.la.store, events=self.log)  # causes before what they reach
+        run_assets(chunk, self.registry, self.store, events=self.log)  # causes before what they reach
         return sorted((e for e in self.log.all() if e.id not in before), key=lambda e: pd.Timestamp(e.start))
 
     def get(self, eid: str) -> Any:
@@ -603,9 +585,7 @@ class Sigint:
         return [e for e in self.log.all() if e.open]
 
     def kpis(self) -> dict[str, Any]:
-        from sigint.alarm_records import AlarmBook
-
-        out: dict[str, Any] = AlarmBook.load().kpis(self.log.all())
+        out: dict[str, Any] = self.sink.book.kpis(self.log.all())
         return out
 
     def close(self) -> None:

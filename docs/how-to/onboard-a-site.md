@@ -1,0 +1,107 @@
+# Onboard a site
+
+A site is a folder. `tools/onboard.py` sends each part of it to the piece that owns it, over that piece's own API, with no
+config file to edit on any node and nothing to restart. Run it as often as you like: every step replaces what the last
+run sent, so a second run changes nothing.
+
+## The folder
+
+```text
+sites/hewie/
+  site.yaml             # what there is, and where
+  lattice/house.yaml    # the ontology of its namespace
+  register/             # its things: elements.csv and attributes.csv, or your own loader
+  setup/dispatch.yaml   # processes, triggers, roles, rotas, escalation and page rules
+  setup/helm.yaml       # policies, routes and roles
+  sigint/assets.yaml    # what Sigint watches, and the limits
+  sigint/alarms.yaml    # what each alarm means and what to do
+  seer/lessons.yaml     # what is known already
+```
+
+```yaml
+# site.yaml
+site: hewie
+lattice:
+  namespace: house
+  ontology: lattice/house.yaml
+  register: register               # or add loader: my_register.py
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml
+```
+
+A part you leave out leaves that piece alone. The five folders in
+[`drill/`](https://github.com/areed145/relay/tree/main/drill) are working examples: a house, a gas lift field, an airport
+tower, a second house behind a hub, and an operations center.
+
+| Part | What goes in it |
+|---|---|
+| `lattice` | `register` is a folder of two CSV files, described in [`tools/register.py`](https://github.com/areed145/relay/blob/main/tools/register.py). For any other source, `loader` names a Python file in the folder with `load(site, path)` that returns one Lattice source. Leave out `register` when something else already fills the namespace |
+| `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
+| `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
+| `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent |
+| `seer` | `lessons`, each with a `title` of its own, a `body`, `tags`, and the `entities` it is about as Lattice references |
+
+## What each node needs first
+
+Once per node, not per site:
+
+- **Helm** asks for a caller with its own token that may change setups, since a setup decides who approves a command. It
+  also keeps the `adapters`, which hold the addresses and secrets of equipment.
+- **Dispatch** needs a `paging` section to page anyone (`paging: {}` is enough), and a caller with `may: [setup]` if its
+  API asks for a token.
+- **Sigint** needs `LATTICE_URL`, and `LATTICE_TOKEN` if Lattice asks for one.
+
+## Run it
+
+1. Say where the pieces are. Nothing about a machine or a secret goes in the folder:
+
+    ```bash
+    export RELAY_URL=http://relay:8096 LATTICE_URL=http://lattice:8095 DISPATCH_URL=http://dispatch:8100
+    export HELM_URL=http://helm:8102 SIGINT_URL=http://sigint:8000 SEER_URL=http://seer:8104
+    export ONBOARD_HELM_TOKEN=...        # and ONBOARD_<PIECE>_TOKEN for any other that asks for one
+    ```
+
+    When the site is a leaf with its own Relay, name both with a comma between: `RELAY_URL=http://hub:8096,http://leaf:8097`.
+
+2. Check it. Dispatch, Helm and Sigint each check their whole part. Relay, Lattice and Seer have no such check, so the
+   tool reads from each with its token, and looks in the register and the lessons for what they are known to refuse. It
+   changes nothing:
+
+    ```bash
+    relay/.venv/bin/python relay/tools/onboard.py sites/hewie --check
+    ```
+
+3. Send it. The same check runs first, so most mistakes stop the run before any piece is changed. What it can't foresee is
+   a piece that goes down halfway, or a token that may read but not write. Fix that and run it again:
+
+    ```bash
+    relay/.venv/bin/python relay/tools/onboard.py sites/hewie
+    ```
+
+In a workspace, `tools/ops-os.sh onboard sites/hewie` does the same.
+
+It exits 1 and says what stopped it. A `warning:` is something that works but
+won't do what you may expect, such as a step for a role that pages nobody, or a limit whose sensor Lattice doesn't have.
+
+## Change a site, or take it away
+
+Edit the folder and run it again. What you left out is gone from Dispatch and Helm, and paused in Sigint. A lesson you
+left out stays in Seer, and so does a kind in Relay.
+
+Lattice refuses a register with fewer than half the records it had, since that is usually a broken export. If they are
+really gone, add `--shrink`.
+
+To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch and Helm, `/ops/setups/<site>` at
+Sigint. Its entities, events, cases and audit log are history, and they stay.
+
+!!! warning "Two sites in one namespace"
+
+    The ontology belongs to the namespace, and each run replaces it. Two sites that share a namespace must send the same
+    ontology file.
+
+## A node that runs on files
+
+A node's config file still works, and comes first. To move a site from the file to a setup, take its names out of the file
+and restart before you send it: Dispatch, Helm and Sigint each refuse a name that is already in their file.

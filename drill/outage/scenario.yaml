@@ -1,7 +1,7 @@
 # The outage drill: the power goes out at the other house (hewie), which takes down its freezer, its sump pump and,
 # half an hour later, its internet. hewie is a leaf of the lake hub; the drill owns the link between them and cuts it.
 site: lake
-ports: {nats: 4225, lattice: 8395, relay: 8396, dispatch: 8400, helm: 8402, seer: 8404, conn: 8410, pager: 8423}
+ports: {nats: 4225, lattice: 8395, relay: 8396, dispatch: 8400, helm: 8402, sigint: 8406, seer: 8404, conn: 8410, pager: 8423}
 leaf:
   site: hewie
   nats: 4226                       # hewie's own NATS, with JetStream domain hewie
@@ -9,9 +9,4 @@ leaf:
   hub_leafnodes: 7425              # the hub's leaf node port
   link: 7426                       # hewie's uplink: the drill's proxy to 7425, which it can cut
 sigint_at: leaf                    # Sigint runs at the house, so it sees the house while the link is down
-lattice:
-  namespace: house
-  site: hewie                      # the register is the house's, not the hub's
-  ontology: lattice/house.yaml
-  register: register               # drill/kit/register.py: elements.csv and attributes.csv
 history: {freq: 1min}              # data/historian.csv.gz: 4 h 40 min at hewie, every minute

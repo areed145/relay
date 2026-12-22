@@ -1,9 +1,5 @@
 # The tower drill: an ILS glide slope fails during a busy arrival push, the local controller is relieved mid-fault,
-# and a second fault goes unanswered past its time limit. What drill/kit starts, and what it onboards.
+# and a second fault goes unanswered past its time limit. What drill/kit starts; site.yaml is what it onboards.
 site: harbor
-ports: {nats: 4224, lattice: 8295, relay: 8296, dispatch: 8300, helm: 8302, seer: 8304, conn: 8310, pager: 8323}
-lattice:
-  namespace: airfield
-  ontology: lattice/airfield.yaml
-  register: register               # drill/kit/register.py: elements.csv and attributes.csv
+ports: {nats: 4224, lattice: 8295, relay: 8296, dispatch: 8300, helm: 8302, sigint: 8306, seer: 8304, conn: 8310, pager: 8323}
 history: {freq: 10s}               # data/historian.csv.gz: 22 minutes of navaid and lighting monitors, every 10 s

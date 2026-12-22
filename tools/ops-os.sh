@@ -6,6 +6,7 @@
 #   tools/ops-os.sh status           # branch, local changes, and how far behind origin each repo is
 #   tools/ops-os.sh each test        # make test in all seven (any Make target: lint, types, docs, check ...)
 #   tools/ops-os.sh drill tower      # one drill; `drill all` for the five, `drill tower --keep` to leave it up
+#   tools/ops-os.sh onboard DIR      # send a site's folder to every piece; --check to only ask them
 #
 # On a machine with none of them yet, from the folder that should hold the seven:
 #
@@ -22,6 +23,7 @@ here="${BASH_SOURCE[0]:-}"
 if [ -z "${OPS_OS_ROOT:-}" ] && [ -n "$here" ] && [ -f "$here" ] && [ "$(basename "$(cd "$(dirname "$here")/.." && pwd)")" = relay ]; then
   OPS_OS_ROOT="$(cd "$(dirname "$here")/../.." && pwd)"
 fi
+FROM="$PWD" # where a folder named on the command line is
 ROOT="${OPS_OS_ROOT:-$PWD}"
 cd "$ROOT" || exit 1
 
@@ -29,7 +31,7 @@ say() { printf '\033[1m== %s\033[0m\n' "$*"; }
 warn() { printf '\033[33m! %s\033[0m\n' "$*" >&2; }
 
 usage() {
-  sed -n '2,15p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//'
   cat <<EOF
 
 Commands:
@@ -44,6 +46,8 @@ Commands:
                       (--check: report drift only)
   each TARGET...      make TARGET... in each repo; keeps going and lists the ones that failed
   drill NAME|all ...  run relay/drill/NAME/drill.py with Sigint's venv; extra arguments go to the drill
+  onboard DIR [--check]
+                      send a site's folder to every piece, at the addresses in RELAY_URL, LATTICE_URL and so on
   open                open the workspace in VS Code
 EOF
 }
@@ -185,6 +189,12 @@ drill() {
   say "every drill passed"
 }
 
+onboard() {
+  [ $# -gt 0 ] || { warn "onboard needs the site's folder"; return 2; }
+  [ -x relay/.venv/bin/python ] || { warn "Relay's venv is missing: run install first"; return 1; }
+  (cd "$FROM" && "$ROOT/relay/.venv/bin/python" "$ROOT/relay/tools/onboard.py" "$@")
+}
+
 open_workspace() {
   if command -v code >/dev/null; then
     code ops-os.code-workspace
@@ -212,6 +222,7 @@ case "$cmd" in
   each) each "$@" ;;
   drill) drill "$@" ;;
   drills) drills ;;
+  onboard) onboard "$@" ;;
   open) open_workspace ;;
   help | -h | --help) usage ;;
   *)

@@ -1,0 +1,11 @@
+# The gas lift field, as tools/onboard.py sends it to each piece.
+site: northfield
+lattice:
+  namespace: field
+  ontology: lattice/field.yaml
+  loader: af_register.py           # a PI AF-shaped export: elements.csv, attributes.csv
+  register: register
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml
