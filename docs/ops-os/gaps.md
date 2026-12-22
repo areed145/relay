@@ -14,8 +14,8 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
    copy it from the alert to the case and the command.
 4. **Nothing runs all seven together.** ([#13](https://github.com/areed145/relay/issues/13)) Each repo tests against fakes. A stack repo with one compose file and an
    end-to-end test of the alert flow would catch a broken seam.
-5. **No shared sign-in.** ([#35](https://github.com/areed145/relay/issues/35)) Every piece has its own tokens, and Dispatch roles and Helm approvers don't come from one
-   place. That matters most for approving commands.
+5. **No shared sign-in.** ([#35](https://github.com/areed145/relay/issues/35)) People can sign in to Conn, and Helm and Dispatch check
+   who is asking; the other pieces still believe the name a request gives, and Dispatch pages people by its config.
 6. **No version rules between pieces.** ([#14](https://github.com/areed145/relay/issues/14)) Nothing says which envelope and schema versions each piece accepts.
 
 ## Jobs no piece owns
@@ -52,8 +52,8 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
 18. **Verbs aren't typed, and the ontology isn't assembled anywhere.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32))
     Each piece has its own operations, but nothing declares them as typed, checked, logged verbs per interface,
     and no screen shows one entity from every owner.
-19. **Agents have no identity of their own.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Seer acts with a token, not as itself within a
-    scope, and its proposals have nowhere to wait for a person.
+19. **Agents have no identity of their own.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Helm can give Seer a token of its own that never approves; the
+    other pieces can't yet, and its proposals have nowhere to wait for a person.
 20. **Triage teaches nothing.** ([#84](https://github.com/areed145/relay/issues/84) and [#85](https://github.com/areed145/relay/issues/85)) A case can't be declined or merged, so false alarms never
     reach Sigint, and nothing holds a case open until its review is done.
 21. **One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but
