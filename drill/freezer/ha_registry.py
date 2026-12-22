@@ -94,7 +94,7 @@ def records(house: str, reg: dict[str, list[dict[str, Any]]], label: str | None 
                 "key": key,
                 "kind": "floor",
                 "name": f"{house}/{f['name']}",
-                "identifiers": {"ha_floor": f"{house}/{f['floor_id']}"},
+                "identifiers": {"ha_floor": f"{house}/{f['floor_id']}", "floor_name": f"{house}/{f['name']}"},
                 "attributes": {"level": f.get("level")} if f.get("level") is not None else {},
             }
         )
@@ -105,7 +105,12 @@ def records(house: str, reg: dict[str, list[dict[str, Any]]], label: str | None 
         key = f"area/{a['area_id']}"
         areas.add(a["area_id"])
         recs.append(
-            {"key": key, "kind": "area", "name": f"{house}/{a['name']}", "identifiers": {"ha_area": f"{house}/{a['area_id']}"}}
+            {
+                "key": key,
+                "kind": "area",
+                "name": f"{house}/{a['name']}",
+                "identifiers": {"ha_area": f"{house}/{a['area_id']}", "area_name": f"{house}/{a['name']}"},
+            }
         )
         rel("part_of", key, f"floor/{a['floor_id']}" if a.get("floor_id") in floors else "site")
     devices = set()
@@ -175,14 +180,14 @@ def load(house: str, folder: str | Path) -> dict[str, Any]:
 def send(
     lattice: str,
     ns: str,
-    source: dict[str, Any],
+    source: dict[str, Any] | list[dict[str, Any]],
     token: str | None = None,
     *,
     dry_run: bool = False,
     ontology: str | None = None,
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Sync the source into Lattice; with ``ontology`` create the namespace (or update its ontology) first."""
+    """Sync the source (or several, resolved together); with ``ontology`` create the namespace or update its ontology first."""
     c = client or httpx.Client(timeout=60)
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     if ontology:
@@ -193,7 +198,11 @@ def send(
         else:
             r = c.put(f"{lattice}/api/ns/{ns}/ontology", json=onto, headers=headers)
         r.raise_for_status()
-    r = c.post(f"{lattice}/api/ns/{ns}/sync", json={"sources": [source], "dry_run": dry_run}, headers=headers)
+    r = c.post(
+        f"{lattice}/api/ns/{ns}/sync",
+        json={"sources": source if isinstance(source, list) else [source], "dry_run": dry_run},
+        headers=headers,
+    )
     r.raise_for_status()
     out: dict[str, Any] = r.json()
     return out

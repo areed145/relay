@@ -24,6 +24,13 @@ services:
       - relay-data:/var/lib/relay
     depends_on: [nats]
     restart: unless-stopped
+  entity-service:      # one-shot: the homelab entity service's things and links into Lattice's home namespace
+    build: ..
+    profiles: [tools]
+    env_file: hub.env
+    entrypoint: ["python", "/loader/entity_service.py", "--url", "${ENTITY_SERVICE_URL:-}",
+                 "--lattice", "http://lattice:8095", "--ontology", "/loader/lattice/home.yaml"]
+    volumes: ["../drill/freezer:/loader:ro"]
   ha-registry:         # one-shot: this house's Home Assistant registries into Lattice's home namespace
     build: ..
     profiles: [tools]

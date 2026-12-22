@@ -68,14 +68,27 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     docker compose -f docker-compose.lake.yml --env-file lake.env up -d
     ```
 
-2. Put the same `LATTICE_TOKEN` in `hub.env`, and load the house's registry from Relay's `deploy/`:
+2. Put the same `LATTICE_TOKEN` in `hub.env`, with the homelab entity service's address in `ENTITY_SERVICE_URL`. From
+   Relay's `deploy/`, see what its export would add, then load it:
 
     ```bash
-    docker compose -f docker-compose.hub.yml --env-file hub.env run --build --rm ha-registry
+    docker compose -f docker-compose.hub.yml --env-file hub.env run --build --rm entity-service --dry-run
+    docker compose -f docker-compose.hub.yml --env-file hub.env run --rm entity-service
     ```
 
-    It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT` and writes only to Lattice. Run it again whenever
-    devices change; a second run with no changes adds nothing.
+    This brings both houses' things, already matched across Home Assistant and Proxmox, with the names a person gave
+    them and what each connects to. It is refused while the entity service can't read one of its sources. The dry run
+    creates the empty namespace if it isn't there.
+
+    Then load the lake's Home Assistant registry, which adds the device classes and units Sigint's limits need:
+
+    ```bash
+    docker compose -f docker-compose.hub.yml --env-file hub.env run --rm ha-registry
+    ```
+
+    It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT`. Both write only to Lattice, and their records join on
+    Home Assistant's ids. Run them again whenever devices change; a second run with no changes adds nothing. A house
+    without the entity service can load the registry alone.
 
 3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
 

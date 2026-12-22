@@ -15,6 +15,7 @@ Home Assistant ─▶ Relay (hub) ─▶ InfluxDB ─▶ Sigint ─▶ Relay ─
 |---|---|
 | `lattice/home.yaml` | The `home` namespace's ontology: houses, floors, areas, devices and HA entities |
 | `ha_registry.py` | Loads a house's Home Assistant registries into Lattice (#46) |
+| `entity_service.py` | Loads the homelab entity service's export into Lattice: things matched across Home Assistant and Proxmox, and how they connect (#155) |
 | `sample/ha-lake/` | A small recorded registry (a chest freezer, a fridge, a sump pump), for the drill and the tests |
 | `sigint/alarms.yaml` | The home's alarm records: what each alarm means, what to do, and how fast (#47) |
 | `sigint/assets.yaml` | Which Lattice devices Sigint watches, and their limits (#78) |
