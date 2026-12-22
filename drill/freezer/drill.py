@@ -32,8 +32,9 @@ battery alarms the same way. The door's sensor unavailable for a day is a quiet 
 is none. A cold night outside is a quiet page with no case, and so is the bedroom's
 sensor going silent, because no alarm reads it.
 
-Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted: it pages the role
-they chose when the freezer warms up, and once they take it away it says nothing more.
+Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted. On trial it goes
+off and nobody is told. Turned on, it pages the role they chose when the freezer warms up, and once they take it away it
+says nothing more.
 
 At the end the alarm KPIs show one true and one false alarm on the kitchen's record. Exit 0 when every step passed.
 To drill the real house, raise the limit above the room's temperature for a while (``README.md``).
@@ -336,20 +337,32 @@ def drill(s: Stack) -> int:
         "role": "temperature", "limit": {"high": 10, "on_delay": "10min"}, "summary": "The chest freezer is warming up",
         "consequence": "The food spoils", "response": "Check that the lid is shut", "severity": "major", "respond_within": "2h",
     }  # fmt: skip
+    trial = alarm | {"stage": "trial", "trial_until": f"{pd.Timestamp.now(tz='UTC') + pd.Timedelta(days=7):%Y-%m-%dT%H:%M:%SZ}"}
     for dry_run in (True, False):  # as the page does: both checked, then who hears, then the alarm
         told = saves("save_recipient", rule=rule, dry_run=dry_run)
-        saved = saves("save_alarm", alarm=alarm, dry_run=dry_run)
-    assert (saved["status"], saved["class"]) == ("active", "alarm"), saved
+        saved = saves("save_alarm", alarm=trial, dry_run=dry_run)
+    sg.reread()
+    n, before, cases = len(PAGES), {e.id for e in log.all()}, len(http.get(f"{s.url('dispatch')}/cases").json())
+    warm = t0 + pd.Timedelta(hours=17)
+    run([(20, -4.0), (15, 14.0)], warm - pd.Timedelta(hours=2), reading["tag"])
+    [ev] = [e for e in log.all() if e.id not in before]
+    assert not ev.sent and [t["event"] for t in asks("alarms/freezer-warm-by-hand")["alarm"]["times"]] == [ev.id]
+    run([(20, -4.0)], warm - pd.Timedelta(minutes=85), reading["tag"])
+
+    saved = saves("save_alarm", alarm=alarm, version=saved["version"])
+    assert (saved["status"], saved["class"], saved["stage"]) == ("active", "alarm", "on"), saved
     sg.reread()
     step(f"{thing['name']}: {reading['tag']} above 10 °F for 10 minutes pages eng, with no file edited and nothing restarted")
 
-    n, before = len(PAGES), {e.id for e in log.all()}
-    warm = t0 + pd.Timedelta(hours=17)
+    before = {e.id for e in log.all()}
     run([(20, -4.0), (15, 14.0)], warm, reading["tag"])
     [ev] = [e for e in log.all() if e.id not in before]
     case = s.case_for(ev.id)
     assert case["title"] == alarm["summary"] and [t["queue"] for t in s.case(case["id"])["tasks"]] == ["eng"], s.case(case["id"])
     page = until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
+    # the trial's would have come first, so by now it would be here
+    assert len(PAGES) == n + 1 and len(http.get(f"{s.url('dispatch')}/cases").json()) == cases + 1, PAGES[n:]
+    step("on trial it would have gone off once, which Conn lists and nobody was told")
     step(f"it went off: one case in eng's queue, and the phone rang with '{page['title']}'")
     run([(20, -4.0)], warm + pd.Timedelta(minutes=35), reading["tag"])
     until("the case to close", lambda: s.case(case["id"])["state"] != "open")

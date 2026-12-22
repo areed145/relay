@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake house drill runs a new alarm on trial, where it goes off and nobody is told, before turning it on. *Draft* and *trial*
+  in the glossary, and why Sigint keeps both in decision record 11 (#221).
 - The lake house drill makes an alarm in Conn for the chest freezer, chooses who hears about it, sees it page them, and takes it
   away, with no file edited. The architecture page says which pieces Conn's alarm form asks (#200).
 - Decision record 11: an alarm made on a screen is kept by Sigint and Dispatch beside the site's folder, and a change names

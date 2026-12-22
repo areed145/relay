@@ -22,6 +22,10 @@ saving at once would lose one change, and the next onboarding would remove any a
   A later setup can still take away the role a rule names. The alarm then goes where the site's process says, and Dispatch's
   health check names the rule.
 - **Who hears belongs to the trigger that is there.** A second trigger for the same alarm would open a second case.
+- **A draft and a trial are kept in Sigint too, and Sigint sends nothing for either**
+  ([#221](https://github.com/areed145/relay/issues/221)). Silence at the source needs no rule in Dispatch or the pager to hold
+  something back, so none can be forgotten. Who would hear waits in Dispatch. A trial never turns itself on, and an alarm that
+  is on can't become either, because it would fall silent unseen.
 
 ## What it costs
 
@@ -33,7 +37,7 @@ saving at once would lose one change, and the next onboarding would remove any a
 - Taking an alarm away is two calls as well: the alarm, then its rule. A rule left behind would speak for the next alarm with
   that id.
 - Going back to a Sigint from before this leaves the assets of these alarms running without their records. Take the alarms
-  away first.
+  away first. One from before trials would also send a trial's alerts.
 
 ## Alternatives
 
