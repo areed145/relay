@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 import yaml
 
@@ -178,93 +177,6 @@ def test_an_export_missing_a_house_is_refused(tmp_path: Path, capsys: pytest.Cap
     assert es.main(["--from", str(saved)]) == 1 and "hewie ha: error: timed out" in capsys.readouterr().err
     assert es.main(["--from", str(saved), "--partial"]) == 0
     assert es.not_read(es.slim({"status": {"sites": {}}, "things": [], "edges": []}))  # the service just started
-
-
-def _kitchen() -> tuple[Any, dict[str, Any], str]:
-    """The registry loader, the sample registry, and its kitchen sensor's device id."""
-    ha = _loader()
-    reg = ha.read_dir(DRILL / "freezer" / "sample" / "ha-lake")
-    return ha, reg, next(d["id"] for d in reg["device_registry"] if d["name"] == "Kitchen Sensor")
-
-
-def _links(source: dict[str, Any]) -> set[tuple[str, str, str]]:
-    return {(r["type"], r["from"].split(":", 1)[1], r["to"].split(":", 1)[1]) for r in source["relations"]}
-
-
-def test_the_registry_leaves_places_to_the_entity_service() -> None:
-    ha, reg, sensor = _kitchen()
-    eid = "sensor.kitchen_temperature"
-    next(a for a in reg["area_registry"] if a["area_id"] == "kitchen")["temperature_entity_id"] = eid
-    placed = {
-        ("ha_device", f"lake/{sensor}"): "lake/kitchen",  # names are compared as Lattice does, whatever their case
-        ("ha_entity", f"lake/{eid}"): None,
-        ("area_name", "lake/Kitchen"): None,
-        ("floor_name", "lake/Main"): None,
-        ("area_name", "hewie/Garage"): None,  # another house's
-    }
-    whole, added = ha.records("lake", reg), ha.records("lake", reg, placed=placed)
-    assert added["records"] == whole["records"]  # every id and attribute is still there
-    assert _links(added) <= _links(whole)
-    assert {x[:2] for x in _links(whole) - _links(added)} == {
-        ("located_in", f"device/{sensor}"),
-        ("part_of", f"entity/{eid}"),
-        ("part_of", "area/kitchen"),
-        ("part_of", "floor/main"),
-    }
-    assert ("measures", f"entity/{eid}", "area/kitchen") in _links(added)
-    assert ha.moved("lake", reg, placed) == []
-
-
-@pytest.mark.parametrize("elsewhere", ["lake/Garage", "lake/Kitchen and Dining", None])
-def test_a_rooms_sensor_stays_in_it_when_its_thing_is_elsewhere(elsewhere: str | None) -> None:
-    ha, reg, sensor = _kitchen()
-    placed = {("ha_device", f"lake/{sensor}"): elsewhere, ("ha_entity", "lake/sensor.kitchen_temperature"): None}
-    links = _links(ha.records("lake", reg, placed=placed))
-    assert ("located_in", "entity/sensor.kitchen_temperature", "area/kitchen") in links
-    assert not any(x[:2] == ("located_in", f"device/{sensor}") for x in links)  # the thing itself is in one place
-    assert ha.moved("lake", reg, placed) == [
-        f"Kitchen Sensor: lake/Kitchen in Home Assistant, {elsewhere or 'no area'} in the entity service"
-    ]
-    next(e for e in reg["entity_registry"] if e["entity_id"] == "sensor.kitchen_temperature")["area_id"] = "utility"
-    links = _links(ha.records("lake", reg, placed=placed))
-    assert ("located_in", "entity/sensor.kitchen_temperature", "area/utility") in links  # its own area comes first
-
-
-def test_the_registry_load_asks_lattice_what_is_placed(monkeypatch: pytest.MonkeyPatch) -> None:
-    ha, _, sensor = _kitchen()
-    es = _entity_loader()
-    state = _entity_state()
-    cam = state["things"][0]  # the kitchen sensor is one of the yard camera's two devices
-    cam["members"][0]["key"] = cam["entity_list"][0]["device"] = sensor
-    things = es.records(es.slim(state))[0]
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        what = request.url.path.rsplit("/", 1)[-1]
-        rows = [{**r, "source": "entity_service"} for r in things[what]]
-        if what == "records":
-            assert request.url.params["source"] == "entity_service"
-            rows = [{**r, "identifiers": [[s, v] for s, vs in r["identifiers"].items() for v in es_list(vs)]} for r in rows]
-        else:
-            rows = [r for r in rows if r["type"] == request.url.params["type"]]
-        start = int(request.url.params["offset"])
-        return httpx.Response(200, json={"total": len(rows), what: rows[start : start + 2]})  # a server with small pages
-
-    def es_list(v: Any) -> list[str]:
-        return v if isinstance(v, list) else [v]
-
-    with httpx.Client(transport=httpx.MockTransport(answer)) as c:
-        placed = ha.placed_by("http://lattice", "home", client=c)
-    assert placed["ha_device", f"lake/{sensor}"] == "lake/Yard" and placed["ha_device", "lake/ping1"] is None
-    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(404))) as c:
-        assert ha.placed_by("http://lattice", "new", client=c) == {}
-
-    sent: list[dict[str, Any]] = []
-    monkeypatch.setattr(ha, "placed_by", lambda *a, **kw: placed)
-    monkeypatch.setattr(ha, "send", lambda lattice, ns, source, *a, **kw: sent.append(source) or {})
-    folder = str(DRILL / "freezer" / "sample" / "ha-lake")
-    assert ha.main(["--house", "lake", "--from", folder, "--lattice", "http://lattice"]) == 0
-    assert not any(x[:2] == ("located_in", f"device/{sensor}") for x in _links(sent[0]))
-    assert ("located_in", "entity/sensor.kitchen_temperature", "area/kitchen") in _links(sent[0])
 
 
 def _field_loader():  # type: ignore[no-untyped-def]

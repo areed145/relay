@@ -17,9 +17,8 @@ takes that answer as it is and sends it to Lattice as two sources:
     python drill/freezer/entity_service.py --url http://entities.local:8095 --save entities.json
     python drill/freezer/entity_service.py --from entities.json --lattice http://localhost:8095 --dry-run
 
-Run it again whenever the entity service changes; each run is the full set. Run ``ha_registry.py`` after it, each time:
-its records join these on ``ha_entity`` and ``ha_device``, add the device classes and units Sigint needs, and leave
-where things are to this.
+Run it again whenever the entity service changes; each run is the full set. ``ha_registry.py`` can be loaded too, before
+or after: its records join these on ``ha_entity`` and ``ha_device``, and add the device classes and units Sigint needs.
 
 Only reads the entity service; writes only to Lattice. What things are doing (states, online or offline) is left out,
 of a saved export too.
