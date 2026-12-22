@@ -47,9 +47,9 @@ class Pieces:
             code, why = self.refuse[piece]
             return httpx.Response(code, json={"detail": why})
         body = json.loads(r.content) if r.content else None
-        if piece == "lattice" and path == "/api":
-            return httpx.Response(200, json={"namespaces": [{"name": "airfield"}] if self.records else []})
         if piece == "lattice" and path == "/api/ns/airfield" and r.method == "GET":
+            if not self.records:
+                return httpx.Response(404, json={"error": "no namespace airfield"})
             return httpx.Response(200, json={"sources": [{"source": "register_harbor", "records": self.records}]})
         if piece == "lattice" and path.endswith("/lookup"):
             return httpx.Response(200, json={"entities": [f"lt-{r.url.params['ref']}"]})

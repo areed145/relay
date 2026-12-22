@@ -59,6 +59,8 @@ SIGINT_ASSETS = ("tag_scheme", "role_attribute", "refresh", "assets")  # of the 
 class OnboardError(Exception):
     """What stopped it, in words a person can act on."""
 
+    status: int | None = None  # what a piece answered, when that is what it was
+
 
 @dataclass
 class Done:
@@ -221,7 +223,9 @@ class Onboarding:
             hint = ""
             if r.status_code in (401, 403):
                 hint = f". ONBOARD_{piece.upper()}_TOKEN must be a token that may do this"
-            raise OnboardError(f"{piece.title()} refused {method} {path} ({r.status_code}): {why}{hint}")
+            err = OnboardError(f"{piece.title()} refused {method} {path} ({r.status_code}): {why}{hint}")
+            err.status = r.status_code
+            raise err
         if not r.headers.get("content-type", "").startswith("application/json"):
             if path in ("/health", "/healthz"):
                 return None  # Lattice's health check says "ok"
@@ -283,8 +287,12 @@ class Onboarding:
         return self.done
 
     def _check_lattice(self, reg: tuple[dict[str, Any], dict[str, Any]] | None, lessons: list[dict[str, Any]]) -> None:
-        known = {n["name"]: n for n in self._call("lattice", "GET", "/api")["namespaces"]}
-        there = self._call("lattice", "GET", f"/api/ns/{self.site.ns}") if self.site.ns in known else None
+        there = None
+        try:
+            there = self._call("lattice", "GET", f"/api/ns/{self.site.ns}")
+        except OnboardError as e:
+            if e.status != 404:  # not one that is still to be made, but a token it doesn't take
+                raise
         if reg is None and there is None:
             raise OnboardError(f"Lattice has no namespace {self.site.ns}, and site.yaml has no register to fill it with")
         coming: set[str] = set()
