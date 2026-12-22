@@ -19,6 +19,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A config that doesn't load says which setting is wrong, or which line isn't valid YAML, in one line. It printed a
+  traceback with the value that was there, which may be a password. A NATS address that can't be used,
+  as with a bare `/` or `#` in its password, says how to write it, and no longer shows part of it. An empty section,
+  such as `nats:`, still takes its settings from the environment (#188).
 - A user, password or token that is part of a NATS address (`nats://relay:secret@hub:4222`) is no longer shown: not in
   "cannot reach NATS", not by `relay check`, and not in `GET /api/info`, where anyone who may read could see it (#185).
 - `Relay.subscribe` on `>`, and so `GET /api/tail`, `relay sub` and the Live tab, no longer repeats messages. It also heard the broker's own deliveries to every durable consumer and to whoever was replaying, so a message showed several times and a replay's old ones showed as live (#162).

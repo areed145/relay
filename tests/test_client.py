@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import traceback
 
 import pytest
 from conftest import Server, eventually, standalone_config
 
 from relay import Envelope, Registry, Reject, Relay, RelayError, RemoteError, ValidationFailed
-from relay.client import shown
+from relay.client import _whole, shown
 from relay.service import RelayService
 from relay.topology import apply
 
@@ -30,6 +31,20 @@ async def test_a_failed_connection_and_the_nodes_info_keep_the_password_out() ->
     with pytest.raises(RelayError, match="cannot reach NATS at nats://127.0.0.1:1 after"):
         await Relay.from_config(cfg).connect(wait=0.2)
     assert RelayService(cfg).info()["nats"]["servers"] == ["nats://127.0.0.1:1"]
+
+
+@pytest.mark.parametrize("password", ["s3cret/x", "s3cret#x", "s3cret?x", "123/s3cret"])
+async def test_a_password_that_breaks_the_address_isnt_shown(password: str) -> None:
+    with pytest.raises(RelayError, match="address 1 of 1 isn't valid.*write / as %2F") as e:
+        await Relay("t", "lake", servers=[f"nats://relay:{password}@hub:4222"]).connect(wait=0.2)
+    assert "s3cret" not in "".join(traceback.format_exception(e.value))
+
+
+@pytest.mark.parametrize(
+    "address", ["hub", "hub:4222", "nats://hub:4222/", "nats://[::1]:4222", "ws://hub:80/nats", "u:p%2F@hub:1"]
+)
+def test_a_good_address_is_whole(address: str) -> None:
+    assert _whole(address)
 
 
 async def node(srv: Server, registry: Registry, service: str = "test") -> Relay:

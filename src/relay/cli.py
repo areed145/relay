@@ -15,11 +15,12 @@ from typing import Any
 from nats.errors import Error as NatsError
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 from rich_argparse import RichHelpFormatter
 
 from . import __version__
 from .client import Relay, RelayError, shown
-from .config import Config, load_config, parse_duration
+from .config import Config, ConfigError, load_config, parse_duration
 from .envelope import Envelope
 from .registry import Registry, ValidationFailed
 from .store import open_store
@@ -282,6 +283,8 @@ async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
                 f"[green]connected[/] to {shown([relay.nc.connected_url.netloc])[0] if relay.nc.connected_url else '?'}; "
                 f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams"
             )
+    except RelayError:  # it says which address, or why it can't
+        raise
     except Exception as e:
         err.print(f"[red]cannot reach NATS at {', '.join(shown(cfg.nats.servers))}:[/] {e}")
         return 1
@@ -392,7 +395,11 @@ COMMANDS = {
 
 def main(argv: Sequence[str] | None = None) -> int:
     a = parser().parse_args(argv)
-    cfg = load_config(a.config, site=a.site)
+    try:
+        cfg = load_config(a.config, site=a.site)
+    except ConfigError as e:
+        err.print(Text(str(e), style="red"))
+        return 1
     fn: Any = COMMANDS[a.cmd]
     try:
         if asyncio.iscoroutinefunction(fn):
