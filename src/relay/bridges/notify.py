@@ -292,7 +292,10 @@ class NotifyBridge(Bridge):
             return
         clock = asyncio.get_running_loop().time
         if self._reading is None or self._reading.done():
-            self._reading, self._read_from = self._store_thread.submit(self._read), clock()
+            try:
+                self._reading, self._read_from = self._store_thread.submit(self._read), clock()
+            except RuntimeError:  # closed: Relay is stopping
+                return
         left = self._read_from + STORE_WAIT_S - clock()
         if left > 0:  # else the store is stuck, which one page found out for all of them
             await asyncio.wait({asyncio.wrap_future(self._reading)}, timeout=left)
@@ -349,7 +352,7 @@ class NotifyBridge(Bridge):
                 problem = await tries[key]
                 self._note(page, way, problem)
                 if problem:
-                    if way in now:  # one they no longer have may well be broken: it isn't worth a retry
+                    if (way.channel, way.address) in now:  # one they no longer have may well be broken: it isn't worth a retry
                         failed.append(problem)
                     return
                 reached.add(key)
@@ -362,7 +365,7 @@ class NotifyBridge(Bridge):
             took = True
 
         own = await self.own(page.to)
-        now = self._now(page, own)
+        now = {(w.channel, w.address) for w in self._now(page, own)}
         ways = [w for w in self.ways(page, own) if self.channels[w.channel].shows(page)]
         for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):
             if not fallback:
@@ -390,7 +393,10 @@ class NotifyBridge(Bridge):
             return None
         now = datetime.now(UTC).isoformat(timespec="milliseconds")
         what = {"problem": str(problem), "failed": now} if problem else {"sent": now, "problem": None, "failed": None}
-        note = self._store_thread.submit(self._keep, partial(self.store.note_try, page.to, way.channel, way.address, **what))
+        try:
+            note = self._store_thread.submit(self._keep, partial(self.store.note_try, page.to, way.channel, way.address, **what))
+        except RuntimeError:  # closed: Relay is stopping, and the page is sent all the same
+            return None
         self._noting.add(note)
         note.add_done_callback(self._noting.discard)
         return note

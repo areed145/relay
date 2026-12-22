@@ -13,13 +13,14 @@ from typing import Any
 
 import httpx
 import pytest
+from conftest import Server, standalone_config
 
-from relay import Envelope, Source
+from relay import Envelope, Registry, Source
 from relay.app import Runtime, create_app
 from relay.bridges.channels import Undelivered
 from relay.bridges.notify import NotifyBridge
 from relay.cli import main
-from relay.config import BridgeConfig, Config
+from relay.config import BridgeConfig, Config, Retention
 from relay.reach import Changed, NoAnswer, Reach, TooSoon
 from relay.service import RelayService
 from relay.store import MemoryStore, SqliteStore, Store, open_store
@@ -377,6 +378,47 @@ async def test_a_dropped_phone_that_is_dead_is_no_reason_to_retry() -> None:
     far.down = {"ha"}
     await r.pager.handle(page("jo", final=True).model_copy(update={"kind": "work.page.cleared", "id": "m_cleared"}))
     assert far.went() == ["ntfy/jos-own"] and not r.pager._went
+
+
+async def test_a_clear_is_retried_on_a_phone_that_is_only_used_differently_now() -> None:
+    far = Far()
+    r = pager(far)
+    await r.pager.handle(page("jo"))
+    r.save("jo", [way("ntfy", "site-jo"), way("sms", "+15550100", "failed")], by="jo", version=0)
+    far.down = {"sms"}
+    with pytest.raises(Undelivered):
+        await r.pager.handle(page("jo").model_copy(update={"kind": "work.page.cleared", "id": "m_cleared"}))
+
+
+async def test_a_page_being_sent_when_relay_stops_is_sent_once(nats_server: Server, registry: Registry) -> None:
+    far, begun = Far(), asyncio.Event()
+
+    async def slow(req: httpx.Request) -> httpx.Response:
+        begun.set()
+        await asyncio.sleep(0.5)
+        return far(req)
+
+    async def node() -> Runtime:
+        cfg = standalone_config(nats_server.url)
+        cfg.topology.domains["work"] = Retention()
+        cfg.bridges = [BridgeConfig.model_validate(SPEC)]
+        rt = Runtime(cfg, RelayService(cfg, registry))
+        await rt.start()
+        assert (p := rt.service.pager)
+        p.channels["ntfy"].client = httpx.AsyncClient(transport=httpx.MockTransport(slow))  # type: ignore[attr-defined]
+        return rt
+
+    flags = {"quiet": False, "withdraw": False, "final": False}
+    rt = await node()
+    await asyncio.sleep(0.5)
+    await rt.service.relay.publish_envelope(page("sam", page_id="p1", reason="new", at=datetime.now(UTC).isoformat(), **flags))
+    await asyncio.wait_for(begun.wait(), 10)
+    await rt.stop()
+    assert far.went() == ["ntfy/site-sam"]
+    rt = await node()
+    await asyncio.sleep(2)
+    await rt.stop()
+    assert far.went() == []
 
 
 async def test_a_newer_test_that_never_arrives_is_a_doubt() -> None:

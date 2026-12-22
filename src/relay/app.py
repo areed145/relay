@@ -144,10 +144,12 @@ class Runtime:
         for t in self.tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await t
-        for b in self.bridges.values():
-            if isinstance(b, NotifyBridge):
-                b.close()
-        await self.service.stop()
+        try:
+            await self.service.stop()  # lets a page that is being sent finish
+        finally:
+            for b in self.bridges.values():
+                if isinstance(b, NotifyBridge):
+                    b.close()
 
 
 def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
