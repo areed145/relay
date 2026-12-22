@@ -14,10 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The gas lift and outage drills assert that one failure is one case (#119): the ontologies mark which way a failure
-  travels, the trip's 24 knock-on alarms and the outage's three name their root, join its case and page nobody, GL-07's
-  own fault stays its own, and Seer cites the lesson about trips only for the trip. Relay's copies of Sigint's and
-  Dispatch's kinds have the new fields, and *One failure is one case* is a decision record.
+- A bridge's `entities` lookup takes `enabled`, and the hub config switches the InfluxDB historian and the Lattice lookup with `LAKE_HISTORIAN` and `LAKE_LATTICE`, so a house without those services can turn them off in `hub.env` instead of filling the log with retries. `LAKE_HA_RETENTION` and `LAKE_SITE_BUFFER` set how long the hub keeps Home Assistant events and its site buffer (default 30d and 14d); `relay streams --apply` puts a change into effect.
 - Config strings can read the environment as `${VAR}` or `${VAR:-default}`. The hub and leaf configs take each house's Home Assistant address from `LAKE_HA_HOST` and `HEWIE_HA_HOST` (in `hub.env`, `leaf.env`), falling back to `homeassistant.local`, which the lake's Relay container can't resolve. The port is `LAKE_HA_PORT` / `HEWIE_HA_PORT`, default 8123, for a Home Assistant that answers on another port (the lake's is on 80).
 - Site liveness (#110): every node publishes `relay.<site>.site.heartbeat`, and the hub publishes `relay.<hub>.site.quiet`
   when a site misses its heartbeats and `relay.<hub>.site.back` when it returns, both stored in the new `RELAY_RELAY`
@@ -26,6 +23,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `topology.from_hub`: a leaf keeps chosen messages from the hub, so a Sigint at a house hears how its alarms were
   triaged, also after a dead link (#109).
 - A Liveness tab in the console: sites and sources (#44).
+- The gas lift and outage drills assert that one failure is one case (#119): the ontologies mark which way a failure
+  travels, the trip's 24 knock-on alarms and the outage's three name their root, join its case and page nobody, GL-07's
+  own fault stays its own, and Seer cites the lesson about trips only for the trip. Relay's copies of Sigint's and
+  Dispatch's kinds have the new fields, and *One failure is one case* is a decision record.
 - `tools/ops-os.sh` and more tasks in `ops-os.code-workspace`, for working on the seven repos side by side: clone and pull them, create each venv (on its own when the workspace opens), run lint, types, tests, docs or any Make target in all seven, run one drill or all five, and sync the dev kit. The workspace's tasks no longer call `python`, which macOS lacks. See [Work on all seven repos](docs/how-to/workspace.md) (#130).
 - The shared developer kit's work tracking: bug and gap issue forms, a pull request template that links its issue, a Triage workflow that keeps the `needs triage` label honest, a Drills workflow that runs the five drills in `relay/drill/` against each change, and a shorter "Working here" section in `CLAUDE.md`.
 - `tools/backlog.py`: the Ops OS label set and phases, the generated part of the roadmap, and lists of untriaged issues and pull requests waiting for review. The docs build regenerates the roadmap from the issues.

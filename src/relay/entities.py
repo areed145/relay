@@ -77,7 +77,7 @@ class LatticeResolver:
 
 
 def resolver_from(spec: dict[str, Any] | None) -> Resolver:
-    if not spec:
+    if not spec or str(spec.get("enabled", True)).strip().lower() in {"false", "0", "no", "off"}:
         return no_entities
     if "map" in spec:
         return StaticResolver(spec["map"])
