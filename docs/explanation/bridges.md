@@ -93,7 +93,7 @@ the same values.
 
 The `notify` bridge gets pages to people, with a link into Conn. Dispatch decides who is told, when and in what
 words ([decision 4](decisions/0004-dispatch-pages.md)) and publishes `work.<site>.page.*`; the bridge knows how to reach
-each person, on one or more channels ([decision 9](decisions/0009-a-person-has-several-channels.md)):
+each person, on one or more channels ([decision 10](decisions/0010-a-person-has-several-channels.md)):
 
 ```yaml
 - name: pager

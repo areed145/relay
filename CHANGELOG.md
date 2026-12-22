@@ -11,10 +11,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   Workflows webhook), email (with an Adaptive Card in Outlook for a registered sender), Home Assistant and a webhook.
   `people` gives each person one or more, and a way can be kept for when the others failed or nobody answered. `target`
   and `phones` work as before, except that a webhook `body` without `{tag}` no longer gets updates it would show as new pages. `GET /api/info` says what each channel can do and how it last went. The field drill
-  pages by email while ntfy is down; the tower is on ntfy. How-to, decision record 9, and channel in the glossary.
+  pages by email while ntfy is down; the tower is on ntfy. How-to, decision record 10, and channel in the glossary.
+- `0` in the terminal console goes to another piece's, in the same browser tab, and a phone's key bar has a button for it.
+  `OPS_OS_LINKS` says where the pieces are, with one value for all of them. `switcher.py` and `links.py` are shared: `tools/sync_devkit.py`
+  copies them to every piece with a served console (#193).
 
 ### Changed
 
+- The plan, the components page and the roadmap's path to running the home include alarm rules over several things, trying an alarm on past data, changing one alarm at a time, and an alarm designer in Conn (#200).
 - The consoles page says that all seven pieces ship a terminal console, and that Helm's only shows things (#194).
 - The architecture page, the glossary and the onboarding how-to say that Helm reads a target's Home Assistant entity from Lattice, and what a command *acts on* (areed145/helm#23).
 - The drills start Dispatch, Helm and Sigint with no site in their config and onboard it with `tools/onboard.py`, twice, and the second run must change nothing. Sigint now runs as a service there. What a site adds is in `site.yaml` and `setup/`; the generic register loader moved to `tools/register.py` (#115).

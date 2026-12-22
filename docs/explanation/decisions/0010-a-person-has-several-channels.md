@@ -1,4 +1,4 @@
-# 9. A person has several channels, and accepts in Conn
+# 10. A person has several channels, and accepts in Conn
 
 Accepted December 2026. Issue: [#36](https://github.com/areed145/relay/issues/36). Builds on
 [decision 4](0004-dispatch-pages.md).

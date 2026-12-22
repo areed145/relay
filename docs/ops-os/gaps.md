@@ -20,7 +20,7 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
 
 ## Jobs no piece owns
 
-7. **Getting a person's attention.** ([#36](https://github.com/areed145/relay/issues/36)) Dispatch pages whoever is on call and Relay delivers through ntfy, Teams, email, Home Assistant or a webhook, with a fallback when one fails ([decision 9](../explanation/decisions/0009-a-person-has-several-channels.md)). Texts and voice calls need a paid provider, and status updates to others are still open.
+7. **Getting a person's attention.** ([#36](https://github.com/areed145/relay/issues/36)) Dispatch pages whoever is on call and Relay delivers through ntfy, Teams, email, Home Assistant or a webhook, with a fallback when one fails ([decision 10](../explanation/decisions/0010-a-person-has-several-channels.md)). Texts and voice calls need a paid provider, and status updates to others are still open.
 8. **Watching Ops OS itself.** ([#37](https://github.com/areed145/relay/issues/37)) Conn shows each piece's health, but nothing raises an alarm when one goes down.
 9. **Readings into the historian at home.** ([#38](https://github.com/areed145/relay/issues/38)) Relay carries readings but doesn't keep them, and no bridge writes them
    to InfluxDB or TimescaleDB.
