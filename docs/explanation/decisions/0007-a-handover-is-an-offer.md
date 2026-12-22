@@ -15,11 +15,12 @@ written and accepted.
 
 - **Work belongs to one person at every moment.** A handover, of one step or a whole shift, is an offer: everything in it
   stays the sender's until the other person accepts, and shows in both people's work meanwhile. Accepting moves the cases
-  and the steps together. A hand-off to a queue still moves at once, since a queue can't accept.
+  and the steps together. A hand-off to a queue or an agent still moves at once, since neither can
+  accept.
 - **An offer nobody answers reaches people.** After `accept_within` (15 minutes unless set) Dispatch pages the sender and,
   if the config names one, a role. It never accepts by itself.
 - **The note is part of it.** Dispatch drafts the list and a summary; the person leaving writes what to watch and what is
-  unusual. The note stays on the handover, and each case's chain says who took over and why.
+  unusual. The note stays on the handover, and its summary goes in the chain of each case whose step moved.
 - **Helm keeps its own commands.** Dispatch asks Helm which ones wait on the person, and asks it to reassign them once the
   handover is accepted. Helm records Dispatch as the actor, with the handover's id.
 - **Taking over a command never gives the right to approve it.** `requested_by` doesn't change, and nobody who has owned a

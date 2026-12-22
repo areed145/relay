@@ -115,7 +115,7 @@ empties only its panels.
 | Phone first at home, opened from a page | At home the console is a phone | 1 | [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
 | The entity view: one entity assembled from every owner, with its case timeline | The federated ontology, seen whole | 2 | [#32](https://github.com/areed145/relay/issues/32) |
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
-| A proposals list; triage, shelve, hold and handover as verbs | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
+| A proposals list; triage, shelve and hold as verbs, beside handover (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
 | The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms; sign-in | Complete tasks and request commands as yourself | 3, 2 | [#33](https://github.com/areed145/relay/issues/33), [#35](https://github.com/areed145/relay/issues/35) |
 

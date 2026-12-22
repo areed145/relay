@@ -134,15 +134,16 @@ def drill(s: Stack) -> int:
     relief = r.json()["id"]
     assert respond["id"] in [t["id"] for t in s.work("ana")], "ana has it until ben accepts"
     took = s.act("accept_handover", relief, "ben").json()
-    assert took["state"] == "accepted" and [c["state"] for c in took["commands"]] == ["moved"], took
+    assert took["state"] == "accepted" and [c["id"] for c in took["commands"]] == [cmd["id"]], took
+    until("the transfer to move", lambda: s.command(cmd["id"])["owner"] == "ben", 15)  # at once, or with the next sweep
     moved = next(t for t in s.work("ben") if t["id"] == respond["id"])
     assert moved["assignee"] == "ben", moved
     step(f"ana offered the position her work, briefed, and ben accepted it in Conn; it is still due at {moved['due'][11:19]}")
     until("the briefing on the case", lambda: _said(s, case["id"], said["summary"]), 15)
     held = s.command(cmd["id"])
-    assert held["owner"] == "ben" and held["requested_by"] == "ana", held
+    assert held["owner"] == "ben" and held["requested_by"] == "ana" and held["state"] == "pending", held
     r = http.post(f"{helm}/commands/{cmd['id']}/cancel", json={"by": "ana"})
-    assert r.status_code == 409, r.text
+    assert r.status_code == 409 and "only its owner, ben" in r.text, r.text
     step(f"The briefing is on the case, and the transfer ana asked for is ben's to follow: '{_detail(r)}'")
     report["handoff_note_kept"] = True
 

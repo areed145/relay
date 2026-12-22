@@ -127,7 +127,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
 | grouping | Putting a knock-on in its root's open case (`group_by`) instead of opening another. Undone when the root is declined. | Dispatch | | `joined: grouped` on `work.<site>.case.repeated` | merge (that is a person's), correlation, deduplication |
 | triage | The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint. | Dispatch | `Triage` | `work.<site>.case.triaged` | review (that is Lattice's), acknowledge |
-| claim, release, hand off, complete | What a person or agent does with a task. Handing one to a queue moves it at once; handing it to a person offers it. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
+| claim, release, hand off, complete | What a person or agent does with a task. Handing one to a queue or an agent moves it at once; handing it to a person offers it. | Dispatch | | `work.<site>.task.*` | take, assign (for a claim), finish, close (for a task) |
 | handover | Offering your work to the next person: a whole shift's cases, tasks and waiting commands, or one task, with a note. The next person *accepts* or *declines* it, and until then it is still yours. | Dispatch | `Handover`, `Handovers`, `HandoverState`, `HandoverConfig`, `HandedCase`, `HandedTask`, `HandedCommand`, `Note`, `Scope` | `work.<site>.handover.*` | transfer, shift report, turnover |
 | offer | What a task shows while a handover of it waits for an answer: who offered it, and to whom. | Dispatch | `Offer`, `Task.offer` | `work.<site>.handover.offered` | pending assignment, invitation |
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
@@ -200,7 +200,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `sigint.alert.closed` | Sigint | Behavior came back to normal | Built (Relay example), Release 1 (Sigint) |
 | `work.case.opened` | Dispatch | A case started | Built |
 | `work.case.repeated` | Dispatch | An event matched an open case and was counted against it | Built |
-| `work.case.updated` | Dispatch | A case's priority changed | Built |
+| `work.case.updated` | Dispatch | A case's priority changed, or a handover gave it to someone else | Built |
 | `work.case.message` | Dispatch | A named message reached a running case | Built |
 | `work.case.triaged` | Dispatch | A person accepted, declined or merged a case | Release 1 |
 | `work.case.closed` | Dispatch | A case ended, with its outcome | Built |

@@ -16,7 +16,7 @@ step, a command waiting for approval, an escalation) from the night shift to the
 3. kim asks Helm to shut MW-04 in for an hour; the supervisor's phone is paged; ned (nights) leaves it for the day.
 4. 06:00 handover: kim offers it all to lee (days) with a note; lee accepts, and the case, the respond step and the
    waiting command are lee's; Seer is asked what happened, on the case.
-5. The respond step runs past its time: Dispatch escalates it to the supervisors, all of them.
+5. The respond step runs past its time: Dispatch escalates it to the supervisor on call.
 6. sue (days) approves kim's shut-in; Helm runs it; the well unloads; the alert and the case close after the shift
    that opened them has gone home.
 
@@ -121,7 +121,7 @@ def drill(s: Stack) -> int:
     s.put_on("operator", "lee")
     s.put_on("supervisor", "sue")
     step("lee and sue are on: Dispatch's queues and pages are theirs")
-    [offer] = [s.http.get(f"{s.url('conn')}/api/handover", params={"viewer": "kim"}).json()["draft"]]
+    offer = s.http.get(f"{s.url('conn')}/api/handover", params={"viewer": "kim"}).json()["draft"]
     assert [c["id"] for c in offer["cases"]] == [case["id"]], offer
     assert [t["id"] for t in offer["tasks"]] == [respond["id"]] and [c["id"] for c in offer["commands"]] == [cmd["id"]], offer
     assert offer["next"] == ["lee"], offer
@@ -137,25 +137,29 @@ def drill(s: Stack) -> int:
     ho = r.json()
     pg = until("the page about the handover", lambda: pager.about(ho["id"], n), 15)
     assert pg["service"] == "lees_phone", pg
-    assert next(t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"])["assignee"] == "kim"
+    still = s.case(case["id"])
+    assert still["data"]["assignee"] == "kim", still
+    assert next(t for t in still["tasks"] if t["id"] == respond["id"])["assignee"] == "kim"
     assert s.command(cmd["id"])["owner"] == "kim"
     step(f"kim offered it all to lee with a note; paged {pg['service']}. Until lee accepts, it is still kim's")
     seen = s.http.get(f"{s.url('conn')}/api/handover/{ho['id']}").json()["handover"]
     assert seen["note"] == said, seen
     took = s.act("accept_handover", ho["id"], "lee").json()
     assert took["state"] == "accepted" and took["settled_by"] == "lee" and not took["skipped"], took
-    assert [c["state"] for c in took["commands"]] == ["moved"], took
+    until("the shut-in to move", lambda: s.command(cmd["id"])["owner"] == "lee", 15)  # at once, or with the next sweep
     assert s.case(case["id"])["data"]["assignee"] == "lee" and not s.work("kim"), s.work("kim")
     assert [t["id"] for t in s.work("lee") if t["assignee"] == "lee"] == [respond["id"]], s.work("lee")
     now = s.command(cmd["id"])
     assert now["owner"] == "lee" and now["requested_by"] == "kim" and now["state"] == "pending", now
     assert now["audit"][-1]["event"] == "reassigned" and http.get(f"{s.url('helm')}/audit/verify").json()["ok"], now["audit"]
-    for who in ("kim", "lee"):  # moving it lets neither of them approve it
-        assert s.act("approve_command", cmd["id"], who).status_code == 409, who
+    for who, why in (("kim", "own command"), ("lee", "handed to them")):  # moving it lets neither of them approve it
+        r = s.act("approve_command", cmd["id"], who)
+        assert r.status_code == 409 and why in r.text, (who, r.text)
     step("lee accepted it in Conn with the note in view: the case, the step and the waiting shut-in are lee's, by name")
     note_kept = until(
         "the note on the case", lambda: any(said["summary"] in str(x["what"]) for x in _timeline(s, case["id"])), 15
     )
+    n = len(pager.pages)  # before the escalation, however long Seer takes
     question = "What happened on MW-04 overnight, and what is still open?"
     seer_q = s.act("ask", "", "lee", question=question, entities=[mw04.entity], case_id=case["id"])
     seer_q.raise_for_status()
@@ -167,7 +171,6 @@ def drill(s: Stack) -> int:
 
     # -- 5. the escalation ---------------------------------------------------------------------------------------------
     section("The respond step runs past its time")
-    n = len(pager.pages)
     esc = until(
         "the escalation",
         lambda: next((t for t in s.case(case["id"])["tasks"] if t["id"] == respond["id"] and t["escalated"]), None),
@@ -203,6 +206,8 @@ def drill(s: Stack) -> int:
         assert row["assignee"] is None and row["offer"]["person"] == "lee", row
     s.act("claim_task", respond["id"], "lee").raise_for_status()
     assert [t["assignee"] for t in s.work("lee") if t["id"] == respond["id"]] == ["lee"] and not s.work("sue")
+    one = s.http.get(f"{s.url('conn')}/api/handover/{row['offer']['handover_id']}").json()["handover"]
+    assert one["state"] == "accepted" and one["settled_by"] == "lee", one  # claiming it accepted the offer
     step("sue handed the respond step back to lee: it was in both their work until lee took it")
     t = at("06:00")
     closed_at = None
