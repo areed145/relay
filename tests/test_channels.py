@@ -6,6 +6,10 @@ import asyncio
 import json
 import logging
 import smtplib
+import socketserver
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import httpx
@@ -14,6 +18,7 @@ from conftest import Server, eventually, standalone_config
 from test_notify import page
 
 from relay import Reject
+from relay.bridges import channels
 from relay.bridges.channels import Email, Page, Undelivered, sequence
 from relay.bridges.notify import NotifyBridge
 from relay.config import BridgeConfig
@@ -50,11 +55,11 @@ class Far:
         self.http.append((req.method, str(req.url), json.loads(req.content or b"null")))
         return httpx.Response(202)
 
-    def bridge(self, people: dict[str, Any], channels: dict[str, Any] = CHANNELS, **spec: Any) -> NotifyBridge:
+    def bridge(self, people: dict[str, Any], given: dict[str, Any] = CHANNELS, **spec: Any) -> NotifyBridge:
         config = {
             "name": "pager",
             "type": "notify",
-            "channels": channels,
+            "channels": given,
             "people": people,
             "links": {"case": "http://conn/m/#/case/{case_id}"},
             "routes": [{"match": "work.*.page.*", "page": True}],
@@ -222,6 +227,53 @@ async def test_a_slow_channel_is_waited_for(far: Far) -> None:
     assert len(far.mail) == 12 and not far.http
 
 
+def slow_mail(monkeypatch: pytest.MonkeyPatch, greeting: float, answer: float) -> tuple[int, list[str]]:
+    """A mail server that is slow to greet, or to say it has taken a mail."""
+    monkeypatch.undo()  # the real ``_deliver``
+    took: list[str] = []
+
+    class Mail(socketserver.StreamRequestHandler):
+        def handle(self) -> None:
+            time.sleep(greeting)
+            self.wfile.write(b"220 slow\r\n")
+            while line := self.rfile.readline().strip():
+                if line.upper() == b"DATA":
+                    self.wfile.write(b"354 go on\r\n")
+                    lines = iter(self.rfile.readline, b".\r\n")
+                    took.append(next(x for x in lines if x.startswith(b"Subject")).decode())
+                    list(lines)
+                    time.sleep(answer)
+                self.wfile.write(b"221 bye\r\n" if line.upper() == b"QUIT" else b"250 ok\r\n")
+
+    class Server(socketserver.ThreadingTCPServer):
+        allow_reuse_address, daemon_threads, request_queue_size = True, True, 64
+
+    srv = Server(("127.0.0.1", 0), Mail)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return int(srv.server_address[1]), took
+
+
+async def test_a_mail_server_slow_to_answer_gets_a_page_once(far: Far, monkeypatch: pytest.MonkeyPatch) -> None:
+    port, took = slow_mail(monkeypatch, greeting=0, answer=1)
+    monkeypatch.setattr(channels, "CONNECT_S", 0.2)
+    email = CHANNELS["email"] | {"host": "127.0.0.1", "port": port, "security": "none"}
+    await far.bridge({"jo": {"email": "jo@field.example"}}, {"email": email}).handle(page(to=["jo"]))
+    assert len(took) == 1
+
+
+async def test_a_mail_server_that_hangs_leaves_the_shared_threads_free(far: Far, monkeypatch: pytest.MonkeyPatch) -> None:
+    port, _ = slow_mail(monkeypatch, greeting=3, answer=0)
+    monkeypatch.setattr(channels, "CONNECT_S", 1.0)
+    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(1))
+    email = CHANNELS["email"] | {"host": "127.0.0.1", "port": port, "security": "none"}
+    b = far.bridge({"jo": {"email": "jo@field.example"}}, {"email": email})
+    sending = [asyncio.create_task(b.handle(page(to=["jo"], tag=f"case_{i}"))) for i in range(8)]
+    await asyncio.sleep(0.1)
+    await asyncio.wait_for(asyncio.to_thread(lambda: None), 0.5)  # as a host name is looked up
+    ended = await asyncio.gather(*sending, return_exceptions=True)
+    assert all(isinstance(e, Undelivered) for e in ended)
+
+
 async def test_two_people_on_one_address_get_one_page(far: Far) -> None:
     b = far.bridge({"ana": {"ntfy": "desk"}, "ben": {"ntfy": "desk"}})
     await b.handle(page(to=["ana", "ben"]))
@@ -315,6 +367,8 @@ def test_email_signs_in_only_once_the_line_is_private(monkeypatch: pytest.Monkey
     class Smtp:
         def __init__(self, host: str, port: int, timeout: float) -> None:
             did.append(f"{host}:{port}")
+
+        sock = None
 
         def quit(self) -> None:
             did.append("quit")

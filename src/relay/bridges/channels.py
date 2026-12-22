@@ -30,6 +30,7 @@ import os
 import re
 import smtplib
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
@@ -40,6 +41,10 @@ import httpx
 from .templating import fill
 
 log = logging.getLogger("relay.bridges.channels")
+
+AT_ONCE = 8  # pages one channel is sent at the same time
+CONNECT_S = 5.0  # a service that isn't there is known soon, so a fallback isn't kept waiting
+ANSWER_S = 60.0  # one that has the page may take a while to say so; giving up on it early sends the page twice
 
 
 class Undelivered(Exception):
@@ -110,7 +115,7 @@ class HttpChannel(Channel):
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         super().__init__(name, options, client)
         token = self.secret("token_env", "token", self.token_env)
-        self.client = client or httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0))
+        self.client = client or httpx.AsyncClient(timeout=httpx.Timeout(ANSWER_S, connect=CONNECT_S))
         self.headers = {"Authorization": f"Bearer {token}"} if token else {}
         # httpx logs every address it calls, and a Teams webhook's address is its password
         logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -231,11 +236,13 @@ class Email(Channel):
         self.password = self.secret("password_env", "password")
         if self.password and self.security == "none":
             raise ValueError(f"channel {name!r}: a password needs security starttls or tls")
+        # threads of its own: the shared ones also look up host names for every other channel
+        self._threads = ThreadPoolExecutor(AT_ONCE, thread_name_prefix=f"relay-{name}")
         self.originator = str(options.get("originator", ""))
 
     async def send(self, page: Page, address: str) -> None:
         try:
-            await asyncio.to_thread(self._deliver, self.message(page, address))
+            await asyncio.get_running_loop().run_in_executor(self._threads, self._deliver, self.message(page, address))
         except (smtplib.SMTPException, OSError, ValueError) as e:
             code = getattr(e, "smtp_code", "")
             raise Undelivered(f"{self.name} didn't take it ({type(e).__name__}{f' {code}' if code else ''})") from None
@@ -243,15 +250,17 @@ class Email(Channel):
     def _deliver(self, msg: EmailMessage) -> None:
         tls = ssl.create_default_context() if self.security != "none" else None
         smtp: smtplib.SMTP = (
-            smtplib.SMTP_SSL(self.host, self.port, timeout=10, context=tls)
+            smtplib.SMTP_SSL(self.host, self.port, timeout=CONNECT_S * 2, context=tls)
             if self.security == "tls"
-            else smtplib.SMTP(self.host, self.port, timeout=10)
+            else smtplib.SMTP(self.host, self.port, timeout=CONNECT_S * 2)
         )
         try:
             if self.security == "starttls":
                 smtp.starttls(context=tls)
             if self.user or self.password:
                 smtp.login(self.user, self.password)
+            if smtp.sock:
+                smtp.sock.settimeout(ANSWER_S)
             smtp.send_message(msg)
             with contextlib.suppress(smtplib.SMTPException, OSError):
                 smtp.quit()  # the page is taken by now, however the goodbye goes

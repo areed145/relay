@@ -83,7 +83,7 @@ from ..durables import follow
 from ..envelope import Envelope
 from ..subjects import check_pattern, matches
 from . import Bridge
-from .channels import Channel, Page, Undelivered
+from .channels import AT_ONCE, Channel, Page, Undelivered
 from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
@@ -92,7 +92,6 @@ TAGS_KEPT = 1000  # tags whose pages went a way that isn't always used, remember
 RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
 DONE_KEPT = 1000  # messages that were delivered, remembered in case the broker didn't hear so and sends one again
 Key = tuple[str, str, str]  # what went where: tag, channel, address
-AT_ONCE = 8  # pages one channel is sent at the same time
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,7 +138,6 @@ class NotifyBridge(Bridge):
         self.late = timedelta(seconds=float(self.options.get("late_after_s", 30)))
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
-        self.sent: list[Page] = []
         self._reached: dict[str, set[Key]] = {}  # message id -> (tag, channel, address) already delivered
 
     def _ways(self, client: httpx.AsyncClient | None) -> tuple[dict[str, Channel], dict[str, list[Way]], list[Way]]:
@@ -271,7 +269,6 @@ class NotifyBridge(Bridge):
                     await use(way)
         if failed:
             raise failed[0]
-        self.sent.append(page)
 
     async def _try(self, page: Page, way: Way) -> Undelivered | None:
         """Send a page one way, and say what went wrong. A channel that hangs has only so many pages waiting on it."""

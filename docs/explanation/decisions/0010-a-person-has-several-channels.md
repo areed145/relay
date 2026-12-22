@@ -44,6 +44,7 @@ and email are where work sites already are.
 ## What it costs
 
 - A page can arrive more than once, on two channels.
+- A service that has a page and doesn't answer within a minute may get it again: a page twice beats a page lost.
 - The bridge remembers in memory which pages went a conditional way. After a restart, the "cleared" note for one of
   those goes only to the ways that get every page.
 - Teams and Outlook cards follow Microsoft's published formats, but have not been tried against a real tenant.
