@@ -35,6 +35,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- With the homelab entity service's export loaded, Home Assistant's own names, makers, models and house are no longer
+  listed as conflicts with it in Lattice's `home` namespace (#214).
 - The pager sent Home Assistant's token (`HA_TOKEN`) to a `webhook` target that named no `token_env`. It goes to Home
   Assistant only now (#36).
 

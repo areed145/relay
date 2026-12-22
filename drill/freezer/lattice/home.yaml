@@ -40,6 +40,11 @@ identifiers:
   zigbee:    {match: exact, normalize: [lower, ["^0x", ""]], across_kinds: true}
 
 source_priority: [entity_service]          # its names are the ones a person picked
+fields:                                    # Home Assistant's own names and models stay on its records: nothing to review
+  name: {conflicts: false}
+  manufacturer: {conflicts: false}
+  model: {conflicts: false}
+  house: {conflicts: false}                # a thing in neither house can hold a device from each
 sources:
   entity_members: {identity_only: true}    # it only says which device or guest is in which thing
 
