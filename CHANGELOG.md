@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Config strings can read the environment as `${VAR}` or `${VAR:-default}`. The hub and leaf configs take each house's Home Assistant address from `LAKE_HA_HOST` and `HEWIE_HA_HOST` (in `hub.env`, `leaf.env`), falling back to `homeassistant.local`, which the lake's Relay container can't resolve.
 - Site liveness (#110): every node publishes `relay.<site>.site.heartbeat`, and the hub publishes `relay.<hub>.site.quiet`
   when a site misses its heartbeats and `relay.<hub>.site.back` when it returns, both stored in the new `RELAY_RELAY`
   stream. `liveness` sets the interval and grace, per site too. Read with `relay sites`, `GET /api/sites`,

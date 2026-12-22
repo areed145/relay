@@ -38,7 +38,7 @@ http:
 bridges:
   - name: lake-ha
     type: homeassistant
-    url: ws://homeassistant.local:8123/api/websocket
+    url: ws://${LAKE_HA_HOST:-homeassistant.local}:8123/api/websocket
     token_env: LAKE_HA_TOKEN
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
@@ -61,7 +61,7 @@ bridges:
     type: notify
     target:
       type: homeassistant
-      url: http://homeassistant.local:8123
+      url: http://${LAKE_HA_HOST:-homeassistant.local}:8123
       token_env: LAKE_HA_TOKEN
       services: [mobile_app_adams_phone]        # notify.<service>: rename to match the phone in Home Assistant
     link: "http://lake-nuc:8110/m/#/case/{case_id}"
