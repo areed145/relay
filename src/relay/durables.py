@@ -25,6 +25,7 @@ from .client import Handler, Relay
 log = logging.getLogger("relay.durables")
 
 OWNER = "relay-routes"  # metadata: the list of routes a consumer belongs to
+ADOPTED = "relay-adopted"  # metadata: taken over from an older Relay, on a first start that isn't finished
 BEGUN = "relay-begun"  # metadata: made by a change that isn't finished, which goes by this sequence; not read yet
 UNTIL = "relay-until"  # metadata: no route reads it anymore, and this is the last sequence it is to handle
 TRIES, ACK_WAIT = 5, 30.0  # as ``Relay.consume``
@@ -37,16 +38,23 @@ async def follow(
 
     With ``history`` a new pattern is read from the start of its stream, so what an old consumer had waiting comes with
     it. Without, it starts from now, and an old consumer first hands ``handler`` what it still had waiting.
-    ``before`` are the names these routes' consumers had when they went by position, taken over on the first start."""
+    ``before`` are the names these routes' consumers had when they went by position. They are taken over on the first
+    start only: one that turns up later was left by a route removed long ago, and what it has waiting is old."""
     js = relay.js
     taken: set[str] = set()
     old: dict[tuple[str, str], js_api.ConsumerInfo] = {}
+    found: dict[tuple[str, str], js_api.ConsumerInfo] = {}
     for s in await js.streams_info():
         if s.config.name and s.state.consumer_count:
             for c in await js.consumers_info(s.config.name):
                 taken.add(c.name)
-                if _meta(c).get(OWNER, owner if c.name in before else None) == owner:
+                if _meta(c).get(OWNER) == owner:
                     old[s.config.name, c.name] = c
+                elif c.name in before and OWNER not in _meta(c):
+                    found[s.config.name, c.name] = c
+    if all(ADOPTED in _meta(c) for c in old.values()):  # all of them, before anything else is made or changed
+        for (stream, name), c in found.items():
+            old[stream, name] = await _mark(relay, stream, c, {OWNER: owner, ADOPTED: "1"})
 
     want = {p: await relay.stream_for(p) for p in patterns}
     place = {s: (await js.stream_info(s)).state.last_seq for s in {*want.values(), *(s for s, _ in old)}}
@@ -87,7 +95,7 @@ async def follow(
             c = await _mark(relay, stream, c, {OWNER: owner, UNTIL: str(place[stream])})
         retiring.append((stream, c))
     for p, (stream, c) in live.items():
-        if BEGUN in _meta(c) or OWNER not in _meta(c):
+        if BEGUN in _meta(c) or ADOPTED in _meta(c):
             live[p] = (stream, await _mark(relay, stream, c, {OWNER: owner}))
 
     tasks = []
@@ -107,7 +115,7 @@ def _meta(c: js_api.ConsumerInfo) -> dict[str, str]:
 
 async def _mark(relay: Relay, stream: str, c: js_api.ConsumerInfo, marks: dict[str, str]) -> js_api.ConsumerInfo:
     """Replace what a consumer's metadata says about routes, and nothing else about it."""
-    kept = {k: v for k, v in _meta(c).items() if not k.startswith("_nats.") and k not in (OWNER, BEGUN, UNTIL)}
+    kept = {k: v for k, v in _meta(c).items() if not k.startswith("_nats.") and k not in (OWNER, ADOPTED, BEGUN, UNTIL)}
     info: Any = await relay.js.add_consumer(stream, replace(c.config, metadata=kept | marks))
     return info  # type: ignore[no-any-return]
 

@@ -326,7 +326,7 @@ async def test_a_removed_consumer_is_not_made_again(relay: Relay, nats_server: S
     assert got == ["alert.1", "alert.2"]
 
 
-@pytest.mark.parametrize("calls", [0, 1, 2, 3, 4])
+@pytest.mark.parametrize("calls", range(7))
 async def test_a_change_stopped_at_any_step_is_finished_by_the_next_start(
     relay: Relay, nats_server: Server, monkeypatch: pytest.MonkeyPatch, calls: int
 ) -> None:
@@ -361,18 +361,45 @@ async def test_a_change_stopped_at_any_step_is_finished_by_the_next_start(
 
 
 async def test_what_an_older_relay_left_behind_stays_quiet(relay: Relay, nats_server: Server) -> None:
-    """By position, ``x-0`` is still read and ``x-1`` was left when its route went: only the first one's place counts."""
+    """By position, the first route's consumer is still read, and the second was left when its route went."""
     got: list[str] = []
-    for name, pattern in (("x-0", ALERTS), ("x-1", DOORS)):
-        (await relay.consume(pattern, name, into([]))).cancel()
+    for i, pattern in enumerate((ALERTS, DOORS)):
+        (await relay.consume(pattern, f"relay-pager-page-{i}", into([]))).cancel()
     await say(relay, "alert.missed", "door.old")
-    async with following(nats_server.url, got, ALERTS, before=("x-0",)):
+    async with running(nats_server.url, lambda r: pager(r, got, ALERTS)):
         await eventually(lambda: got == ["alert.missed"])
-    async with following(nats_server.url, got, ALERTS, DOORS, before=("x-0",)):
+    async with running(nats_server.url, lambda r: pager(r, got, ALERTS, DOORS)):  # a second route, long after
         await say(relay, "door.new")
         await eventually(lambda: len(got) >= 2)
-    assert got == ["alert.missed", "door.new"]
-    assert set(await names(relay)) == {"x-0", "x-1", "x-2"}
+    async with running(nats_server.url, lambda r: pager(r, got, DOORS, "demo.*.sump.*", ALERTS)):
+        await say(relay, "sump.new")
+        await eventually(lambda: len(got) >= 3)
+    assert got == ["alert.missed", "door.new", "sump.new"]
+
+
+@pytest.mark.parametrize("calls", range(4))
+async def test_a_first_start_cut_short_still_takes_over_every_route(
+    relay: Relay, nats_server: Server, monkeypatch: pytest.MonkeyPatch, calls: int
+) -> None:
+    got: list[str] = []
+    for i, pattern in enumerate((ALERTS, DOORS)):
+        (await relay.consume(pattern, f"x-{i}", into([]))).cancel()
+    await say(relay, "alert.missed", "door.missed")
+    real, left = JetStreamContext.add_consumer, [calls]
+
+    async def cut(self: Any, *a: Any, **kw: Any) -> Any:
+        if not left[0]:
+            raise ConnectionError("stopped")
+        left[0] -= 1
+        return await real(self, *a, **kw)
+
+    with monkeypatch.context() as m:
+        m.setattr(JetStreamContext, "add_consumer", cut)
+        with pytest.raises(ConnectionError):
+            async with following(nats_server.url, got, ALERTS, DOORS, before=("x-0", "x-1")):
+                pass
+    async with following(nats_server.url, got, ALERTS, DOORS, before=("x-0", "x-1")):
+        await eventually(lambda: sorted(got) == ["alert.missed", "door.missed"])
 
 
 async def test_two_bridges_with_names_alike_keep_apart(relay: Relay, nats_server: Server) -> None:
