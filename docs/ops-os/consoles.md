@@ -1,7 +1,9 @@
 # Consoles
 
-Mockups of a [terminal console](../conventions.md#terminal-console) for each of the seven pieces. Sigint, Lattice,
-Relay, Dispatch and Conn ship one today; the mockups of Helm and Seer are a reference for when they do. They are real
+Mockups of the [terminal console](../conventions.md#terminal-console) of each of the seven pieces. All seven ship one
+today; the mockups show the direction, not every detail. Helm's real console
+[only shows things](https://areed145.github.io/helm/reference/console/): the keys its mockup has for approving and
+rejecting aren't in it. The mockups are real
 [Textual](https://textual.textualize.io) apps with sample data, kept in `tools/console_mockups/`. Every key only
 reports on the status line.
 
