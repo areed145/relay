@@ -283,6 +283,8 @@ async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
                 f"[green]connected[/] to {shown([relay.nc.connected_url.netloc])[0] if relay.nc.connected_url else '?'}; "
                 f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams"
             )
+    except RelayError:  # it says which address, or why it can't
+        raise
     except Exception as e:
         err.print(f"[red]cannot reach NATS at {', '.join(shown(cfg.nats.servers))}:[/] {e}")
         return 1

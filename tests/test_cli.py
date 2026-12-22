@@ -55,6 +55,8 @@ def test_pub_and_replay(tmp_path: Path, nats_server: Server, capsys: pytest.Capt
     ("nats: {passwrod: s3cret}", "nats.passwrod: Extra inputs are not permitted"),
     ("site: lake\nnats:\n  password: *s3cret\n", "this isn't valid YAML at line 3, column 13"),
     ('nats: {password: "s3cret', "this isn't valid YAML at line 1"),
+    ("nats: {user: relay, password:s3cret}", "nats.password: Extra inputs are not permitted"),
+    ("nats: {password: !!int s3cret}", "this isn't valid YAML"),
     ("nats://relay:s3cret@h:1", "this should be a mapping of settings"),
 ])
 def test_a_config_that_doesnt_load_says_where_and_not_what(
@@ -68,6 +70,25 @@ def test_a_config_that_doesnt_load_says_where_and_not_what(
     with pytest.raises(ConfigError) as e:
         load_config(f)
     assert "s3cret" not in "".join(traceback.format_exception(e.value))
+
+
+def test_half_a_password_isnt_shown_when_a_comma_splits_the_address(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RELAY_NATS_URL", "nats://relay:s3,cret@h:1")
+    assert main(["-c", str(write_cfg(tmp_path)), "check"]) == 1
+    said = capsys.readouterr().err
+    assert "a comma as %2C" in " ".join(said.split()) and "s3," not in said and "relay:s3" not in said
+
+
+def test_an_empty_section_still_takes_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    f = tmp_path / "relay.yaml"
+    f.write_text("nats:\n")
+    monkeypatch.setenv("RELAY_NATS_PASSWORD", "s3cret")
+    assert load_config(f).nats.password == "s3cret"
+    f.write_text("nats: nats://hub:4222\n")
+    with pytest.raises(ConfigError, match="nats should be a mapping"):
+        load_config(f)
 
 
 def test_check_doesnt_print_a_password_in_the_address(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

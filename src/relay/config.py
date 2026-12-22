@@ -316,7 +316,7 @@ def _read(path: Path) -> dict[str, Any]:
         raw = yaml.safe_load(path.read_text()) or {}
         if isinstance(raw, dict):
             return raw
-    except yaml.YAMLError as e:
+    except (yaml.YAMLError, ValueError) as e:  # ValueError: a date or number that isn't one, or not UTF-8
         if isinstance(e, yaml.MarkedYAMLError) and e.problem_mark:
             at = f" at line {e.problem_mark.line + 1}, column {e.problem_mark.column + 1}"
         raw = None
@@ -333,14 +333,23 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
         if var in os.environ:
             node = raw
             for k in keys[:-1]:
-                node = node.setdefault(k, {})
+                node[k] = node.get(k) or {}
+                node = node[k]
+                if not isinstance(node, dict):
+                    raise ConfigError(f"{path}: {k} should be a mapping of settings")
             node[keys[-1]] = os.environ[var]
     if "RELAY_NATS_URL" in os.environ:
-        raw.setdefault("nats", {})["servers"] = os.environ["RELAY_NATS_URL"].split(",")
+        raw["nats"] = raw.get("nats") or {}
+        if not isinstance(raw["nats"], dict):
+            raise ConfigError(f"{path}: nats should be a mapping of settings")
+        raw["nats"]["servers"] = os.environ["RELAY_NATS_URL"].split(",")
     raw.update({k: v for k, v in overrides.items() if v is not None})
     try:
         return Config.model_validate(raw)
     except ValidationError as e:
-        where = [(".".join(map(str, x["loc"])), x["msg"]) for x in e.errors(include_input=False, include_url=False)]
+        # a key up to its first colon: in ``{password:secret}``, with no space, YAML reads both as the key
+        where = [
+            (".".join(str(k).split(":")[0] for k in x["loc"]), x["msg"]) for x in e.errors(include_input=False, include_url=False)
+        ]
         why = "; ".join(f"{at}: {msg}" if at else msg for at, msg in where)
     raise ConfigError(f"{path or 'the config'}: {why}")

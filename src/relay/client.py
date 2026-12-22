@@ -68,10 +68,11 @@ def shown(servers: list[str]) -> list[str]:
 def _whole(server: str) -> bool:
     """Whether an address can be taken apart: one with a bare ``/`` or ``#`` in its password can't."""
     try:
-        urlsplit(server if "://" in server else f"nats://{server}").port  # noqa: B018 - reading it checks it
+        parts = urlsplit(server if "://" in server else f"nats://{server}")
+        parts.port  # noqa: B018 - reading it checks it
     except ValueError:
         return False
-    return True
+    return "@" not in parts.path + parts.query + parts.fragment  # else the host came after the bare character
 
 
 class Relay:
@@ -113,11 +114,12 @@ class Relay:
     async def connect(self, wait: float | None = 10.0) -> Relay:
         """Connect, retrying for up to ``wait`` seconds (``None``: until NATS is up). Once connected, reconnects forever."""
         if self._nc is None:
-            if not all(map(_whole, self.servers)):  # nats-py's own error would show part of the password
-                raise RelayError(
-                    f"a NATS address isn't valid ({', '.join(shown(self.servers))}): in a user or password, "
-                    "write / as %2F, # as %23, ? as %3F and @ as %40"
-                )
+            for n, server in enumerate(self.servers, 1):
+                if not _whole(server):  # nats-py's own error, or the address, could show part of the password
+                    raise RelayError(
+                        f"NATS address {n} of {len(self.servers)} isn't valid: check its port, and in a user or password "
+                        "write / as %2F, # as %23, ? as %3F, @ as %40 and a comma as %2C"
+                    )
             opts: dict[str, Any] = {
                 "name": str(self.source),
                 "max_reconnect_attempts": -1,
