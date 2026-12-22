@@ -9,7 +9,8 @@ assets:
   - place: ha_area=lake/kitchen            # the area in Home Assistant, by its area id
     id: lake-kitchen
     limits:
-      temperature: {low: 60, on_delay: 15min}      # in the unit Home Assistant reports, here °F
+      # low is in the unit Home Assistant reports, here °F. Readings come only when the value changes, hence 6h
+      temperature: {low: 60, on_delay: 15min, silent_after: 6h}
   - entity: ha_device=lake/a1b2c3d4e5f60718293a4b5c6d7e8f90      # the kitchen fridge
     id: lake-kitchen-fridge
     limits:

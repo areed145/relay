@@ -18,6 +18,14 @@ records:
     severity: minor
     response: Check the door is shut and the fridge has power
     respond_within: 4h
+  - id: sensor-silent
+    match: {monitor: "silent:*"}
+    summary: "{name} sensor has stopped reporting"
+    cause: Its battery is dead, it lost its hub or thermostat, or the sensor left Home Assistant
+    consequence: The alarm that reads it can't go off
+    severity: minor
+    response: Check the sensor in Home Assistant; replace its battery, or name another sensor for the room
+    respond_within: 24h
   - id: battery-low
     match: {monitor: "limits:battery"}
     summary: "{name} battery is low"
