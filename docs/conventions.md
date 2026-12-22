@@ -310,10 +310,11 @@ the owner's API.
 
 - **Sign-in.** Today each piece takes a bearer token in `Authorization: Bearer ...` on every route but `/`,
   `/healthz`, `/readyz` and webhooks (which carry their own), scoped per client to what it may read or write. With
-  no token configured a piece serves only loopback and says so in its start-up log. Shared sign-in (Microsoft at
-  work, Authentik or Keycloak at home) with one set of roles, `viewer`, `operator`, `approver` and `admin`, is
+  no token configured a piece serves only loopback and says so in its start-up log. Shared sign-in through OpenID
+  Connect (Microsoft at work, [Pocket ID](https://pocket-id.org) at home) with one set of roles, `viewer`, `operator`, `approver` and `admin`, is
   [planned](https://github.com/areed145/relay/issues/35) and replaces per-piece tokens; Dispatch roles and Helm
-  approvers will come from it.
+  approvers will come from it. People sign in on the web and, through the device flow, in the terminal console;
+  services and agents keep their own tokens or NATS credentials.
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
   environment when it loads. Start-up logs say which secrets are missing, never their values.
 - **Scanning.** Dependabot keeps dependencies and actions current, `pip-audit` runs in CI, and GitHub secret

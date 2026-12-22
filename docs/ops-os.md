@@ -19,7 +19,7 @@ first piece whose question it answers.
 Three more layers are adopted, not built. The **control layer** (Home Assistant at home; the DCS, PLCs and safety
 systems at a plant; the certified ground or air traffic system in mission control or a tower) owns reflexes, safety
 and the operating mode. The **time series store** (PI and ADX at work, InfluxDB or TimescaleDB at home) owns what was
-measured and when. **Sign-in** (Microsoft at work, Authentik or Keycloak at home) owns who someone is, person or
+measured and when. **Sign-in** (Microsoft at work, Pocket ID at home, both OpenID Connect) owns who someone is, person or
 agent, and what they may touch.
 
 [Lessons](ops-os/lessons.md) has the operations centers, standards and products this design draws on, and

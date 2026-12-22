@@ -56,6 +56,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Shared sign-in names Pocket ID (OpenID Connect, passkeys) as the home identity provider in place of Authentik or Keycloak, in the conventions, the Ops OS page and the security how-to (#35). People sign in on the web and through the device flow in terminal consoles; services keep their own tokens.
+
 - `stack/` is now `drill/`, one self-contained folder per scenario: `drill/freezer` (was `stack/`) and
   `drill/gas-lift` (was `stack/field/`, now with its own copy of the history it replays). The `run-local.sh`
   runners are gone: each drill starts and stops its own stack.
