@@ -89,7 +89,8 @@ their own events in their own stores. [Decision 11](decisions/0011-history-stays
 takes and why nothing is exported.
 
 `GET /api/messages?correlation=` reads a chain back however old it is, because the id that ties a chain together says
-when it was made. It reads each domain's first 10,000 messages from then on, and its newest 1000. A chain whose
+when it was made. It reads each domain's first 5000 messages from then on, and its newest 1000. Ask the hub: a leaf holds
+only its site buffer and what it keeps from the hub. A chain whose
 correlation isn't a ULID (alone, or behind a prefix such as `case_`) is found only among the newest 1000, unless `since` says where to start.
 
 ## Tested

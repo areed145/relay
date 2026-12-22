@@ -19,7 +19,7 @@ from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
 from nats.js.errors import NotFoundError
 
-from .client import Reject, Relay, shown
+from .client import Reject, Relay, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
 from .registry import Registry
@@ -32,7 +32,9 @@ from .topology import dlq_stream, domain_stream, plan, site_stream
 
 log = logging.getLogger("relay.service")
 
-CHAIN_SCAN = 10_000  # messages read in each domain to find a chain, about half a second's worth
+# How many messages are read in each domain to find a chain: from when it began, and the newest. NATS can't pick messages
+# by a header, and reading 5000 takes about 0.2 s, so these keep the whole answer within the 3 s Conn waits.
+CHAIN_SCAN, CHAIN_NEWEST = 5000, 1000
 
 
 def _row(e: Envelope) -> dict[str, Any]:
@@ -75,6 +77,7 @@ class RelayService:
             self.registry.load_files(cfg.registry.paths)
         self.relay = Relay.from_config(cfg, self.registry)
         self.traffic = Traffic()
+        self._chains = asyncio.Lock()
         self.state = StateView(self.relay)
         self.keeper = StateKeeper(self.relay, cfg, self.state)
         self.site_keeper = SiteKeeper(self.relay, cfg, self.state)
@@ -197,14 +200,15 @@ class RelayService:
     ) -> list[dict[str, Any]]:
         """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
         one whose id started it (an alert, its case, its page and its commands). It looks through each domain's
-        newest 1000, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is."""
+        ``CHAIN_NEWEST``, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is."""
         if correlation:
-            found = {m["id"]: m for m in await self._chain(pattern, correlation, since)}
-            if since is None:
-                rows = await self.messages(pattern, limit=max(limit, 1000))
-                found |= {m["id"]: m for m in rows if correlation in (m.get("correlation"), m["id"])}
-            chain = [found[i] for i in sorted(found)]
-            return chain[-limit:] if last else chain[:limit]
+            check_pattern(pattern)
+            if since is None and (born := made_at(correlation)):
+                since = born - timedelta(minutes=5)  # the clocks of two machines differ a little
+            async with self._chains:  # one after the other, so that several at once don't all take too long
+                got = await asyncio.gather(*(self._chain(p, correlation, since) for p in self._by_domain(pattern)))
+            chain = sorted((e for some in got for e in some), key=lambda e: e.id)
+            return [_row(e) for e in (chain[-limit:] if last else chain[:limit])]
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
             newest = last and since is None
@@ -225,22 +229,40 @@ class RelayService:
         own = [] if self.cfg.topology.role is Role.LEAF else ["relay"]  # sites going quiet and coming back
         return [f"{d}.{rest or '>'}" for d in sorted([*self.cfg.topology.domains, *own])]
 
-    async def _chain(self, pattern: str, correlation: str, since: datetime | None) -> list[dict[str, Any]]:
-        check_pattern(pattern)
-        if since is None:
-            born = made_at(correlation)
-            if born is None:
-                return []
-            since = born - timedelta(minutes=5)  # the clocks of two machines differ a little
-        of = {"Relay-Correlation": correlation, "Nats-Msg-Id": correlation}
-
-        def ours(headers: dict[str, str]) -> bool:
-            return any(headers.get(k) == v for k, v in of.items())
-
-        envs = await asyncio.gather(
-            *(self.relay.replay(p, since=since, limit=CHAIN_SCAN, keep=ours) for p in self._by_domain(pattern))
-        )
-        return [_row(e) for some in envs for e in some]
+    async def _chain(self, pattern: str, correlation: str, since: datetime | None) -> list[Envelope]:
+        """One domain's part of a chain: from ``since``, then from the newest if there is more than that."""
+        stream = await self.relay.stream_for(pattern)
+        found: dict[str, Envelope] = {}
+        reads: list[tuple[int, dict[str, Any]]] = []
+        if since is not None:
+            reads.append((CHAIN_SCAN, {"deliver_policy": js_api.DeliverPolicy.BY_START_TIME, "opt_start_time": since}))
+        newest = max(1, (await self.relay.js.stream_info(stream)).state.last_seq - CHAIN_NEWEST + 1)
+        reads.append((CHAIN_NEWEST, {"deliver_policy": js_api.DeliverPolicy.BY_START_SEQUENCE, "opt_start_seq": newest}))
+        for most, start in reads:
+            cfg = js_api.ConsumerConfig(
+                filter_subject=pattern, ack_policy=js_api.AckPolicy.NONE, inactive_threshold=30.0, **start
+            )
+            sub = await self.relay.js.pull_subscribe(pattern, stream=stream, config=cfg)
+            try:
+                left, read = (await sub.consumer_info()).num_pending or 0, 0
+                while left and read < most:
+                    msgs = await sub.fetch(min(500, left, most - read), timeout=2)
+                    read, left = read + len(msgs), msgs[-1].metadata.num_pending
+                    for m in msgs:
+                        h = m.headers or {}
+                        if "Relay-Kind" in h and correlation not in (h.get("Relay-Correlation"), h.get("Nats-Msg-Id")):
+                            continue  # its headers say it is another chain's, without parsing it
+                        env = _decode(m)
+                        if env is not None and correlation in (env.correlation, env.id):
+                            found[env.id] = env
+            except NatsTimeout:
+                log.warning("reading %s for chain %s took too long: some of it may be missing", stream, correlation)
+            finally:
+                with contextlib.suppress(Exception):
+                    await sub.unsubscribe()
+            if not left:
+                break
+        return list(found.values())
 
     # -- streams and consumers -------------------------------------------------------------------------------
     async def streams(self) -> list[dict[str, Any]]:

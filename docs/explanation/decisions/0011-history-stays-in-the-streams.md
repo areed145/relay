@@ -38,9 +38,12 @@ not counts from a house: `GET /api/streams` shows each stream's real `messages` 
 ## What it costs
 
 - One copy, on the hub's disk. If its `nats-data` volume is lost, so is the joined history. Back it up with the host.
-- Reading a chain by `correlation` reads up to 10,000 messages in each domain, about a second's work.
-- A chain with more than 10,000 messages of its domain between its start and one of its later messages misses that one, unless it is
-  among the newest 1000. At 100 messages a day that is over three months.
+- The history shares those 20 GB with the readings, which have no `max_bytes` either. If the store fills, NATS refuses every
+  new message, alerts included, so its size is worth a look now and then ([Run and watch it](../../how-to/operate.md)).
+- NATS can't pick messages by a header, so finding a chain reads up to 5000 messages in each domain from its start, and
+  the newest 1000: about a second with busy readings.
+- A message that comes later in its chain than that is missed: after 50 days at 100 messages a day in its domain, or 5 days at 1000.
+  `since` reads on from there.
 
 ## Changing it later
 

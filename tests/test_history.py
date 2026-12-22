@@ -56,8 +56,10 @@ async def test_a_chain_older_than_90_days_is_read_back_whole(nats_server: Server
         for kind in CHAIN[1:]:
             await tell(svc, kind, first)
         await tell(svc, "ha.state.changed", first)
-        await eventually(lambda: _count(svc, "RELAY_WORK", 2))
-        await eventually(lambda: _count(svc, "RELAY_HA", 0), timeout=8)  # 90 days have passed
+        for stream, n in {"SIGINT": 1, "WORK": 2, "CONTROL": 1, "AGENTS": 1}.items():
+            await eventually(lambda s=stream, n=n: _ever(svc, f"RELAY_{s}", n))
+        await eventually(lambda: _ever(svc, "RELAY_HA", 1))  # it arrived
+        await eventually(lambda: _count(svc, "RELAY_HA", 0), timeout=8)  # and expired: 90 days have passed
         assert {m["kind"] for m in await svc.messages(">", correlation=first)} == set(CHAIN)
     finally:
         await svc.stop()
@@ -71,18 +73,21 @@ async def test_a_chain_is_found_behind_newer_messages(nats_server: Server, monke
         case = f"case_{new_id()}"  # one a person opened: its own id is the correlation
         await tell(svc, "work.case.opened", first)
         await tell(svc, "work.case.opened", case)
-        for _ in range(4100):  # `last` reads four times what it is asked for
+        plain = svc.relay.envelope("work.case.message", {}, correlation=first)  # from something that sets no headers
+        await svc.relay.js.publish(str(plain.subject), plain.encode())
+        for _ in range(4100):
             env = svc.relay.envelope("work.case.updated", {})
             await svc.relay.nc.publish(str(env.subject), env.encode(), headers=env.headers())
         await svc.relay.nc.flush()
-        await eventually(lambda: _count(svc, "RELAY_WORK", 4102))
-        assert [m["kind"] for m in await svc.messages(">", correlation=first)] == ["sigint.alert.opened", "work.case.opened"]
+        await eventually(lambda: _count(svc, "RELAY_WORK", 4103))
+        assert [m["kind"] for m in await svc.messages(">", correlation=first)] == [
+            "sigint.alert.opened", "work.case.opened", "work.case.message"]
         assert len(await svc.messages("work.>", correlation=case)) == 1
-        assert len(await svc.messages(">", correlation=first, since=datetime.now(UTC) - timedelta(hours=1))) == 2
+        assert len(await svc.messages(">", correlation=first, since=datetime.now(UTC) - timedelta(hours=1))) == 3
         await tell(svc, "work.case.closed", first)  # past what is read from the start, but among the newest
         monkeypatch.setattr(service, "CHAIN_SCAN", 100)
-        await eventually(lambda: _count(svc, "RELAY_WORK", 4103))
-        assert len(await svc.messages(">", correlation=first)) == 3
+        await eventually(lambda: _count(svc, "RELAY_WORK", 4104))
+        assert len(await svc.messages(">", correlation=first)) == 4
         assert await svc.messages(">", correlation="not-a-ulid") == []
     finally:
         await svc.stop()
@@ -90,6 +95,11 @@ async def test_a_chain_is_found_behind_newer_messages(nats_server: Server, monke
 
 async def _count(svc: RelayService, stream: str, n: int) -> bool:
     return bool((await svc.relay.js.stream_info(stream)).state.messages == n)
+
+
+async def _ever(svc: RelayService, stream: str, n: int) -> bool:
+    """Whether a stream has held ``n`` messages, kept or not."""
+    return bool((await svc.relay.js.stream_info(stream)).state.last_seq >= n)
 
 
 def test_a_ulid_says_when_it_was_made() -> None:

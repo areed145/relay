@@ -441,10 +441,8 @@ class Relay:
         limit: int = 100,
         stream: str | None = None,
         last: bool = False,
-        keep: Callable[[dict[str, str]], bool] | None = None,
     ) -> list[Envelope]:
-        """Read stored messages on ``pattern``: from ``since``, from the start, or (``last=True``) the newest ``limit``.
-        ``keep`` picks messages by their headers, out of the ``limit`` read."""
+        """Read stored messages on ``pattern``: from ``since``, from the start, or (``last=True``) the newest ``limit``."""
         check_pattern(pattern)
         stream = stream or await self.stream_for(pattern)
         if last:
@@ -468,14 +466,13 @@ class Relay:
         sub = await self.js.pull_subscribe(pattern, stream=stream, config=cfg)
         out: list[Envelope] = []
         try:
-            read, want = 0, limit * 4 if last else limit
-            while (read if keep else len(out)) < want:
+            want = limit * 4 if last else limit
+            while len(out) < want:
                 try:
-                    msgs = await sub.fetch(min(256, want - (read if keep else len(out))), timeout=0.5)
+                    msgs = await sub.fetch(min(256, want - len(out)), timeout=0.5)
                 except NatsTimeout:
                     break
-                read += len(msgs)
-                out.extend(e for m in msgs if keep is None or keep(m.headers or {}) if (e := _decode(m)) is not None)
+                out.extend(e for e in map(_decode, msgs) if e is not None)
                 if msgs and msgs[-1].metadata.num_pending == 0:
                     break
         finally:
