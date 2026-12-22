@@ -1,16 +1,15 @@
 # The assets Sigint watches at home, read from Lattice's home namespace (Sigint reads it from SIGINT_LATTICE_ASSETS).
-# Each entity is a Home Assistant device; its tags are the HA entities that are part of it, named as the historian
-# names them (lake/sensor.x). The ids below are the sample registry's (drill/freezer/sample/ha-lake): replace them with your
-# devices' ids from Home Assistant (Settings > Devices, the id in the page's address), or use any Lattice reference.
+# The kitchen is a place: Sigint asks Lattice for the temperature sensor that measures it (not the fridge's), so swapping
+# the sensor changes nothing here. An entity is one Home Assistant device; the fridge's id below is the sample registry's (drill/freezer/sample/ha-lake):
+# replace it with yours from Home Assistant (Settings > Devices, the id in the page's address), or take it out.
 lattice: {url: "${LATTICE_URL}", namespace: home, token_env: LATTICE_TOKEN}
 tag_scheme: ha_entity
 refresh: 1h
 assets:
-  - entity: ha_device=lake/d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f      # the chest freezer in the garage
-    id: lake-chest-freezer
+  - place: ha_area=lake/kitchen            # the area in Home Assistant, by its area id
+    id: lake-kitchen
     limits:
-      temperature: {high: -10, on_delay: 10min}
-      battery: {low: 15}
+      temperature: {low: 60, on_delay: 15min}      # in the unit Home Assistant reports, here °F
   - entity: ha_device=lake/a1b2c3d4e5f60718293a4b5c6d7e8f90      # the kitchen fridge
     id: lake-kitchen-fridge
     limits:

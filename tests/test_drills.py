@@ -220,6 +220,17 @@ def test_field_assets_name_elements_in_the_register() -> None:
     assert {a["entity"] for a in cfg["assets"]} <= names and len(cfg["assets"]) == 28
 
 
+def test_the_sensor_named_for_an_area_measures_it() -> None:
+    ha = _loader()
+    reg = ha.read_dir(DRILL / "freezer" / "sample" / "ha-lake")
+    area = next(a for a in reg["area_registry"] if a["area_id"] == "kitchen")
+    area |= {"temperature_entity_id": "sensor.kitchen_temperature", "humidity_entity_id": "sensor.gone"}
+    got = [r for r in ha.records("lake", reg)["relations"] if r["type"] == "measures"]
+    assert got == [
+        {"type": "measures", "from": "ha_lake:entity/sensor.kitchen_temperature", "to": "ha_lake:area/kitchen"}
+    ]  # one Lattice doesn't have is left out
+
+
 # -- every drill ------------------------------------------------------------------------------------------------------
 SCENARIOS = sorted(p.parent for p in DRILL.glob("*/scenario.yaml"))
 PIECES = ("relay", "dispatch", "helm", "seer", "conn")
@@ -286,7 +297,11 @@ def test_a_drills_assets_and_lessons_name_its_register(folder: Path) -> None:
         for v in (vals if isinstance(vals, list) else [vals])
     }
     assets = yaml.safe_load((folder / "sigint" / "assets.yaml").read_text())["assets"]
-    assert {a["entity"] for a in assets} <= refs
+    kinds = {r["kind"] for r in src["records"]}
+    for a in assets:
+        sel = dict(a.get("select") or {})
+        assert sel.pop("kind", None) in kinds | {None}
+        assert {a.get("entity") or a.get("place"), *sel.values()} - {None} <= refs
     lessons = folder / "seer" / "lessons.yaml"
     if lessons.exists():
         for le in yaml.safe_load(lessons.read_text())["lessons"]:

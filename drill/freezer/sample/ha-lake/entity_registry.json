@@ -1,5 +1,19 @@
 [
  {
+  "entity_id": "sensor.kitchen_temperature",
+  "device_id": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+  "area_id": null,
+  "platform": "ecobee",
+  "original_device_class": "temperature",
+  "device_class": null,
+  "unique_id": "kitchen_temperature",
+  "name": null,
+  "original_name": "Kitchen Temperature",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
   "entity_id": "sensor.chest_freezer_temperature",
   "device_id": "d0f1e2a3b4c5d6e7f8091a2b3c4d5e6f",
   "area_id": null,

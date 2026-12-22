@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- The lake house's first alarm is the kitchen below 60 °F for 15 minutes, in place of a warm freezer, which the house has no sensor for: `drill/freezer`'s assets, alarm record, sample registry and drill, and Release 1's done-when (#145).
+- The lake house drill finds the kitchen's sensor by its area in Lattice, and swaps it; the Home Assistant loader says which sensor `measures` an area when Home Assistant names one (#101).
+
 ### Fixed
 
 - The outage drill asserts what a cut-off house now sets off: a case and a page within one missed heartbeat, `no news since` on its open cases in Conn, a command refused by Helm's `site_reachable`, and all of it cleared when the link returns (#110, #102).

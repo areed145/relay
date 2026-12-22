@@ -169,6 +169,11 @@ def records(house: str, reg: dict[str, list[dict[str, Any]]], label: str | None 
             rel("located_in", key, f"area/{e['area_id']}")
         elif e.get("device_id") not in devices:
             rel("located_in", key, "site")
+    known = {r["key"] for r in recs}
+    for a in reg.get("area_registry", []):  # the sensors a person named for the area (Settings > Areas > edit)
+        for named in (a.get("temperature_entity_id"), a.get("humidity_entity_id")):
+            if named and f"entity/{named}" in known:
+                rel("measures", f"entity/{named}", f"area/{a['area_id']}")
     return {"source": src, "records": recs, "relations": rels}
 
 
