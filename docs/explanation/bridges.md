@@ -115,7 +115,9 @@ person's phone:
 | `tag` | A page with the same tag replaces the one on the phone |
 | `about` | Picks the link |
 | `quiet`, `withdraw` | No sound, or take the page away |
-| `at`, `final` | When it was decided, and whether it ends its tag. A page delivered more than `late_after_s` (30) after `at` is dropped for a phone that a later message rings about the same tag, or when a later one ends it |
+| `at`, `final` | When it was decided, and whether it ends its tag. A page retried, or delivered more than `late_after_s` (30) after `at`, is dropped for a phone that a later message rings about the same tag, or when a later one ends it |
+
+One phone that can't be reached holds up no other: every address is tried, and a retry goes only to those that failed.
 
 A **`webhook` target** posts JSON to any pager with an HTTP API, for a site without Home Assistant. `phones` maps each
 person to the address that pager knows, and `body` shapes the JSON; without it, the page's own fields are sent:
@@ -126,8 +128,11 @@ person to the address that pager knows, and `body` shapes the JSON; without it, 
     url: "https://pager.example.com/publish"
     token_env: PAGER_TOKEN                        # sent as Authorization: Bearer
     phones: {jo: [field-oncall]}
-    body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}"}
+    body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}",
+           tag: "{tag}", silent: "{quiet}"}
 ```
+
+A `body` that doesn't say `{withdraw}` can't take a page away, so a withdrawal isn't sent to that pager.
 
 A route without `page: true` makes a page out of any message, for everyone in `target.services`, with its own `when`,
 `title`, `message` and `link` templates. They name the payload's top-level fields and `site`, `kind`, `event`,

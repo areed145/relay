@@ -43,10 +43,13 @@ person to the address that pager knows, and ``body`` shapes the JSON::
         url: https://ntfy.example.com
         token_env: NTFY_TOKEN                   # sent as ``Authorization: Bearer``
         phones: {jo: [field-oncall]}
-        body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}"}
+        body: {topic: "{address}", title: "{title}", message: "{message}", click: "{link}", tag: "{tag}", silent: "{quiet}"}
 
 Without ``body`` the JSON has ``to``, ``address``, ``title``, ``message``, ``link``, ``tag``, ``priority``, ``quiet``
-and ``withdraw``. The bridge reads through a durable consumer, so a page isn't lost while Relay restarts.
+and ``withdraw``. A ``body`` that doesn't say ``{withdraw}`` can't take a page away, so a withdrawal isn't sent there.
+
+Every address is tried, and a retry goes only to those that failed. The bridge reads through a durable consumer, so a
+page isn't lost while Relay restarts.
 
 Sending a notification is delivery, so it is a bridge's job; calling any other Home Assistant service is control and
 belongs to Helm.
@@ -69,6 +72,7 @@ from . import Bridge
 from .templating import fields, fill, wanted
 
 TARGETS = ("homeassistant", "webhook")
+RETRIES_KEPT = 1000  # messages whose delivery failed part way, remembered so a retry rings only who wasn't reached
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +133,7 @@ class NotifyBridge(Bridge):
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self.sent: list[Page] = []
+        self._reached: dict[str, set[tuple[str, str]]] = {}  # message id -> (tag, address) already delivered
 
     # -- what a message says ---------------------------------------------------------------------------------------
     def pages(self, env: Envelope) -> list[Page]:
@@ -175,14 +180,30 @@ class NotifyBridge(Bridge):
             raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's target.phones")
         return found
 
-    async def send(self, page: Page) -> None:
+    async def send(self, page: Page, reached: set[tuple[str, str]]) -> None:
+        """Try every address not yet ``reached``, then raise the first failure, so one bad phone silences no other."""
+        failed: httpx.HTTPError | None = None
         for address in self.addresses(page):
-            if self.kind == "webhook":
-                r = await self.client.post(str(self.target["url"]), json=self._webhook(page, address))
-            else:
-                r = await self.client.post(f"/api/services/notify/{address}", json=self._homeassistant(page))
-            r.raise_for_status()
+            if (page.tag, address) in reached:
+                continue
+            try:
+                await self._post(page, address)
+                reached.add((page.tag, address))
+            except httpx.HTTPError as e:
+                self.log.warning("page %r didn't reach %s: %s", page.title, address, e)
+                failed = failed or e
+        if failed:
+            raise failed
         self.sent.append(page)
+
+    async def _post(self, page: Page, address: str) -> None:
+        if self.kind == "webhook":
+            if page.withdraw and "{withdraw}" not in str(self.target.get("body") or "{withdraw}"):
+                return  # this pager can't take a page away: it would show the withdrawal as another page
+            r = await self.client.post(str(self.target["url"]), json=self._webhook(page, address))
+        else:
+            r = await self.client.post(f"/api/services/notify/{address}", json=self._homeassistant(page))
+        r.raise_for_status()
 
     def _homeassistant(self, page: Page) -> dict[str, Any]:
         data: dict[str, Any] = {"tag": page.tag, "group": "ops-os"}
@@ -204,16 +225,29 @@ class NotifyBridge(Bridge):
 
     async def handle(self, env: Envelope) -> None:
         pages = self.pages(env)
-        if pages and self._is_late(env):
+        again = env.id in self._reached  # a retry: what came after it may have been delivered already
+        if pages and self._is_page(env) and (again or self._is_late(env)):
             pages = await self._not_overtaken(env, pages)
+        reached = self._reached.pop(env.id, set())
+        failures: list[Exception] = []
         for page in pages:
-            await self.send(page)
+            try:
+                await self.send(page, reached)
+            except (httpx.HTTPError, Reject) as e:
+                failures.append(e)
+        if failures:
+            self._reached[env.id] = reached
+            while len(self._reached) > RETRIES_KEPT:
+                del self._reached[next(iter(self._reached))]
+            # one worth retrying first: a Reject ends the message
+            raise next((e for e in failures if not isinstance(e, Reject)), failures[0])
 
     # -- a page that comes late ------------------------------------------------------------------------------------
+    def _is_page(self, env: Envelope) -> bool:
+        return isinstance(env.data, dict) and isinstance(env.data.get("to"), list)
+
     def _is_late(self, env: Envelope) -> bool:
         data = env.data if isinstance(env.data, dict) else {}
-        if not isinstance(data.get("to"), list):
-            return False
         try:
             at = datetime.fromisoformat(str(data["at"]))
         except (KeyError, ValueError):

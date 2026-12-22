@@ -98,6 +98,60 @@ async def test_someone_without_a_phone_is_a_dead_letter_not_a_silence() -> None:
     assert [s for s, _ in got] == ["house"]
 
 
+async def test_one_bad_phone_silences_nobody_and_a_retry_rings_only_who_was_missed() -> None:
+    got: list[str] = []
+    down = {"adams_phone"}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        service = req.url.path.rsplit("/", 1)[-1]
+        if service in down:
+            return httpx.Response(500)
+        got.append(service)
+        return httpx.Response(200, json=[])
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://far")
+    b = NotifyBridge(None, BridgeConfig.model_validate(SPEC), client=client)  # type: ignore[arg-type]
+
+    async def nothing_later(env: Envelope) -> list[Envelope]:
+        return []
+
+    b._after = nothing_later  # type: ignore[method-assign]
+    env = page(to=["zoe", "adam", "kate"])  # zoe has no phone
+    with pytest.raises(httpx.HTTPStatusError):
+        await b.handle(env)
+    assert got == ["adams_watch", "kates_phone"]
+    down.clear()
+    with pytest.raises(Reject, match="no phone for zoe"):
+        await b.handle(env)
+    assert got == ["adams_watch", "kates_phone", "adams_phone"]
+
+
+async def test_a_retried_page_that_is_over_by_then_doesnt_ring() -> None:
+    got: list[str] = []
+    down = True
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if down:
+            return httpx.Response(500)
+        got.append(json.loads(req.content)["title"])
+        return httpx.Response(200, json=[])
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://far")
+    b = NotifyBridge(None, BridgeConfig.model_validate(SPEC), client=client)  # type: ignore[arg-type]
+    first, note = page(to=["kate"]), page("cleared", to=["kate"], title="Cleared: Freezer warm")
+
+    async def the_note(env: Envelope) -> list[Envelope]:
+        return [note]
+
+    b._after = the_note  # type: ignore[method-assign]
+    with pytest.raises(httpx.HTTPStatusError):
+        await b.handle(first)
+    down = False
+    await b.handle(note)
+    await b.handle(first)
+    assert got == ["Cleared: Freezer warm"]
+
+
 async def test_a_message_that_isnt_a_page_is_left_alone() -> None:
     got: list[Any] = []
     env = page().model_copy(update={"data": {"page_id": "p1", "reason": "new"}})  # work.page.unrouted has no ``to``
@@ -118,6 +172,18 @@ async def test_a_webhook_target_posts_json_in_any_shape() -> None:
         "silent": False,
         "actions": [{"url": "http://conn/m/#/case/case_1"}],
     }
+
+
+async def test_a_pager_that_cant_withdraw_isnt_sent_a_withdrawal() -> None:
+    got: list[Any] = []
+    target: dict[str, Any] = {"type": "webhook", "url": "http://far/hook", "phones": {"jo": "field-oncall"}}
+    gone = page("cleared", to=["jo"], withdraw=True)
+    await bridge(got, target=target | {"body": {"text": "{title}"}}).handle(gone)
+    assert got == []
+    await bridge(got, target=target | {"body": {"text": "{title}", "delete": "{withdraw}"}}).handle(gone)
+    assert got[0][1]["delete"] is True
+    await bridge(got, target=target).handle(gone)
+    assert got[1][1]["withdraw"] is True
 
 
 def test_a_bad_target_is_refused() -> None:
