@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Decision record 11: an alarm made on a screen is kept by Sigint and Dispatch beside the site's folder, and a change names
+  the version it changes. The kinds `work.recipient.changed` and `work.recipient.removed`, and *single alarm* and *recipient
+  rule* in the glossary (#199).
 - `Relay.consume(apart=...)` handles messages with different names side by side, and tells the broker while one is still being worked on. The pager uses it, so a channel that hangs delays only its own pages (#36).
 - Pages reach people without Home Assistant (#36). The `notify` bridge has `channels`: ntfy, Teams (an Adaptive Card through a
   Workflows webhook), email (with an Adaptive Card in Outlook for a registered sender), Home Assistant and a webhook.

@@ -146,6 +146,9 @@ A person-facing tool and a remote one use the same calls: the terminal console r
     | 502 | A neighbor this call needed failed |
     | 503 | Not ready, such as not connected to NATS |
 
+- **Changes to a kept thing** that people edit name the version they change (`?version=3`), and get 409 when it isn't the
+  current one. The same change again is not an error. A new thing is sent without a version
+  ([decision 11](explanation/decisions/0011-an-alarm-on-its-own.md)).
 - **Paging.** Every list takes `limit`, with a default and a cap (`Query(100, ge=1, le=1000)` is typical), and
   either `offset` for tables a person pages through or `since` (a time or a sequence number) for feeds read in
   order. A list that pages by offset returns `{"items": [...], "total": n}`.

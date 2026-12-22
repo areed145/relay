@@ -91,6 +91,9 @@ won't do what you may expect, such as a step for a role that pages nobody, or a 
 Edit the folder and run it again. What you left out is gone from Dispatch and Helm, and paused in Sigint. A lesson you
 left out stays in Seer, and so does a kind in Relay.
 
+An alarm that someone added on its own (`PUT /ops/alarms/<id>` at Sigint) and its recipient rule at Dispatch aren't in the
+folder, and a run leaves them as they are ([decision 11](../explanation/decisions/0011-an-alarm-on-its-own.md)).
+
 Lattice refuses a register with fewer than half the records it had, since that is usually a broken export. If they are
 really gone, add `--shrink`.
 
