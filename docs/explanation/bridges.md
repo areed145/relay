@@ -146,7 +146,8 @@ and belongs to Helm.
 Routes can be changed, split, merged or put in another order. After the restart, a page that was waiting still goes out
 if a route still wants it, and subjects no route read before start from the change. When upgrading from a Relay that
 named a route's consumer by its position (before #178), restart on the new version with the routes as they are, and
-edit them after that. Merging or removing routes in the same restart can lose a page that was waiting.
+edit them after that. Merging or removing routes in the same restart can lose a page that was waiting. After going back to the older version and upgrading again, pages sent in between can
+ring twice.
 
 ## Entity ids
 

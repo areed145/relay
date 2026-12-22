@@ -377,6 +377,20 @@ async def test_what_an_older_relay_left_behind_stays_quiet(relay: Relay, nats_se
     assert got == ["alert.missed", "door.new", "sump.new"]
 
 
+async def test_a_leftover_in_another_stream_stays_quiet(relay: Relay, nats_server: Server) -> None:
+    """A route put above another took its name in its own stream, and the old one of that name was left behind."""
+    got: list[str] = []
+    for pattern in (ALERTS, "ha.*.alert.*"):  # the first is left over: ``ha`` stands there now
+        (await relay.consume(pattern, "relay-pager-page-0", into([]))).cancel()
+    (await relay.consume(ALERTS, "relay-pager-page-1", into([]))).cancel()
+    await say(relay, "alert.1")
+    async with running(nats_server.url, lambda r: pager(r, got, "ha.*.alert.*", ALERTS)):
+        await say(relay, "alert.2")
+        await eventually(lambda: "alert.2" in got)
+        await asyncio.sleep(0.5)
+    assert got == ["alert.1", "alert.2"]
+
+
 @pytest.mark.parametrize("calls", range(4))
 async def test_a_first_start_cut_short_still_takes_over_every_route(
     relay: Relay, nats_server: Server, monkeypatch: pytest.MonkeyPatch, calls: int
