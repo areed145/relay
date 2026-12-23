@@ -129,10 +129,47 @@ It is one small server and an app, so it suits a site that allows no outside clo
 
 An urgent page has ntfy's highest priority. On Android, let that channel override Do Not Disturb in the phone's settings.
 
-**iPhones need the internet.** Apple delivers a push only from the app's own maker, so set
-`NTFY_UPSTREAM_BASE_URL: https://ntfy.sh`. Your server then tells ntfy.sh that there is a message: its id and a hash of the
-topic's address, never its words, which the phone fetches from your server. Without it, a page can take hours to
-arrive. A site that allows no outside traffic needs Android phones, or a browser left open.
+### iPhones
+
+Apple delivers a push only from the app's own maker, so an iPhone is woken through ntfy.sh. Set
+`NTFY_UPSTREAM_BASE_URL: https://ntfy.sh`; without it, a page can take hours to arrive. A site that allows no outside traffic
+needs Android phones, or a browser left open.
+
+- **What leaves the site:** for each message, a request to ntfy.sh with the message's id and a hash of the topic's address. Never
+  its words: the phone fetches those from your server. ntfy.sh sees your site's internet address and when each page went out.
+- **The phone has to reach your server when the page comes**, over the site's network or a VPN such as Tailscale. When it can't, all
+  it shows is **New message, without a sound**, however urgent the page. Leave the VPN connected, or have the phone connect it on demand.
+- **`NTFY_BASE_URL` has to be the server exactly as typed in the app.** With another name or port, nothing arrives.
+- **Give each topic a name nobody can guess**, such as `jo-` and the output of `openssl rand -hex 4`. The hash is a topic on
+  ntfy.sh that anyone who knows the address could watch, or use to make the phone say *New message*.
+- **ntfy.sh takes 250 messages a day** from one address without an account, and quiet pages count. Past that the pages are on your server but
+  wake nobody, and Relay can't tell; ntfy's log says so.
+- An urgent or high page is time-sensitive, which passes a Focus that allows it. A quiet one goes to the notification list
+  without a sound. A tap opens Conn from version 1.6 of the app.
+
+### At the lake house
+
+`deploy/docker-compose.hub.yml` runs the server beside Relay, on port 8111, and `deploy/relay.hub.yaml` has it as a channel.
+Nobody is on it until they put themselves there, so loading the config changes nobody's pages.
+
+1. Start the server, and make the accounts. Run these one at a time, because each `user add` asks for a password:
+
+    ```bash
+    cd deploy
+    alias hub='docker compose -f docker-compose.hub.yml --env-file hub.env'
+    hub up -d ntfy
+    hub exec ntfy ntfy user add relay
+    hub exec ntfy ntfy access relay '*' write-only
+    hub exec ntfy ntfy token add relay                  # into hub.env, as NTFY_TOKEN
+    hub exec ntfy ntfy user add adam
+    hub exec ntfy ntfy access adam adam-3f9c21ab read-only   # a topic of your own: adam-$(openssl rand -hex 4)
+    hub up -d --build relay                             # reads the token
+    ```
+
+2. On the phone, subscribe to that topic on `http://lake-nuc:8111` with that account.
+3. In Conn, under **How to reach me**, add `ntfy` with the topic, for every page. Home Assistant still gets them too.
+4. Send a test page through `ntfy`, with the phone on the house's network and again away from it, and tap it.
+5. Remove Home Assistant there. **Go back to how the site has it** undoes that.
 
 ## Teams
 
