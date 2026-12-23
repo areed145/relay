@@ -140,7 +140,12 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
             if x.answer == "ignore":
                 page(f"Unanswered: {x.title}", at + (6 * 60 if spoil == "a repeat hours late" else 5) * day.MINUTE, f"c{i}")
                 page(f"Overdue: {x.title}", at + 15 * day.MINUTE, f"c{i}")
-                page(f"Cleared: {x.title}", t.ended + 60, f"c{i}", soft=True)
+                page(
+                    f"Cleared: {x.title}",
+                    t.ended + (40 if spoil == "told late that it is over" else 1) * day.MINUTE,
+                    f"c{i}",
+                    soft=True,
+                )
                 if spoil == "rings on after it is over":
                     page(f"Unanswered: {x.title}", t.ended + 30 * day.MINUTE, f"c{i}")
             elif spoil == "rings though answered" and i == 0:
@@ -184,6 +189,10 @@ def test_a_day_where_everything_was_handled_passes(day: ModuleType, monkeypatch:
         ("a page for nothing", "the phone rang for nothing on the day's list: 'Kitchen Fridge is warm'"),
         ("an open case", "'Front Door has been left open': its case is still open"),
         ("a repeat hours late", "at the wrong time: ['Unanswered: The power is out: the UPS is on battery']"),
+        (
+            "told late that it is over",
+            "'The power is out: the UPS is on battery': the phone said it was over 40 minutes after it was",
+        ),
         ("rings though answered", "'Front Door has been left open': it rang 2 times, though it was answered after 2 minutes"),
         ("closed while it lasts", "'Front Door has been left open': its case closed 10 minutes before it was over"),
         ("closed late", "'Front Door has been left open': its case closed 30 minutes after it was over"),
@@ -203,4 +212,53 @@ def test_a_page_at_the_wrong_time_fails_the_day(day: ModuleType, monkeypatch: py
 
 
 def test_the_day_fits_before_the_simulated_clock_reaches_the_present(day: ModuleType) -> None:
-    assert max(t.at + t.lasts / 60 for t in day.TROUBLE) < 23.5
+    assert max(t.at + t.lasts / 60 for t in day.TROUBLE + day.OUTAGES) < 23.5
+
+
+def test_an_answer_counts_only_for_the_case_it_was_given_on(day: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    person = day.Person([])
+    person.unheard = {"c1", "c2"}
+    monkeypatch.setattr(day, "get", lambda *a, **k: [{"id": "e", "label": "true", "label_note": "accepted in case c2"}])
+    person.listen()
+    assert person.heard == {"c2": "true"} and person.unheard == {"c1"}
+
+
+def test_what_was_down_excuses_only_what_it_explains(day: ModuleType) -> None:
+    """Late to ring is no excuse to close late, and the other way around. Both come from what is down at that moment."""
+    down = [(t.at * 60, t.at * 60 + t.lasts) for t in day.OUTAGES if t.thing[0] in "@!"]
+    for t in day.OUTAGES:
+        for x in t.expect:
+            if isinstance(x, day.Alarm):
+                due, over = t.at * 60 + x.after / day.MINUTE, t.at * 60 + t.lasts
+                for at, excuse in ((due, x.late), (over, x.slow)):
+                    assert not excuse or any(a <= at <= b + 5 for a, b in down), (t, x)
+
+
+def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:
+    t = day.power(1, 50, day.replace(day.outage(), again=True))
+    t.began, t.ended = 1000.0, 4000.0
+
+    def page(at: float) -> dict[str, Any]:
+        said = datetime.fromtimestamp(at, UTC).isoformat()
+        return {"title": t.expect[0].title, "at": said, "data": {"url": "https://conn/case/c"}}
+
+    got = [page(1200), page(1500)]
+    person = day.Person([t])
+    person.done, person.heard = {"c": 1800.0}, {"c": "true"}
+    seen = day.Seen(t, t.expect[0], "c", got[0])
+    case = {"closed": datetime.fromtimestamp(4060, UTC).isoformat()}
+    assert day.answered(seen, case, got, person) == []
+    assert day.answered(seen, case, [*got, page(2100)], person) == ["it rang 1 more times once it was answered"]
+
+
+def test_a_repeat_may_come_first_only_while_something_is_broken(day: ModuleType) -> None:
+    for late, title, counts in ((0, "Unanswered: ", False), (20, "Unanswered: ", True), (20, "Cleared: ", False), (0, "", True)):
+        alarm = day.left_open(late=late)
+        assert (title + alarm.title in day.titles(alarm)) is counts
+
+
+def test_the_script_inside_asks_for_a_piece_to_go_down(day: ModuleType, capsys: pytest.CaptureFixture[str]) -> None:
+    cut = day.down(1, 10, "nats", "relay")
+    day.change(cut, True)
+    day.change(cut, False)
+    assert capsys.readouterr().out == "@kill nats relay\n@start nats relay\n"

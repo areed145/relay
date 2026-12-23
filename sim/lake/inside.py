@@ -22,12 +22,21 @@ HOUSE, HA = "http://homeassistant:8123", key("LAKE_HA_TOKEN")
 DISPATCH, WORK = "http://dispatch:8100", key("DISPATCH_TOKEN")
 CONN, SCREEN = "http://conn:8110/api", key("CONN_TOKEN")
 SIGINT = "http://sigint:8000"
+PIECES = {"Lattice": "http://lattice:8095", "Relay": "http://relay:8096", "Sigint": SIGINT, "Dispatch": DISPATCH,
+          "Conn": "http://conn:8110"}  # fmt: skip
 
 
 def get(url: str, headers: dict[str, str] | None = None, **params: Any) -> Any:
     r = HTTP.get(url, headers=headers or {}, params=params)
     r.raise_for_status()
     return r.json()
+
+
+def answers(piece: str) -> bool:
+    try:
+        return HTTP.get(f"{PIECES[piece]}/healthz").status_code == 200
+    except httpx.HTTPError:
+        return False
 
 
 def until(what: str, check: Callable[[], Any], within: float) -> Any:
@@ -60,6 +69,12 @@ def quiet(page: dict[str, Any]) -> bool:
 def tell(entity_id: str, **what: Any) -> float:
     """Change something in the house (``house.py``); returns when."""
     r = HTTP.post(f"{HOUSE}/sim/set", headers=HA, json={"entity_id": entity_id, **what})
+    r.raise_for_status()
+    return datetime.fromisoformat(r.json()["at"]).timestamp()
+
+
+def break_house(how: str) -> float:
+    r = HTTP.post(f"{HOUSE}/sim/break", headers=HA, json={"how": how})
     r.raise_for_status()
     return datetime.fromisoformat(r.json()["at"]).timestamp()
 

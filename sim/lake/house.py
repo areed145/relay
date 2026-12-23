@@ -3,7 +3,9 @@ states and the registries), and the notify service, which keeps each page in pla
 
 The things in it are the freezer drill's sample registry. ``POST /sim/set`` changes one: its ``state``, what a
 thermometer hovers ``around``, or whether it is ``silent``. ``GET /sim/pages`` lists what the phone got. The thermometers
-drift by themselves every few minutes, as real ones do.
+drift by themselves every few minutes, as real ones do. ``POST /sim/break`` breaks Home Assistant itself: ``down`` (nobody
+gets in, and whoever is in is cut off), ``mute`` (it runs, but can't send to the phone), or neither, which mends it. The
+house goes on by itself while it is broken.
 """
 
 from __future__ import annotations
@@ -52,6 +54,8 @@ class House:
         self.silent: set[str] = set()  # thermometers whose battery is dead
         self.beat = 0
         self.pages: list[dict[str, Any]] = []
+        self.broken = ""
+        self.lines: set[WebSocket] = set()
         self.listening: set[asyncio.Queue[dict[str, Any]]] = set()
 
     def set(self, entity_id: str, state: str) -> None:
@@ -105,6 +109,9 @@ def signed_in(req: Request) -> House:
 @app.websocket("/api/websocket")
 async def websocket(ws: WebSocket) -> None:
     house: House = ws.app.state.house
+    if house.broken == "down":
+        await ws.close()
+        return
     await ws.accept()
     await ws.send_json({"type": "auth_required", "ha_version": "2026.12.1"})
     if (await ws.receive_json()).get("access_token") != TOKEN:
@@ -122,6 +129,7 @@ async def websocket(ws: WebSocket) -> None:
                 await ws.send_json({"id": wants[event["event_type"]], "type": "event", "event": event})
 
     house.listening.add(heard)
+    house.lines.add(ws)
     teller = asyncio.create_task(tell())
     try:
         while True:
@@ -136,11 +144,12 @@ async def websocket(ws: WebSocket) -> None:
             else:
                 answer |= {"success": False, "error": {"code": "unknown_command", "message": "Unknown command."}}
             await ws.send_json(answer)
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):  # RuntimeError: /sim/break closed it from here
         pass
     finally:
         teller.cancel()
         house.listening.discard(heard)
+        house.lines.discard(ws)
 
 
 @app.get("/api/services")
@@ -151,7 +160,9 @@ def services(req: Request) -> list[dict[str, Any]]:
 
 @app.post("/api/services/notify/{phone}")
 async def notify(phone: str, req: Request) -> list[Any]:
-    signed_in(req).pages.append({"phone": phone, "at": now(), **await req.json()})
+    if (house := signed_in(req)).broken:
+        raise HTTPException(503)
+    house.pages.append({"phone": phone, "at": now(), **await req.json()})
     return []
 
 
@@ -165,6 +176,17 @@ async def change(req: Request) -> dict[str, str]:
         house.around(entity_id, body["around"])
     if "state" in body:
         house.set(entity_id, body["state"])
+    return {"at": now()}
+
+
+@app.post("/sim/break")
+async def break_it(req: Request) -> dict[str, str]:
+    house = signed_in(req)
+    house.broken = (await req.json())["how"]
+    if house.broken == "down":
+        for ws in list(house.lines):
+            with contextlib.suppress(RuntimeError):
+                await ws.close(1012)
     return {"at": now()}
 
 
