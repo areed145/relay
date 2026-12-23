@@ -171,3 +171,27 @@ def test_the_real_glossary_lists_every_published_kind() -> None:
     g = cc.Glossary.parse((ROOT / "docs" / "ops-os" / "glossary.md").read_text())
     assert {"sigint.alert.opened", "work.case.triaged", "control.command.approved", "agents.answer.given"} <= set(g.kinds)
     assert g.classes["Case"] == {"dispatch"} and "relay" in g.classes["Envelope"]
+
+
+def test_a_copy_of_another_pieces_kinds_that_fell_behind_is_reported(tmp_path: Path) -> None:
+    cc = load()
+    relay, dispatch = (make(tmp_path, p, "x") for p in ("relay", "dispatch"))
+    (relay / "examples" / "kinds").mkdir(parents=True)
+    (dispatch / "src" / "dispatch" / "kinds").mkdir(parents=True)
+    copy, own = relay / "examples" / "kinds" / "work.yaml", dispatch / "src" / "dispatch" / "kinds" / "work.yaml"
+    (relay / "examples" / "kinds" / "demo.yaml").write_text("kinds: []\n")  # nobody else's
+
+    def found() -> tuple[bool, str]:
+        repos = [cc.Repo("relay", relay), cc.Repo("dispatch", dispatch)]
+        cc.check_copies(repos)
+        [res] = repos[0].results
+        return res.ok, res.note
+
+    own.write_text("# Dispatch's\nkinds:\n  - kind: work.case.opened\n")
+    copy.write_text("# Copied from Dispatch\nkinds:\n  - kind: work.case.opened\n")
+    assert found() == (True, "")
+    own.write_text(own.read_text() + "  - kind: work.process.changed\n")
+    assert found() == (False, "differ: work.yaml (dispatch's)")
+    alone = cc.Repo("relay", relay)
+    cc.check_copies([alone])
+    assert alone.results == [], "nothing was compared, so nothing is said to match"

@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
   Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
   reach the server when a page comes, or it shows only *New message*, without a sound.
+- How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
   (areed145/dispatch#66).
 - How a sentence becomes a draft alarm, from Conn through Seer to Sigint, on the architecture page (#226).
@@ -79,6 +80,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `examples/kinds/work.yaml` has Dispatch's `work.process.changed` and `work.process.restored`, so a hub that loads its kinds from the
+  repo takes them. The conventions check now says when a copy of another piece's kinds falls behind (#256).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and
   `docker-compose.leaf.yml` can load its Home Assistant registry into Lattice. When Lattice doesn't answer, a bridge waits for it once
   every 30 seconds (`entities.retry`) and not for every message, so a lost link no longer holds up the house's messages (#250).

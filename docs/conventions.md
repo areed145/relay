@@ -462,7 +462,8 @@ pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP 
 [developer kit](#developer-kit), and that the "Part of Ops OS" section and CLAUDE.md's "Ops OS" and "Working here"
 sections match across the seven. It also checks names against the [glossary](ops-os/glossary.md): every kind a
 piece publishes is listed, every class in a piece's `models.py` is listed for that piece, no class is named after
-another piece's term or a word the glossary rules out, and CLAUDE.md points at the glossary.
+another piece's term or a word the glossary rules out, and CLAUDE.md points at the glossary. Given the other pieces' repos
+too, it checks that the copies of their kinds in Relay's `examples/kinds` match.
 
 ```bash
 python tools/check_conventions.py ../lattice ../relay ../sigint ...   # local checkouts
