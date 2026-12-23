@@ -409,7 +409,6 @@ def drill(s: Stack) -> int:
     mine("clear_reach", version=kept["version"])
     assert asks("reach")["ways"][0]["address"] == old
 
-    ended(s)
     section("Alarm KPIs")
     k = sg.kpis()
     kc = next(r for r in k["records"] if r["record"] == "kitchen-cold")
@@ -418,6 +417,60 @@ def drill(s: Stack) -> int:
         f"kitchen-cold: {kc['events']} alarms, {kc['true']} true, {kc['false']} false "
         f"(false-alarm rate {kc['false_alarm_rate']:.0%})"
     )
+    section("A person adds a step to how alarms are worked")
+
+    def alarm_process() -> dict[str, Any]:
+        return dict(asks("processes/alarm")["process"])
+
+    def changes(action: str, **fields: Any) -> dict[str, Any]:
+        r = s.act(action, "alarm", "adam", **fields)
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    def goes_off(hours: float) -> dict[str, Any]:
+        """The kitchen gets cold, and its case is accepted."""
+        before = {e.id for e in log.all()}
+        run([(20, 68.0), (25, 57.0)], t0 + pd.Timedelta(hours=hours), "lake/sensor.new_temperature")
+        ev = next(e for e in log.all() if e.id not in before)
+        case = dict(s.case_for(ev.id))
+        s.act("accept_case", case["id"], "adam").raise_for_status()
+        return case
+
+    def finishes(case: dict[str, Any]) -> list[str]:
+        """The steps a case goes through after it was accepted, each done by adam."""
+        while (now := s.case(case["id"]))["state"] == "open":
+            task = next(t for t in now["tasks"] if t["state"] in ("ready", "claimed"))
+            s.act("complete_task", task["id"], "adam").raise_for_status()
+        return [t["step"] for t in now["tasks"]]
+
+    run([(30, 68.0)], t0 + pd.Timedelta(hours=21), "lake/sensor.new_temperature")
+    until("the kitchen's last case to close", lambda: s.case(swapped["id"])["state"] != "open")
+    was = alarm_process()
+    assert [p["name"] for p in asks("processes")] == ["alarm", "triage"]
+    assert [x["name"] for x in was["steps"]] == ["triage", "respond"]
+    begun = goes_off(22)
+    check = {"name": "check-the-house", "title": "Check the house", "role": "ops", "sla": "1h", "escalate_to": "eng"}
+    drafted = [was["steps"][0], check, was["steps"][1]]
+    kept = changes("save_process", process={"steps": drafted, "stage": "draft"}, version=was["version"])
+    assert not kept["problems"] and [x["name"] for x in alarm_process()["steps"]] == ["triage", "respond"], kept
+    lost = [was["steps"][0], check | {"role": "opps"}, was["steps"][1]]
+    r = s.act("save_process", "alarm", "adam", process={"steps": lost, "stage": "on"}, version=kept["version"])
+    assert r.status_code == 422 and "nobody holds 'opps'" in r.text, r.text
+    on = changes("save_process", process={"steps": drafted, "stage": "on"}, version=kept["version"])
+    now_on = alarm_process()
+    assert (now_on["changed"]["by"], now_on["draft"]) == ("adam", None)
+    step("'Check the house' was kept as a draft in Conn, then turned on, with no file edited and nothing restarted")
+    assert finishes(begun) == ["triage", "respond"]
+    run([(30, 68.0)], t0 + pd.Timedelta(hours=22, minutes=45), "lake/sensor.new_temperature")
+    then = goes_off(25)
+    assert finishes(then) == ["triage", "check-the-house", "respond"]
+    step("the case that was open kept its two steps, and the next one went through all three")
+    run([(30, 68.0)], t0 + pd.Timedelta(hours=25, minutes=45), "lake/sensor.new_temperature")
+    changes("restore_process", version=on["version"])
+    back = alarm_process()
+    assert back["steps"] == was["steps"] and back["changed"] is None
+
+    ended(s)
     print("The thin loop works.")
     return 0
 

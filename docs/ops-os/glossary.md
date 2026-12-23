@@ -127,6 +127,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | case | One piece of work about one or more entities, from opened to closed, started by an alert, a person or a schedule. | Dispatch | `Case`, `CaseState` | `work.<site>.case.*` | **incident**, **ticket**, issue, work order, **job** |
 | task | One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off, or cancelled when its case ends first. | Dispatch | `Task`, `TaskState` | `work.<site>.task.*` | **job**, assignment, action item, to-do |
 | process | A case's definition: its steps in order. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
+| process change | The steps a person gave a process on a screen, kept in Dispatch beside the site's setup. As a *draft* it does nothing; turned *on*, the next case follows it. Every case keeps the steps it opened with. | Dispatch | `ProcessChange` | `work.<site>.process.*` | workflow edit, process version, override (that is a rota's) |
 | step | One entry in a process; it becomes a task when the case reaches it. | Dispatch | `Step` | `data.step` | stage, phase, activity |
 | queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
@@ -138,7 +139,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
 | setup | What one site adds to a node: its processes and people in Dispatch, its policies in Helm, its assets and alarm records in Sigint. Sent whole over the piece's API, and replaced whole. *Onboarding* a site sends every piece its part. | Dispatch, Helm, Sigint | `Setup` | `work.<site>.setup.*`, `control.<site>.setup.*` | configuration (that is the node's file), tenant, profile |
 | single alarm | An alarm that a person adds or changes on its own, kept in Sigint beside each site's setup: one reading, one thing wrong with it, and its alarm record. | Sigint | `single_alarms` | | custom alarm, user alarm, one-off alarm |
-| draft | A single alarm that is kept and does nothing, so it may be unfinished. | Sigint | `stage: draft` | | pending alarm, template |
+| draft | A single alarm, or a change to a process, that is kept and does nothing, so it may be unfinished. | Sigint, Dispatch | `stage: draft` | | pending alarm, template |
 | trial | A single alarm that runs on live readings while nobody is told: Sigint lists when it would have gone off, until a person turns it on. *Trying* an alarm is different: that is on past readings, and saves nothing. | Sigint | `stage: trial`, `trial_until` | | test mode, silent mode, shadow (that is a monitor's) |
 | recipient rule | Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page. | Dispatch | `RecipientRule` | `work.<site>.recipient.*` | subscription, route, notification rule |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
@@ -246,6 +247,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.setup.removed` | Dispatch | What a site added was taken away | Built |
 | `work.recipient.changed` | Dispatch | A person said who hears about one alarm | Built |
 | `work.recipient.removed` | Dispatch | That was taken back, so the trigger and its process say again | Built |
+| `work.process.changed` | Dispatch | A person changed a process's steps, for the next case | Built |
+| `work.process.restored` | Dispatch | The site's own steps are back, for the next case | Built |
 | `control.command.requested` | Helm | A command was asked for | Built |
 | `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
 | `control.command.approved` | Helm | A person approved it | Built |
