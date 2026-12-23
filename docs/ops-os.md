@@ -86,7 +86,7 @@ Lattice ids join them.
 | **Memory** | Lessons, linked documents | Seer, with links in Lattice |
 
 Conn shows where things are with what they last said: it reads each hierarchy from Lattice (`GET
-/api/ns/<ns>/hierarchies/-/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
+/api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
 readings, Relay still doesn't know what is in which room, and Conn keeps neither.
 
 Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
