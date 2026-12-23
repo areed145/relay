@@ -156,19 +156,20 @@ class ModeKeeper:
         if value is not None and lookup(data, route.quality) == "bad":
             return False
         mode, now = None if value is None else str(value), now or utcnow()
+        at = min(env.time, now)  # one reading from a clock that is ahead must not make the next ones look old
         async with self._lock:
             old = await self.kept(site)
-            if old is not None and env.time < old.heard:
+            if old is not None and at < old.heard:
                 if mode != old.mode:
-                    log.info("site %s was in mode %s at %s, before what it has said since", site, mode, env.time)
+                    log.info("site %s was in mode %s at %s, before what it has said since", site, mode, at)
                 return False
             given = lookup(data, want.options)
             modes = tuple(str(m) for m in given) if isinstance(given, list) else old.modes if old else ()
             if old is not None and old.mode == mode and old.modes == modes:
-                await self._put(replace(old, heard=env.time))  # so one from before this is known to be late
+                await self._put(replace(old, heard=at))  # so one from before this is known to be late
                 return False
             same = old is not None and old.mode == mode
-            st = SiteMode(site, mode, old.since if old and same else env.time, env.time, now, want.ref, modes)
+            st = SiteMode(site, mode, old.since if old and same else at, at, now, want.ref, modes)
             await self.relay.publish(
                 CHANGED,
                 st.view() | {"was": old.mode if old else None},

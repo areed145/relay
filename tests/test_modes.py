@@ -84,7 +84,7 @@ async def test_what_changes_a_mode_and_what_does_not(nats_server: Server) -> Non
     route = svc.cfg.state.routes[0]
 
     async def hear(env: Envelope, now: datetime | None = None) -> bool:
-        return await svc.modes.heard(env, route, now)
+        return await svc.modes.heard(env, route, now or env.time)
 
     async def mode() -> Any:
         [m] = await svc.site_modes()
@@ -108,7 +108,37 @@ async def test_what_changes_a_mode_and_what_does_not(nats_server: Server) -> Non
         assert await hear(said(None, later(1501), quality="bad"))  # the helper was removed
         assert (await mode())[0] is None
 
+        assert await hear(said("home", later(50000)), later(1502))  # its clock was a month ahead, once
+        assert await mode() == ("home", later(1502).isoformat(), NAMES)
+        assert await hear(said("away", later(1503)))
+
         svc.cfg.modes["lake"].ref = "input_select.other"  # another reading is the mode now: what the old one said isn't it
         assert await svc.site_modes() == []
     finally:
         await svc.stop()
+
+
+async def test_a_mode_that_stays_is_said_again_each_day(nats_server: Server) -> None:
+    svc, heard, t = RelayService(cfg(nats_server.url)), [], utcnow()
+
+    async def on(env: Envelope) -> None:
+        heard.append(env.data)
+
+    await svc.start(guard=False)
+    try:
+        await svc.modes.heard(said("away", t - timedelta(days=3)), svc.cfg.state.routes[0], t - timedelta(days=3))
+    finally:
+        await svc.stop()
+    again = RelayService(svc.cfg)
+    await again.start(guard=False)
+    try:
+        await again.relay.consume("relay.*.mode.*", "test-modes", on, deliver="all")
+        await eventually(lambda: len(heard) == 2)
+        assert [(m["was"], m["mode"], m["since"]) for m in heard] == [
+            (None, "away", (t - timedelta(days=3)).isoformat()),
+            ("away", "away", (t - timedelta(days=3)).isoformat()),
+        ]
+        assert datetime.fromisoformat(heard[1]["said"]) >= t
+    finally:
+        await again.stop()
+    assert all(task.done() for task in again.modes.tasks)
