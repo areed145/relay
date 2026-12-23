@@ -24,6 +24,20 @@ services:
       - relay-data:/var/lib/relay
     depends_on: [nats]
     restart: unless-stopped
+  ntfy:                # pages to people's phones without Home Assistant; closed to anyone without an account
+    image: binwiederhier/ntfy:v2.38.4
+    command: ["serve"]
+    environment:
+      NTFY_BASE_URL: ${LAKE_NTFY_URL:-http://lake-nuc:8111}   # exactly the server as typed in the phone's ntfy app
+      NTFY_UPSTREAM_BASE_URL: https://ntfy.sh   # wakes iPhones: it gets a message's id and a hash, never its words
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 72h                  # a phone that was off still finds a page's words
+      NTFY_WEB_ROOT: disable
+    ports: ["8111:80"]
+    volumes: ["ntfy-data:/var/lib/ntfy"]
+    restart: unless-stopped
   entity-service:      # one-shot: the homelab entity service's things and links into Lattice's home namespace
     build: ..
     profiles: [tools]
@@ -43,3 +57,4 @@ services:
 volumes:
   nats-data:
   relay-data:
+  ntfy-data:
