@@ -251,6 +251,13 @@ def test_field_assets_are_one_select_per_kind() -> None:
     assert [a["select"]["kind"] for a in cfg["assets"]] == ["station", "compressor", "well"]
 
 
+def test_a_house_waits_out_a_delay_though_a_reading_repeats() -> None:
+    """Home Assistant sends only changes, so without ``holds`` a fridge that stays at 10.0 isn't seen to have stayed there."""
+    cfg = yaml.safe_load((DRILL / "freezer" / "sigint" / "assets.yaml").read_text())
+    limits = {(a["id"], role): lim for a in cfg["assets"] for role, lim in a.get("limits", {}).items()}
+    assert [k for k, lim in limits.items() if "on_delay" in lim and not lim.get("holds")] == []
+
+
 def test_the_sensor_named_for_an_area_measures_it() -> None:
     ha = _loader()
     reg = ha.read_dir(DRILL / "freezer" / "sample" / "ha-lake")

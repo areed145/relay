@@ -36,6 +36,9 @@ state:                  # last values (relay state <entity>) and liveness (relay
       components:
         temperature: {stale_after: 15m, expire_after: 1h}   # the kitchen sensor reports every few minutes
         door: {stale_after: 12h, expire_after: 7d}           # when it changes, and each reread_every
+        light: {stale_after: 12h, expire_after: 7d}
+        switch: {stale_after: 12h, expire_after: 7d}
+        outlet: {stale_after: 12h, expire_after: 7d}
 liveness:               # every node says it is there; the hub publishes relay.lake.site.quiet when one stops
   interval: 20s
   grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
@@ -55,7 +58,8 @@ bridges:
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
     # what these are now, read again on each connection: a close or a return of power missed meanwhile would mislead
-    reread: [door, garage_door, opening, window, lock, sensor.ups_status_data]
+    reread: [door, garage_door, opening, window, lock, light, switch, outlet, sensor.ups_status_data]
+    reread_connect: [temperature]     # on each connection only: a dead thermometer keeps its last value in Home Assistant
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
                token_env: LATTICE_TOKEN}
@@ -77,8 +81,7 @@ bridges:
          words: {OB: 0, OL: 1}}
 
   # Pages to people's phones, with a link into Conn. Dispatch decides who is paged and what it says (its config's on_call
-  # and paging). `people` is how each person starts: in Conn, under How to reach me, they turn on notifications for their
-  # phone, or put themselves on ntfy, test it, and take Home Assistant away once a test page arrived. Going back there to how the site has it is the way back.
+  # and paging). `people` is how each person starts; in Conn, under How to reach me, they can put their own ways in its place.
   - name: pager
     type: notify
     channels:
@@ -87,12 +90,13 @@ bridges:
         url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
         token_env: LAKE_HA_TOKEN
       conn: {type: webpush, key_env: WEBPUSH_KEY}   # notifications from Conn on the Home Screen. Offered once there is a key
-      ntfy: {type: ntfy, url: "http://ntfy", token_env: NTFY_TOKEN}   # the server beside Relay: docs/how-to/page-people.md
+      # off, as the server beside Relay is, until somebody turns both on: docs/how-to/page-people.md
+      ntfy: {type: ntfy, url: "http://ntfy", token: "${NTFY_TOKEN:-}", choose: "${LAKE_NTFY:-false}"}
     people:
       adam: {homeassistant: mobile_app_adams_phone}   # notify.<service>: rename to match the phone in Home Assistant
     links:
-      case: "${LAKE_CONN_URL:-http://lake-nuc:8110}/m/#/case/{case_id}"
-      triage: "${LAKE_CONN_URL:-http://lake-nuc:8110}/m/#/"
-      reach: "${LAKE_CONN_URL:-http://lake-nuc:8110}/m/#/reach/{test}"
+      case: "http://lake-nuc:8110/m/#/case/{case_id}"
+      triage: "http://lake-nuc:8110/m/#/"
+      reach: "http://lake-nuc:8110/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}

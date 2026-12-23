@@ -9,12 +9,13 @@ assets:
   - place: ha_area=lake/kitchen            # the area in Home Assistant, by its area id
     id: lake-kitchen
     limits:
-      # low is in the unit Home Assistant reports, here °F. Readings come only when the value changes, hence 6h
-      temperature: {low: 60, on_delay: 15min, silent_after: 6h}
+      # low is in the unit Home Assistant reports, here °F. Readings come only when the value changes, hence 6h, and
+      # hence holds: a kitchen that stays at 56 says so once, and has still been cold for 15 minutes
+      temperature: {low: 60, on_delay: 15min, holds: true, silent_after: 6h}
   - entity: ha_device=lake/a1b2c3d4e5f60718293a4b5c6d7e8f90      # the kitchen fridge
     id: lake-kitchen-fridge
     limits:
-      temperature: {high: 7, on_delay: 20min}
+      temperature: {high: 7, on_delay: 20min, holds: true, silent_after: 6h}
   # One Home Assistant entity each. A door and a UPS report only when they change, so their last word holds. Relay reads
   # them again each hour (reread_every on its lake-ha bridge), so a day with no reading means unavailable, not unused.
   # Without reread_every, silent_after would call every door nobody used for a day broken.
@@ -29,7 +30,7 @@ assets:
   - entity: ha_entity=lake/sensor.outdoor_temperature
     id: lake-outside
     limits:
-      temperature: {low: 40, on_delay: 30min}
+      temperature: {low: 40, on_delay: 30min, holds: true, silent_after: 6h}
   - entity: ha_entity=lake/sensor.bedroom_temperature               # only that it still reports
     id: lake-bedroom
     limits:

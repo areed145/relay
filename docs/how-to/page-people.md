@@ -69,7 +69,8 @@ on one server.
 themselves a test page and say it arrived. Relay keeps that in its store, so loading the config again leaves it alone, and one
 tap goes back to the site's. The channels and their passwords stay in the config.
 
-- **They choose from the site's channels.** `choose: false` on a channel keeps people from putting themselves on it. A
+- **They choose from the site's channels.** `choose: false` on a channel keeps people from putting themselves on it; anyone who
+  already did stays. A
   `webhook` needs `choose: true` to be offered, because Relay can't know what a page through it costs.
 - **A channel you take out of the config** is skipped, and shows as not working until its person removes it. With no other way
   left, their pages go by the config.
@@ -182,10 +183,10 @@ needs Android phones, or a browser left open.
 
 ### At the lake house
 
-`deploy/docker-compose.hub.yml` runs the server beside Relay, on port 8111, and `deploy/relay.hub.yaml` has it as a channel.
-Nobody is on it until they put themselves there, so loading the config changes nobody's pages.
+`deploy/docker-compose.hub.yml` can run the server beside Relay, on port 8111, and `deploy/relay.hub.yaml` has it as a channel.
+Both are off: `up` starts no ntfy, and Conn doesn't offer it. Turning them on moves nobody's pages until they put themselves there.
 
-1. Start the server, and make the accounts. Run these one at a time, because each `user add` asks for a password:
+1. Set `COMPOSE_PROFILES=ntfy` and `LAKE_NTFY=true` in `hub.env`. Then start the server, and make the accounts. Run these one at a time, because each `user add` asks for a password:
 
     ```bash
     cd deploy
@@ -203,6 +204,9 @@ Nobody is on it until they put themselves there, so loading the config changes n
 3. In Conn, under **How to reach me**, add `ntfy` with the topic, for every page. Home Assistant still gets them too.
 4. Send a test page through `ntfy`, with the phone on the house's network and again away from it, and tap it.
 5. Remove Home Assistant there. **Go back to how the site has it** undoes that.
+
+To turn it off again, have everyone take `ntfy` off **How to reach me** first: `LAKE_NTFY` only stops it being offered. Then run
+`hub rm -sf ntfy`, empty the two settings, and run `hub up -d relay`.
 
 ## Teams
 

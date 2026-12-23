@@ -9,11 +9,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
   one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
-  offers it once `WEBPUSH_KEY` is set, and `LAKE_CONN_URL` says where a page opens Conn. New extra `webpush`.
+  offers it once `WEBPUSH_KEY` is set. New extra `webpush`.
+- `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
+  takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
+- `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm
+  didn't page and close, or if anything paged that shouldn't have (#63).
+- `sim/lake/sim.py --day outages` takes Home Assistant, each piece, NATS, the historian and the whole server down while alarms go on (#63).
 - The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
   Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
-- The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
-  Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
+- The lake's deploy files can run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant
+  (#258). It is off, and not offered in Conn, until `hub.env` turns it on (#282). Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
   reach the server when a page comes, or it shows only *New message*, without a sound.
 - How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
@@ -64,6 +69,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has
+  used yet has a value: Conn's alarm form knows it is on or off, and an alarm on a lamp that was already on works (#274).
+- The home milestone's test is a simulated day and then three real days at the lake, in place of 30 days at both houses (#66).
 - After a page, its "cleared" note and withdrawal follow it to every phone it rang, even when its person has changed how they
   are reached since (#223).
 - Relay connects to Postgres again after it restarts, where every read and write failed until Relay did (#223).
@@ -85,6 +93,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
+  Home Assistant bridge, on in the lake's and the other house's files (#276).
+- At the lake, a thermometer that settles past its limit alarms after its delay. It waited for the next reading, and Home Assistant
+  sends none while the value repeats: a fridge in the simulated day rang 41 minutes after it warmed (#272). A fridge or outside sensor
+  that stops reporting for 6 hours is now a quiet page, as the kitchen's and bedroom's are.
 - `examples/kinds/work.yaml` has Dispatch's `work.process.changed` and `work.process.restored`, so a hub that loads its kinds from the
   repo takes them. The conventions check now says when a copy of another piece's kinds falls behind (#256).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and

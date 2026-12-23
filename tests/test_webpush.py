@@ -85,7 +85,6 @@ async def test_only_the_browser_can_read_a_page_and_the_service_knows_who_sent_i
         "link": "https://conn/m/#/case/7",
         "tag": "case-7",
         "quiet": False,
-        "ask": True,
     }
     assert req.headers["urgency"] == "high" and int(req.headers["ttl"]) > 0 and len(req.headers["topic"]) == 32
     token, public = req.headers["authorization"].removeprefix("vapid t=").split(", k=")
@@ -103,7 +102,6 @@ async def test_quiet_and_later_pages() -> None:
     for more in ({"quiet": True}, {"quiet": True, "update": True}, {"quiet": True, "cleared": True}):
         await c.send(Page("Door", "Open", "", "case-7", to="adam", **more), b.address)  # type: ignore[arg-type]
     assert [b.read(r.content)["quiet"] for r in sent] == [True] * 3
-    assert not any(b.read(r.content)["ask"] for r in sent)
     assert {r.headers["urgency"] for r in sent} == {"normal"}
     assert ["topic" in r.headers for r in sent] == [True, False, True]  # an update must not replace a page not yet delivered
     assert not c.shows(Page("t", "m", "", "x", withdraw=True))

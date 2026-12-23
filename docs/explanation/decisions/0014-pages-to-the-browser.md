@@ -23,5 +23,5 @@ notifications for one, on an iPhone too once it is on the Home Screen. Something
 
 ## Consequences
 
-Answering stays in Conn, as decision 10 says. A button on a notification runs in Conn's own page, as whoever is signed in there, so
+Answering stays in Conn, as decision 10 says. A button on a notification, if there is one some day, runs in Conn's own page, as whoever is signed in there, so
 there is still no credential in a page.

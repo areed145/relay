@@ -38,6 +38,7 @@ from email.utils import formatdate, make_msgid, parseaddr
 from typing import Any, ClassVar
 
 import httpx
+from pydantic import TypeAdapter, ValidationError
 
 from .templating import fill
 
@@ -80,6 +81,11 @@ class Channel(abc.ABC):
     def __init__(self, name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> None:
         self.name = name
         self.options = options
+        choose = options.get("choose")
+        try:  # from the environment it comes as text, and "false" has to mean it
+            self._choose = None if choose is None else TypeAdapter(bool).validate_python(choose)
+        except ValidationError:
+            raise ValueError(f"channel {name!r}: choose is true or false") from None
 
     @abc.abstractmethod
     async def send(self, page: Page, address: str) -> None:
@@ -111,7 +117,7 @@ class Channel(abc.ABC):
     @property
     def open(self) -> bool:
         """Whether a person may put themselves on this channel."""
-        return bool(self.options.get("choose", self.chosen))
+        return self.chosen if self._choose is None else self._choose
 
     def check_chosen(self, address: str) -> None:
         """As :meth:`check`, for an address a person typed: nothing but one plain address."""

@@ -283,8 +283,8 @@ mode and every reflex that must work with the network down; Ops OS supervises an
    ([#56](https://github.com/areed145/relay/issues/56)) and a hold one tap away ([#69](https://github.com/areed145/relay/issues/69)).
 8. **Hand over and learn:** handover ([#50](https://github.com/areed145/relay/issues/50)), decision records
    ([#52](https://github.com/areed145/relay/issues/52)) and reviews ([#59](https://github.com/areed145/relay/issues/59)).
-9. **Drill, then run:** a recorded failure through the simulation site ([#63](https://github.com/areed145/relay/issues/63)),
-   then 30 days for real ([#66](https://github.com/areed145/relay/issues/66)).
+9. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
+   then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
 Steps 1 and 2 can start now. Steps 3 and 4 are the critical path: nothing downstream has real work until Sigint's
 alarms are on Relay.

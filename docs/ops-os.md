@@ -278,7 +278,7 @@ Each piece's docs have the same three pages under Project, for its own share of 
 
 One [milestone](https://github.com/areed145/relay/milestones) per phase in Relay's repo, with an issue for each
 piece of work, labeled with the repo where it lands. The phases come together in four releases: a thin loop at home,
-deciding well, the home on Ops OS for 30 days, and work. See the [plan](ops-os/plan.md#releases) and the
+deciding well, the home on Ops OS, and work. See the [plan](ops-os/plan.md#releases) and the
 [roadmap](ops-os/roadmap.md).
 
 ## Gaps

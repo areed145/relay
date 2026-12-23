@@ -288,6 +288,53 @@ async def test_home_assistant_bridge_reads_doors_again_while_connected(
         await svc.stop()
 
 
+async def test_home_assistant_bridge_reads_thermometers_again_only_on_connection(
+    nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A room that warmed up meanwhile is known at once, and a dead thermometer isn't made to look alive each hour (#276)."""
+    import websockets
+
+    asked: list[int] = []
+
+    def state(entity_id: str, kind: str, value: str, changed: str) -> dict[str, Any]:
+        return {"entity_id": entity_id, "state": value, "attributes": {"device_class": kind}, "last_changed": changed,
+                "last_updated": changed, "context": {"id": f"ctx-{value}"}}  # fmt: skip
+
+    async def fake_ha(ws: Any) -> None:
+        await ws.send(json.dumps({"type": "auth_required"}))
+        await ws.recv()
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        await ws.recv()
+        for _ in range(3):
+            ask = json.loads(await ws.recv())
+            asked.append(ask["id"])
+            now = [state("sensor.kitchen", "temperature", "67.1", "2026-12-20T20:07:00+00:00"),
+                   state("binary_sensor.front_door", "door", "off", "2026-12-20T19:00:00+00:00")]  # fmt: skip
+            await ws.send(json.dumps({"id": ask["id"], "type": "result", "success": True, "result": now}))
+        await asyncio.sleep(10)
+
+    async with websockets.serve(fake_ha, "127.0.0.1", 0) as ha:
+        monkeypatch.setenv("HA_TOKEN", "ha-secret")
+        svc = RelayService(standalone_config(nats_server.url), registry)
+        await svc.start(guard=False)
+        port = next(iter(ha.sockets)).getsockname()[1]
+        spec = {"name": "lake-ha", "type": "homeassistant", "url": f"ws://127.0.0.1:{port}", "reread": ["door"],
+                "reread_every": "1s", "reread_connect": ["temperature"]}  # fmt: skip
+        task = asyncio.create_task(build(svc.relay, BridgeConfig.model_validate(spec)).run())
+
+        async def all_said() -> bool:
+            return len(await svc.messages("ha.>")) == 5  # the door when it changed and at each of three answers
+
+        await eventually(all_said, timeout=8)
+        task.cancel()
+        got = await svc.messages("ha.>")
+        assert len(asked) == 3
+        [kitchen] = [m for m in got if m["data"]["entity_id"] == "sensor.kitchen"]
+        assert kitchen["data"]["new_state"]["state"] == "67.1" and kitchen["data"]["old_state"] is None
+        assert kitchen["time"].startswith("2026-12-20T20:07:00")  # when it changed, so silence still counts from there
+        await svc.stop()
+
+
 def test_an_answer_is_never_from_the_future() -> None:
     soon = utcnow() + timedelta(hours=6)
     read = read_at([{"last_changed": "2026-12-20T20:00:00+00:00", "last_updated": None}, {"last_updated": soon.isoformat()}])

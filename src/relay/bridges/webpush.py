@@ -129,8 +129,6 @@ class WebPush(HttpChannel):
             "link": page.link,
             "tag": page.tag,
             "quiet": page.quiet,
-            # a case somebody has to answer: a browser that can puts the answers on the notification
-            "ask": bool(page.to) and not (page.quiet or page.cleared),
         }
         headers = {
             "Authorization": f"vapid t={self._token(url)}, k={self.public}",

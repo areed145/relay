@@ -39,7 +39,8 @@ bridges:
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather]
     # what these are now, read again on each connection: a leak or an unlocked door missed meanwhile would mislead
-    reread: [door, garage_door, opening, window, lock, moisture]
+    reread: [door, garage_door, opening, window, lock, light, switch, outlet, moisture]
+    reread_connect: [temperature]     # on each connection only: a dead thermometer keeps its last value in Home Assistant
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     # Lattice is at the hub's house. While the link is down, messages go out with the last ids known, and one in 30 s waits for it
     entities: {enabled: "${HEWIE_LATTICE:-true}", lattice: "http://${HEWIE_LATTICE_HOST:-lake-nuc}:8095", namespace: home,
