@@ -89,7 +89,7 @@ bridges:
         type: homeassistant
         url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
         token_env: LAKE_HA_TOKEN
-      conn: {type: webpush, key_env: WEBPUSH_KEY}   # notifications from Conn on the Home Screen. Offered once there is a key
+      conn: {type: webpush}   # notifications from Conn on the Home Screen, offered once hub.env has WEBPUSH_KEY
       # off, as the server beside Relay is, until somebody turns both on: docs/how-to/page-people.md
       ntfy: {type: ntfy, url: "http://ntfy", token: "${NTFY_TOKEN:-}", choose: "${LAKE_NTFY:-false}"}
     people:
