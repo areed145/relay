@@ -50,6 +50,7 @@ class Note:
     after: float = 0
     early: float = 0  # as in Alarm
     over: bool = False  # it says that the trouble is over, and is due then
+    maybe: float = 0  # it may be this much later, or lost, since what tells of it is down
 
 
 @dataclass
@@ -75,6 +76,13 @@ def warm(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
 def door(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
     notes = [Note("Front Door opened"), Note("Front Door closed", over=True)]
     return Trouble(at, lasts, DOOR, {"state": "on"}, {"state": "off"}, [*notes, *expect])
+
+
+def opens_unheard(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
+    """A door that opens while what would tell of it is down: the alarm must still come, the note that it opened may not."""
+    t = door(at, lasts, *expect)
+    t.expect[0] = Note("Front Door opened", maybe=10 * MINUTE)
+    return t
 
 
 def power(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
@@ -155,6 +163,7 @@ OUTAGES = [
     down(4.55, 10, "relay"),
     warm(6, 80, fridge()),
     down(6.1, 10, "nats"),
+    opens_unheard(6.15, 50, left_open(late=5)),
     door(8, 50, left_open(late=15)),
     down(8.05, 20, "sigint"),
     power(9.5, 50, outage(late=20)),
@@ -313,9 +322,11 @@ def judge(trouble: list[Trouble], person: Person) -> list[str]:
         for x in t.expect:
             what = f"{clock(t.began)} '{x.title}'"
             if isinstance(x, Note):
-                late = SLACK if t.thing == DOOR else slack(t)  # a door that opens is told at once, without Sigint
+                late = x.maybe + (SLACK if t.thing == DOOR else slack(t))  # a door that opens is told at once, without Sigint
                 due = (t.ended if x.over else t.began) + x.after
                 hit = next((p for p in unclaimed if p["title"] == x.title and -x.early - 5 <= when(p) - due <= late), None)
+                if hit is None and x.maybe:
+                    continue
                 if hit is None:
                     wrong.append(f"{what}: no page, or not in time")
                     continue
@@ -351,7 +362,7 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
         elif not -5 <= over[0] <= slack(s.trouble) + s.alarm.slow:
             wrong.append(f"the phone said it was over {over[0] / MINUTE:.0f} minutes after it was")
     else:
-        if len(rings) != 1 and not s.alarm.again:
+        if len(rings) != 1 and not (s.alarm.again or s.alarm.late):  # a page that was held up comes with its repeat
             wrong.append(f"it rang {len(rings)} times, though it was answered after {ANSWERS / MINUTE:.0f} minutes")
         if notes:
             wrong.append(f"it was answered, and still left {notes}")

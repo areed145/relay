@@ -30,6 +30,9 @@ coming, and one that is ``unavailable`` has none that say anything, so whoever j
 A thermometer whose battery died can keep its last state in Home Assistant, and reading that again each hour would make it
 look alive. So it goes in ``reread_connect``: what changed while the connection was down is heard, as of when it changed.
 
+When NATS dies, a message on its way to it is lost. After any that couldn't be published, everything read again on a
+connection is read again, until it goes out.
+
 The time on the envelope is Home Assistant's ``time_fired``. Messages are published durably, so
 when the house's link to the hub drops they wait in the site's stream and arrive when it comes back.
 
@@ -39,8 +42,10 @@ Calling Home Assistant services (lights, locks, HVAC) is control, and belongs to
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import os
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -50,6 +55,7 @@ from . import Bridge
 
 STATE_KIND = "ha.state.changed"
 EVENT_KIND = "ha.event.fired"
+CATCH_UP_S = 15.0  # after a message couldn't be published, how long until everything is read again
 BAD_STATES = frozenset({"unavailable", "unknown"})
 
 
@@ -196,43 +202,77 @@ class HomeAssistantBridge(Bridge):
             for i, et in enumerate(events, start=1):
                 await ws.send(json.dumps({"id": i, "type": "subscribe_events", "event_type": et}))
         self.log.info("subscribed to %s", events)
-        reread = len(events) + 1 if self.options.get("reread") or self.options.get("reread_connect") else None
-        if reread:  # asked after subscribing, so a change in between is heard twice rather than never
-            await ws.send(json.dumps({"id": reread, "type": "get_states"}))
+        ids = itertools.count(len(events) + 1)
+        whole: set[int] = set()  # the questions whose answer says what changed unheard, not only what is so now
+        dropped = asyncio.Event()
+
+        async def ask(missed: bool) -> None:
+            n = next(ids)
+            if missed:
+                whole.add(n)
+            await ws.send(json.dumps({"id": n, "type": "get_states"}))
+
+        async def say(events: list[dict[str, Any]]) -> None:
+            for event in events:
+                if not await self._publish(event):
+                    dropped.set()
+                    return  # the rest would wait as long for nothing; all of it is asked for again
+
         every = self._every()
-        asking = asyncio.create_task(self._ask(ws, reread, every)) if reread and every else None
+        asking: list[asyncio.Task[None]] = []
+        if self.options.get("reread") or self.options.get("reread_connect"):
+            await ask(True)  # after subscribing, so a change in between is heard twice rather than never
+            asking.append(asyncio.create_task(self._catch_up(ask, dropped, whole)))
+            if every:
+                asking.append(asyncio.create_task(self._ask(ask, every)))
         try:
             async for raw in ws:
                 msg = json.loads(raw)
-                if reread and msg.get("type") == "result" and msg.get("id") >= reread:
+                if msg.get("type") == "result" and msg.get("id", 0) > len(events):
                     if not msg.get("success"):
                         self.log.warning("could not read the current states: %s", msg.get("error"))
                     states = msg.get("result") or []
-                    if msg["id"] == reread:
-                        for event in self.current(states):
-                            await self._publish(event)
+                    if msg["id"] in whole:
+                        whole.discard(msg["id"])
+                        await say(self.current(states))
                     if every and (at := read_at(states)):
-                        for event in self.current(states, at):
-                            await self._publish(event)
+                        await say(self.current(states, at))
                 elif msg.get("type") == "event" and self.wanted(event := msg.get("event") or {}):
-                    await self._publish(event)
+                    await say([event])
         finally:
-            if asking:
-                asking.cancel()
+            for task in asking:
+                task.cancel()
 
-    async def _ask(self, ws: Any, last: int, every: float) -> None:
+    async def _ask(self, ask: Callable[[bool], Awaitable[None]], every: float) -> None:
         """Ask for every state again each ``every`` seconds; the answers arrive among the events."""
         while True:
             await asyncio.sleep(every)
-            last += 1
             try:
-                await ws.send(json.dumps({"id": last, "type": "get_states"}))
+                await ask(False)
             except Exception as e:  # the connection is gone, and the session that reads it is ending too
                 self.log.debug("could not ask for the states again: %s", e)
                 return
 
-    async def _publish(self, event: dict[str, Any]) -> None:
+    async def _catch_up(self, ask: Callable[[bool], Awaitable[None]], dropped: asyncio.Event, whole: set[int]) -> None:
+        """After something couldn't be published, as while NATS restarts, ask what is so now, until it all goes out. Never
+        twice at once: each failure holds up the reader, so answers would pile up behind the events and all go out later."""
+        while True:
+            await dropped.wait()
+            await asyncio.sleep(CATCH_UP_S)
+            if whole:
+                continue
+            dropped.clear()
+            try:
+                await ask(True)
+            except Exception as e:
+                self.log.debug("could not ask for the states again: %s", e)
+                return
+
+    async def _publish(self, event: dict[str, Any]) -> bool:
+        """Whether that is the end of it: published, or refused for what it says, which no later try would change."""
         try:
             await self.relay.publish_envelope(await self.translate(event))
         except Exception as e:
             self.log.warning("dropped %s: %s", event.get("event_type"), e)
+            return isinstance(e, ValueError)
+        return True

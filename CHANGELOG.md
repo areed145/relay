@@ -90,6 +90,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
+  reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
   Home Assistant bridge, on in the lake's and the other house's files (#276).
 - At the lake, a thermometer that settles past its limit alarms after its delay. It waited for the next reading, and Home Assistant

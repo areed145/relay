@@ -46,6 +46,11 @@ A thermometer is one of those: with a dead battery it can go on showing its last
 alive. `reread_connect` names what is read again on each connection only, as of when it last changed. A kitchen that warmed up
 while the server had no power is then known to be warm at once, and one whose sensor died still goes silent.
 
+When NATS dies, a message on its way to it is lost, though the connection to Home Assistant is fine. After any message it
+couldn't publish, the bridge reads the same states again until they go out, so a door that opened just then is known soon after
+NATS is back, as of when it opened. Its alarm is then on time, but a quiet note that it opened is not sent: that is told of a
+change, and what is read again has no `old_state`.
+
 ## MQTT
 
 NATS speaks MQTT itself, so devices (zigbee2mqtt, ESPHome, Shelly) publish straight to the hub or a leaf node, and

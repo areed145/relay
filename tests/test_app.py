@@ -335,6 +335,68 @@ async def test_home_assistant_bridge_reads_thermometers_again_only_on_connection
         await svc.stop()
 
 
+async def test_a_change_that_could_not_be_published_is_read_again(
+    nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As when NATS dies with a message on its way: Home Assistant's connection never noticed, so it won't say it again (#277)."""
+    import websockets
+
+    monkeypatch.setattr("relay.bridges.homeassistant.CATCH_UP_S", 0.3)
+    shut, opened = "2026-12-20T19:00:00+00:00", "2026-12-20T20:07:00+00:00"
+    now = {"entity_id": "binary_sensor.front_door", "state": "off", "attributes": {"device_class": "door"},
+           "last_changed": shut, "context": {"id": "ctx-off"}}  # fmt: skip
+    opens, connections = asyncio.Event(), []
+
+    async def fake_ha(ws: Any) -> None:
+        connections.append(ws)
+        await ws.send(json.dumps({"type": "auth_required"}))
+        await ws.recv()
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        sub = json.loads(await ws.recv())
+
+        async def tell() -> None:
+            await opens.wait()
+            old = dict(now)
+            now.update(state="on", last_changed=opened, context={"id": "ctx-on"})
+            event = {"event_type": "state_changed", "time_fired": opened, "context": now["context"],
+                     "data": {"entity_id": now["entity_id"], "old_state": old, "new_state": now}}  # fmt: skip
+            await ws.send(json.dumps({"id": sub["id"], "type": "event", "event": event}))
+
+        telling = asyncio.create_task(tell())
+        async for raw in ws:
+            await ws.send(json.dumps({"id": json.loads(raw)["id"], "type": "result", "success": True, "result": [now]}))
+        telling.cancel()
+
+    async with websockets.serve(fake_ha, "127.0.0.1", 0) as ha:
+        monkeypatch.setenv("HA_TOKEN", "ha-secret")
+        svc = RelayService(standalone_config(nats_server.url), registry)
+        await svc.start(guard=False)
+        port = next(iter(ha.sockets)).getsockname()[1]
+        spec = {"name": "lake-ha", "type": "homeassistant", "url": f"ws://127.0.0.1:{port}", "reread": ["door"]}
+        bridge = build(svc.relay, BridgeConfig.model_validate(spec))
+        publish, lost = svc.relay.publish_envelope, []
+
+        async def failing(env: Envelope, **kw: Any) -> Envelope:
+            if (env.data.get("new_state") or {}).get("state") == "on" and len(lost) < 2:  # the change, then the first try after
+                lost.append(env)
+                raise TimeoutError("nats: timeout")
+            return await publish(env, **kw)
+
+        monkeypatch.setattr(svc.relay, "publish_envelope", failing)
+        task = asyncio.create_task(bridge.run())
+
+        async def said(state: str) -> bool:
+            return any(m["data"]["new_state"]["state"] == state for m in await svc.messages("ha.>"))
+
+        await eventually(lambda: said("off"))
+        opens.set()
+        await eventually(lambda: said("on"))
+        task.cancel()
+        [door] = [m for m in await svc.messages("ha.>") if m["data"]["new_state"]["state"] == "on"]
+        assert door["time"].startswith("2026-12-20T20:07:00") and len(lost) == 2 and len(connections) == 1
+        await svc.stop()
+
+
 def test_an_answer_is_never_from_the_future() -> None:
     soon = utcnow() + timedelta(hours=6)
     read = read_at([{"last_changed": "2026-12-20T20:00:00+00:00", "last_updated": None}, {"last_updated": soon.isoformat()}])
