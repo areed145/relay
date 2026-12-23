@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
+  one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
+  offers it once `WEBPUSH_KEY` is set, and `LAKE_CONN_URL` says where a page opens Conn. New extra `webpush`.
 - The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
   Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
 - The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).

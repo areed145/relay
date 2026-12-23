@@ -241,7 +241,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through ntfy, Teams, email or Home Assistant | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

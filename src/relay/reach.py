@@ -106,7 +106,7 @@ class Reach:
             "version": row.version if row else 0,
             "changed": {"by": row.by, "at": row.at} if row else None,
             "channels": [
-                {"name": c.name, "type": c.type, "address_is": c.address_is, "addresses": found}
+                {"name": c.name, "type": c.type, "address_is": c.address_is, "addresses": found} | c.offer()
                 for c, found in zip(offered, lists, strict=True)
             ],
         }
@@ -131,7 +131,9 @@ class Reach:
         tries = {(t.channel, t.address): t for t in self.store.tries(name)} if ways else {}
         out = [_way(w, tries.get((w.channel, w.address))) for w in ways]
         for w in out:
-            if w["channel"] not in self.pager.channels:
+            channel = self.pager.channels.get(w["channel"])
+            w["name"] = channel.named(w["address"]) if channel else w["address"]
+            if channel is None:
                 w |= {"state": "failing", "problem": f"this site has no {w['channel']} now"}
         return out
 

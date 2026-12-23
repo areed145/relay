@@ -1,11 +1,12 @@
 # Page people
 
 Dispatch decides who is paged, when and in what words. This sets up how a page reaches them: through
-[ntfy](https://ntfy.sh), Microsoft Teams, email, Home Assistant, or any pager with an HTTP API. None needs another, so a
+Conn itself, [ntfy](https://ntfy.sh), Microsoft Teams, email, Home Assistant, or any pager with an HTTP API. None needs another, so a
 site uses what it is allowed to run.
 
 | Channel | Runs | Without a sound | Replaces the page before | Takes a page away |
 |---|---|---|---|---|
+| `webpush` | In Conn, on a phone or in a browser | Yes | Yes | No |
 | `ntfy` | On your own server, or ntfy.sh | Yes | Yes[^ios] | Yes[^ios] |
 | `teams` | In your Microsoft 365 | No | No | No |
 | `email` | On any mail server | No | No, but one thread per case | No |
@@ -90,6 +91,38 @@ Relay's store being down holds up no page: it goes by the ways last read, or the
 
 A way for `when: unanswered` alone doesn't count: a first page wouldn't use it. Conn warns beside who is on call about everyone who isn't
 `confirmed`.
+
+## Conn
+
+Conn's phone page can get pages itself, on an iPhone's Home Screen or in a browser, with no other app. This is web push.
+
+1. Give Relay a key, and offer the channel:
+
+    ```bash
+    echo "WEBPUSH_KEY=$(openssl rand -hex 32)"   # into Relay's environment, and your password manager
+    ```
+
+    ```yaml
+        channels:
+          conn: {type: webpush, key_env: WEBPUSH_KEY}
+    ```
+
+2. Give Conn an [HTTPS address](https://areed145.github.io/conn/how-to/notifications/): browsers allow notifications nowhere else. Use
+   it in `links`.
+3. Each person opens Conn there, on each device, and turns notifications on under **How to reach me**.
+
+| Setting | Default | |
+|---|---|---|
+| `key_env` | `WEBPUSH_KEY` | Any secret of 32 characters or more. **With another one, everybody has to turn notifications on again.** Without one the channel isn't offered |
+| `contact` | Relay's docs | An `https:` or `mailto:` address where a push service can reach whoever runs this |
+
+- **What leaves the site:** Apple, Google, Mozilla or Microsoft carries each page to its own browser. It is encrypted so only that
+  browser can read it. They see which browser, when, how long it is and how urgent. Relay sends nowhere else.
+- **The words arrive wherever the phone has internet.** Opening the page needs Conn.
+- **A page is an ordinary notification**, which the phone's own settings for Conn can silence. It never passes a Focus or the mute
+  switch. A quiet page makes no sound.
+- **A page waits a day** for a phone that is off, and then only the newest about a case.
+- **Where notifications were turned off**, Relay says so the next time it sends one, and the way shows as failing.
 
 ## ntfy
 
