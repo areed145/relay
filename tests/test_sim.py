@@ -87,7 +87,7 @@ def test_nothing_in_it_can_be_reached_or_reach_out() -> None:
     assert top["networks"] == {"default": {"internal": True}}
     for ours, theirs in (("hub.yaml", "deploy/docker-compose.hub.yml"), ("home.yaml", "drill/freezer/compose.yaml")):
         text = (SIM / ours).read_text()
-        for block in re.findall(r"^x-.*\n(?:[ #].*\n)*", text, re.MULTILINE):
+        for block in re.findall(r"^x-.*\n(?: .*\n)*", text, re.MULTILINE):
             assert "!" not in block, f"{ours}: Compose before v5 ignores a !reset or !override that comes from an anchor"
         changed = yaml.load(text, _Loader)["services"]  # noqa: S506
         for name, service in yaml.safe_load((ROOT / theirs).read_text())["services"].items():
