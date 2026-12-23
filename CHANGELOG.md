@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How a sentence becomes a draft alarm, from Conn through Seer to Sigint, on the architecture page (#226).
 - Operating modes (#48). `modes` in the hub's config names the reading that is each site's mode, such as a Home Assistant
   `input_select`. The hub publishes `relay.<hub>.mode.changed` when it changes, and `GET /api/modes`, `relay modes` and the MCP tool
   `modes` give it. *Operating mode* in the glossary, and why it is a reading in decision record 13.
