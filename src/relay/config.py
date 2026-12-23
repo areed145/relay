@@ -234,6 +234,13 @@ class LivenessConfig(Model):
         return parse_duration(s.interval or self.interval).total_seconds(), s.grace or self.grace
 
 
+class ModeSource(Model):
+    """Which reading is a site's operating mode: ``ref`` as a state route finds it (``input_select.house_mode``)."""
+
+    ref: str
+    options: str = "new_state.attributes.options"  # where in its payload the names it chooses from are
+
+
 class SpaceConfig(Model):
     """When this node says it is running out of room, while messages are still being stored."""
 
@@ -283,6 +290,7 @@ class Config(Model):
     state: StateConfig = Field(default_factory=StateConfig)
     liveness: LivenessConfig = Field(default_factory=LivenessConfig)
     space: SpaceConfig = Field(default_factory=SpaceConfig)
+    modes: dict[str, ModeSource] = Field(default_factory=dict)  # a hub's: each site's operating mode
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")
@@ -308,6 +316,12 @@ class Config(Model):
                 t.sites.append(t.hub_site)
         if unknown := set(self.liveness.sites) - set(t.sites):
             raise ValueError(f"liveness.sites names sites not in topology.sites: {sorted(unknown)}")
+        if unknown := set(self.modes) - set(t.sites):
+            raise ValueError(f"modes names sites not in topology.sites: {sorted(unknown)}")
+        if self.modes and t.role is Role.LEAF:
+            raise ValueError("modes is for the hub, which says every site's: a leaf has none")
+        if self.modes and not self.state.enabled:
+            raise ValueError("modes needs state.enabled: a mode is one of the readings state.routes finds")
         names = [b.name for b in self.bridges]
         if len(names) != len(set(names)):
             raise ValueError("bridge names must be unique")

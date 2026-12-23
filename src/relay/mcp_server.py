@@ -78,6 +78,13 @@ def build_server(service: RelayService) -> Any:
         return await svc.sites()
 
     @mcp.tool
+    async def modes() -> list[dict[str, Any]]:
+        """Each site's operating mode (such as home or away), since when, and the names it chooses from. mode is null when
+        its source no longer has it; a site that isn't listed has none configured, or it hasn't been heard."""
+        await _ready()
+        return await svc.site_modes()
+
+    @mcp.tool
     def validate(kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:
         """Check a payload against a kind's schema without publishing it."""
         return svc.validate(kind, data, schema)

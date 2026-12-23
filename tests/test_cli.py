@@ -128,12 +128,12 @@ def test_every_command_signs_in_to_the_broker(
     monkeypatch.setenv("RELAY_NATS_PASSWORD", "s3cret")
     reading = ["pub", "demo.reading.taken", '{"sensor": "a", "value": 1, "unit": "C"}']
     ran = [["streams", "--apply"], ["check"], reading, ["replay", "demo.>", "--json"], ["sources"], ["state"], ["sites"],
-           ["demo", "--count", "1", "--every", "0"]]
+           ["modes"], ["demo", "--count", "1", "--every", "0"]]
     for args in ran:
         code = main(["-c", cfg, *args])
         said = capsys.readouterr()
-        # an empty broker has no state and no sites to show, which those two say and exit with 1
-        assert code == 0 or (args[0] in ("state", "sites") and f"no {args[0][:4]}" in said.err), (args, said.err)
+        # an empty broker has no state, sites or modes to show, which those say and exit with 1
+        assert code == 0 or (args[0] in ("state", "sites", "modes") and f"no {args[0][:4]}" in said.err), (args, said.err)
         if args[0] == "replay":
             assert '"sensor":"a"' in said.out
 

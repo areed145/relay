@@ -39,6 +39,9 @@ state:                  # last values (relay state <entity>) and liveness (relay
 liveness:               # every node says it is there; the hub publishes relay.lake.site.quiet when one stops
   interval: 20s
   grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
+# Which reading is each house's operating mode. Make the helper in Home Assistant first, and add it to reread below.
+# modes:
+#   lake: {ref: input_select.house_mode}
 http:
   port: 8096
   # token: from RELAY_TOKEN, for the HTTP API

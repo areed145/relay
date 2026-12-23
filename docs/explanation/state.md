@@ -77,6 +77,28 @@ its full patience again. The status is kept in `RELAY_SITES`, and reads as `quie
 whose Relay has stopped doesn't vouch for its sites. A leaf keeps no status of other sites.
 [Decision 1](decisions/0001-site-liveness.md) says why it works this way.
 
+## Operating modes
+
+A site's mode (home, away; normal, shutdown) lives in its control layer and arrives as one more reading. The hub's config
+says which one it is:
+
+```yaml
+modes:
+  lake: {ref: input_select.house_mode}
+```
+
+The hub then publishes `relay.<hub>.mode.changed`, stored in `RELAY_RELAY`, whenever it changes: `site`, `mode`, `was`, `since`, when it was `said`,
+the names it is chosen from (`modes`) and the reading (`ref`), with the message that carried the reading as its causation.
+
+- `unavailable` changes nothing, since that is what a Home Assistant that restarts says. A reading that is gone makes the mode null.
+- Put the reading in the bridge's `reread`, with `reread_every`. A change that happened while Relay was away is then heard, and
+  so is the present mode when you add `modes` to a hub that is already running.
+- A mode that stays is said again each day, so a consumer that is new hears it too, and one that hasn't heard it for longer knows
+  that nobody vouches for it any more.
+
+Relay knows none of the names, and what follows from a mode is for others: Sigint holds back the alarms that don't apply in it.
+[Decision 13](decisions/0013-the-mode-is-a-reading.md) says why it works this way.
+
 ## Time
 
 `time` is the source's time and `sent` is Relay's. Every host keeps time with NTP, so ages and expiries are honest.
@@ -85,10 +107,10 @@ whose Relay has stopped doesn't vouch for its sites. A leaf keeps no status of o
 
 | Door | Call |
 |---|---|
-| Command line | `relay state [ENTITY]`, `relay sources`, `relay sites` |
-| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites` |
+| Command line | `relay state [ENTITY]`, `relay sources`, `relay sites`, `relay modes` |
+| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites`, `GET /api/modes` |
 | Python | `await relay.state("sensor.freezer_temperature")`, `await relay.sources()`, `await relay.sites()` |
-| MCP | `get_state`, `sources`, `sites` |
+| MCP | `get_state`, `sources`, `sites`, `modes` |
 | Console | The Liveness tab: sites and sources |
 
 ```console

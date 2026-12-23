@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Operating modes (#48). `modes` in the hub's config names the reading that is each site's mode, such as a Home Assistant
+  `input_select`. The hub publishes `relay.<hub>.mode.changed` when it changes, and `GET /api/modes`, `relay modes` and the MCP tool
+  `modes` give it. *Operating mode* in the glossary, and why it is a reading in decision record 13.
 - In the lake house drill a person makes an alarm on two things unless a third: each has its own hold time, it opens and closes one
   alert, and a silent thermometer opens nothing. *Condition* in the glossary, `conditions` in the kinds `sigint.alert.opened` and
   `.updated`, and what an alarm says when an input is silent in decision record 11 (#197).

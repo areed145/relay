@@ -42,6 +42,8 @@ liveness:                        # every node says it is there; the hub notices 
   grace: 2                       # heartbeats in a row that may be missed before the site is quiet
   sites:                         # one site's own values, such as a satellite link's
     hewie: {interval: 1m, grace: 3}
+modes:                           # a hub's: which reading is each site's operating mode
+  lake: {ref: input_select.house_mode}
 space:                           # say it while there is still room for messages
   path: /var/lib/relay           # any folder on the disk NATS's streams are on
   min_free: 2GB                  # less than this left on it is low
@@ -71,6 +73,8 @@ bridges:
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |
 | `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
+| `modes.<site>.ref` | none | At a hub: the reading that is the site's [operating mode](../explanation/state.md#operating-modes), as `state.routes` finds it. Put it in the bridge's `reread` too |
+| `modes.<site>.options` | `new_state.attributes.options` | Where in its payload the names it is chosen from are |
 | `liveness.interval` | `20s` | How often this site says it is there. The heartbeat carries it, so the hub follows each site's own pace. |
 | `liveness.grace` | `2` | At a hub: how many heartbeats in a row may be missed before it publishes `relay.<hub>.site.quiet` |
 | `liveness.sites` | none | `interval` and `grace` for one site, where they differ |
