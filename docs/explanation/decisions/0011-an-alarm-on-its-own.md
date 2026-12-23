@@ -29,6 +29,13 @@ saving at once would lose one change, and the next onboarding would remove any a
 - **Each half says who saved it last, and an agent only drafts** ([#222](https://github.com/areed145/relay/issues/222)). A
   person turns an alarm on and says who hears. Both owners refuse an agent, in Sigint also for the monitors behind an alarm,
   since a refitted one would leave an alarm that says it is on and never goes off.
+- **An alarm can join several conditions, as data** ([#197](https://github.com/areed145/relay/issues/197)). Limits on different
+  things are joined with `all`, `any` and `not`, each with its own hold time. A script could say more, but nobody could check it
+  before it is saved or draw it on a form. The alert is about one thing: the alarm's own, or the first it names. Each reading
+  stands until the next of its own tag, so nothing has to be lined up in time. A silent input makes its condition unknown: when
+  the rest doesn't settle it, no alert opens and none closes, and the alarm says which input it is. Opening on a guess would
+  page for a flat battery, and closing on one would hide trouble that may still be there. A sensor that must not go silent has
+  an alarm of its own for that.
 - **How cases are worked can be changed the same way** ([#224](https://github.com/areed145/relay/issues/224)). Dispatch keeps the
   steps a person gave a process beside the setup, as a draft or on, and refuses to turn on steps that would leave a case
   waiting for no one. Unlike an alarm, a change stands in for something the folder has too, so it goes before the folder's
@@ -44,7 +51,8 @@ saving at once would lose one change, and the next onboarding would remove any a
 - Taking an alarm away is two calls as well: the alarm, then its rule. A rule left behind would speak for the next alarm with
   that id.
 - Going back to a Sigint from before this leaves the assets of these alarms running without their records. Take the alarms
-  away first. One from before trials would also send a trial's alerts.
+  away first. One from before trials would also send a trial's alerts, and one from before conditions would
+  watch nothing for an alarm that has them.
 
 ## Alternatives
 

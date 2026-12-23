@@ -322,8 +322,8 @@ def drill(s: Stack) -> int:
         assert r.status_code == 200, r.text
         return r.json()
 
-    def saves(action: str, **fields: Any) -> dict[str, Any]:
-        r = s.act(action, "freezer-warm-by-hand", "adam", **fields)
+    def saves(action: str, to: str = "freezer-warm-by-hand", **fields: Any) -> dict[str, Any]:
+        r = s.act(action, to, "adam", **fields)
         assert r.status_code == 200, r.text
         return dict(r.json())
 
@@ -408,6 +408,65 @@ def drill(s: Stack) -> int:
     step(f"'{title}' rang only the new phone, with no file edited and nothing restarted")
     mine("clear_reach", version=kept["version"])
     assert asks("reach")["ways"][0]["address"] == old
+
+    section("A person makes an alarm on two things, unless a third")
+
+    def reads(q: str, role: str) -> tuple[dict[str, Any], str]:
+        """The thing Lattice has for ``q``, as a condition names it, and the tag its ``role`` is read from."""
+        for thing in asks("things", q=q):
+            has = asks("readings", entity=thing["id"], namespace=thing["namespace"])
+            if got := [x["tag"] for x in has["readings"] if x["role"] == role]:
+                return {k: has[k] for k in ("entity", "namespace", "tag_scheme", "role_attribute")}, got[0]
+        raise AssertionError(f"nothing called {q} has a {role}")
+
+    (front, door_tag), (outside, cold_tag) = reads("front door", "door"), reads("outdoor temperature", "temperature")
+    ups_tag = sg.registry.get("lake-ups").tags
+    ups_role, ups_tag = next((r, t) for r, t in ups_tag.items() if t == "lake/sensor.ups_status_data")
+    ups = sg.registry.get("lake-ups").entity
+    both = {"all": [
+        {"entity": front["entity"], "role": "door", "high": 0.5, "holds": True, "on_delay": "3min"},
+        {"entity": outside["entity"], "role": "temperature", "low": 32, "on_delay": "5min"},
+        {"not": {"entity": ups, "role": ups_role, "low": 0.5, "holds": True}},
+    ]}  # fmt: skip
+    alarm = {k: v for k, v in front.items() if k != "entity"} | {
+        "conditions": both, "summary": "The door is open and it is freezing", "response": "Shut it", "respond_within": "1h",
+    }  # fmt: skip
+    name = "door-open-and-freezing"
+    told = saves("save_recipient", name, rule=rule)
+    saved = saves("save_alarm", name, alarm=alarm)
+    assert (saved["status"], saved["entity"]) == ("active", front["entity"]), saved
+    sg.reread()
+    n, before, start = len(PAGES), {e.id for e in log.all()}, t0 + pd.Timedelta(hours=75)
+
+    def hears_of(**tags: list[tuple[float, float]]) -> list[Any]:
+        """Readings as ``(minute, value)``, each at its own time. Returns the alarm's events."""
+        by = {"door": door_tag, "cold": cold_tag, "ups": ups_tag}
+        cols = {by[k]: pd.Series({start + pd.Timedelta(minutes=m): v for m, v in x}) for k, x in tags.items()}
+        sg.replay(pd.DataFrame(cols).sort_index(), None, None)
+        return [e for e in log.all() if e.id not in before and e.asset == saved["asset"]]
+
+    # freezing for 5 minutes at 5, and the door open for 3 at 5, but the house is on battery until 6
+    assert not hears_of(door=[(-10, 0), (2, 1)], cold=[(-10, 45.0), (0, 30.0), (5.5, 30.0)], ups=[(-10, 1), (4.5, 0)])
+    [ev] = hears_of(cold=[(7, 30.0)], ups=[(6, 1)])
+    assert ev.open and pd.Timestamp(ev.start) == start.tz_localize("UTC") + pd.Timedelta(minutes=6), ev
+    assert [(c["true"], c["met"]) for c in ev.conditions] == [(True, True), (True, True), (False, True)], ev.conditions
+    case = s.case_for(ev.id)
+    page = until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
+    said = http.get(f"{s.url('relay')}/api/messages", params={"subject": "sigint.*.alert.opened", "limit": 1000}).json()
+    [sent] = [m["data"] for m in said if m["data"]["alert_id"] == ev.id]
+    assert [(c["name"], c["met"]) for c in sent["conditions"]] == [(c["name"], True) for c in ev.conditions], sent
+    [ev] = hears_of(door=[(9, 0)])
+    assert not ev.open
+    until("the case to close", lambda: s.case(case["id"])["state"] != "open")
+    step(f"it went off once both had lasted and the power was back: '{page['title']}', and shutting the door closed the case")
+    # five hours on the door opens again, and nothing has said how cold it is since
+    [ev] = hears_of(door=[(300, 1)], ups=[(300, 1), (306, 1)])
+    now = asks(f"alarms/{name}")["alarm"]
+    assert not ev.open and now["unsure"] and [c["true"] for c in now["conditions"]] == [True, None, False], now
+    hears_of(door=[(307, 0)])
+    step(f"with the thermometer silent it opens nothing, and Conn says why: '{now['note']}'")
+    saves("remove_alarm", name, version=saved["version"])
+    saves("remove_recipient", name, version=told["version"])
 
     section("Alarm KPIs")
     k = sg.kpis()
