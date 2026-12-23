@@ -76,6 +76,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `examples/kinds/work.yaml` has Dispatch's `work.process.changed` and `work.process.restored`, so a hub that loads its kinds from the
+  repo takes them. The conventions check now says when a copy of another piece's kinds falls behind (#256).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and
   `docker-compose.leaf.yml` can load its Home Assistant registry into Lattice. When Lattice doesn't answer, a bridge waits for it once
   every 30 seconds (`entities.retry`) and not for every message, so a lost link no longer holds up the house's messages (#250).

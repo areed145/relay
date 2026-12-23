@@ -428,6 +428,27 @@ def check_shared(repos: list[Repo]) -> None:
         r.check("ops-os", "README marks its own row", own_row is not None, "no **Name** (this one) row")
 
 
+def _kinds_files(r: Repo) -> dict[str, str]:
+    """Each kinds/<name>.yaml in a repo, without the comment lines, which say where a copy is from."""
+    out = {}
+    for path in sorted(r.root.rglob("kinds/*.yaml")):
+        if not any(part.startswith(".") or part in ("site", "node_modules") for part in path.relative_to(r.root).parts):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            out[path.name] = "\n".join(x.rstrip() for x in lines if x.strip() and not x.lstrip().startswith("#"))
+    return out
+
+
+def check_copies(repos: list[Repo]) -> None:
+    """Relay's examples carry a copy of each piece's kinds. A hub that loads one that fell behind refuses the newer kinds."""
+    relay = next((r for r in repos if r.piece == "relay"), None)
+    if relay is None:
+        return
+    copies = _kinds_files(relay)
+    owned = {name: (r.piece, text) for r in repos if r is not relay for name, text in _kinds_files(r).items()}
+    behind = [f"{name} ({owned[name][0]}'s)" for name in copies if name in owned and owned[name][1] != copies[name]]
+    relay.check("ops-os", "copies of the other pieces' kinds match", not behind, f"differ: {', '.join(behind)}")
+
+
 def _short(items: Iterable[str]) -> str:
     return " | ".join((s[:60] + "...") if len(s) > 60 else s for s in (i.replace("\n", " ") for i in items))
 
@@ -500,6 +521,7 @@ def main(argv: list[str] | None = None) -> int:
             for check in CHECKS:
                 check(r)
         check_shared(repos)
+        check_copies(repos)
         print(report(repos, a.markdown))
     failed = any(not x.ok for r in repos for x in r.results)
     return 0 if a.report or not failed else 1
