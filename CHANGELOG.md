@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
+  one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
+  offers it once `WEBPUSH_KEY` is set. New extra `webpush`.
 - `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
   takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
 - `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm

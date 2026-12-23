@@ -67,7 +67,7 @@ class ValidateIn(BaseModel):
 
 class WayIn(BaseModel):
     channel: str = Field(examples=["ntfy"])
-    address: str = Field(max_length=200, examples=["northfield-jo"])
+    address: str = Field(max_length=1500, examples=["northfield-jo"])
     when: str = Field("always", description="`always`, `failed` (no way above took it) or `unanswered` (nobody answered)")
 
 

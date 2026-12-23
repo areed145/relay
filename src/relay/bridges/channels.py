@@ -10,6 +10,7 @@ homeassistant  yes     yes       yes
 ntfy           yes     yes       yes
 teams          no      no        no
 email          no      no        no
+webpush        yes     yes       no
 webhook        ``body``'s to say
 ============== ======= ========= ==========
 
@@ -127,6 +128,14 @@ class Channel(abc.ABC):
     async def addresses(self) -> list[str]:
         """The addresses there are to pick from, when the service has a list of them."""
         return []
+
+    def named(self, address: str) -> str:
+        """What a person knows an address by."""
+        return address
+
+    def offer(self) -> dict[str, str]:
+        """What someone needs to put themselves on it, beside the address."""
+        return {}
 
     def can(self) -> dict[str, bool]:
         return {"quiet": self.quiets, "replace": self.replaces, "withdraw": self.withdraws}
@@ -396,10 +405,13 @@ CHANNELS: dict[str, type[Channel]] = {c.type: c for c in (HomeAssistant, Ntfy, T
 
 
 def build(name: str, options: dict[str, Any], client: httpx.AsyncClient | None = None) -> Channel:
+    from .webpush import WebPush  # it builds on this module
+
+    kinds = CHANNELS | {WebPush.type: WebPush}
     kind = str(options.get("type", name))
-    if kind not in CHANNELS:
-        raise ValueError(f"channel {name!r}: type {kind!r} is not supported (have: {', '.join(CHANNELS)})")
-    return CHANNELS[kind](name, options, client)
+    if kind not in kinds:
+        raise ValueError(f"channel {name!r}: type {kind!r} is not supported (have: {', '.join(kinds)})")
+    return kinds[kind](name, options, client)
 
 
 def adaptive_card(version: str, body: list[dict[str, Any]], link: str) -> dict[str, Any]:

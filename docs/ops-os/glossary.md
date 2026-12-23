@@ -95,7 +95,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | low space | Said of a site whose disk or message store is nearly full, while it still stores messages. | Relay | `Room` | `relay.<hub>.space.*` | disk alarm, out of space (it isn't yet), quota |
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
 | page | A notification to a person, on their phone or another channel, with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it. | Dispatch, Relay | `Paging`, `Page` | `work.<site>.page.*` | alert (for the notification), push, ping |
-| channel | A service pages go through: ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which there are. | Relay | `Channel` | | target, medium, transport |
+| channel | A service pages go through: Conn (web push), ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which there are. | Relay | `Channel` | | target, medium, transport |
 | way | How one person is reached: an address on a channel, and when it is used. The site's config gives it, or the person in Conn. It works once a test page through it arrived. | Relay | `Way`, `Reach` | | contact, subscription, notification setting |
 
 ## Sigint: behavior

@@ -212,15 +212,23 @@ def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.Monk
     assert topo.retention("ha").max_age == "7d" and topo.site_buffer.max_age == "14d"
 
 
-@pytest.mark.parametrize(("turned_on", "offered"), [(None, ["homeassistant"]), ("true", ["homeassistant", "ntfy"])])
-async def test_lake_config_pages_through_home_assistant_and_offers_ntfy_only_when_turned_on(
-    monkeypatch: pytest.MonkeyPatch, turned_on: str | None, offered: list[str]
+@pytest.mark.parametrize(
+    ("env", "offered"),
+    [
+        ({}, ["homeassistant"]),
+        ({"LAKE_NTFY": "true"}, ["homeassistant", "ntfy"]),
+        ({"WEBPUSH_KEY": "0" * 64}, ["homeassistant", "conn"]),
+    ],
+)
+async def test_lake_config_pages_through_home_assistant_and_offers_the_rest_only_when_set_up(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], offered: list[str]
 ) -> None:
     from relay.bridges.notify import NotifyBridge, Way
 
-    monkeypatch.delenv("LAKE_NTFY", raising=False)
-    if turned_on:
-        monkeypatch.setenv("LAKE_NTFY", turned_on)
+    for name in ("LAKE_NTFY", "WEBPUSH_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
     hub = Path(__file__).parent.parent / "deploy" / "relay.hub.yaml"
     [cfg] = [b for b in load_config(hub).bridges if b.name == "pager"]
     pager = NotifyBridge(None, cfg)  # type: ignore[arg-type]
