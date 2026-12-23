@@ -13,12 +13,12 @@ from __future__ import annotations
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
 import httpx
-from inside import MINUTE, SIGINT, act, cases, get, pages, quiet, ready, step, tell
+from inside import MINUTE, PIECES, SIGINT, act, answers, break_house, cases, get, pages, quiet, ready, step, tell
 
 HOUR = 60 * MINUTE
 LOOKS = 5 * MINUTE  # how often Sigint looks: compose.yaml's --every
@@ -39,6 +39,9 @@ class Alarm:
     after: float  # its limit's delay in sigint/assets.yaml: it may not ring before
     answer: str = "accept"  # or decline, or ignore
     early: float = 0  # how much before its delay it may come: for silence, which began with the last thing said
+    late: float = 0  # how much later it may ring, for what is broken when it is due. Its first page can then be a repeat
+    slow: float = 0  # how much later it may close, for what is broken when it is over
+    again: bool = False  # it may ring again until the answer gets through, which it can't at first
 
 
 @dataclass(frozen=True)
@@ -82,20 +85,30 @@ def silent(at: float, lasts: float, thing: str, *expect: Alarm | Note) -> Troubl
     return Trouble(at, lasts, thing, {"silent": True}, {"silent": False, "around": None}, list(expect))
 
 
-def kitchen(answer: str = "accept") -> Alarm:
-    return Alarm("Kitchen is below 60 °F", 15 * MINUTE, answer)
+def down(at: float, lasts: float, *pieces: str) -> Trouble:
+    """Pieces that lose power, and start again."""
+    return Trouble(at, lasts, "@" + " ".join(pieces), {}, {})
 
 
-def fridge(answer: str = "accept") -> Alarm:
-    return Alarm("Kitchen Fridge is warm", 20 * MINUTE, answer)
+def broken(at: float, lasts: float, how: str) -> Trouble:
+    """Home Assistant itself, as house.py's /sim/break has it."""
+    return Trouble(at, lasts, "!", {"how": how}, {"how": ""})
 
 
-def left_open(answer: str = "accept") -> Alarm:
-    return Alarm("Front Door has been left open", 10 * MINUTE, answer)
+def kitchen(answer: str = "accept", late: float = 0, slow: float = 0) -> Alarm:
+    return Alarm("Kitchen is below 60 °F", 15 * MINUTE, answer, late=late * MINUTE, slow=slow * MINUTE)
 
 
-def outage(answer: str = "accept") -> Alarm:
-    return Alarm("The power is out: the UPS is on battery", 2 * MINUTE, answer)
+def fridge(answer: str = "accept", late: float = 0) -> Alarm:
+    return Alarm("Kitchen Fridge is warm", 20 * MINUTE, answer, late=late * MINUTE)
+
+
+def left_open(answer: str = "accept", late: float = 0) -> Alarm:
+    return Alarm("Front Door has been left open", 10 * MINUTE, answer, late=late * MINUTE)
+
+
+def outage(answer: str = "accept", late: float = 0, again: bool = False) -> Alarm:
+    return Alarm("The power is out: the UPS is on battery", 2 * MINUTE, answer, late=late * MINUTE, again=again)
 
 
 TROUBLE = [
@@ -132,6 +145,44 @@ TROUBLE = [
     door(22.2, 2),
 ]
 
+SERVER = ("nats", "influxdb", "lattice", "relay", "sigint", "dispatch", "conn")
+OUTAGES = [
+    door(1, 40, left_open()),
+    broken(1.05, 1, "down"),  # the connection drops for a moment
+    cold(2.5, 75, kitchen(late=15)),
+    broken(2.6, 15, "down"),  # nobody can reach Home Assistant, to hear or to page
+    door(4.5, 50, left_open(late=10)),
+    down(4.55, 10, "relay"),
+    warm(6, 80, fridge()),
+    down(6.1, 10, "nats"),
+    door(8, 50, left_open(late=15)),
+    down(8.05, 20, "sigint"),
+    power(9.5, 50, outage(late=20)),
+    down(9.51, 20, "dispatch"),
+    cold(11, 75, kitchen(late=5)),
+    down(11.1, 10, "influxdb"),
+    door(13, 50, left_open()),
+    down(12.9, 60, "lattice"),
+    power(14.5, 50, replace(outage(), again=True)),
+    down(14.51, 20, "conn"),
+    door(16, 60, left_open(late=20)),
+    broken(16.1, 20, "mute"),
+    warm(17.5, 100, fridge(late=25)),
+    down(17.6, 30, *SERVER),  # the power is out for everything, and the fridge warms meanwhile
+    cold(20, 50, kitchen(slow=15)),
+    down(20.7, 20, *SERVER),  # and it is over before the server is back
+]
+
+
+def change(t: Trouble, starts: bool) -> float:
+    """Make it happen, or make it right again; returns when."""
+    if t.thing.startswith("@"):
+        print(f"@{'kill' if starts else 'start'} {t.thing[1:]}", flush=True)
+        return time.time()
+    if t.thing == "!":
+        return break_house(**(t.wrong if starts else t.right))
+    return tell(t.thing, **(t.wrong if starts else t.right))
+
 
 @dataclass
 class Seen:
@@ -163,6 +214,7 @@ class Person:
         self.strange: list[str] = []
         self.unheard: set[str] = set()  # answered, and Sigint hasn't been told yet
         self.heard: dict[str, str] = {}  # what it was told, by case
+        self.done: dict[str, float] = {}  # when an answer got through, by case
 
     def look(self) -> None:
         self.listen()
@@ -183,17 +235,27 @@ class Person:
         self.read = len(got)
         for due, action, case in list(self.todo):
             if time.time() >= due:
-                self.todo.remove((due, action, case))
                 try:
                     act(action, case, **({"reason": "it was meant to be"} if action == "decline_case" else {}))
+                    self.todo.remove((due, action, case))
                     self.unheard.add(case)
-                except httpx.HTTPStatusError as e:
+                    self.done[case] = time.time()
+                except httpx.HTTPError as e:
+                    if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code >= 500:
+                        continue  # something is down: try again, as a person would
+                    self.todo.remove((due, action, case))
                     self.strange.append(f"{clock(time.time())} Conn refused {action} on {case}: {e.response.text[:200]}")
 
     def listen(self) -> None:
         """Whether Sigint has heard the answers. Looked for at once, since trouble that is back within the hour is the same
         event to Sigint, and its label then names the later case."""
-        for e in get(f"{SIGINT}/ops/events", limit=500) if self.unheard else []:
+        if not self.unheard:
+            return
+        try:
+            events = get(f"{SIGINT}/ops/events", limit=500)
+        except httpx.HTTPError:  # it is down: ask again at the next look
+            return
+        for e in events:
             for case in [c for c in self.unheard if c in (e["label_note"] or "")]:
                 self.unheard.remove(case)
                 self.heard[case] = e["label"]
@@ -202,10 +264,15 @@ class Person:
         taken = [(s.trouble, s.alarm) for s in self.seen.values()]
         for t in self.trouble:
             for x in t.expect:
-                if isinstance(x, Alarm) and x.title == page["title"] and (t, x) not in taken and t.began:
-                    if -x.early <= when(page) - t.began - x.after <= slack(t):
+                if isinstance(x, Alarm) and page["title"] in titles(x) and (t, x) not in taken and t.began:
+                    if -x.early <= when(page) - t.began - x.after <= slack(t) + x.late:
                         return t, x
         return None
+
+
+def titles(x: Alarm) -> list[str]:
+    """What its first page may say. While something is broken that page can be lost, and the repeat gets through."""
+    return [x.title, f"Unanswered: {x.title}", f"Overdue: {x.title}"] if x.late else [x.title]
 
 
 def slack(t: Trouble) -> float:
@@ -228,7 +295,7 @@ def live(trouble: list[Trouble], person: Person) -> None:
     while time.time() < end:
         while todo and time.time() >= todo[0][0]:
             _, _, t, starts = todo.pop(0)
-            at = tell(t.thing, **(t.wrong if starts else t.right))
+            at = change(t, starts)
             if starts:
                 t.began = at
             else:
@@ -260,18 +327,19 @@ def judge(trouble: list[Trouble], person: Person) -> list[str]:
             if seen is None:
                 wrong.append(f"{what}: the phone never rang, or not in time")
                 continue
-            wrong += [f"{what}: {w}" for w in answered(seen, kept.get(seen.case), got, person.heard.get(seen.case))]
+            wrong += [f"{what}: {w}" for w in answered(seen, kept.get(seen.case), got, person)]
     wrong += [f"{clock(when(p))} a page for nothing on the day's list: '{p['title']}'" for p in unclaimed]
     wrong += [f"a case for nothing on the day's list: '{c['title']}'" for c in kept.values() if c["id"] not in person.seen]
     return wrong
 
 
-def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], heard: str | None) -> list[str]:
+def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], person: Person) -> list[str]:
     """What went wrong after the phone rang: with its other pages, with what Sigint heard, and with its case."""
     wrong = []
     title, answer, first = s.alarm.title, s.alarm.answer, when(s.page)
     mine = [p for p in got if case_of(p) == s.case]
     rings, notes = [p for p in mine if not quiet(p)], [p["title"] for p in mine if quiet(p)]
+    over = [when(p) - s.trouble.ended for p in mine if quiet(p)]
     if answer == "ignore":
         due = {title: 0.0, f"Unanswered: {title}": REPEATS, f"Overdue: {title}": OVERDUE}
         if [p["title"] for p in rings] != list(due):
@@ -280,11 +348,18 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], he
             wrong.append(f"nobody answered, and these rang at the wrong time: {late}")
         if notes != [f"Cleared: {title}"]:
             wrong.append(f"nobody answered, and once it was over the phone should have said so once, not {notes}")
+        elif not -5 <= over[0] <= slack(s.trouble) + s.alarm.slow:
+            wrong.append(f"the phone said it was over {over[0] / MINUTE:.0f} minutes after it was")
     else:
-        if len(rings) != 1:
+        if len(rings) != 1 and not s.alarm.again:
             wrong.append(f"it rang {len(rings)} times, though it was answered after {ANSWERS / MINUTE:.0f} minutes")
         if notes:
             wrong.append(f"it was answered, and still left {notes}")
+        done, heard = person.done.get(s.case), person.heard.get(s.case)
+        if done is None:
+            wrong.append("the answer never got through")
+        elif rang := sum(when(p) > done + MINUTE for p in rings):
+            wrong.append(f"it rang {rang} more times once it was answered")
         label = "true" if answer == "accept" else "false"
         if heard != label:
             wrong.append(f"Sigint should have heard that it was {label}, and heard {heard or 'nothing'}")
@@ -294,21 +369,22 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], he
         took = datetime.fromisoformat(case["closed"]).timestamp() - s.trouble.ended
         if took < -5:
             wrong.append(f"its case closed {-took / MINUTE:.0f} minutes before it was over")
-        elif took > slack(s.trouble):
+        elif took > slack(s.trouble) + s.alarm.slow:
             wrong.append(f"its case closed {took / MINUTE:.0f} minutes after it was over")
     return wrong
 
 
 def main() -> int:
+    day = {"trouble": TROUBLE, "outages": OUTAGES}[sys.argv[1] if len(sys.argv) > 1 else "trouble"]
     ready()
     step("Sigint is watching the house, and nothing has paged")
-    person = Person(TROUBLE)
-    live(TROUBLE, person)
-    wrong = judge(TROUBLE, person)
+    person = Person(day)
+    live(day, person)
+    wrong = judge(day, person) + [f"{name} isn't answering at the end of the day" for name in PIECES if not answers(name)]
     got = pages()
-    want = [x for t in TROUBLE for x in t.expect]
+    want = [x for t in day for x in t.expect]
     counts: Callable[[type], int] = lambda kind: sum(isinstance(x, kind) for x in want)  # noqa: E731
-    step(f"the day is over: {len(TROUBLE)} things went wrong, which should give {counts(Alarm)} alarms and {counts(Note)} notes")
+    step(f"the day is over: {len(day)} things went wrong, which should give {counts(Alarm)} alarms and {counts(Note)} notes")
     step(f"the phone got {len(got)} pages, {sum(not quiet(p) for p in got)} of them with a sound, for {len(cases())} cases")
     for w in wrong:
         print(f"  ✗ {w}", flush=True)

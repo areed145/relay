@@ -8,6 +8,7 @@ historian, Sigint on its own schedule, and every delay as long as the file says.
 ```bash
 python3 sim/lake/sim.py                 # build, start, run, stop: under 2 minutes once the images are built
 python3 sim/lake/sim.py --day --rate 80 # a whole day of trouble: about 20 minutes
+python3 sim/lake/sim.py --day outages --rate 60   # a day of things going down: under 25 minutes
 python3 sim/lake/sim.py --rate 10       # slower, for a machine that can't keep up
 python3 sim/lake/sim.py --keep          # leave it running, to look at
 python3 sim/lake/sim.py --no-build      # with the images of the last run
@@ -47,6 +48,10 @@ The day passes when:
 
 Each thing that went wrong is a line with `✗`.
 
+`--day outages` is a second list, `OUTAGES`: an alarm goes on while Home Assistant drops its connection, restarts, or can't
+send to the phone, while each piece, NATS and the historian lose power in turn, and twice while the whole server does. Each
+alarm must still ring and close, late by no more than what was down explains. A repeat may be the first page to arrive.
+
 ## The clock
 
 `fastclock.c` is a small library that each Python piece loads (`LD_PRELOAD`). Reading the time gives simulated time, and a
@@ -57,6 +62,8 @@ wait ends when the simulated clock says so, so nothing in a piece or its config 
   It catches up after a little over 24 simulated hours, so a run can't be longer than that.
 - **Timeouts shrink too.** Three seconds is 0.15 real seconds at 20 times. On a slow machine, a failure that goes away at
   `--rate 10` is the machine's.
+- **NATS waits in real time before it delivers again.** After a page fails, a retry 30 seconds later comes 30 simulated minutes
+  later at 60 times. So the outages show that the repeats get through, not how soon a retry does.
 - **Nothing NATS does by age is tested**, such as a stream dropping what is older than 30 days.
 
 libfaketime isn't used, because a thread's wait never came back in time under it (0.9.10, Python 3.13), and Sigint's schedule

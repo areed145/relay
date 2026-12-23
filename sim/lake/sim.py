@@ -2,6 +2,7 @@
 
     python3 sim/lake/sim.py                 # build, start, run door.py inside, stop
     python3 sim/lake/sim.py --day           # a day of trouble (day.py) in its place: over an hour, or 36 min at --rate 40
+    python3 sim/lake/sim.py --day outages   # the same with pieces, Home Assistant and the whole server going down
     python3 sim/lake/sim.py --rate 10       # ten times as fast as real time (default 20)
     python3 sim/lake/sim.py --keep          # leave it running afterwards
     python3 sim/lake/sim.py --no-build      # with the images of the last run
@@ -52,10 +53,29 @@ def build(rebuild: bool) -> None:
     run("docker", "run", "--rm", "--network", "none", *mounts, "buildpack-deps:bookworm", "cc", *flags)
 
 
+def live(script: list[str]) -> int:
+    """Run the script inside. It can't reach Docker, so it asks for a piece to be stopped or started with a line of its own:
+    ``@kill nats relay`` or ``@start nats relay``. A kill is what a power cut is: nothing gets to finish."""
+    inside = [*COMPOSE, "run", "--rm", "--no-deps", "-T", "person", "python", *script]
+    with subprocess.Popen(inside, stdout=subprocess.PIPE, text=True) as person:
+        assert person.stdout
+        for line in person.stdout:
+            if line.startswith("@"):
+                action, *pieces = line[1:].split()
+                assert action in ("kill", "start"), line
+                r = subprocess.run([*COMPOSE, action, *pieces], capture_output=True, text=True)
+                if r.returncode:
+                    person.kill()
+                    raise SystemExit(f"couldn't {action} {' '.join(pieces)}: {r.stderr}")
+            else:
+                print(line, end="", flush=True)
+    return person.returncode
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--rate", type=float, default=20, help="simulated seconds in a real one (default 20)")
-    p.add_argument("--day", action="store_true", help="live through day.py's whole day, not one alarm")
+    p.add_argument("--day", nargs="?", const="trouble", choices=["trouble", "outages"], help="live through one of day.py's days")
     p.add_argument("--keep", action="store_true", help="leave it running afterwards")
     p.add_argument("--no-build", action="store_true", help="use the images of the last run")
     a = p.parse_args()
@@ -81,9 +101,7 @@ def main() -> int:
                 raise SystemExit("the house's registries didn't reach Lattice")
             time.sleep(1)
         run(*COMPOSE, "up", "-d", "--no-build", "sigint", "dispatch", "conn")
-        code = subprocess.run(
-            [*COMPOSE, "run", "--rm", "--no-deps", "person", "python", f"/sim/{'day' if a.day else 'door'}.py"]
-        ).returncode
+        code = live(["/sim/day.py", a.day] if a.day else ["/sim/door.py"])
     finally:
         with (RUN / "log.txt").open("w") as f:
             subprocess.run([*COMPOSE, "logs", "--no-color", "--timestamps"], stdout=f, stderr=subprocess.STDOUT)
