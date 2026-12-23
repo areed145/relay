@@ -445,6 +445,8 @@ def check_copies(repos: list[Repo]) -> None:
         return
     copies = _kinds_files(relay)
     owned = {name: (r.piece, text) for r in repos if r is not relay for name, text in _kinds_files(r).items()}
+    if not owned.keys() & copies.keys():  # none of their owners is here to compare with
+        return
     behind = [f"{name} ({owned[name][0]}'s)" for name in copies if name in owned and owned[name][1] != copies[name]]
     relay.check("ops-os", "copies of the other pieces' kinds match", not behind, f"differ: {', '.join(behind)}")
 

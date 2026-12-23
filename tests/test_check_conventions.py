@@ -192,3 +192,6 @@ def test_a_copy_of_another_pieces_kinds_that_fell_behind_is_reported(tmp_path: P
     assert found() == (True, "")
     own.write_text(own.read_text() + "  - kind: work.process.changed\n")
     assert found() == (False, "differ: work.yaml (dispatch's)")
+    alone = cc.Repo("relay", relay)
+    cc.check_copies([alone])
+    assert alone.results == [], "nothing was compared, so nothing is said to match"
