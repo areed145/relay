@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
+  Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
 - How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
   (areed145/dispatch#66).

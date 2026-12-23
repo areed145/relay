@@ -186,6 +186,17 @@ def test_the_entity_services_records_fit_the_home_ontology() -> None:
         assert kind[r["from"]] in spec["from"] and kind[r["to"]] in spec["to"], r
 
 
+def test_the_home_network_is_its_wiring() -> None:
+    es = _entity_loader()
+    onto = yaml.safe_load((DRILL / "freezer" / "lattice" / "home.yaml").read_text())
+    net = onto["hierarchies"]["network"]
+    state = _entity_state()
+    state["edges"] = [{"s": "x", "t": "y", "conn": c, "why": ""} for c in ("ethernet", "runs on", "backups (SMB)", "tailnet")]
+    rels = [r for r in es.records(es.slim(state))[0]["relations"] if r["type"] in net["relations"]]
+    counted = {r["attributes"]["connection"] for r in rels if r["attributes"]["connection"] in net["where"]["connection"]}
+    assert counted == {"ethernet", "runs on"} and len(rels) == 4
+
+
 def test_an_export_missing_a_house_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     es = _entity_loader()
     state = _entity_state()
