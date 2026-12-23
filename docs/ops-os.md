@@ -135,7 +135,7 @@ it. Conn has a form for it on the phone: it lists the things from Lattice, what 
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
 A sentence can become such an alarm too. Conn sends it to Seer (`POST /drafts/alarm`), Seer looks up what it is about in Lattice and
-Sigint and keeps a draft in Sigint as `agent:seer`, and Conn opens that draft in its form. Sigint refuses an agent anything but a
+Sigint and, when it finds a reading to watch, keeps a draft in Sigint as `agent:seer`. Conn opens it in its form. Sigint refuses an agent anything but a
 draft, so a person turns it on.
 
 An alarm can join conditions on several things in Lattice, such as "the front door is open and it is freezing outside". Sigint
