@@ -24,8 +24,11 @@ services:
       - relay-data:/var/lib/relay
     depends_on: [nats]
     restart: unless-stopped
-  ntfy:                # pages to people's phones without Home Assistant; closed to anyone without an account
+  # Pages through the ntfy app, closed to anyone without an account. Off until started with --profile ntfy, or with
+  # COMPOSE_PROFILES=ntfy in hub.env: docs/how-to/page-people.md, "At the lake house".
+  ntfy:
     image: binwiederhier/ntfy:v2.38.4
+    profiles: [ntfy]
     command: ["serve"]
     environment:
       NTFY_BASE_URL: ${LAKE_NTFY_URL:-http://lake-nuc:8111}   # exactly the server as typed in the phone's ntfy app
