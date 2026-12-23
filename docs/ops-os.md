@@ -144,6 +144,10 @@ judges them, and its alert is about one of the things and lists every condition 
 How a case is worked can be changed the same way. Conn draws a Dispatch process on the phone with a form for each step, and
 Dispatch keeps the change: a draft first, then on for the next case, while open cases keep their steps.
 
+A sentence can become such a change too. Conn sends it to Seer (`POST /drafts/process`), Seer reads the steps and who can do one from
+Dispatch, and keeps the change there as `agent:seer`. Dispatch refuses an agent anything but a draft, and a draft in place of a
+person's, so a person turns it on.
+
 At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
 person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 
