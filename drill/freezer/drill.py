@@ -273,6 +273,12 @@ def drill(s: Stack) -> int:
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
 
+    section("The fridge warms up and settles")
+    title = left("lake-kitchen-fridge", "lake/sensor.kitchen_fridge_temperature", 10, 3, 15, 20)
+    said = next(str(x["message"]) for x in reversed(PAGES) if x.get("title") == title)
+    assert said.startswith("10 °") and "above 7 since" in said, said
+    step(f"at 10 with no other reading: after 20 minutes the phone rang with '{title}', '{said}'")
+
     section("The front door's sensor stops working")
     n = len(PAGES)
     door, last = "lake/binary_sensor.front_door", t0 + pd.Timedelta(hours=40)

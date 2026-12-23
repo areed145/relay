@@ -1,0 +1,206 @@
+"""The lake house, simulated (sim/lake): the clock keeps its word, and the files it adds fit the lake's own."""
+
+from __future__ import annotations
+
+import importlib
+import os
+import runpy
+import shutil
+import subprocess
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SIM = ROOT / "sim" / "lake"
+DAY = 86400
+
+WAITS = """
+import asyncio, datetime, threading, time
+def took(wait):
+    a, b = time.monotonic(), time.time()
+    wait()
+    return time.monotonic() - a, time.time() - b
+lock = threading.Lock(); lock.acquire()
+for wait in (
+    lambda: time.sleep(30),
+    lambda: threading.Event().wait(30),
+    lambda: lock.acquire(timeout=30),
+    lambda: asyncio.run(asyncio.sleep(30)),
+):
+    for s in took(wait):
+        assert 30 <= s < 40, s
+print(time.time(), datetime.datetime.now(datetime.timezone.utc).timestamp())
+"""
+
+
+@pytest.fixture(scope="module")
+def clock(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    if sys.platform != "linux" or not shutil.which("cc"):
+        pytest.skip("the clock is built for Linux with a C compiler")
+    out = tmp_path_factory.mktemp("clock") / "fastclock.so"
+    subprocess.run(["cc", "-shared", "-fPIC", "-Wall", "-Wextra", "-Werror", "-o", out, SIM / "fastclock.c", "-ldl"], check=True)
+    return out
+
+
+def test_every_wait_ends_when_the_simulated_clock_says(clock: Path) -> None:
+    real = int(time.time())
+    env = {"LD_PRELOAD": str(clock), "FASTCLOCK_RATE": "60", "FASTCLOCK_REAL": str(real), "FASTCLOCK_SIM": str(real - DAY)}
+    began = time.time()
+    r = subprocess.run([sys.executable, "-c", WAITS], env=os.environ | env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    assert time.time() - began < 15  # two minutes of waiting, at 60 times
+    for said in map(float, r.stdout.split()):
+        assert abs(said - (real - DAY + (time.time() - real) * 60)) < 60
+
+
+def test_the_clock_says_what_it_is_missing(clock: Path) -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("FASTCLOCK_")} | {"LD_PRELOAD": str(clock)}
+    r = subprocess.run([sys.executable, "-c", ""], env=env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 78 and "FASTCLOCK_RATE" in r.stderr
+
+
+class _Loader(yaml.SafeLoader):
+    pass
+
+
+_Loader.add_multi_constructor(
+    "!", lambda ld, tag, node: (tag, ld.construct_sequence(node) if node.value and node.value != "null" else None)
+)
+
+
+def test_it_only_ever_removes_its_own_containers_and_volumes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "the-real-one")
+    compose = runpy.run_path(str(SIM / "sim.py"))["COMPOSE"]
+    assert compose[:4] == ["docker", "compose", "-p", "ops-os-sim"]
+
+
+def test_nothing_in_it_can_be_reached_or_reach_out() -> None:
+    top = yaml.load((SIM / "compose.yaml").read_text(), _Loader)  # noqa: S506 - a SafeLoader
+    assert top["networks"] == {"default": {"internal": True}}
+    for ours, theirs in (("hub.yaml", "deploy/docker-compose.hub.yml"), ("home.yaml", "drill/freezer/compose.yaml")):
+        changed = yaml.load((SIM / ours).read_text(), _Loader)["services"]  # noqa: S506
+        for name, service in yaml.safe_load((ROOT / theirs).read_text())["services"].items():
+            assert name in changed, f"{ours} says nothing about {name}, new in {theirs}"
+            if not isinstance(changed[name], dict):  # !reset null: not in the simulation
+                continue
+            for key in ("ports", "extra_hosts"):
+                assert key not in service or changed[name][key][0] == "reset", f"{ours} leaves {name}'s {key}"
+            assert "env_file" not in service or changed[name]["env_file"][0] == "override", (
+                f"{ours} leaves {name} the lake's secrets"
+            )
+
+
+@pytest.fixture
+def day(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    for name in ("LAKE_HA_TOKEN", "DISPATCH_TOKEN", "CONN_TOKEN"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.syspath_prepend(str(SIM))
+    for name in ("inside", "day"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    return importlib.import_module("day")
+
+
+def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> list[str]:
+    """What the day's judge says of three faults that all went as they should, but for ``spoil``."""
+    start = time.time() - DAY
+    trouble = [day.door(1, 30, day.left_open()), day.power(3, 25, day.outage("ignore")), day.cold(5, 60, day.kitchen("decline"))]
+    pages: list[dict[str, Any]] = []
+    cases: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+
+    def page(title: str, at: float, case: str = "", soft: bool = False) -> None:
+        data = ({"url": f"https://conn/case/{case}"} if case else {}) | (
+            {"push": {"interruption-level": "passive"}} if soft or not case else {}
+        )
+        pages.append({"title": title, "at": datetime.fromtimestamp(at, UTC).isoformat(), "data": data})
+
+    for i, t in enumerate(trouble):
+        t.began = start + t.at * day.HOUR
+        t.ended = t.began + t.lasts * day.MINUTE
+        for x in t.expect:
+            at = (
+                (14 * day.MINUTE if spoil == "a late page" and i == 1 and isinstance(x, day.Alarm) else 0)
+                + (t.ended if isinstance(x, day.Note) and x.over else t.began)
+                + x.after
+                + 60
+            )
+            if isinstance(x, day.Note):
+                page(x.title, at)
+                continue
+            if spoil == "no page" and i == 1:
+                continue
+            page(x.title, at, f"c{i}")
+            if x.answer == "ignore":
+                page(f"Unanswered: {x.title}", at + (6 * 60 if spoil == "a repeat hours late" else 5) * day.MINUTE, f"c{i}")
+                page(f"Overdue: {x.title}", at + 15 * day.MINUTE, f"c{i}")
+                page(f"Cleared: {x.title}", t.ended + 60, f"c{i}", soft=True)
+                if spoil == "rings on after it is over":
+                    page(f"Unanswered: {x.title}", t.ended + 30 * day.MINUTE, f"c{i}")
+            elif spoil == "rings though answered" and i == 0:
+                page(f"Unanswered: {x.title}", at + 5 * day.MINUTE, f"c{i}")
+            off = {"closed while it lasts": -10, "closed late": 30}.get(spoil, 1) if i == 0 else 1
+            closed = datetime.fromtimestamp(t.ended + off * day.MINUTE, UTC).isoformat()
+            cases.append({"id": f"c{i}", "title": x.title, "state": "completed", "closed": closed})
+            if x.answer != "ignore":
+                events.append({"id": f"e{i}", "label": "true" if x.answer == "accept" else "false", "label_note": f"case c{i}"})
+    if spoil == "a page for nothing":
+        page("Kitchen Fridge is warm", start + 8 * day.HOUR, "c9")
+    if spoil == "an open case":
+        cases[0] = {"id": "c0", "title": cases[0]["title"], "state": "open"}
+    if spoil == "a lost answer":
+        events = events[1:]
+    if spoil == "a wrong answer":
+        events[0]["label"] = "false"
+    if spoil == "a loud note":
+        pages[0]["data"] = {}
+    did: list[tuple[str, str]] = []
+    monkeypatch.setattr(day, "pages", lambda: pages)
+    monkeypatch.setattr(day, "cases", lambda: cases)
+    monkeypatch.setattr(day, "get", lambda *a, **k: events)
+    monkeypatch.setattr(day, "act", lambda action, case, **fields: did.append((action, case)))
+    person = day.Person(trouble)
+    person.look()
+    person.look()
+    assert did == [("accept_case", "c0"), ("decline_case", "c2")]
+    wrong: list[str] = day.judge(trouble, person)
+    return wrong
+
+
+def test_a_day_where_everything_was_handled_passes(day: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert lived(day, monkeypatch) == []
+
+
+@pytest.mark.parametrize(
+    ("spoil", "said"),
+    [
+        ("no page", "'The power is out: the UPS is on battery': the phone never rang, or not in time"),
+        ("a page for nothing", "the phone rang for nothing on the day's list: 'Kitchen Fridge is warm'"),
+        ("an open case", "'Front Door has been left open': its case is still open"),
+        ("a repeat hours late", "at the wrong time: ['Unanswered: The power is out: the UPS is on battery']"),
+        ("rings though answered", "'Front Door has been left open': it rang 2 times, though it was answered after 2 minutes"),
+        ("closed while it lasts", "'Front Door has been left open': its case closed 10 minutes before it was over"),
+        ("closed late", "'Front Door has been left open': its case closed 30 minutes after it was over"),
+        ("a lost answer", "Sigint should have heard that it was true, and heard nothing"),
+        ("a wrong answer", "Sigint should have heard that it was true, and heard false"),
+        ("a loud note", "'Front Door opened': it made a sound, and is only a note"),
+    ],
+)
+def test_one_thing_left_unhandled_fails_the_day(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str, said: str) -> None:
+    wrong = lived(day, monkeypatch, spoil)
+    assert len(wrong) == 1 and wrong[0].endswith(said), wrong
+
+
+@pytest.mark.parametrize("spoil", ["rings on after it is over", "a late page"])
+def test_a_page_at_the_wrong_time_fails_the_day(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str) -> None:
+    assert any("The power is out" in w for w in lived(day, monkeypatch, spoil))
+
+
+def test_the_day_fits_before_the_simulated_clock_reaches_the_present(day: ModuleType) -> None:
+    assert max(t.at + t.lasts / 60 for t in day.TROUBLE) < 23.5

@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
+  takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
+- `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm
+  didn't page and close, or if anything paged that shouldn't have (#63).
 - The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
   Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
 - The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
@@ -63,6 +67,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - At the lake, a page's links open Conn at `https://conn.kk6gpv.net`, which works away from home (#263), and `OPS_OS_LINKS` has full
   addresses in place of bare ports, which lead nowhere from there. Change it in `hub.env` to match, and in Conn's `lake.env`.
+- The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has
+  used yet has a value: Conn's alarm form knows it is on or off, and an alarm on a lamp that was already on works (#274).
 - The home milestone's test is a simulated day and then three real days at the lake, in place of 30 days at both houses (#66).
 - After a page, its "cleared" note and withdrawal follow it to every phone it rang, even when its person has changed how they
   are reached since (#223).
@@ -85,6 +91,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- At the lake, a thermometer that settles past its limit alarms after its delay. It waited for the next reading, and Home Assistant
+  sends none while the value repeats: a fridge in the simulated day rang 41 minutes after it warmed (#272). A fridge or outside sensor
+  that stops reporting for 6 hours is now a quiet page, as the kitchen's and bedroom's are.
 - `examples/kinds/work.yaml` has Dispatch's `work.process.changed` and `work.process.restored`, so a hub that loads its kinds from the
   repo takes them. The conventions check now says when a copy of another piece's kinds falls behind (#256).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and

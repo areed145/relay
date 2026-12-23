@@ -1,0 +1,19 @@
+# What changes in deploy/docker-compose.hub.yml. Paths are from deploy/.
+x-fast: &fast
+  LD_PRELOAD: /clock/fastclock.so
+services:
+  nats:                # written in Go, so it keeps real time
+    env_file: !override [../sim/lake/.run/sim.env]
+    ports: !reset []
+    restart: "no"
+  relay:
+    image: ops-os-sim-relay
+    env_file: !override [../sim/lake/.run/sim.env]
+    environment: *fast
+    ports: !reset []
+    volumes: ["../sim/lake/.run:/clock:ro"]
+    healthcheck: {disable: true}
+    restart: "no"
+  ntfy: !reset null
+  entity-service: !reset null
+  ha-registry: !reset null       # the home file has it too
