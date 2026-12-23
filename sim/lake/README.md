@@ -7,6 +7,7 @@ historian, Sigint on its own schedule, and every delay as long as the file says.
 
 ```bash
 python3 sim/lake/sim.py                 # build, start, run, stop: under 2 minutes once the images are built
+python3 sim/lake/sim.py --day --rate 80 # a whole day of trouble: about 20 minutes
 python3 sim/lake/sim.py --rate 10       # slower, for a machine that can't keep up
 python3 sim/lake/sim.py --keep          # leave it running, to look at
 python3 sim/lake/sim.py --no-build      # with the images of the last run
@@ -26,7 +27,19 @@ up for each run. Its containers and volumes are its own (`ops-os-sim`), and each
 | `host.py` | The lake server's ports, for the pieces that call each other through them |
 | `fastclock.c` | The clock |
 | `door.py` | The steps: the front door is left open, pages, is accepted in Conn, and is shut |
+| `day.py` | The day: what goes wrong and when, what should come of each, and the check at the end |
+| `inside.py` | What `door.py` and `day.py` share: the pieces' addresses, the phone, and waiting |
 | `sim.py` | Starts it all, runs the steps, and stops it |
+
+## The day
+
+`--day` lives through a list of faults in place of the one door: `TROUBLE` in `day.py`. Some should ring the phone, some should
+only leave a note, and some are near misses that should do nothing, such as a door shut just in time. A person answers two
+minutes after a page: accepts it, declines it, or ignores it.
+
+The day passes when every alarm rang in time, rang again only if it was ignored, reached Sigint as true or false, and had its
+case closed soon after the trouble was over; when every note came without a sound; and when no page or case is left that belongs to
+nothing on the list. Each thing that went wrong is a line with `✗`.
 
 ## The clock
 

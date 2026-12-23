@@ -1,6 +1,7 @@
 """Run the lake house's setup off the lake, on a clock that runs faster.
 
     python3 sim/lake/sim.py                 # build, start, run door.py inside, stop
+    python3 sim/lake/sim.py --day           # a day of trouble (day.py) in its place: over an hour, or 36 min at --rate 40
     python3 sim/lake/sim.py --rate 10       # ten times as fast as real time (default 20)
     python3 sim/lake/sim.py --keep          # leave it running afterwards
     python3 sim/lake/sim.py --no-build      # with the images of the last run
@@ -54,6 +55,7 @@ def build(rebuild: bool) -> None:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--rate", type=float, default=20, help="simulated seconds in a real one (default 20)")
+    p.add_argument("--day", action="store_true", help="live through day.py's whole day, not one alarm")
     p.add_argument("--keep", action="store_true", help="leave it running afterwards")
     p.add_argument("--no-build", action="store_true", help="use the images of the last run")
     a = p.parse_args()
@@ -79,7 +81,9 @@ def main() -> int:
                 raise SystemExit("the house's registries didn't reach Lattice")
             time.sleep(1)
         run(*COMPOSE, "up", "-d", "--no-build", "sigint", "dispatch", "conn")
-        code = subprocess.run([*COMPOSE, "run", "--rm", "--no-deps", "person"]).returncode
+        code = subprocess.run(
+            [*COMPOSE, "run", "--rm", "--no-deps", "person", "python", f"/sim/{'day' if a.day else 'door'}.py"]
+        ).returncode
     finally:
         with (RUN / "log.txt").open("w") as f:
             subprocess.run([*COMPOSE, "logs", "--no-color", "--timestamps"], stdout=f, stderr=subprocess.STDOUT)
