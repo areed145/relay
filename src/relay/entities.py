@@ -25,6 +25,8 @@ log = logging.getLogger("relay.entities")
 
 Resolver = Callable[[str], Awaitable[list[str]]]
 
+SLOW = 0.5  # seconds: a lookup that takes longer than this to fail would hold up the messages behind it
+
 
 async def no_entities(ref: str) -> list[str]:
     return []
@@ -39,7 +41,13 @@ class StaticResolver:
 
 
 class LatticeResolver:
-    """``GET <lattice>/api/ns/<namespace>/lookup?ref=<scheme>=<ref>``, cached for ``ttl`` seconds."""
+    """``GET <lattice>/api/ns/<namespace>/lookup?ref=<scheme>=<ref>``, cached for ``ttl`` seconds.
+
+    A bridge waits for each answer before its next message. When Lattice can't be reached (at another house, with the
+    link down) every message would wait out the timeout, so after a slow failure nothing is asked for ``retry`` seconds:
+    messages go out at once with the last ids known, or with none. A quick failure, such as a Lattice that is just
+    restarting, holds nothing up and is asked again for the next message.
+    """
 
     def __init__(
         self,
@@ -49,6 +57,7 @@ class LatticeResolver:
         *,
         token: str | None = None,
         ttl: float = 600.0,
+        retry: float = 30.0,
         client: httpx.AsyncClient | None = None,
         ref: str = "{ref}",
     ) -> None:
@@ -56,6 +65,8 @@ class LatticeResolver:
         self.scheme = scheme
         self.ref = ref  # how the namespace spells a source's name, e.g. "lake/{ref}" when one namespace holds two houses
         self.ttl = ttl
+        self.retry = retry
+        self._ask_after = 0.0  # Lattice did not answer: not before this, by the monotonic clock
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         self.client = client or httpx.AsyncClient(headers=headers, timeout=5.0)
         self._cache: dict[str, tuple[float, list[str]]] = {}
@@ -64,13 +75,18 @@ class LatticeResolver:
         hit = self._cache.get(ref)
         if hit and hit[0] > time.monotonic():
             return hit[1]
+        if time.monotonic() < self._ask_after:
+            return hit[1] if hit else []
+        asked = time.monotonic()
         try:
             value = self.ref.format(ref=ref)
             r = await self.client.get(f"{self.base}/lookup", params={"ref": f"{self.scheme}={value}"})
             r.raise_for_status()
             ids = [str(i) for i in r.json().get("entities", [])]
         except Exception as e:  # Lattice being down must not stop messages: send them without ids
-            log.warning("lattice lookup failed for %s: %s", ref, e)
+            wait = self.retry if time.monotonic() - asked > SLOW else 0.0
+            self._ask_after = max(self._ask_after, time.monotonic() + wait)
+            log.warning("lattice lookup failed for %s, asking again in %.0fs: %s", ref, wait, e or type(e).__name__)
             return hit[1] if hit else []
         self._cache[ref] = (time.monotonic() + self.ttl, ids)
         return ids
@@ -89,6 +105,7 @@ def resolver_from(spec: dict[str, Any] | None) -> Resolver:
             spec["scheme"],
             token=token,
             ttl=float(spec.get("ttl", 600)),
+            retry=float(spec.get("retry", 30)),
             ref=str(spec.get("ref", "{ref}")),
         )
     raise ValueError("entities: give either 'map' or 'lattice' with 'namespace' and 'scheme'")

@@ -174,7 +174,9 @@ again, pages sent in between can ring twice.
 
 Bridges know a protocol's own names (an `entity_id`, a topic). The `entities:` option turns them into Lattice ids:
 either a fixed `map`, or a lookup against Lattice (`GET /api/ns/<namespace>/lookup?ref=<scheme>=<name>`), cached for
-ten minutes. When one namespace holds both houses, `ref: "lake/{ref}"` spells the name the way the namespace does. If Lattice is down, messages go out without ids rather than not at all.
+ten minutes. When one namespace holds both houses, `ref: "lake/{ref}"` spells the name the way the namespace does. If Lattice is down,
+messages go out with the last ids known, or without ids, rather than not at all. When Lattice doesn't answer at all,
+a bridge tries it again every `retry` seconds (30 by default), so messages don't each wait for an answer that isn't coming.
 
 ## Writing a bridge
 

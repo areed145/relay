@@ -404,3 +404,38 @@ async def test_lattice_resolver_qualifies_refs() -> None:
     assert await resolve("sensor.freezer_temperature") == ["ent_FREEZER"]
     assert await resolve("sensor.freezer_temperature") == ["ent_FREEZER"]  # cached
     assert asked == ["ha_entity=lake/sensor.freezer_temperature"]
+
+
+async def test_lattice_out_of_reach_holds_up_one_message_not_every_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    from relay import entities
+
+    now, asked, up, takes = 1000.0, [], True, 5.0
+    monkeypatch.setattr(entities.time, "monotonic", lambda: now)
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        nonlocal now
+        asked.append(req.url.params["ref"])
+        if not up:
+            now += takes
+            raise httpx.ConnectTimeout("the link is down")
+        return httpx.Response(200, json={"entities": ["ent_DOOR"]})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://lattice")
+    resolve = entities.LatticeResolver("http://lattice", "home", "ha_entity", ttl=600, retry=30, client=client)
+    assert await resolve("lock.door") == ["ent_DOOR"]
+
+    up, now = False, now + 601  # the answer is too old, and Lattice can't be reached
+    asked.clear()
+    assert await resolve("lock.door") == ["ent_DOOR"]  # the last ids known
+    for n in range(50):
+        assert await resolve(f"sensor.s{n}") == []
+    assert await resolve("lock.door") == ["ent_DOOR"]
+    assert asked == ["ha_entity=lock.door"]  # only the first waited for it
+
+    up, now = True, now + 31
+    assert await resolve("sensor.s1") == ["ent_DOOR"]
+
+    up, takes = False, 0.01  # restarting: it refuses at once, which holds up nothing, so the next message asks again
+    assert await resolve("sensor.new") == []
+    up = True
+    assert await resolve("sensor.new") == ["ent_DOOR"]

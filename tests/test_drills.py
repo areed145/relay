@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 
@@ -23,6 +24,27 @@ def _loader():  # type: ignore[no-untyped-def]
     sys.modules["ha_registry"] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_a_dry_run_leaves_the_ontology_alone() -> None:
+    ha, there, sent = _loader(), True, []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        sent.append((req.method, req.url.path))
+        return httpx.Response(200 if there or req.method != "GET" else 404, json={})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    onto = str(DRILL / "freezer" / "lattice" / "home.yaml")
+    ns, sync = "/api/ns/home", ("POST", "/api/ns/home/sync")
+    ha.send("http://lattice", "home", {}, dry_run=True, ontology=onto, client=client)
+    assert sent == [("GET", ns), sync]
+    sent.clear()
+    ha.send("http://lattice", "home", {}, ontology=onto, client=client)
+    assert sent == [("GET", ns), ("PUT", f"{ns}/ontology"), sync]
+    sent.clear()
+    there = False
+    ha.send("http://lattice", "home", {}, dry_run=True, ontology=onto, client=client)
+    assert sent == [("GET", ns), ("PUT", ns), sync]  # nothing to measure against without it
 
 
 def test_registry_becomes_one_lattice_source() -> None:

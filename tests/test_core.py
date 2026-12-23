@@ -225,17 +225,25 @@ def test_durations() -> None:
         parse_duration("soon")
 
 
-def test_lake_registry_loader_uses_the_hubs_addresses() -> None:
-    """The one-shot loader asks the Home Assistant and writes to the Lattice that the hub's bridge uses."""
+@pytest.mark.parametrize(("role", "house"), [("hub", "lake"), ("leaf", "hewie")])
+def test_registry_loader_uses_its_houses_addresses(role: str, house: str) -> None:
+    """The one-shot loader asks the Home Assistant and writes to the Lattice that the house's bridge uses."""
     import yaml
 
     deploy = Path(__file__).parent.parent / "deploy"
-    loader = yaml.safe_load((deploy / "docker-compose.hub.yml").read_text())["services"]["ha-registry"]
-    bridge = next(b for b in yaml.safe_load((deploy / "relay.hub.yaml").read_text())["bridges"] if b["name"] == "lake-ha")
+    loader = yaml.safe_load((deploy / f"docker-compose.{role}.yml").read_text())["services"]["ha-registry"]
+    bridges = yaml.safe_load((deploy / f"relay.{role}.yaml").read_text())["bridges"]
+    bridge = next(b for b in bridges if b["name"] == f"{house}-ha")
     args = loader["entrypoint"]
+    assert args[args.index("--house") + 1] == house and bridge["entities"]["ref"] == f"{house}/{{ref}}"
     assert args[args.index("--ha") + 1] == bridge["url"]
     assert args[args.index("--lattice") + 1] == bridge["entities"]["lattice"]
     assert loader["profiles"] == ["tools"]  # never started by a plain `up`
     source, target = loader["volumes"][0].split(":")[:2]
-    for path in (args[1], args[args.index("--ontology") + 1]):
+    paths = [args[1]]
+    if role == "hub":  # which owns the ontology: a leaf's older checkout must not replace it
+        paths.append(args[args.index("--ontology") + 1])
+    else:
+        assert "--ontology" not in args
+    for path in paths:
         assert (deploy / source / Path(path).relative_to(target)).is_file()
