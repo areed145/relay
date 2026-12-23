@@ -1,0 +1,38 @@
+name: Simulated day
+
+# Lives through sim/lake's days on the lake's own files, with every piece at its main branch (#63). It takes too long for
+# every change, so it runs each Monday, and by hand.
+on:
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: sim
+  cancel-in-progress: true
+
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [trouble, outages]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: relay
+      - name: Check out the other pieces at main
+        run: |
+          for p in lattice sigint dispatch conn; do git clone --depth 1 "https://github.com/areed145/$p.git" "$p"; done
+      - name: Live through the day
+        run: python3 relay/sim/lake/sim.py --day ${{ matrix.day }} --rate 40
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ matrix.day }}
+          path: relay/sim/lake/.run/log.txt
+          include-hidden-files: true

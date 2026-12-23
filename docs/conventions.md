@@ -384,6 +384,8 @@ the owner's API.
   that pins its shape.
 - **Drills.** The five drills in `relay/drill/` run every piece end to end on a site of its own; the **Drills**
   workflow in Relay runs them on every pull request there and nightly against all seven `main` branches.
+- **The simulated day.** `relay/sim/lake` runs the lake's own files off the lake, on a fast clock, through a day of faults and a
+  day of outages. The **Simulated day** workflow in Relay runs both each Monday against all `main` branches.
 - **End to end.** The stack repo ([#13](https://github.com/areed145/relay/issues/13)) runs all seven together and
   sends one alert through to a closed case.
 - Tests never call a real model, a real historian or real equipment.

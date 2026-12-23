@@ -48,9 +48,12 @@ The day passes when:
 
 Each thing that went wrong is a line with `✗`.
 
-`--day outages` is a second list, `OUTAGES`: an alarm goes on while Home Assistant drops its connection, restarts, or can't
-send to the phone, while each piece, NATS and the historian lose power in turn, and twice while the whole server does. Each
+`--day outages` is a second list, `OUTAGES`: an alarm goes on while Home Assistant drops its connection, can't be reached, or
+can't send to the phone, while each piece, NATS and the historian lose power in turn, and twice while the whole server does. Each
 alarm must still ring and close, late by no more than what was down explains. A repeat may be the first page to arrive.
+
+Both days run each Monday in GitHub's runners (`.github/workflows/sim.yml`), and by hand from its page. The log of every piece is
+kept with the run.
 
 ## The clock
 
