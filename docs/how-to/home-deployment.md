@@ -38,10 +38,10 @@ docker compose -f docker-compose.hub.yml exec relay relay check
 ```
 
 Open `http://<lake NUC>:8096` for the [terminal console](../reference/console.md), on a computer or a phone. It asks for no
-sign-in on the home network unless `LAKE_CONSOLE_SIGN_IN=true` is in `hub.env`. The web page is at `/web`. Ports 4222 (NATS), 1883 (MQTT), 7422 (the leaf link) and 8111 (ntfy) should
+sign-in on the home network unless `LAKE_CONSOLE_SIGN_IN=true` is in `hub.env`. The web page is at `/web`. Ports 4222 (NATS), 1883 (MQTT), 7422 (the leaf link) and, if you turn it on, 8111 (ntfy) should
 only be reachable on the LAN and the tailnet.
 
-Pages go through Home Assistant's app at first. To get them without it, [move to ntfy](page-people.md#at-the-lake-house).
+Pages go through Home Assistant's app at first. To get them without it, [turn on ntfy](page-people.md#at-the-lake-house).
 
 ## The leaf, at the other house
 

@@ -14,8 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `sim/lake/sim.py --day outages` takes Home Assistant, each piece, NATS, the historian and the whole server down while alarms go on (#63).
 - The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
   Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
-- The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
-  Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
+- The lake's deploy files can run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant
+  (#258). It is off, and not offered in Conn, until `hub.env` turns it on (#282). Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
   reach the server when a page comes, or it shows only *New message*, without a sound.
 - How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page

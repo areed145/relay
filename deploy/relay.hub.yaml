@@ -81,8 +81,7 @@ bridges:
          words: {OB: 0, OL: 1}}
 
   # Pages to people's phones, with a link into Conn. Dispatch decides who is paged and what it says (its config's on_call
-  # and paging). `people` is how each person starts: in Conn, under How to reach me, they put themselves on ntfy, test it,
-  # and take Home Assistant away once a test page arrived. Going back there to how the site has it is the way back.
+  # and paging). `people` is how each person starts; in Conn, under How to reach me, they can put their own ways in its place.
   - name: pager
     type: notify
     channels:
@@ -90,7 +89,8 @@ bridges:
         type: homeassistant
         url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
         token_env: LAKE_HA_TOKEN
-      ntfy: {type: ntfy, url: "http://ntfy", token_env: NTFY_TOKEN}   # the server beside Relay: docs/how-to/page-people.md
+      # off, as the server beside Relay is, until somebody turns both on: docs/how-to/page-people.md
+      ntfy: {type: ntfy, url: "http://ntfy", token: "${NTFY_TOKEN:-}", choose: "${LAKE_NTFY:-false}"}
     people:
       adam: {homeassistant: mobile_app_adams_phone}   # notify.<service>: rename to match the phone in Home Assistant
     links:   # from anywhere, through Cloudflare Access; at home http://lake-nuc:8110/m/ is the same page

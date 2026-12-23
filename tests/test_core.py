@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import yaml
 
 from relay import Envelope, Kind, Mode, Registry, Source, Subject, SubjectError, ValidationFailed, matches, new_id
 from relay.config import Role, load_config, parse_duration
@@ -211,16 +212,26 @@ def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.Monk
     assert topo.retention("ha").max_age == "7d" and topo.site_buffer.max_age == "14d"
 
 
-async def test_lake_config_pages_through_home_assistant_until_someone_chooses_ntfy() -> None:
-    """Loading it must not page a topic nobody listens to yet, nor offer ntfy only once Home Assistant is gone."""
+@pytest.mark.parametrize(("turned_on", "offered"), [(None, ["homeassistant"]), ("true", ["homeassistant", "ntfy"])])
+async def test_lake_config_pages_through_home_assistant_and_offers_ntfy_only_when_turned_on(
+    monkeypatch: pytest.MonkeyPatch, turned_on: str | None, offered: list[str]
+) -> None:
     from relay.bridges.notify import NotifyBridge, Way
 
+    monkeypatch.delenv("LAKE_NTFY", raising=False)
+    if turned_on:
+        monkeypatch.setenv("LAKE_NTFY", turned_on)
     hub = Path(__file__).parent.parent / "deploy" / "relay.hub.yaml"
     [cfg] = [b for b in load_config(hub).bridges if b.name == "pager"]
     pager = NotifyBridge(None, cfg)  # type: ignore[arg-type]
     assert pager.people == {"adam": [Way("homeassistant", "mobile_app_adams_phone")]} and pager.everyone == []
-    assert [name for name, c in pager.channels.items() if c.open] == ["homeassistant", "ntfy"]
+    assert [name for name, c in pager.channels.items() if c.open] == offered
     pager.close()
+
+
+def test_the_lake_starts_no_ntfy_server_unless_asked() -> None:
+    compose = Path(__file__).parent.parent / "deploy" / "docker-compose.hub.yml"
+    assert yaml.safe_load(compose.read_text())["services"]["ntfy"]["profiles"] == ["ntfy"]
 
 
 def test_config_refuses_reserved_domains() -> None:
