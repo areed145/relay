@@ -1,4 +1,4 @@
-# Dispatch's events on Relay: work.<site>.case.*, work.<site>.task.*, work.<site>.setup.* and work.<site>.recipient.*. Copied from areed145/dispatch src/dispatch/kinds/work.yaml.
+# Dispatch's events on Relay: work.<site>.case.*, work.<site>.task.*, work.<site>.setup.*, work.<site>.recipient.* and work.<site>.process.*. Copied from areed145/dispatch src/dispatch/kinds/work.yaml.
 kinds:
   - kind: work.case.opened
     description: A case was started
@@ -114,3 +114,10 @@ kinds:
   - kind: work.recipient.removed
     description: A recipient rule was taken away, so the trigger and its process say who hears again
     versions: {1: *recipient}
+  - kind: work.process.changed
+    description: A person changed a process's steps on a screen; the next case follows them, and open ones keep theirs
+    versions:
+      1: &process {type: object, required: [process, by, steps], properties: {process: {type: string}, by: {type: string}, steps: {type: array, items: {type: string}}}}
+  - kind: work.process.restored
+    description: A process went back to the steps its site gives it, for the next case
+    versions: {1: *process}
