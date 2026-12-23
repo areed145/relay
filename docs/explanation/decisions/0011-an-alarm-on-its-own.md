@@ -29,6 +29,10 @@ saving at once would lose one change, and the next onboarding would remove any a
 - **Each half says who saved it last, and an agent only drafts** ([#222](https://github.com/areed145/relay/issues/222)). A
   person turns an alarm on and says who hears. Both owners refuse an agent, in Sigint also for the monitors behind an alarm,
   since a refitted one would leave an alarm that says it is on and never goes off.
+- **How cases are worked can be changed the same way** ([#224](https://github.com/areed145/relay/issues/224)). Dispatch keeps the
+  steps a person gave a process beside the setup, as a draft or on, and refuses to turn on steps that would leave a case
+  waiting for no one. Unlike an alarm, a change stands in for something the folder has too, so it goes before the folder's
+  steps, and Dispatch says when the folder has moved on. A case keeps the steps it opened with, whoever changes them.
 
 ## What it costs
 

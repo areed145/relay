@@ -134,6 +134,9 @@ One alarm can be saved without sending the whole site: Sigint takes what it watc
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
+How a case is worked can be changed the same way. Conn draws a Dispatch process on the phone with a form for each step, and
+Dispatch keeps the change: a draft first, then on for the next case, while open cases keep their steps.
+
 At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
 person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 

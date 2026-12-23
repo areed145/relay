@@ -52,7 +52,8 @@ again each hour.
 
 Then a person makes an alarm in Conn for the chest freezer, chooses who hears about it, runs it on trial, turns it on and
 takes it away again, with no file edited and nothing restarted. They also change which phone rings, send it a test page and say it
-arrived, and the next alarm rings only that phone. It ends with the alarm KPIs: one true and one false alarm.
+arrived, and the next alarm rings only that phone. Then come the alarm KPIs: one true and one false alarm. Last, a person adds a
+step to how alarms are worked: the case that is open keeps its steps, and the next one follows the new ones.
 
 ## Run it at the lake house
 
