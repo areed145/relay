@@ -43,7 +43,7 @@ def main() -> int:
     assert waited >= LIMIT, f"it rang after {waited:.0f} s, before the limit of {LIMIT:.0f} s"
     [case] = cases()
     link = page["data"]["url"]
-    assert link == f"http://lake-nuc:8110/m/#/case/{case['id']}", link
+    assert link.endswith(f"/m/#/case/{case['id']}"), link  # at whatever address the lake's config gives Conn
     step(f"left open: the phone rang after {waited / MINUTE:.1f} min with '{page['title']}', about case {case['id']}")
 
     act("accept_case", case["id"])

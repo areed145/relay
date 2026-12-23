@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import re
 import runpy
 import shutil
 import subprocess
@@ -85,7 +86,10 @@ def test_nothing_in_it_can_be_reached_or_reach_out() -> None:
     top = yaml.load((SIM / "compose.yaml").read_text(), _Loader)  # noqa: S506 - a SafeLoader
     assert top["networks"] == {"default": {"internal": True}}
     for ours, theirs in (("hub.yaml", "deploy/docker-compose.hub.yml"), ("home.yaml", "drill/freezer/compose.yaml")):
-        changed = yaml.load((SIM / ours).read_text(), _Loader)["services"]  # noqa: S506
+        text = (SIM / ours).read_text()
+        for block in re.findall(r"^x-.*\n(?: .*\n)*", text, re.MULTILINE):
+            assert "!" not in block, f"{ours}: Compose before v5 ignores a !reset or !override that comes from an anchor"
+        changed = yaml.load(text, _Loader)["services"]  # noqa: S506
         for name, service in yaml.safe_load((ROOT / theirs).read_text())["services"].items():
             assert name in changed, f"{ours} says nothing about {name}, new in {theirs}"
             if not isinstance(changed[name], dict):  # !reset null: not in the simulation
