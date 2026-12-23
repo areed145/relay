@@ -76,6 +76,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and
   `docker-compose.leaf.yml` can load its Home Assistant registry into Lattice. When Lattice doesn't answer, a bridge waits for it once
   every 30 seconds (`entities.retry`) and not for every message, so a lost link no longer holds up the house's messages (#250).
+- A dry run of the Home Assistant and entity service loaders no longer replaces the ontology of a namespace that is there (#250).
 - `GET /api/messages?correlation=` finds a chain however old it is ([within limits](https://areed145.github.io/relay/explanation/topology/#retention)), and so do Conn's case page and `c` in the console. It searched only each domain's newest 1000 messages, so an older case showed no alert, command or answer (#212).
 - Every drill checks that each task that has ended has one event saying so, and Relay's copy of Dispatch's kinds and the
   glossary have `work.task.cancelled`, for a step whose case ended first (#211).

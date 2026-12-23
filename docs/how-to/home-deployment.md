@@ -44,7 +44,8 @@ only be reachable on the LAN and the tailnet.
 ## The leaf, at the other house
 
 The leaf needs two ports at the hub, 7422 (the leaf link) and 8095 (Lattice). If a Tailscale policy limits what this
-house may reach, let it through to both first.
+house may reach, let the leaf's machine, and no other, through to both first: the leaf's password lets it publish as any site,
+and Lattice's console has no sign-in at the lake unless `LATTICE_CONSOLE_SIGN_IN=true` is in its `lake.env`.
 
 ```bash
 cd deploy
@@ -104,16 +105,21 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     The other house's registry is loaded from its leaf, which can reach its Home Assistant:
 
     ```bash
+    read -rs LATTICE_TOKEN && export LATTICE_TOKEN      # the one in hub.env, for these two commands only
     docker compose -f docker-compose.leaf.yml --env-file leaf.env run --build --rm ha-registry --dry-run
     docker compose -f docker-compose.leaf.yml --env-file leaf.env run --rm ha-registry
+    unset LATTICE_TOKEN
     ```
+
+    It never sends the ontology: the hub's loaders own it.
 
 3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
 
 New `ha.lake.state.changed` messages in the console now have an id under `entities`. Relay remembers each answer
 for 10 minutes, so a device added later gets its id within 10 minutes of the next load.
 
-The leaf asks the same Lattice, at `HEWIE_LATTICE_HOST` with the hub's `LATTICE_TOKEN`. While the link is down its messages go out
+The leaf asks the same Lattice, at `HEWIE_LATTICE_HOST`. Looking up an id needs no token unless Lattice protects its reads, so
+Lattice's admin token stays out of `leaf.env`. While the link is down its messages go out
 with the last ids it knew, or with none, and it tries Lattice again every 30 seconds.
 
 ## Checking the link-drop promise

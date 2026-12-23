@@ -85,7 +85,7 @@ class LatticeResolver:
             ids = [str(i) for i in r.json().get("entities", [])]
         except Exception as e:  # Lattice being down must not stop messages: send them without ids
             wait = self.retry if time.monotonic() - asked > SLOW else 0.0
-            self._ask_after = time.monotonic() + wait
+            self._ask_after = max(self._ask_after, time.monotonic() + wait)
             log.warning("lattice lookup failed for %s, asking again in %.0fs: %s", ref, wait, e or type(e).__name__)
             return hit[1] if hit else []
         self._cache[ref] = (time.monotonic() + self.ttl, ids)

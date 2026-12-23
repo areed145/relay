@@ -192,7 +192,8 @@ def send(
     ontology: str | None = None,
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Sync the source (or several, resolved together); with ``ontology`` create the namespace or update its ontology first."""
+    """Sync the source (or several, resolved together); with ``ontology`` create the namespace or update its ontology first.
+    A ``dry_run`` creates a missing namespace, empty, and changes nothing else."""
     c = client or httpx.Client(timeout=60)
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     if ontology:
@@ -200,7 +201,7 @@ def send(
         r = c.get(f"{lattice}/api/ns/{ns}", headers=headers)
         if r.status_code == 404:
             r = c.put(f"{lattice}/api/ns/{ns}", json={"ontology": onto}, headers=headers)
-        else:
+        elif not dry_run:  # putting it takes effect at once, so a dry run is measured against the ontology that is there
             r = c.put(f"{lattice}/api/ns/{ns}/ontology", json=onto, headers=headers)
         r.raise_for_status()
     r = c.post(

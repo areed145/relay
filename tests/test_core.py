@@ -240,5 +240,10 @@ def test_registry_loader_uses_its_houses_addresses(role: str, house: str) -> Non
     assert args[args.index("--lattice") + 1] == bridge["entities"]["lattice"]
     assert loader["profiles"] == ["tools"]  # never started by a plain `up`
     source, target = loader["volumes"][0].split(":")[:2]
-    for path in (args[1], args[args.index("--ontology") + 1]):
+    paths = [args[1]]
+    if role == "hub":  # which owns the ontology: a leaf's older checkout must not replace it
+        paths.append(args[args.index("--ontology") + 1])
+    else:
+        assert "--ontology" not in args
+    for path in paths:
         assert (deploy / source / Path(path).relative_to(target)).is_file()
