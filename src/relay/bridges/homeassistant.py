@@ -10,6 +10,7 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
       exclude_domains: [sun, weather]                               # entity_id domains to skip
       entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity}
       reread: [door, lock]                                          # read again on each connection
+      reread_connect: [temperature]                                 # the same, but never while connected
       reread_every: 1h                                              # and this often while connected
 
 ``state_changed`` becomes ``ha.state.changed``; any other event becomes ``ha.event.fired`` with its
@@ -25,6 +26,9 @@ current states are published too, as ``ha.state.changed`` with no ``old_state`` 
 A door also says nothing for weeks when all is well, and nothing when its battery is dead. With ``reread_every`` those
 states are published again at that pace, as of the time they were read. While a sensor works its readings then keep
 coming, and one that is ``unavailable`` has none that say anything, so whoever judges sensors can tell the two apart.
+
+A thermometer whose battery died can keep its last state in Home Assistant, and reading that again each hour would make it
+look alive. So it goes in ``reread_connect``: what changed while the connection was down is heard, as of when it changed.
 
 The time on the envelope is Home Assistant's ``time_fired``. Messages are published durably, so
 when the house's link to the hub drops they wait in the site's stream and arrive when it comes back.
@@ -142,9 +146,9 @@ class HomeAssistantBridge(Bridge):
         )
 
     def current(self, states: list[dict[str, Any]], as_of: str | None = None) -> list[dict[str, Any]]:
-        """Home Assistant's answer to ``get_states`` as the events of the entities to ``reread``, oldest first: each at
-        the time it last changed, or all ``as_of`` one time."""
-        wanted = set(self.options.get("reread", []))
+        """Home Assistant's answer to ``get_states`` as the events of the entities to read again, oldest first: each at
+        the time it last changed, or those to ``reread`` ``as_of`` one time."""
+        wanted = set(self.options.get("reread") or []) | set((not as_of and self.options.get("reread_connect")) or [])
         events = [
             {
                 "event_type": "state_changed",
@@ -192,7 +196,7 @@ class HomeAssistantBridge(Bridge):
             for i, et in enumerate(events, start=1):
                 await ws.send(json.dumps({"id": i, "type": "subscribe_events", "event_type": et}))
         self.log.info("subscribed to %s", events)
-        reread = len(events) + 1 if self.options.get("reread") else None
+        reread = len(events) + 1 if self.options.get("reread") or self.options.get("reread_connect") else None
         if reread:  # asked after subscribing, so a change in between is heard twice rather than never
             await ws.send(json.dumps({"id": reread, "type": "get_states"}))
         every = self._every()

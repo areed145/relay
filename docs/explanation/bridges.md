@@ -19,6 +19,7 @@ Connects to Home Assistant's WebSocket API with a long-lived access token and su
   entities: {lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, token_env: LATTICE_TOKEN}
   reread: [door, lock, sensor.ups_status_data]   # components or entity ids to read again on each connection
   reread_every: 1h                               # and this often while connected; default never
+  reread_connect: [temperature]                  # read again on each connection, and never while connected
 ```
 
 `state_changed` becomes `ha.state.changed` (`entity_id`, `old_state`, `new_state`, plus `component`, the entity's
@@ -40,6 +41,10 @@ that has been unavailable for a day is a quiet page. Without `reread_every`, `si
 whenever nobody used it for that long. The time is the newest on any state in Home Assistant's answer, so it is Home
 Assistant's own clock and never later than a change that follows. A sensor that Home Assistant doesn't notice is gone keeps its last state there, and here. In [last values](state.md) the
 age is then since it was last read; when it changed is `new_state.last_changed` in the message.
+
+A thermometer is one of those: with a dead battery it can go on showing its last value, and `reread_every` would make it look
+alive. `reread_connect` names what is read again on each connection only, as of when it last changed. A kitchen that warmed up
+while the server had no power is then known to be warm at once, and one whose sensor died still goes silent.
 
 ## MQTT
 

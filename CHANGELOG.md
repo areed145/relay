@@ -90,6 +90,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
+  Home Assistant bridge, on in the lake's and the other house's files (#276).
 - At the lake, a thermometer that settles past its limit alarms after its delay. It waited for the next reading, and Home Assistant
   sends none while the value repeats: a fridge in the simulated day rang 41 minutes after it warmed (#272). A fridge or outside sensor
   that stops reporting for 6 hours is now a quiet page, as the kitchen's and bedroom's are.
