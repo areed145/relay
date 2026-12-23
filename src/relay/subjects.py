@@ -19,7 +19,9 @@ DLQ_PREFIX = "relay.dlq"
 # Relay's own messages, the only kinds allowed in the reserved ``relay`` domain. Source events and heartbeats are live
 # (not stored): their lasting record is the RELAY_SOURCES and RELAY_SITES buckets. A site going quiet and coming back
 # is stored at the hub (RELAY_RELAY), so a consumer that was down still hears of it.
-STORED_SYSTEM_KINDS = frozenset({"relay.site.quiet", "relay.site.back", "relay.space.low", "relay.space.ok"})
+STORED_SYSTEM_KINDS = frozenset(
+    {"relay.site.quiet", "relay.site.back", "relay.space.low", "relay.space.ok", "relay.mode.changed"}
+)
 SYSTEM_KINDS = STORED_SYSTEM_KINDS | {"relay.source.online", "relay.source.offline", "relay.site.heartbeat"}
 
 

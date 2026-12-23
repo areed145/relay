@@ -46,6 +46,7 @@ from .subjects import matches
 if TYPE_CHECKING:
     from .client import Relay
     from .config import Config, StateRoute
+    from .modes import ModeKeeper
 
 log = logging.getLogger("relay.state")
 
@@ -342,13 +343,28 @@ class SiteStatus:
         }
 
 
-async def _bucket(relay: Relay, name: str, description: str) -> KeyValue:
+async def bucket(relay: Relay, name: str, description: str) -> KeyValue:
     try:
         return await relay.js.key_value(name)
     except BucketNotFoundError:
         return await relay.js.create_key_value(
             js_api.KeyValueConfig(bucket=name, description=description, history=1, storage=js_api.StorageType.FILE)
         )
+
+
+async def get_all(kv: KeyValue, pattern: str) -> list[bytes]:
+    """The values of a bucket's keys that match."""
+    try:
+        keys = [k for k in await kv.keys() if matches(pattern, k)]
+    except NoKeysError:
+        return []
+    out = []
+    for k in keys:
+        with contextlib.suppress(KeyNotFoundError):
+            e = await kv.get(k)
+            if e.value:
+                out.append(e.value)
+    return out
 
 
 class StateView:
@@ -362,17 +378,17 @@ class StateView:
 
     async def state_bucket(self) -> KeyValue:
         if self._state is None:
-            self._state = await _bucket(self.relay, STATE_BUCKET, "Relay: last value of each entity's components")
+            self._state = await bucket(self.relay, STATE_BUCKET, "Relay: last value of each entity's components")
         return self._state
 
     async def sources_bucket(self) -> KeyValue:
         if self._sources is None:
-            self._sources = await _bucket(self.relay, SOURCES_BUCKET, "Relay: liveness of each source")
+            self._sources = await bucket(self.relay, SOURCES_BUCKET, "Relay: liveness of each source")
         return self._sources
 
     async def sites_bucket(self) -> KeyValue:
         if self._sites is None:
-            self._sites = await _bucket(self.relay, SITES_BUCKET, "Relay: liveness of each site, as the hub hears it")
+            self._sites = await bucket(self.relay, SITES_BUCKET, "Relay: liveness of each site, as the hub hears it")
         return self._sites
 
     # -- writing ---------------------------------------------------------------------------------------------
@@ -404,26 +420,13 @@ class StateView:
         return st
 
     # -- reading ---------------------------------------------------------------------------------------------
-    async def _all(self, kv: KeyValue, pattern: str) -> list[bytes]:
-        try:
-            keys = [k for k in await kv.keys() if matches(pattern, k)]
-        except NoKeysError:
-            return []
-        out = []
-        for k in keys:
-            with contextlib.suppress(KeyNotFoundError):
-                e = await kv.get(k)
-                if e.value:
-                    out.append(e.value)
-        return out
-
     async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
         now = utcnow()
-        rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), f"{site or '*'}.*")]
+        rows = [SourceStatus.decode(v) for v in await get_all(await self.sources_bucket(), f"{site or '*'}.*")]
         return sorted((s.view(now) for s in rows), key=lambda s: (s["site"], s["source"]))
 
     async def site_statuses(self) -> dict[str, SiteStatus]:
-        rows = [SiteStatus.decode(v) for v in await self._all(await self.sites_bucket(), "*")]
+        rows = [SiteStatus.decode(v) for v in await get_all(await self.sites_bucket(), "*")]
         return {s.site: s for s in rows}
 
     async def sites(self) -> list[dict[str, Any]]:
@@ -436,16 +439,16 @@ class StateView:
 
     async def _online(self) -> dict[tuple[str, str], bool]:
         now = utcnow()
-        rows = [SourceStatus.decode(v) for v in await self._all(await self.sources_bucket(), "*.*")]
+        rows = [SourceStatus.decode(v) for v in await get_all(await self.sources_bucket(), "*.*")]
         return {(s.site, s.source): s.online_at(now) for s in rows}
 
     async def components(self, site: str | None = None) -> list[Component]:
-        return [Component.decode(v) for v in await self._all(await self.state_bucket(), f"{site or '*'}.*.*")]
+        return [Component.decode(v) for v in await get_all(await self.state_bucket(), f"{site or '*'}.*.*")]
 
     async def entity(self, entity: str, site: str | None = None) -> list[dict[str, Any]]:
         """One entity's live components and its stale ones, per site. Found by Lattice id or by the source's ref."""
         kv = await self.state_bucket()
-        rows = [Component.decode(v) for v in await self._all(kv, f"{site or '*'}.{key_token(entity)}.*")]
+        rows = [Component.decode(v) for v in await get_all(kv, f"{site or '*'}.{key_token(entity)}.*")]
         if not rows:  # a ref whose messages carried Lattice ids: find it by the ref they recorded
             rows = [c for c in await self.components(site) if c.ref == entity]
         return self._group(rows, await self._online(), await self._quiet())
@@ -471,10 +474,11 @@ class StateView:
 class StateKeeper:
     """Runs inside ``relay serve``: keeps ``RELAY_STATE`` current from the configured routes."""
 
-    def __init__(self, relay: Relay, cfg: Config, view: StateView | None = None) -> None:
+    def __init__(self, relay: Relay, cfg: Config, view: StateView | None = None, modes: ModeKeeper | None = None) -> None:
         self.relay = relay
         self.cfg = cfg
         self.view = view or StateView(relay)
+        self.modes = modes
         self.tasks: list[asyncio.Task[None]] = []
 
     async def start(self) -> None:
@@ -488,3 +492,5 @@ class StateKeeper:
             if matches(route.match, str(env.subject)):
                 for c in components_from(env, route):
                     await self.view.put(c)
+                if self.modes is not None:
+                    await self.modes.heard(env, route)

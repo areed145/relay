@@ -22,6 +22,7 @@ from nats.js.errors import NotFoundError
 from .client import Reject, Relay, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
+from .modes import ModeKeeper
 from .registry import Registry
 from .sites import SiteKeeper
 from .space import SpaceWatch
@@ -85,7 +86,8 @@ class RelayService:
         self.traffic = Traffic()
         self._chains = asyncio.Lock()
         self.state = StateView(self.relay)
-        self.keeper = StateKeeper(self.relay, cfg, self.state)
+        self.modes = ModeKeeper(self.relay, cfg)
+        self.keeper = StateKeeper(self.relay, cfg, self.state, self.modes if cfg.modes else None)
         self.space = SpaceWatch(self.relay, cfg.space)
         self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space)
         self._guard_tasks: list[asyncio.Task[None]] = []
@@ -419,6 +421,10 @@ class RelayService:
     async def sites(self) -> list[dict[str, Any]]:
         """Every site's liveness as this hub hears it: online, quiet or unknown, since when, and its last heartbeat."""
         return await self.state.sites()
+
+    async def site_modes(self) -> list[dict[str, Any]]:
+        """Each site's operating mode, as its control layer last said it. Empty when the config names none."""
+        return await self.modes.all()
 
     async def report_source(self, service: str, status: str, reason: str | None = None) -> dict[str, Any]:
         """Record a source going online or offline (or a heartbeat), and say so live on ``relay.<site>.source.*``."""

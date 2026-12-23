@@ -230,6 +230,24 @@ async def cmd_sites(cfg: Config, a: argparse.Namespace) -> int:
     return 0
 
 
+async def cmd_modes(cfg: Config, a: argparse.Namespace) -> int:
+    from .modes import ModeKeeper
+
+    async with Relay.from_config(cfg, service="cli") as relay:
+        rows = await ModeKeeper(relay, cfg).all()
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    if not rows:
+        err.print("[yellow]no modes here: `modes` in the hub's config names each site's, and one shows once it is heard[/]")
+        return 1
+    t = Table("site", "mode", "since", "one of", box=None, header_style="dim")
+    for r in rows:
+        t.add_row(r["site"], r["mode"] or "[yellow]unknown[/]", r["since"], ", ".join(r["modes"]))
+    out.print(t)
+    return 0
+
+
 def cmd_reach(cfg: Config, a: argparse.Namespace) -> int:
     from .service import RelayService
 
@@ -361,6 +379,9 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("sites", help="which sites the hub is hearing from", formatter_class=RichHelpFormatter)
     s.add_argument("--json", action="store_true")
 
+    s = sub.add_parser("modes", help="each site's operating mode", formatter_class=RichHelpFormatter)
+    s.add_argument("--json", action="store_true")
+
     s = sub.add_parser("pub", help="publish one message", formatter_class=RichHelpFormatter)
     s.add_argument("kind")
     s.add_argument("data", nargs="?", help="JSON payload")
@@ -413,6 +434,7 @@ COMMANDS = {
     "state": cmd_state,
     "sources": cmd_sources,
     "sites": cmd_sites,
+    "modes": cmd_modes,
     "reach": cmd_reach,
     "bridge": cmd_bridge,
     "mcp": cmd_mcp,

@@ -364,6 +364,11 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         """Every site's liveness, as this hub hears it: ``online``, ``quiet`` or ``unknown``. Empty at a leaf."""
         return await svc.sites()
 
+    @app.get("/api/modes", dependencies=guarded)
+    async def modes() -> list[dict[str, Any]]:
+        """Each site's operating mode: its name, since when, and the names it chooses from. Empty when none is configured."""
+        return await svc.site_modes()
+
     # -- how people are reached --
     @contextlib.contextmanager
     def refusals() -> Iterator[None]:

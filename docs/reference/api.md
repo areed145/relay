@@ -26,6 +26,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
 | `GET /api/sites` | Each site as this hub hears it: `online`, `quiet` or `unknown`, since when, last heartbeat and why, and `low_space` while it is running out of room. Empty at a leaf. |
+| `GET /api/modes` | Each site's [operating mode](../explanation/state.md#operating-modes): `mode` (null when its source no longer has it), `since`, `modes` it is chosen from and its `ref`. Only sites with one configured and heard |
 | `GET /api/reach?person=` | Whether each person has a [working way to be reached](../how-to/page-people.md#let-people-choose): `reached` is `confirmed`, `untested`, `failing` or `none`, with their channels, who `set_by`, and the `problem`. Repeat `person` for several; without it, everyone who has a way. Never an address. 404 when this Relay delivers no pages, 503 while its store doesn't answer |
 | `GET /api/reach/<person>` | Their ways, how each last went, the `version`, and the channels they can choose from |
 | `PUT /api/reach/<person>?by=&version=` `{ways: [{channel, address, when?}]}` | Their own ways, in place of the site's. `by` has to be the person. `version` is the one it changes, 0 for the first: 409 if it is an old one |
