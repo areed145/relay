@@ -58,3 +58,14 @@ hierarchies:
       device: {parents: [area, floor, site]}
       area:   {parents: [floor, site], required: true}
       floor:  {parents: [site], required: true}
+  # Lattice's console draws it as a map (v on its Tree tab): a thing's way out, and what depends on it.
+  network:
+    label: Network
+    description: From the internet to each device, and what runs on what
+    relations: [connects_to, runs_on]
+    # The connections that are cables, radios or a host. Left out: backups, tailnet, cloud, tunnel, reads, KVM and the like,
+    # which cross the wiring, and the integration or service that Home Assistant reaches a device through.
+    where:
+      connection: [fiber, ethernet, wi-fi, wi-fi mesh, radio, abode radio, ecobee radio, eufy radio, rachio radio, built in,
+                   thermostat wire, USB, runs on]
+    single_parent: false                     # two uplinks are no mistake

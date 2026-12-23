@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
+  Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
 - The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
   Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
   reach the server when a page comes, or it shows only *New message*, without a sound.
