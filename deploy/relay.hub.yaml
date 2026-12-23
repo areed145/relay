@@ -94,9 +94,9 @@ bridges:
       ntfy: {type: ntfy, url: "http://ntfy", token: "${NTFY_TOKEN:-}", choose: "${LAKE_NTFY:-false}"}
     people:
       adam: {homeassistant: mobile_app_adams_phone}   # notify.<service>: rename to match the phone in Home Assistant
-    links:
-      case: "http://lake-nuc:8110/m/#/case/{case_id}"
-      triage: "http://lake-nuc:8110/m/#/"
-      reach: "http://lake-nuc:8110/m/#/reach/{test}"
+    links:   # from anywhere, through Cloudflare Access; at home http://lake-nuc:8110/m/ is the same page
+      case: "https://conn.kk6gpv.net/m/#/case/{case_id}"
+      triage: "https://conn.kk6gpv.net/m/#/"
+      reach: "https://conn.kk6gpv.net/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}
