@@ -87,6 +87,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- At the lake, a thermometer that settles past its limit alarms after its delay. It waited for the next reading, and Home Assistant
+  sends none while the value repeats: a fridge in the simulated day rang 41 minutes after it warmed (#272). A fridge or outside sensor
+  that stops reporting for 6 hours is now a quiet page, as the kitchen's and bedroom's are.
 - `examples/kinds/work.yaml` has Dispatch's `work.process.changed` and `work.process.restored`, so a hub that loads its kinds from the
   repo takes them. The conventions check now says when a copy of another piece's kinds falls behind (#256).
 - The other house's leaf puts Lattice ids on its messages and reads its doors, locks and leak sensors again, as the lake does, and
