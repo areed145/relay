@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
+  (areed145/dispatch#66).
 - How a sentence becomes a draft alarm, from Conn through Seer to Sigint, on the architecture page (#226).
 - Operating modes (#48). `modes` in the hub's config names the reading that is each site's mode, such as a Home Assistant
   `input_select`. The hub publishes `relay.<hub>.mode.changed` when it changes, and `GET /api/modes`, `relay modes` and the MCP tool
