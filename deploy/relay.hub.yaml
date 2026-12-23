@@ -55,7 +55,7 @@ bridges:
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
     # what these are now, read again on each connection: a close or a return of power missed meanwhile would mislead
-    reread: [door, garage_door, opening, window, lock, sensor.ups_status_data]
+    reread: [door, garage_door, opening, window, lock, light, switch, outlet, sensor.ups_status_data]
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
                token_env: LATTICE_TOKEN}
