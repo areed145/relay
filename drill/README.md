@@ -12,6 +12,8 @@ same loop in a new setting:
 | [`outage/`](outage/README.md) | Two houses (`lake` hub, `hewie` leaf) | Several faults from one cause, and the site going dark while it happens |
 | [`shift-change/`](shift-change/README.md) | An operations center (`mesa`) | A problem that builds for hours, and a case that crosses a shift handover |
 
+The lake house's own files, run over simulated hours on a fast clock, are in [`sim/lake/`](../sim/lake/README.md).
+
 ## Run one
 
 With the seven repos cloned side by side, `make install` run in each, and relay installed in Sigint's venv

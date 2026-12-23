@@ -1,0 +1,44 @@
+# The lake house, simulated
+
+The lake's own files, run on one machine off the lake, on a clock that runs about 20 times faster
+([#63](https://github.com/areed145/relay/issues/63)). The [drills](../../drill/README.md) check the loop's logic, each in a
+setup of its own. This checks the setup the house runs from, over simulated hours: Home Assistant to Relay to the
+historian, Sigint on its own schedule, and every delay as long as the file says.
+
+```bash
+python3 sim/lake/sim.py                 # build, start, run, stop: under 2 minutes once the images are built
+python3 sim/lake/sim.py --rate 10       # slower, for a machine that can't keep up
+python3 sim/lake/sim.py --keep          # leave it running, to look at
+python3 sim/lake/sim.py --no-build      # with the images of the last run
+```
+
+It needs Docker with Compose 2.24 or newer, and `relay`, `lattice`, `sigint`, `dispatch` and `conn` cloned side by side. Exit 0 when every
+step passed. Every piece's log is then in `sim/lake/.run/log.txt`.
+
+**Nothing in it can reach the house or a phone.** Its network has no route off the machine, it publishes no port, and its tokens are made
+up for each run. Its containers and volumes are its own (`ops-os-sim`), and each run starts by removing the last one's.
+
+| File | What it is |
+|---|---|
+| `compose.yaml` | Includes `deploy/docker-compose.hub.yml` and `drill/freezer/compose.yaml` as they are, and adds what stands in for the house |
+| `hub.yaml`, `home.yaml` | What changes in those two: no ports, the fast clock, this run's tokens |
+| `house.py` | A stand-in Home Assistant: its WebSocket API, its registries, and the phone's notify service |
+| `host.py` | The lake server's ports, for the pieces that call each other through them |
+| `fastclock.c` | The clock |
+| `door.py` | The steps: the front door is left open, pages, is accepted in Conn, and is shut |
+| `sim.py` | Starts it all, runs the steps, and stops it |
+
+## The clock
+
+`fastclock.c` is a small library that each Python piece loads (`LD_PRELOAD`). Reading the time gives simulated time, and a
+wait ends when the simulated clock says so, so nothing in a piece or its config changes. What to know:
+
+- **NATS and InfluxDB keep real time.** They are written in Go, which doesn't use the C library's clock. So the simulated
+  clock starts a day in the past. It must not pass the present: a piece that asks NATS for what came since a time would miss some.
+  It catches up after a little over 24 simulated hours, so a run can't be longer than that.
+- **Timeouts shrink too.** Three seconds is 0.15 real seconds at 20 times. On a slow machine, a failure that goes away at
+  `--rate 10` is the machine's.
+- **Nothing NATS does by age is tested**, such as a stream dropping what is older than 30 days.
+
+libfaketime isn't used, because a thread's wait never came back in time under it (0.9.10, Python 3.13), and Sigint's schedule
+is one.
