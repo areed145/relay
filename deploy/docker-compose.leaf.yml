@@ -24,6 +24,15 @@ services:
       - relay-data:/var/lib/relay
     depends_on: [nats]
     restart: unless-stopped
+  ha-registry:         # one-shot: this house's Home Assistant registries into the home namespace of the hub's Lattice
+    build: ..
+    profiles: [tools]
+    env_file: leaf.env
+    environment: {HA_TOKEN: "${HEWIE_HA_TOKEN}"}
+    entrypoint: ["python", "/loader/ha_registry.py", "--house", "hewie",
+                 "--ha", "ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket",
+                 "--lattice", "http://${HEWIE_LATTICE_HOST:-lake-nuc}:8095", "--ontology", "/loader/lattice/home.yaml"]
+    volumes: ["../drill/freezer:/loader:ro"]
 volumes:
   nats-data:
   relay-data:

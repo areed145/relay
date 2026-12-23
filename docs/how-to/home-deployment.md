@@ -43,13 +43,23 @@ only be reachable on the LAN and the tailnet.
 
 ## The leaf, at the other house
 
+The leaf needs two ports at the hub, 7422 (the leaf link) and 8095 (Lattice). If a Tailscale policy limits what this
+house may reach, let it through to both first.
+
 ```bash
 cd deploy
 cp leaf.env.example leaf.env          # HUB_LEAF_URL uses LEAF_NATS_PASSWORD from hub.env
 docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d
 ```
 
-At the hub, `relay streams --status` should show `SITE_HEWIE` as a source of each domain stream with a lag of 0.
+`HEWIE_HA_PORT` is 80 for a Home Assistant that listens there. At the hub, `relay streams --status` should show
+`SITE_HEWIE` as a source of each domain stream with a lag of 0. That can take half a minute the first time.
+
+Once it is linked, what the hub does for every site covers this house too:
+
+- Its readings go into the historian, and count toward `LAKE_HA_MAX_BYTES`.
+- Dispatch at the lake opens a case and pages when the house goes quiet for about 45 seconds, or runs out of room.
+- Dispatch's `door-opened` and `door-closed` pages match `ha.*`, so this house's doors send them too.
 
 ## Home Assistant
 
@@ -91,10 +101,20 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     Home Assistant's ids. Run them again whenever devices change; a second run with no changes adds nothing. A house
     without the entity service can load the registry alone.
 
+    The other house's registry is loaded from its leaf, which can reach its Home Assistant:
+
+    ```bash
+    docker compose -f docker-compose.leaf.yml --env-file leaf.env run --build --rm ha-registry --dry-run
+    docker compose -f docker-compose.leaf.yml --env-file leaf.env run --rm ha-registry
+    ```
+
 3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
 
 New `ha.lake.state.changed` messages in the console now have an id under `entities`. Relay remembers each answer
 for 10 minutes, so a device added later gets its id within 10 minutes of the next load.
+
+The leaf asks the same Lattice, at `HEWIE_LATTICE_HOST` with the hub's `LATTICE_TOKEN`. While the link is down its messages go out
+with the last ids it knew, or with none, and it tries Lattice again every 30 seconds.
 
 ## Checking the link-drop promise
 
