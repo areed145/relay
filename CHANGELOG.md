@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In the lake house drill a person makes an alarm on two things unless a third: each has its own hold time, it opens and closes one
+  alert, and a silent thermometer opens nothing. *Condition* in the glossary, `conditions` in the kinds `sigint.alert.opened` and
+  `.updated`, and what an alarm says when an input is silent in decision record 11 (#197).
 - In the lake house drill a person adds a step to how alarms are worked: as a draft in Conn, then on. The case that was open keeps
   its steps and the next one follows the new ones. *Process change* in the glossary, the kinds `work.process.changed` and
   `work.process.restored`, and why Dispatch keeps it in decision record 11 (#224).

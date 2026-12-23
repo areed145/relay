@@ -134,6 +134,9 @@ One alarm can be saved without sending the whole site: Sigint takes what it watc
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
+An alarm can join conditions on several things in Lattice, such as "the front door is open and it is freezing outside". Sigint
+judges them, and its alert is about one of the things and lists every condition with whether it was met.
+
 How a case is worked can be changed the same way. Conn draws a Dispatch process on the phone with a form for each step, and
 Dispatch keeps the change: a draft first, then on for the next case, while open cases keep their steps.
 
