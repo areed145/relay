@@ -468,6 +468,91 @@ def drill(s: Stack) -> int:
     saves("remove_alarm", name, version=saved["version"])
     saves("remove_recipient", name, version=told["version"])
 
+    section("The house goes from home to away")
+
+    began = pd.Timestamp.now(tz="UTC").floor("min") - pd.Timedelta(hours=5)  # every minute here is one that was
+    clock, sigints = {"minute": 0.0}, sg.runner.modes.now
+
+    def reaches(minute: float) -> None:
+        """For Sigint it is at least this minute now."""
+        clock["minute"] = max(clock["minute"], minute)
+
+    sg.runner.modes.now = lambda: began + pd.Timedelta(minutes=clock["minute"])
+
+    def house(mode: str, minute: float) -> dict[str, Any]:
+        """What Relay's Home Assistant bridge publishes when a person picks a mode."""
+        reaches(minute)
+        new = {"state": mode, "attributes": {"options": ["home", "away", "asleep"]}}
+        data = {"entity_id": "input_select.house_mode", "old_state": None, "new_state": new}
+        data |= {"component": "input_select", "quality": "good"}
+        said = {"kind": "ha.state.changed", "data": data, "time": (began + pd.Timedelta(minutes=minute)).isoformat()}
+        http.post(f"{s.url('relay')}/api/publish", json=said).raise_for_status()
+        return dict(until(f"mode {mode}", lambda: next((m for m in asks("modes") if m["mode"] == mode), None)))
+
+    def door(*x: tuple[float, float]) -> dict[str, Any]:
+        """The door says each ``(minute, value)``. Returns the newest event of each of the alarms."""
+        reaches(x[-1][0])
+        sg.replay(pd.DataFrame({door_tag: {began.tz_localize(None) + pd.Timedelta(minutes=m): v for m, v in x}}), None, None)
+        return {a: next(iter(log.query(asset=made[a][1]["asset"])), None) for a in made}
+
+    def goes(ev: dict[str, Any], *names: str) -> dict[str, dict[str, Any]]:
+        """The case of each, once it was paged, those of one moment in one page. No other alarm has told anybody of its event."""
+        cases = {n: s.case_for(ev[n].id) for n in names}
+        for c in cases.values():
+            until("its page", lambda c=c: any(p["state"] == "sent" for p in s.case(c["id"])["pages"]))
+        assert {n for n, e in ev.items() if e is not None and e.open and not e.held} == set(names), ev
+        return cases
+
+    def closed(cases: dict[str, dict[str, Any]]) -> None:
+        for c in cases.values():
+            until("the case to close", lambda c=c: s.case(c["id"])["state"] != "open")
+
+    assert house("home", 0)["modes"] == ["home", "away", "asleep"]
+    made: dict[str, tuple[Any, Any]] = {}
+    for name, modes, summary in (("open-while-home", ["home"], "Someone left the front door open"),
+                                 ("open-while-away", ["away"], "The front door is open and nobody is home"),
+                                 ("open-always", [], "The front door is open")):  # fmt: skip
+        alarm = front | {"role": "door", "limit": {"high": 0.5, "holds": True, "on_delay": "3min"}, "modes": modes,
+                         "summary": summary, "response": "See who it is", "respond_within": "30min"}  # fmt: skip
+        told = saves("save_recipient", name, rule=rule)
+        made[name] = told, saves("save_alarm", name, alarm=alarm)
+        asset = sg.registry.get(made[name][1]["asset"])
+        asset.watched_since = began.timestamp()  # it was there all along
+        sg.registry.put(asset)
+    sg.reread()
+    shown = {a["id"]: a.get("suppressed") for a in asks("alarms")["alarms"]}
+    assert shown["open-while-home"] is None and shown["open-while-away"]["mode"] == "home", shown
+    door((5, 0), (10, 1), (12, 1))
+    ev = door((14, 1))
+    at_home = goes(ev, "open-while-home", "open-always")
+    step(f"at home the open door pages '{at_home['open-while-home']['title']}', and the alarm for an empty house tells nobody")
+
+    house("away", 15)
+    ev = {a: until("it to be told", lambda e=e: (r := log.get(e.id)) and not r.held and r) for a, e in ev.items()}
+    late = goes(ev, *ev)  # somebody was told of the first already, and it is still open
+    step(f"everyone leaves with the door still open: '{late['open-while-away']['title']}' pages at that moment")
+    door((16, 0))
+    closed(late)
+    ev = door((100, 0), (110, 1), (114, 1))
+    away = goes(ev, "open-while-away", "open-always")
+    assert ev["open-while-home"].held and away["open-while-away"]["id"] != late["open-while-away"]["id"], ev
+    step("while away it is the other way around, and the alarm for every mode paged both times")
+    door((120, 0))
+    closed(away)
+
+    house("home", 220)  # before Sigint looks again
+    ev = door((200, 0), (205, 1), (210, 0))
+    brief = s.case_for(ev["open-while-away"].id)
+    assert not ev["open-while-away"].open and brief["id"] != away["open-while-away"]["id"], ev
+    until("the case to close", lambda: s.case(brief["id"])["state"] != "open")
+    said = http.get(f"{s.url('relay')}/api/messages", params={"subject": "relay.*.mode.changed"}).json()
+    assert [(m["data"]["was"], m["data"]["mode"]) for m in said] == [(None, "home"), ("home", "away"), ("away", "home")], said
+    sg.runner.modes.now = sigints
+    step("the door opened while they were away and somebody is home before Sigint looks: that is told all the same")
+    for name, (told, saved) in made.items():
+        saves("remove_alarm", name, version=saved["version"])
+        saves("remove_recipient", name, version=told["version"])
+
     section("Alarm KPIs")
     k = sg.kpis()
     kc = next(r for r in k["records"] if r["record"] == "kitchen-cold")
