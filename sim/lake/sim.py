@@ -20,7 +20,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RUN = HERE / ".run"  # not in Git: made-up tokens, the compiled clock, the logs
-COMPOSE = ["docker", "compose", "-f", str(HERE / "compose.yaml")]
+# The name is given here too: COMPOSE_PROJECT_NAME would win over the file's, and `down --volumes` would empty that project.
+COMPOSE = ["docker", "compose", "-p", "ops-os-sim", "-f", str(HERE / "compose.yaml")]
 DAY = 86400
 TOKENS = [
     *("RELAY_NATS_PASSWORD", "LAKE_NATS_PASSWORD", "LEAF_NATS_PASSWORD", "SYS_NATS_PASSWORD"),

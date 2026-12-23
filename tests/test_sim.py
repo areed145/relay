@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -68,6 +69,12 @@ class _Loader(yaml.SafeLoader):
 _Loader.add_multi_constructor(
     "!", lambda ld, tag, node: (tag, ld.construct_sequence(node) if node.value and node.value != "null" else None)
 )
+
+
+def test_it_only_ever_removes_its_own_containers_and_volumes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "the-real-one")
+    compose = runpy.run_path(str(SIM / "sim.py"))["COMPOSE"]
+    assert compose[:4] == ["docker", "compose", "-p", "ops-os-sim"]
 
 
 def test_nothing_in_it_can_be_reached_or_reach_out() -> None:

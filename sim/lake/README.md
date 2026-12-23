@@ -15,7 +15,7 @@ python3 sim/lake/sim.py --no-build      # with the images of the last run
 It needs Docker with Compose 2.24 or newer, and `relay`, `lattice`, `sigint`, `dispatch` and `conn` cloned side by side. Exit 0 when every
 step passed. Every piece's log is then in `sim/lake/.run/log.txt`.
 
-**Nothing in it can reach the house or a phone.** Its network has no way out, it publishes no port, and its tokens are made
+**Nothing in it can reach the house or a phone.** Its network has no route off the machine, it publishes no port, and its tokens are made
 up for each run. Its containers and volumes are its own (`ops-os-sim`), and each run starts by removing the last one's.
 
 | File | What it is |

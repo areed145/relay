@@ -1,6 +1,6 @@
 # The lake house on one machine, off the lake: the files it runs from, as they are, with a stand-in for the house.
 # sim.py starts this; it writes .run/ first (made-up tokens, and the clock). Nothing here can reach the house, a phone or
-# the internet: the network has no way out, and no port is published.
+# the internet: the network has no route off the machine, and no port is published.
 name: ops-os-sim
 include:
   - path: [../../deploy/docker-compose.hub.yml, hub.yaml]
