@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -13,8 +14,11 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from relay.app import Runtime, create_app
 from relay.bridges.channels import Page, Undelivered, build
 from relay.bridges.webpush import WebPush, _point, b64, encrypt, unb64
+from relay.config import Config
+from relay.service import RelayService
 
 SECRET = "0" * 64
 PAGE = Page("Freezer warm", "Kitchen 12 °F", "https://conn/m/#/case/7", "case-7", to="adam", priority="urgent")
@@ -146,6 +150,42 @@ def test_an_address_is_a_browser_at_a_push_service() -> None:
         with pytest.raises(ValueError, match="turn notifications on there again") as e:
             c.check_chosen(bad)
         assert "QGuQ" not in str(e.value)
+
+
+async def test_a_browser_through_the_api(tmp_path: Path) -> None:
+    """Turned on, tested and arrived, with a subscription as long as the makers give out."""
+    spec: dict[str, Any] = {
+        "name": "pager",
+        "type": "notify",
+        "channels": {"conn": {"type": "webpush", "key": SECRET}},
+        "people": {},
+    }
+    spec["routes"] = [{"match": "work.*.page.*", "page": True}]
+    cfg = Config.model_validate(
+        {"store": f"sqlite:///{tmp_path}/relay.db", "bridges": [spec], "http": {"console": False, "token": "t"}}
+    )
+    rt, sent = Runtime(cfg, RelayService(cfg)), []
+
+    def service(req: httpx.Request) -> httpx.Response:
+        sent.append(req)
+        return httpx.Response(201)
+
+    rt.service.reach().pager.channels["conn"].client = httpx.AsyncClient(transport=httpx.MockTransport(service))  # type: ignore[attr-defined]
+    b = Browser()
+    address = b.address.replace("QGuQ", "Q" * 400)
+    transport = httpx.ASGITransport(app=create_app(cfg, rt, start=False))
+    async with httpx.AsyncClient(transport=transport, base_url="http://relay", headers={"Authorization": "Bearer t"}) as c:
+        [offered] = (await c.get("/api/reach/adam")).json()["channels"]
+        assert offered["type"] == "webpush" and len(unb64(offered["key"])) == 65
+        ways = {"ways": [{"channel": "conn", "address": address, "when": "always"}]}
+        r = await c.put("/api/reach/adam", params={"by": "adam", "version": 0}, json=ways)
+        assert r.status_code == 200, r.text
+        test = (await c.post("/api/reach/adam/test", json={"by": "adam", "channel": "conn", "address": address})).json()
+        assert test["sent"] and b.read(sent[0].content)["title"] == "Test page"
+        await c.post("/api/reach/adam/arrived", json={"by": "adam", "test": test["test"]})
+        [way] = (await c.get("/api/reach/adam")).json()["ways"]
+        assert (way["name"], way["state"]) == ("Adam's iPhone", "confirmed")
+        assert address not in (await c.get("/api/reach")).text
 
 
 async def test_the_key() -> None:
