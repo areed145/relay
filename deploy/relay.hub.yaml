@@ -76,15 +76,19 @@ bridges:
          # a UPS as NUT words it, among other words in any order (ALARM OB DISCHRG RB): OB is on battery, OL on mains
          words: {OB: 0, OL: 1}}
 
-  # Pages to people's phones through Home Assistant's phone app, with a link into Conn. Dispatch decides who is paged
-  # and what it says (its config's on_call and paging); this maps each person to their phone.
+  # Pages to people's phones, with a link into Conn. Dispatch decides who is paged and what it says (its config's on_call
+  # and paging). `people` is how each person starts: in Conn, under How to reach me, they put themselves on ntfy, test it,
+  # and take Home Assistant away once a test page arrived. Going back there to how the site has it is the way back.
   - name: pager
     type: notify
-    target:
-      type: homeassistant
-      url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
-      token_env: LAKE_HA_TOKEN
-      phones: {adam: [mobile_app_adams_phone]}   # notify.<service>: rename to match the phone in Home Assistant
+    channels:
+      homeassistant:
+        type: homeassistant
+        url: http://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}
+        token_env: LAKE_HA_TOKEN
+      ntfy: {type: ntfy, url: "http://ntfy", token_env: NTFY_TOKEN}   # the server beside Relay: docs/how-to/page-people.md
+    people:
+      adam: {homeassistant: mobile_app_adams_phone}   # notify.<service>: rename to match the phone in Home Assistant
     links:
       case: "http://lake-nuc:8110/m/#/case/{case_id}"
       triage: "http://lake-nuc:8110/m/#/"

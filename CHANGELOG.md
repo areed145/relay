@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).
+  Nobody's pages move until they add it in Conn. The how-to has the lake's steps and what an iPhone needs: it must be able to
+  reach the server when a page comes, or it shows only *New message*, without a sound.
 - How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
   (areed145/dispatch#66).

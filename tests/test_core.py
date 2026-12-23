@@ -211,6 +211,18 @@ def test_lake_config_switches_off_lattice_and_historian(monkeypatch: pytest.Monk
     assert topo.retention("ha").max_age == "7d" and topo.site_buffer.max_age == "14d"
 
 
+async def test_lake_config_pages_through_home_assistant_until_someone_chooses_ntfy() -> None:
+    """Loading it must not page a topic nobody listens to yet, nor offer ntfy only once Home Assistant is gone."""
+    from relay.bridges.notify import NotifyBridge, Way
+
+    hub = Path(__file__).parent.parent / "deploy" / "relay.hub.yaml"
+    [cfg] = [b for b in load_config(hub).bridges if b.name == "pager"]
+    pager = NotifyBridge(None, cfg)  # type: ignore[arg-type]
+    assert pager.people == {"adam": [Way("homeassistant", "mobile_app_adams_phone")]} and pager.everyone == []
+    assert [name for name, c in pager.channels.items() if c.open] == ["homeassistant", "ntfy"]
+    pager.close()
+
+
 def test_config_refuses_reserved_domains() -> None:
     from relay.config import Config
 
