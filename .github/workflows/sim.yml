@@ -28,8 +28,13 @@ jobs:
       - name: Check out the other pieces at main
         run: |
           for p in lattice sigint dispatch conn; do git clone --depth 1 "https://github.com/areed145/$p.git" "$p"; done
+      - name: Live through one door left open, which takes a minute
+        run: python3 relay/sim/lake/sim.py --rate 40
       - name: Live through the day
-        run: python3 relay/sim/lake/sim.py --day ${{ matrix.day }} --rate 40
+        run: python3 relay/sim/lake/sim.py --no-build --day ${{ matrix.day }} --rate 40
+      - if: failure()
+        name: What the pieces said, without the requests that went well
+        run: grep -vE '" 20[0-9]|influxdb-1' relay/sim/lake/.run/log.txt | cut -c1-400 | tail -n 400
       - if: always()
         uses: actions/upload-artifact@v4
         with:
