@@ -61,6 +61,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The home milestone's test is a simulated day and then three real days at the lake, in place of 30 days at both houses (#66).
 - After a page, its "cleared" note and withdrawal follow it to every phone it rang, even when its person has changed how they
   are reached since (#223).
 - Relay connects to Postgres again after it restarts, where every read and write failed until Relay did (#223).
