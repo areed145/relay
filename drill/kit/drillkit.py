@@ -604,8 +604,9 @@ class Sigint:
 
     def __init__(self, s: Stack) -> None:
         from sigint.assets import AssetRegistry
-        from sigint.events import EventLog
+        from sigint.headless import watch_modes
         from sigint.relay_link import RelaySink
+        from sigint.runner import FrameSource, Runner
         from sigint.state import make_store
 
         self.s = s
@@ -615,8 +616,10 @@ class Sigint:
         self.registry, self.store = AssetRegistry.from_url(self.state_url), make_store(self.state_url)
         self.assets = {x.id: x for x in self.registry.all() if x.status == "active"}
         self.sink = RelaySink.from_url(f"relay+nats://127.0.0.1:{self.port}?site={self.site}")
-        self.log = EventLog.from_url(self.state_url, sinks=[self.sink])
+        self.runner = Runner.from_url(self.state_url, FrameSource(pd.DataFrame()), sinks=[self.sink])
+        self.log = self.runner.events
         self.sink.listen(lambda eid, lab, n: self.log.set_label(eid, lab, n, self.store))
+        watch_modes(self.runner)  # hears nothing at a leaf
 
     def sync(self) -> list[dict[str, Any]]:
         """Send the site's setup again, so Sigint reads its assets from Lattice now rather than at the next refresh."""
@@ -631,7 +634,8 @@ class Sigint:
         """Take in what was changed over Sigint's API since: it keeps its own copy of the alarm records, as this does."""
         from sigint.setups import alarm_book
 
-        self.sink.book = alarm_book(self.state_url)
+        new, book = alarm_book(self.state_url), self.sink.book  # the event log has the same book, so it is changed in place
+        book.records, book.owner = new.records, new.owner
 
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""
