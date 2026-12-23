@@ -1,0 +1,39 @@
+# What changes in drill/freezer/compose.yaml. Paths are from drill/freezer/.
+x-fast: &fast
+  LD_PRELOAD: /clock/fastclock.so
+x-piece: &piece
+  env_file: !override [../../sim/lake/.run/sim.env]
+  ports: !reset []
+  extra_hosts: !reset []         # host.docker.internal is the host service here
+  healthcheck: {disable: true}
+  restart: "no"
+services:
+  lattice:
+    <<: *piece
+    image: ops-os-sim-lattice
+    environment: *fast
+    volumes: ["../../sim/lake/.run:/clock:ro"]
+  influxdb:                      # written in Go, so it keeps real time
+    ports: !reset []
+    restart: "no"
+  sigint:
+    <<: *piece
+    image: ops-os-sim-sigint
+    environment: *fast
+    volumes: ["../../sim/lake/.run:/clock:ro"]
+  dispatch:
+    <<: *piece
+    image: ops-os-sim-dispatch
+    environment: *fast
+    volumes: ["../../sim/lake/.run:/clock:ro"]
+  conn:
+    <<: *piece
+    image: ops-os-sim-conn
+    environment: *fast
+    volumes: ["../../sim/lake/.run:/clock:ro"]
+  ha-registry:
+    env_file: !override [../../sim/lake/.run/sim.env]
+    image: ops-os-sim-relay
+    extra_hosts: !reset []
+    environment: *fast
+    volumes: ["../../sim/lake/.run:/clock:ro"]

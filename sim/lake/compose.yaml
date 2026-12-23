@@ -1,0 +1,39 @@
+# The lake house on one machine, off the lake: the files it runs from, as they are, with a stand-in for the house.
+# sim.py starts this; it writes .run/ first (made-up tokens, and the clock). Nothing here can reach the house, a phone or
+# the internet: the network has no way out, and no port is published.
+name: ops-os-sim
+include:
+  - path: [../../deploy/docker-compose.hub.yml, hub.yaml]
+    project_directory: ../../deploy
+    env_file: .run/sim.env
+  - path: [../../drill/freezer/compose.yaml, home.yaml]
+    project_directory: ../../drill/freezer
+    env_file: .run/sim.env
+
+x-sim: &sim
+  image: ops-os-sim-relay
+  env_file: .run/sim.env
+  environment: &clock
+    LD_PRELOAD: /clock/fastclock.so
+    PYTHONUNBUFFERED: "1"
+    PYTHONDONTWRITEBYTECODE: "1"
+  volumes: ["./.run:/clock:ro", ".:/sim:ro", "../../drill/freezer/sample:/stack/sample:ro"]
+  healthcheck: {disable: true}
+
+services:
+  homeassistant:       # the house: its sensors, its registries and the phone's notify service
+    <<: *sim
+    command: ["python", "/sim/house.py"]
+    networks: {default: {aliases: [homeassistant.local]}}
+  host:                # the lake's server: a piece that calls another at host.docker.internal goes through its ports
+    <<: *sim
+    environment: {PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1"}     # it only passes bytes on, in real time
+    command: ["python", "/sim/host.py"]
+    networks: {default: {aliases: [host.docker.internal, lake-nuc]}}
+  person:              # whoever has the phone, and the checks
+    <<: *sim
+    profiles: [run]
+    command: ["python", "/sim/door.py"]
+
+networks:
+  default: {internal: true}
