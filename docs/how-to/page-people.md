@@ -152,7 +152,7 @@ needs Android phones, or a browser left open.
 `deploy/docker-compose.hub.yml` runs the server beside Relay, on port 8111, and `deploy/relay.hub.yaml` has it as a channel.
 Nobody is on it until they put themselves there, so loading the config changes nobody's pages.
 
-1. Start the server, and make the accounts. Each `user add` asks for a password:
+1. Start the server, and make the accounts. Run these one at a time, because each `user add` asks for a password:
 
     ```bash
     cd deploy
@@ -163,7 +163,7 @@ Nobody is on it until they put themselves there, so loading the config changes n
     hub exec ntfy ntfy token add relay                  # into hub.env, as NTFY_TOKEN
     hub exec ntfy ntfy user add adam
     hub exec ntfy ntfy access adam adam-3f9c21ab read-only   # a topic of your own: adam-$(openssl rand -hex 4)
-    hub up -d relay                                     # reads the token
+    hub up -d --build relay                             # reads the token
     ```
 
 2. On the phone, subscribe to that topic on `http://lake-nuc:8111` with that account.
