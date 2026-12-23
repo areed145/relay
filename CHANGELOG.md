@@ -65,6 +65,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has
+  used yet has a value: Conn's alarm form knows it is on or off, and an alarm on a lamp that was already on works (#274).
 - The home milestone's test is a simulated day and then three real days at the lake, in place of 30 days at both houses (#66).
 - After a page, its "cleared" note and withdrawal follow it to every phone it rang, even when its person has changed how they
   are reached since (#223).
