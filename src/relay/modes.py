@@ -8,25 +8,28 @@ Relay already carries. The hub's config names which reading it is, per site::
 
 and the hub publishes, stored in ``RELAY_RELAY``::
 
-    relay.<hub>.mode.changed    {site, mode, was, since, modes, ref}
+    relay.<hub>.mode.changed    {site, mode, was, since, said, modes, ref}
 
 The names are the source's own: Relay knows none of them, and passes on the list that the source chooses from
 (``modes``) so a reader can tell a misspelled name from a mode that isn't on. The message answers the one that carried the
 reading, whose id is its causation.
 
 ``mode`` is null when the source no longer has the reading. A reading of quality ``bad`` changes nothing, since a Home
-Assistant that restarts says ``unavailable`` for a minute and the house is as empty as before. A mode that stays is said again
-once a day when its reading is, so it outlives the stream's retention.
+Assistant that restarts says ``unavailable`` for a minute and the house is as empty as before.
+
+A mode that stays is said again each day, with a new ``said``, so it outlives the stream's retention, and whoever goes by it can
+tell a mode that nobody says any more: Relay was down for days, or its config no longer names one.
 
 Each site's mode is kept in the bucket ``RELAY_MODES``. What follows from a mode is for others to decide.
 """
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -74,6 +77,7 @@ class SiteMode:
             "site": self.site,
             "mode": self.mode,
             "since": self.since.astimezone(UTC).isoformat(),
+            "said": self.said.astimezone(UTC).isoformat(),
             "modes": list(self.modes),
             "ref": self.ref,
         }
@@ -86,6 +90,35 @@ class ModeKeeper:
         self.relay = relay
         self.cfg = cfg
         self._kv: KeyValue | None = None
+        self._lock = asyncio.Lock()
+        self.tasks: list[asyncio.Task[None]] = []
+
+    async def start(self) -> None:
+        self.tasks.append(asyncio.create_task(self._repeat(), name="modes-repeat"))
+
+    async def _repeat(self, every: float = 600.0) -> None:
+        while True:
+            try:
+                await self.say_again()
+            except Exception as e:
+                log.warning("could not say the operating modes again, will retry: %s", e)
+            await asyncio.sleep(every)
+
+    async def say_again(self, now: datetime | None = None) -> int:
+        """Say each mode that was last said a day ago. Returns how many."""
+        n, now = 0, now or utcnow()
+        for site in self.cfg.modes:
+            async with self._lock:
+                st = await self.kept(site)
+                if st is not None and now - st.said >= SAY_AGAIN:
+                    st = replace(st, said=now)
+                    await self.relay.publish(CHANGED, st.view() | {"was": st.mode})
+                    await self._put(st)
+                    n += 1
+        return n
+
+    async def _put(self, st: SiteMode) -> None:
+        await (await self._bucket()).put(st.site, st.encode())
 
     async def _bucket(self) -> KeyValue:
         if self._kv is None:
@@ -122,24 +155,28 @@ class ModeKeeper:
         value = lookup(data, route.value)
         if value is not None and lookup(data, route.quality) == "bad":
             return False
-        mode = None if value is None else str(value)
-        old, now = await self.kept(site), now or utcnow()
-        if old is not None and env.time < old.heard:
-            return False  # a late replay
-        given = lookup(data, want.options)
-        modes = tuple(str(m) for m in given) if isinstance(given, list) else old.modes if old else ()
-        same = old is not None and old.mode == mode
-        if old is not None and same and old.modes == modes and now - old.said < SAY_AGAIN:
-            return False
-        st = SiteMode(site, mode, old.since if old and same else env.time, env.time, now, want.ref, modes)
-        await self.relay.publish(
-            CHANGED,
-            st.view() | {"was": old.mode if old else None},
-            entities=env.entities,
-            correlation=env.correlation or env.id,
-            causation=env.id,
-        )
-        await (await self._bucket()).put(site, st.encode())  # after it is published: a failure here says it twice, not never
+        mode, now = None if value is None else str(value), now or utcnow()
+        async with self._lock:
+            old = await self.kept(site)
+            if old is not None and env.time < old.heard:
+                if mode != old.mode:
+                    log.info("site %s was in mode %s at %s, before what it has said since", site, mode, env.time)
+                return False
+            given = lookup(data, want.options)
+            modes = tuple(str(m) for m in given) if isinstance(given, list) else old.modes if old else ()
+            if old is not None and old.mode == mode and old.modes == modes:
+                await self._put(replace(old, heard=env.time))  # so one from before this is known to be late
+                return False
+            same = old is not None and old.mode == mode
+            st = SiteMode(site, mode, old.since if old and same else env.time, env.time, now, want.ref, modes)
+            await self.relay.publish(
+                CHANGED,
+                st.view() | {"was": old.mode if old else None},
+                entities=env.entities,
+                correlation=env.correlation or env.id,
+                causation=env.id,
+            )
+            await self._put(st)  # after it is published: a failure here says it twice, not never
         if not same:
             log.info("site %s is in mode %s", site, mode)
         return True

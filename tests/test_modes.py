@@ -69,9 +69,11 @@ async def test_a_change_of_mode_is_published_and_kept(nats_server: Server) -> No
         assert (then.kind, str(then.subject)) == ("relay.mode.changed", "relay.lake.mode.changed")
         assert (first.data["was"], first.data["mode"]) == (None, "home")
         since = (t + timedelta(hours=1)).isoformat()
+        assert then.data.pop("said") > first.data.pop("said")
         assert then.data == {"site": "lake", "mode": "away", "was": "home", "since": since, "modes": NAMES, "ref": REF}
         assert then.causation == then.correlation == away.id
-        assert await svc.site_modes() == [{k: v for k, v in then.data.items() if k != "was"}]
+        [kept] = await svc.site_modes()
+        assert kept.pop("said") and kept == {k: v for k, v in then.data.items() if k != "was"}
     finally:
         await svc.stop()
 
@@ -98,8 +100,10 @@ async def test_what_changes_a_mode_and_what_does_not(nats_server: Server) -> Non
         assert await mode() == ("away", t.isoformat(), NAMES)
         assert await hear(said("away", later(2), names=[*NAMES, "vacation"]))  # another name to choose from
         assert await mode() == ("away", t.isoformat(), [*NAMES, "vacation"])
-        again = said("away", later(1500), names=[*NAMES, "vacation"])
-        assert not await hear(again, later(60)) and await hear(again, later(1500))  # said again after a day
+        assert not await hear(said("away", later(20), names=[*NAMES, "vacation"]))
+        assert not await hear(said("home", later(10)))  # delivered again, after it was away once more
+        assert await svc.modes.say_again(later(60)) == 0 and await svc.modes.say_again(later(1500)) == 1  # after a day
+        assert await svc.modes.say_again(later(1510)) == 0
         assert await mode() == ("away", t.isoformat(), [*NAMES, "vacation"])
         assert await hear(said(None, later(1501), quality="bad"))  # the helper was removed
         assert (await mode())[0] is None

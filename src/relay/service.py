@@ -104,11 +104,13 @@ class RelayService:
             await self.start_guard()
         if self.cfg.state.enabled and streams:
             await self.keeper.start()
+            if self.cfg.modes:
+                await self.modes.start()
         if self.cfg.liveness.enabled and streams:
             await self.site_keeper.start()
 
     async def stop(self) -> None:
-        for t in self._guard_tasks + self.keeper.tasks + self.site_keeper.tasks:
+        for t in self._guard_tasks + self.keeper.tasks + self.modes.tasks + self.site_keeper.tasks:
             t.cancel()
         await self.relay.close()
 
