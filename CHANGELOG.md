@@ -66,6 +66,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- At the lake, a page's links open Conn at `https://conn.kk6gpv.net`, which works away from home (#263), and `OPS_OS_LINKS` has full
+  addresses in place of bare ports, which lead nowhere from there. Change it in `hub.env` to match, and in Conn's `lake.env`.
 - The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has
   used yet has a value: Conn's alarm form knows it is on or off, and an alarm on a lamp that was already on works (#274).
 - The home milestone's test is a simulated day and then three real days at the lake, in place of 30 days at both houses (#66).
