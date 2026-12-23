@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How Conn shows where things are with their last values, from Lattice and Relay, on the architecture page (areed145/conn#54).
 - How a sentence becomes a draft change to a process, from Conn through Seer to Dispatch, on the architecture page
   (areed145/dispatch#66).
 - How a sentence becomes a draft alarm, from Conn through Seer to Sigint, on the architecture page (#226).
