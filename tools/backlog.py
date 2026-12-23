@@ -84,8 +84,8 @@ PHASES = [
     Phase("Phase 7: Conn", "The person on shift handles an alert, its case and a command from Conn at home"),
     Phase(
         "Home on Ops OS",
-        "Both houses run on Ops OS for 30 days: every alarm has a written response, every page is acknowledged, every "
-        "handover accepted, every command confirmed",
+        "A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm "
+        "reaching a page and a closed case",
     ),
     Phase(
         "Shared foundations",
