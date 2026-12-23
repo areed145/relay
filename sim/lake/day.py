@@ -23,9 +23,10 @@ from inside import MINUTE, SIGINT, act, cases, get, pages, quiet, ready, step, t
 HOUR = 60 * MINUTE
 LOOKS = 5 * MINUTE  # how often Sigint looks: compose.yaml's --every
 REPORTS = 4 * MINUTE  # how often a thermometer reports: house.py's DRIFT_S
-STEADY = 4 * REPORTS  # how long a thermometer may have said nothing before it died: Home Assistant passes on only changes
+STEADY = 30 * MINUTE  # how long a thermometer may have said nothing before it died: Home Assistant passes on only changes
 SLACK = 3 * MINUTE  # for the messages between the pieces, on a clock where a real second is many
 ANSWERS = 2 * MINUTE  # how long the person takes to pick up the phone
+REPEATS, OVERDUE = 5 * MINUTE, 15 * MINUTE  # when an alarm nobody answers rings again: dispatch.lake.yaml
 
 KITCHEN, FRIDGE = "sensor.kitchen_temperature", "sensor.kitchen_fridge_temperature"
 BEDROOM, OUTSIDE = "sensor.bedroom_temperature", "sensor.outdoor_temperature"
@@ -160,8 +161,11 @@ class Person:
         self.seen: dict[str, Seen] = {}
         self.todo: list[tuple[float, str, str]] = []
         self.strange: list[str] = []
+        self.unheard: set[str] = set()  # answered, and Sigint hasn't been told yet
+        self.heard: dict[str, str] = {}  # what it was told, by case
 
     def look(self) -> None:
+        self.listen()
         got = pages()
         for page in got[self.read :]:
             print(f"    {clock(when(page))}  {'quiet' if quiet(page) else 'RINGS'}  {page['title']}", flush=True)
@@ -182,17 +186,31 @@ class Person:
                 self.todo.remove((due, action, case))
                 try:
                     act(action, case, **({"reason": "it was meant to be"} if action == "decline_case" else {}))
+                    self.unheard.add(case)
                 except httpx.HTTPStatusError as e:
                     self.strange.append(f"{clock(time.time())} Conn refused {action} on {case}: {e.response.text[:200]}")
+
+    def listen(self) -> None:
+        """Whether Sigint has heard the answers. Looked for at once, since trouble that is back within the hour is the same
+        event to Sigint, and its label then names the later case."""
+        for e in get(f"{SIGINT}/ops/events", limit=500) if self.unheard else []:
+            for case in [c for c in self.unheard if c in (e["label_note"] or "")]:
+                self.unheard.remove(case)
+                self.heard[case] = e["label"]
 
     def expected(self, page: dict[str, Any]) -> tuple[Trouble, Alarm] | None:
         taken = [(s.trouble, s.alarm) for s in self.seen.values()]
         for t in self.trouble:
             for x in t.expect:
                 if isinstance(x, Alarm) and x.title == page["title"] and (t, x) not in taken and t.began:
-                    if -x.early <= when(page) - t.began - x.after <= LOOKS + REPORTS + SLACK:
+                    if -x.early <= when(page) - t.began - x.after <= slack(t):
                         return t, x
         return None
+
+
+def slack(t: Trouble) -> float:
+    """How late what comes of it may be: until Sigint looks, and before that until a thermometer reports."""
+    return LOOKS + SLACK + (REPORTS if t.thing in (KITCHEN, FRIDGE, BEDROOM, OUTSIDE) else 0)
 
 
 def clock(at: float) -> str:
@@ -224,12 +242,11 @@ def judge(trouble: list[Trouble], person: Person) -> list[str]:
     wrong = list(person.strange)
     got, kept = pages(), {c["id"]: c for c in cases()}
     unclaimed = [p for p in got if not (case_of(p) and case_of(p) in person.seen)]
-    events = {e["label_note"] or e["id"]: e for e in get(f"{SIGINT}/ops/events", limit=500)}
     for t in trouble:
         for x in t.expect:
             what = f"{clock(t.began)} '{x.title}'"
             if isinstance(x, Note):
-                late = SLACK if x.after < HOUR and "Front Door" in x.title else LOOKS + REPORTS + SLACK
+                late = SLACK if t.thing == DOOR else slack(t)  # a door that opens is told at once, without Sigint
                 due = (t.ended if x.over else t.began) + x.after
                 hit = next((p for p in unclaimed if p["title"] == x.title and -x.early - 5 <= when(p) - due <= late), None)
                 if hit is None:
@@ -243,33 +260,41 @@ def judge(trouble: list[Trouble], person: Person) -> list[str]:
             if seen is None:
                 wrong.append(f"{what}: the phone never rang, or not in time")
                 continue
-            # Sigint takes trouble that is back within the hour for the same event, which then names the last case
-            again = [s.case for s in person.seen.values() if s.alarm.title == x.title and 0 < s.trouble.began - t.ended < HOUR]
-            wrong += [f"{what}: {w}" for w in answered(seen, kept.get(seen.case), got, events, t, [seen.case, *again])]
+            wrong += [f"{what}: {w}" for w in answered(seen, kept.get(seen.case), got, person.heard.get(seen.case))]
     wrong += [f"{clock(when(p))} a page for nothing on the day's list: '{p['title']}'" for p in unclaimed]
     wrong += [f"a case for nothing on the day's list: '{c['title']}'" for c in kept.values() if c["id"] not in person.seen]
     return wrong
 
 
-def answered(
-    s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], events: dict[str, Any], t: Trouble, named: list[str]
-) -> list[str]:
+def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], heard: str | None) -> list[str]:
+    """What went wrong after the phone rang: with its other pages, with what Sigint heard, and with its case."""
     wrong = []
-    rings = [p for p in got if case_of(p) == s.case and not quiet(p)]
-    if s.alarm.answer == "ignore":
-        if len(rings) < 2:
-            wrong.append("nobody answered, and it didn't ring again")
+    title, answer, first = s.alarm.title, s.alarm.answer, when(s.page)
+    mine = [p for p in got if case_of(p) == s.case]
+    rings, notes = [p for p in mine if not quiet(p)], [p["title"] for p in mine if quiet(p)]
+    if answer == "ignore":
+        due = {title: 0.0, f"Unanswered: {title}": REPEATS, f"Overdue: {title}": OVERDUE}
+        if [p["title"] for p in rings] != list(due):
+            wrong.append(f"nobody answered, and it rang as {[p['title'] for p in rings]}")
+        elif late := [p["title"] for p in rings if not -5 <= when(p) - first - due[p["title"]] <= LOOKS + SLACK]:
+            wrong.append(f"nobody answered, and these rang at the wrong time: {late}")
+        if notes != [f"Cleared: {title}"]:
+            wrong.append(f"nobody answered, and once it was over the phone should have said so once, not {notes}")
     else:
         if len(rings) != 1:
             wrong.append(f"it rang {len(rings)} times, though it was answered after {ANSWERS / MINUTE:.0f} minutes")
-        label = "true" if s.alarm.answer == "accept" else "false"
-        if not any(any(c in note for c in named) and e["label"] == label for note, e in events.items()):
-            wrong.append(f"Sigint never heard that it was {label}")
-    if case is None or case["state"] == "open":
+        if notes:
+            wrong.append(f"it was answered, and still left {notes}")
+        label = "true" if answer == "accept" else "false"
+        if heard != label:
+            wrong.append(f"Sigint should have heard that it was {label}, and heard {heard or 'nothing'}")
+    if case is None or not case.get("closed"):
         wrong.append("its case is still open")
-    elif closed := case.get("closed"):
-        took = datetime.fromisoformat(closed).timestamp() - t.ended
-        if s.alarm.answer != "decline" and took > LOOKS + REPORTS + SLACK:
+    elif answer != "decline":  # declining closes it at once
+        took = datetime.fromisoformat(case["closed"]).timestamp() - s.trouble.ended
+        if took < -5:
+            wrong.append(f"its case closed {-took / MINUTE:.0f} minutes before it was over")
+        elif took > slack(s.trouble):
             wrong.append(f"its case closed {took / MINUTE:.0f} minutes after it was over")
     return wrong
 

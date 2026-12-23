@@ -37,9 +37,15 @@ up for each run. Its containers and volumes are its own (`ops-os-sim`), and each
 only leave a note, and some are near misses that should do nothing, such as a door shut just in time. A person answers two
 minutes after a page: accepts it, declines it, or ignores it.
 
-The day passes when every alarm rang in time, rang again only if it was ignored, reached Sigint as true or false, and had its
-case closed soon after the trouble was over; when every note came without a sound; and when no page or case is left that belongs to
-nothing on the list. Each thing that went wrong is a line with `✗`.
+The day passes when:
+
+- every alarm rang in time, and rang again only if nobody answered it, when it should
+- each answer reached Sigint, as true or false
+- every case closed soon after the trouble was over, and not before
+- every note came once, without a sound
+- no page or case is left that belongs to nothing on the list
+
+Each thing that went wrong is a line with `✗`.
 
 ## The clock
 

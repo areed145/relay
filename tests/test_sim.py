@@ -115,23 +115,38 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
     cases: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
 
-    def page(title: str, at: float, case: str = "") -> None:
-        data = {"url": f"https://conn/case/{case}"} if case else {"push": {"interruption-level": "passive"}}
+    def page(title: str, at: float, case: str = "", soft: bool = False) -> None:
+        data = ({"url": f"https://conn/case/{case}"} if case else {}) | (
+            {"push": {"interruption-level": "passive"}} if soft or not case else {}
+        )
         pages.append({"title": title, "at": datetime.fromtimestamp(at, UTC).isoformat(), "data": data})
 
     for i, t in enumerate(trouble):
         t.began = start + t.at * day.HOUR
         t.ended = t.began + t.lasts * day.MINUTE
         for x in t.expect:
-            at = (t.ended if isinstance(x, day.Note) and x.over else t.began) + x.after + 60
+            at = (
+                (14 * day.MINUTE if spoil == "a late page" and i == 1 and isinstance(x, day.Alarm) else 0)
+                + (t.ended if isinstance(x, day.Note) and x.over else t.began)
+                + x.after
+                + 60
+            )
             if isinstance(x, day.Note):
                 page(x.title, at)
                 continue
             if spoil == "no page" and i == 1:
                 continue
-            for again in range(2 if x.answer == "ignore" else 1):
-                page(x.title, at + again * 5 * day.MINUTE, f"c{i}")
-            closed = datetime.fromtimestamp(t.ended + 60, UTC).isoformat()
+            page(x.title, at, f"c{i}")
+            if x.answer == "ignore":
+                page(f"Unanswered: {x.title}", at + (6 * 60 if spoil == "a repeat hours late" else 5) * day.MINUTE, f"c{i}")
+                page(f"Overdue: {x.title}", at + 15 * day.MINUTE, f"c{i}")
+                page(f"Cleared: {x.title}", t.ended + 60, f"c{i}", soft=True)
+                if spoil == "rings on after it is over":
+                    page(f"Unanswered: {x.title}", t.ended + 30 * day.MINUTE, f"c{i}")
+            elif spoil == "rings though answered" and i == 0:
+                page(f"Unanswered: {x.title}", at + 5 * day.MINUTE, f"c{i}")
+            off = {"closed while it lasts": -10, "closed late": 30}.get(spoil, 1) if i == 0 else 1
+            closed = datetime.fromtimestamp(t.ended + off * day.MINUTE, UTC).isoformat()
             cases.append({"id": f"c{i}", "title": x.title, "state": "completed", "closed": closed})
             if x.answer != "ignore":
                 events.append({"id": f"e{i}", "label": "true" if x.answer == "accept" else "false", "label_note": f"case c{i}"})
@@ -139,6 +154,10 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
         page("Kitchen Fridge is warm", start + 8 * day.HOUR, "c9")
     if spoil == "an open case":
         cases[0] = {"id": "c0", "title": cases[0]["title"], "state": "open"}
+    if spoil == "a lost answer":
+        events = events[1:]
+    if spoil == "a wrong answer":
+        events[0]["label"] = "false"
     if spoil == "a loud note":
         pages[0]["data"] = {}
     did: list[tuple[str, str]] = []
@@ -147,6 +166,7 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
     monkeypatch.setattr(day, "get", lambda *a, **k: events)
     monkeypatch.setattr(day, "act", lambda action, case, **fields: did.append((action, case)))
     person = day.Person(trouble)
+    person.look()
     person.look()
     assert did == [("accept_case", "c0"), ("decline_case", "c2")]
     wrong: list[str] = day.judge(trouble, person)
@@ -163,12 +183,23 @@ def test_a_day_where_everything_was_handled_passes(day: ModuleType, monkeypatch:
         ("no page", "'The power is out: the UPS is on battery': the phone never rang, or not in time"),
         ("a page for nothing", "the phone rang for nothing on the day's list: 'Kitchen Fridge is warm'"),
         ("an open case", "'Front Door has been left open': its case is still open"),
+        ("a repeat hours late", "at the wrong time: ['Unanswered: The power is out: the UPS is on battery']"),
+        ("rings though answered", "'Front Door has been left open': it rang 2 times, though it was answered after 2 minutes"),
+        ("closed while it lasts", "'Front Door has been left open': its case closed 10 minutes before it was over"),
+        ("closed late", "'Front Door has been left open': its case closed 30 minutes after it was over"),
+        ("a lost answer", "Sigint should have heard that it was true, and heard nothing"),
+        ("a wrong answer", "Sigint should have heard that it was true, and heard false"),
         ("a loud note", "'Front Door opened': it made a sound, and is only a note"),
     ],
 )
 def test_one_thing_left_unhandled_fails_the_day(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str, said: str) -> None:
     wrong = lived(day, monkeypatch, spoil)
     assert len(wrong) == 1 and wrong[0].endswith(said), wrong
+
+
+@pytest.mark.parametrize("spoil", ["rings on after it is over", "a late page"])
+def test_a_page_at_the_wrong_time_fails_the_day(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str) -> None:
+    assert any("The power is out" in w for w in lived(day, monkeypatch, spoil))
 
 
 def test_the_day_fits_before_the_simulated_clock_reaches_the_present(day: ModuleType) -> None:
