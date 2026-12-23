@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
   takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
+- `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm
+  didn't page and close, or if anything paged that shouldn't have (#63).
 - The home ontology has a second hierarchy, `network`: from the internet down to each device, VM and container, by cable, radio or host.
   Backups, the tailnet and cloud services are left out. Lattice's console draws it as a map (#259).
 - The lake's deploy files run an ntfy server beside Relay and offer it as a channel, so pages no longer need Home Assistant (#258).

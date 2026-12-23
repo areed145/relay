@@ -1,0 +1,82 @@
+"""What a script inside the simulation uses: the pieces' addresses, the phone, and waiting on the simulated clock."""
+
+from __future__ import annotations
+
+import os
+import time
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+import httpx
+
+MINUTE = 60.0
+
+
+def key(name: str) -> dict[str, str]:
+    return {"authorization": f"Bearer {os.environ[name]}"}
+
+
+HTTP = httpx.Client(timeout=30)
+HOUSE, HA = "http://homeassistant:8123", key("LAKE_HA_TOKEN")
+DISPATCH, WORK = "http://dispatch:8100", key("DISPATCH_TOKEN")
+CONN, SCREEN = "http://conn:8110/api", key("CONN_TOKEN")
+SIGINT = "http://sigint:8000"
+
+
+def get(url: str, headers: dict[str, str] | None = None, **params: Any) -> Any:
+    r = HTTP.get(url, headers=headers or {}, params=params)
+    r.raise_for_status()
+    return r.json()
+
+
+def until(what: str, check: Callable[[], Any], within: float) -> Any:
+    end, why = time.monotonic() + within, ""
+    while time.monotonic() < end:
+        try:
+            if got := check():
+                return got
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            why = f" (last: {type(e).__name__}: {e})"
+        time.sleep(5)
+    raise SystemExit(
+        f"  ✗ {what} didn't happen within {within / MINUTE:.0f} minutes{why}; the phone got {[p['title'] for p in pages()]}"
+    )
+
+
+def step(text: str) -> None:
+    print(f"  ✓ {time.strftime('%H:%M:%S')}  {text}", flush=True)
+
+
+def pages() -> list[dict[str, Any]]:
+    got: list[dict[str, Any]] = get(f"{HOUSE}/sim/pages", HA)
+    return got
+
+
+def quiet(page: dict[str, Any]) -> bool:
+    return bool((page.get("data") or {}).get("push", {}).get("interruption-level") == "passive")
+
+
+def tell(entity_id: str, **what: Any) -> float:
+    """Change something in the house (``house.py``); returns when."""
+    r = HTTP.post(f"{HOUSE}/sim/set", headers=HA, json={"entity_id": entity_id, **what})
+    r.raise_for_status()
+    return datetime.fromisoformat(r.json()["at"]).timestamp()
+
+
+def act(action: str, case_id: str, **fields: Any) -> None:
+    """What a person does in Conn."""
+    body = {"action": action, "target": case_id, "viewer": "adam", "fields": fields}
+    HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
+
+
+def cases() -> list[dict[str, Any]]:
+    got: list[dict[str, Any]] = get(f"{DISPATCH}/cases", WORK, limit=500)
+    return got
+
+
+def ready() -> None:
+    watching = lambda: get(f"{SIGINT}/ops/assets/lake-front-door").get("holding")  # noqa: E731
+    until("Sigint watching the front door", watching, 90 * MINUTE)
+    until("Conn", lambda: get(f"{CONN}/overview", SCREEN), 10 * MINUTE)
+    assert not pages() and not cases(), f"something paged before anything happened: {pages()} {cases()}"

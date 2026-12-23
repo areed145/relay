@@ -1,8 +1,9 @@
 """A stand-in for the house's Home Assistant, as far as Ops OS uses it: the WebSocket API (sign in, subscribe, read the
 states and the registries), and the notify service, which keeps each page in place of a phone.
 
-The things in it are the freezer drill's sample registry. ``POST /sim/set`` changes one, as its sensor would, and
-``GET /sim/pages`` lists what the phone got. The thermometers drift by themselves every few minutes, as real ones do.
+The things in it are the freezer drill's sample registry. ``POST /sim/set`` changes one: its ``state``, what a
+thermometer hovers ``around``, or whether it is ``silent``. ``GET /sim/pages`` lists what the phone got. The thermometers
+drift by themselves every few minutes, as real ones do.
 """
 
 from __future__ import annotations
@@ -47,25 +48,40 @@ class House:
             self.states[s["entity_id"]] = (
                 s | {"state": START.get(s["entity_id"], s["state"]), "context": {"id": uuid4().hex}} | times
             )
+        self.middles = {k: middle for k, (middle, _) in DRIFTS.items()}
+        self.silent: set[str] = set()  # thermometers whose battery is dead
+        self.beat = 0
         self.pages: list[dict[str, Any]] = []
         self.listening: set[asyncio.Queue[dict[str, Any]]] = set()
 
     def set(self, entity_id: str, state: str) -> None:
         old, at = self.states[entity_id], now()
-        new = old | {"state": state, "last_updated": at, "last_reported": at, "context": {"id": uuid4().hex}}
-        if state != old["state"]:
-            new["last_changed"] = at
+        new = old | {"last_reported": at}
         self.states[entity_id] = new
+        if state == old["state"]:  # Home Assistant tells nobody of a sensor that says the same again
+            return
+        new |= {"state": state, "last_changed": at, "last_updated": at, "context": {"id": uuid4().hex}}
         data = {"entity_id": entity_id, "old_state": old, "new_state": new}
         event = {"event_type": "state_changed", "time_fired": at, "origin": "LOCAL", "context": new["context"], "data": data}
         for q in self.listening:
             q.put_nowait(event)
 
+    def around(self, entity_id: str, middle: float | None) -> None:
+        """From now on this thermometer hovers around ``middle``, or its usual if None, and says so at once."""
+        self.middles[entity_id] = DRIFTS[entity_id][0] if middle is None else middle
+        self.report(entity_id)
+
+    def report(self, entity_id: str) -> None:
+        if entity_id not in self.silent:
+            wave = DRIFTS[entity_id][1] * math.sin(self.beat / 7 + list(DRIFTS).index(entity_id))
+            self.set(entity_id, f"{self.middles[entity_id] + wave:.1f}")
+
     async def drift(self) -> None:
-        for n in range(1, 10**9):
+        while True:
             await asyncio.sleep(DRIFT_S)
-            for i, (entity_id, (middle, by)) in enumerate(DRIFTS.items()):
-                self.set(entity_id, f"{middle + by * math.sin(n / 7 + i):.1f}")
+            self.beat += 1
+            for entity_id in DRIFTS:
+                self.report(entity_id)
 
 
 @contextlib.asynccontextmanager
@@ -142,7 +158,13 @@ async def notify(phone: str, req: Request) -> list[Any]:
 @app.post("/sim/set")
 async def change(req: Request) -> dict[str, str]:
     body = await req.json()
-    signed_in(req).set(body["entity_id"], body["state"])
+    house, entity_id = signed_in(req), body["entity_id"]
+    if "silent" in body:
+        (house.silent.add if body["silent"] else house.silent.discard)(entity_id)
+    if "around" in body:
+        house.around(entity_id, body["around"])
+    if "state" in body:
+        house.set(entity_id, body["state"])
     return {"at": now()}
 
 
