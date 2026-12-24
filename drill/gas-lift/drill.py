@@ -120,6 +120,11 @@ def drill(s: Stack) -> int:
     # -- 3. the trip ----------------------------------------------------------------------------------------------------
     section("The trip: unit B stops, the header falls, the wells lose lift")
     pages_before = len(PAGES)
+
+    def rang() -> list[dict[str, Any]]:
+        """What rang since, apart from jo's own step on GL-07, which opened as Seer finished and may still be on its way."""
+        return [p for p in s.pager.rings(pages_before) if gl07_case["id"] not in json.dumps(p)]
+
     t_flood = time.time()
     new = replay(at["trip"], at["after"])
     opened = sorted(new, key=lambda e: pd.Timestamp(e.start))
@@ -155,10 +160,10 @@ def drill(s: Stack) -> int:
     fed_names = {e["name"] for e in fed}
     assert fed_names <= set(reached), reached
     step(f"It says what the trip affects, from Lattice: {reached[0]} and {len(fed_names)} wells")
-    until("the trip's page", lambda: s.pager.rings(pages_before), 30)
+    until("the trip's page", rang, 30)
     update = until("the trip's page to count its knock-ons", lambda: s.pager.about("24 knock-on alarms", pages_before), 30)
-    never("a second page for one trip", lambda: len(s.pager.rings(pages_before)) > 1, 5)
-    flood_pages = s.pager.rings(pages_before)
+    never("a second page for one trip", lambda: len(rang()) > 1, 5)
+    flood_pages = rang()
     assert trip["id"] in json.dumps(flood_pages[0]), flood_pages[0]
     assert update["data"]["tag"] == flood_pages[0]["data"]["tag"], update  # it replaces the page, without a sound
     step(f"One page rang {flood_pages[0]['service']}: '{flood_pages[0]['title']}'; it now says '{update['message']}'")

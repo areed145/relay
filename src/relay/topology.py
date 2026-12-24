@@ -13,7 +13,7 @@ from where it stopped, in order and without duplicates::
     RELAY_<DOMAIN>   sources SITE_<site> filtered to <domain>.>, for every site
     RELAY_DLQ        sources DLQ_<site>, for every site
     RELAY_RELAY      captures relay.<hub>.site.quiet and .back, .space.low and .ok, the hub's word on its sites,
-                     and relay.<hub>.mode.changed
+                     relay.<hub>.piece.stopped and .back, and relay.<hub>.mode.changed
 
 A leaf can keep chosen messages from the hub too (``topology.from_hub``), such as the triage decisions that a detector
 at the site learns from. It gets the domain's stream under the same name as at the hub, holding its own messages and
@@ -122,7 +122,7 @@ def plan(cfg: Config) -> list[Planned]:
         return out
     out.append(Planned(domain_stream("relay"), js_api.StreamConfig(
         name=domain_stream("relay"), subjects=sorted(str(Kind.parse(k).subject(site)) for k in STORED_SYSTEM_KINDS),
-        description="Relay: sites going quiet or running out of room, recovering, and changing mode", **_limits(t.defaults))))  # type: ignore[arg-type]
+        description="Relay: sites going quiet or running out of room, pieces stopping, changes of mode", **_limits(t.defaults))))  # type: ignore[arg-type]
     for domain in sorted(t.domains):
         out.append(Planned(domain_stream(domain), js_api.StreamConfig(
             name=domain_stream(domain), description=f"Relay: every {domain} message from every site",

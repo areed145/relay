@@ -37,7 +37,7 @@ def cfg(url: str, site: str = "lake", role: str = "hub", **kw: Any) -> Config:
 
 def shipped(node: str = "hub") -> Config:
     raw = yaml.safe_load((ROOT / "deploy" / f"relay.{node}.yaml").read_text())
-    return Config.model_validate(expand_env(raw) | {"bridges": []})
+    return Config.model_validate(expand_env(raw) | {"bridges": [], "pieces": {}})
 
 
 # -- pure functions ----------------------------------------------------------------------------------------------

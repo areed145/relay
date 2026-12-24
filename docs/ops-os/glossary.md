@@ -91,6 +91,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | component | One fact about one entity in the last values: `temperature`, `door`, `power`. | Relay | `Component` | | attribute, point, tag; component (for a piece) |
 | liveness | Whether a source is online or offline, or a site online or quiet, from its heartbeats. | Relay | `SourceStatus`, `SiteStatus` | `relay.<site>.source.*`, `relay.<site>.site.*` | health (that is Sigint's), presence, uptime |
 | quiet | Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news. | Relay | `SiteStatus.status` | `relay.<hub>.site.quiet` | offline (that is a source's), down, dark, dead |
+| piece watch | Relay's look at whether one piece of Ops OS still works, and whom to tell when it has *stopped*: given no good answer for a while. A person can turn one off. | Relay | `PieceWatch`, `Watched` | `relay.<hub>.piece.*` | heartbeat (that is a site's), monitor (that is Sigint's), uptime check |
 | operating mode | What a site is doing now, in its own words: home, away or asleep; normal or shutdown. The control layer owns it, and Relay's hub says when it changes. | Relay | `SiteMode` | `relay.<hub>.mode.*` | state (that is a last value), status, scene, profile |
 | low space | Said of a site whose disk or message store is nearly full, while it still stores messages. | Relay | `Room` | `relay.<hub>.space.*` | disk alarm, out of space (it isn't yet), quota |
 | stale | Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint). | Relay, Sigint | `EventRecord.stale_since` | | old, outdated |
@@ -171,6 +172,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
 | approval | A person's yes to a waiting command. Nobody who asked for it or has owned it can approve it, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
 | owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
+| hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. | Helm | `Hold` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
 | preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
 | adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
 | audit log | The insert-only, hash-chained record of every command event. | Helm | `AuditLog` | | history, journal |
@@ -216,6 +218,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `relay.site.quiet` | Relay | The hub stopped hearing a site | Built |
 | `relay.site.back` | Relay | The hub hears a quiet site again | Built |
 | `relay.mode.changed` | Relay | A site's operating mode changed | Built |
+| `relay.piece.stopped` | Relay | A piece of Ops OS gave no good answer for a while | Built |
+| `relay.piece.back` | Relay | It works again | Built |
 | `relay.space.low` | Relay | A site is running out of room for messages | Built |
 | `relay.space.ok` | Relay | It has room again | Built |
 | `sigint.alert.opened` | Sigint | Behavior left normal | Built (Relay example), Release 1 (Sigint) |
@@ -271,7 +275,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.command.confirmed` | Helm | The world was seen to change | Planned |
 | `control.setup.changed` | Helm | What a site adds was sent or changed, by name | Built |
 | `control.setup.removed` | Helm | What a site added was taken away | Built |
-| `control.hold.*` | Helm | One hold stops every command, and is released | Planned |
+| `control.hold.placed` | Helm | A person stopped a waiting command, an entity or a site | Built |
+| `control.hold.lifted` | Helm | An approver ended that, and why | Built |
 | `agents.answer.given` | Seer | Seer answered a question | Built |
 | `agents.lesson.added` | Seer | A lesson was added | Built |
 | `agents.lesson.updated` | Seer | A lesson changed | Built |
