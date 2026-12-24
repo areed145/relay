@@ -59,6 +59,7 @@ KEPT = 500  # messages held for scrolling back
 HELP = f"""[b {ACCENT}]Keys[/]
 
 [b]1-5[/]    a tab, by its number
+[b]\\[ ][/]    the tab before, the tab after
 [b]↑ ↓[/]    move; the row is in full below
 [b]tab[/]    to the detail below, and back
 [b]/[/]      filter this tab
@@ -247,7 +248,9 @@ class RelayConsole(Switching[None]):
     BINDINGS = [
         Binding("q", "quit", "quit"),
         Binding("question_mark", "help", "keys"),
-        *(Binding(str(i), f"tab('{t}')", t) for i, t in enumerate(TABS, 1)),
+        *(Binding(str(i), f"tab('{t}')", t, show=False) for i, t in enumerate(TABS, 1)),
+        Binding("left_square_bracket", "step(-1)", "tab before", show=False),
+        Binding("right_square_bracket", "step(1)", "tab after", show=False),
         Binding("r", "refresh", "refresh"),
     ]
 
@@ -269,6 +272,7 @@ class RelayConsole(Switching[None]):
         self.fresh = False  # messages arrived since the table was last drawn
         self.shown: dict[str, tuple[str, Any]] = {}  # the row each detail shows, so it is drawn once
         self.home: Callable[[int], RenderableType] | None = None
+        self.needs: list[tuple[str, Text]] = []  # what Home says needs a look
 
     # -- layout --
     def compose(self) -> ComposeResult:
@@ -378,7 +382,7 @@ class RelayConsole(Switching[None]):
             )
         ]
         info, traffic, sites, sources, dead, streams, consumers = await asyncio.gather(*reads)
-        needs = C.attention(sites, sources, dead, streams, consumers)
+        self.needs = needs = C.attention(sites, sources, dead, streams, consumers)
         self.home = lambda width: C.home_view(width, info, traffic, sites, sources, needs)
         self._base("#home-view", Static).update(self.home(self.size.width - 4))
 
@@ -431,10 +435,10 @@ class RelayConsole(Switching[None]):
         spec, rows = LISTS[tid], self._visible(tid)
         t = self._base(f"#{tid}-rows", Rows)
         columns = spec.narrow if self.narrow else spec.columns
-        order = [spec.columns.index(c) for c in columns]
         held = self.shown[tid][0] if tid in self.shown and t.cursor_row > 0 else None
         top = t.scroll_y
         cells = [[c if isinstance(c, Text) else Text(str(c)) for c in spec.cells(r)] for r in rows]
+        order = [i for i in map(spec.columns.index, columns) if not cells or any(c[i].plain.strip() for c in cells)]
         with self.batch_update(), t.prevent(DataTable.RowHighlighted):
             t.clear(columns=True)
             # The table measures its columns only once it is idle, and a cell painted before then stays cut to its heading.
@@ -472,7 +476,8 @@ class RelayConsole(Switching[None]):
 
     def _summary(self, tid: str) -> None:
         if tid == "home":
-            return self.say("up to date")
+            n = len(self.needs)
+            return self.say(f"{n} thing{'s' if n > 1 else ''} to look at" if n else "nothing needs you")
         if tid == "messages":
             what = f"following {self.pattern}" if not self.correlation else f"correlation {self.correlation}"
             return self.say(f"paused on {self.pattern}: space carries on" if self.paused else what, WARN if self.paused else "")
@@ -487,6 +492,9 @@ class RelayConsole(Switching[None]):
     def action_tab(self, tid: str) -> None:
         self._base("#tabs", TabbedContent).active = tid
         self._focus()
+
+    def action_step(self, by: int) -> None:
+        self.action_tab(TABS[(TABS.index(self.tab) + by) % len(TABS)])
 
     @on(TabbedContent.TabActivated)
     def _tab_changed(self) -> None:

@@ -98,6 +98,16 @@ async def test_home_says_what_needs_a_person() -> None:
         for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
                       "dispatch is 500 messages behind", "up 2 h", "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
             assert words in home, words
+        assert "5 things to look at" in shown(app, "#status")
+        lines = ["".join(s.text for s in strip) for strip in app.screen._compositor.render_strips()]
+        assert "2 messages" not in lines[-1] and "keys" in lines[-1]  # the number is on the tab
+        row = next(i for i, line in enumerate(lines) if "1 dead letter in" in line)
+        assert row < 10  # the news is at the top, with no banner over it
+        await p.click(offset=(lines[row].index("dead letter"), row))
+        await p.pause(0.2)
+        assert app.tab == "delivery"
+        await p.press("right_square_bracket", "right_square_bracket")
+        assert app.tab == "home"
 
 
 @pytest.mark.parametrize("size", [(140, 45), (48, 34)])
@@ -110,7 +120,10 @@ async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, i
             assert app.tab == tab
             table = app.query_one(f"#{tab}-rows", DataTable)
             assert table.row_count == len(app.rows[tab]) > 0, tab
-            assert len(table.columns) == (len(LISTS[tab].narrow) if size[0] < 70 else len(LISTS[tab].columns))
+            spec = LISTS[tab]
+            says = [dict(zip(spec.columns, spec.cells(row), strict=True)) for row in app.rows[tab]]
+            columns = [c for c in (spec.narrow if size[0] < 70 else spec.columns) if any(str(row[c]).strip() for row in says)]
+            assert [str(c.label) for c in table.ordered_columns] == columns, tab
             assert len(shown(app, f"#{tab}-detail")) > 40, tab
 
 
@@ -138,15 +151,15 @@ async def test_delivery_lists_what_fails_first() -> None:
 def test_a_message_the_consumer_never_handled_is_not_a_failing_consumer() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 1, "redelivered": 3}
     assert str(C.consumer_state(c)) == "1 sent again, 2 given up on"
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == [
         "consumer dispatch is failing: 1 message was sent to it again", "consumer dispatch never handled 2 messages"]  # fmt: skip
     c["ack_pending"] = 0
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
+    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
 
 
 def test_home_says_when_a_consumer_fails() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 20, "redelivered": 20}
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == [
         "consumer dispatch is failing: 20 messages were sent to it again"]  # fmt: skip
 
 

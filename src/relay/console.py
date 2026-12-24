@@ -9,7 +9,7 @@ state.
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,6 +17,7 @@ import httpx
 from rich import box
 from rich.cells import cell_len
 from rich.console import Group, RenderableType
+from rich.style import Style
 from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
@@ -451,36 +452,54 @@ def table(*cols: str) -> Table:
 BEHIND = 100  # messages: a few are only on their way
 
 
-def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: list[Row], consumers: list[Row]) -> list[Text]:
-    """What needs a person, worst first. Empty when nothing does."""
+def attention(
+    sites: list[Row], sources: list[Row], dead: list[Row], streams: list[Row], consumers: list[Row]
+) -> list[tuple[str, Text]]:
+    """What needs a person, worst first, each with the tab that has it, if it isn't on Home. Empty when nothing does."""
     out = [
-        Text(f"site {s['site']} is quiet: {s['reason'] or 'no heartbeat'}", style=BAD) for s in sites if s["status"] == "quiet"
+        ("", Text(f"site {s['site']} is quiet: {s['reason'] or 'no heartbeat'}", style=BAD))
+        for s in sites
+        if s["status"] == "quiet"
     ]
-    out += [Text(str(s["low_space"]), style=BAD) for s in sites if s.get("low_space")]
+    out += [("", Text(str(s["low_space"]), style=BAD)) for s in sites if s.get("low_space")]
     out += [
-        Text(f"source {s['source']}@{s['site']} is offline: {s['reason'] or 'no reason given'}", style=BAD)
+        ("", Text(f"source {s['source']}@{s['site']} is offline: {s['reason'] or 'no reason given'}", style=BAD))
         for s in sources
         if s["status"] == "offline"
     ]
-    out += [Text(f"stream {s['name']} doesn't exist yet", style=BAD) for s in streams if not s.get("exists")]
+    out += [("delivery", Text(f"stream {s['name']} doesn't exist yet", style=BAD)) for s in streams if not s.get("exists")]
     day = [d for d in dead if _today(d)]
     if day:
         many = f"{len(day)}{'+' if len(day) == len(dead) >= 50 else ''}"
-        out.append(Text(f"{many} dead letter{'s' if len(day) > 1 else ''} in the last day", style=WARN))
+        out.append(("delivery", Text(f"{many} dead letter{'s' if len(day) > 1 else ''} in the last day", style=WARN)))
     for c in consumers:
         again, lost = retried(c)
         if again:
             many = "1 message was" if again == 1 else f"{again:,} messages were"
-            out.append(Text(f"consumer {c['name']} is failing: {many} sent to it again", style=WARN))
+            out.append(("delivery", Text(f"consumer {c['name']} is failing: {many} sent to it again", style=WARN)))
         if lost:
-            out.append(Text(f"consumer {c['name']} never handled {lost:,} message{'s' if lost > 1 else ''}", style=WARN))
+            says = f"consumer {c['name']} never handled {lost:,} message{'s' if lost > 1 else ''}"
+            out.append(("delivery", Text(says, style=WARN)))
     out += [
-        Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN) for c in consumers if c["pending"] > BEHIND
+        ("delivery", Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN))
+        for c in consumers
+        if c["pending"] > BEHIND
     ]
     return out
 
 
-def home_view(width: int, info: Row, traffic: Row, sites: list[Row], sources: list[Row], attention: list[Text]) -> RenderableType:
+def looks(todo: Iterable[tuple[str, Text]]) -> list[RenderableType]:
+    """What needs a person, a line each. One that a tab has is a link to it, in a link's own color."""
+    out: list[RenderableType] = []
+    for name, says in todo:
+        go = Style(meta={"@click": f"app.tab({name!r})"}) if name else Style.parse(str(says.style))
+        out.append(Text.assemble(("● ", str(says.style)), (says.plain, go)))
+    return out or [Text("nothing", style=GOOD)]
+
+
+def home_view(
+    width: int, info: Row, traffic: Row, sites: list[Row], sources: list[Row], attention: list[tuple[str, Text]]
+) -> RenderableType:
     connected = info["nats"]["connected"]
     glance: list[tuple[str, RenderableType]] = [
         ("node", f"{info['site']}, {info['role']} of {info['deployment']}, up {span(info['uptime_s'])}"),
@@ -496,12 +515,9 @@ def home_view(width: int, info: Row, traffic: Row, sites: list[Row], sources: li
     heard: list[RenderableType] = []
     if sites or sources:
         heard = [Text(""), heading("Who this node hears"), heard_view(width, sites, sources)]
-    todo: list[RenderableType] = [Text("•", style=DIM) + Text(" ") + a for a in attention]
     return Group(
-        banner(width),
-        Text(""),
         heading("Needs a look"),
-        *(todo or [Text("nothing", style=GOOD)]),
+        *looks(attention),
         *heard,
         Text(""),
         grid(*glance),
