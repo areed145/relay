@@ -26,6 +26,7 @@ REPORTS = 4 * MINUTE  # how often a thermometer reports: house.py's DRIFT_S
 STEADY = 30 * MINUTE  # how long a thermometer may have said nothing before it died: Home Assistant passes on only changes
 SLACK = 3 * MINUTE  # for the messages between the pieces, on a clock where a real second is many
 ANSWERS = 2 * MINUTE  # how long the person takes to pick up the phone
+STOPS = 10 * MINUTE  # how long a piece may be away: LAKE_PIECES_AFTER in sim.py
 REPEATS, OVERDUE = 5 * MINUTE, 15 * MINUTE  # when an alarm nobody answers rings again: dispatch.lake.yaml
 
 KITCHEN, FRIDGE = "sensor.kitchen_temperature", "sensor.kitchen_fridge_temperature"
@@ -43,6 +44,7 @@ class Alarm:
     late: float = 0  # how much later it may ring, for what is broken when it is due. Its first page can then be a repeat
     slow: float = 0  # how much later it may close, for what is broken when it is over
     again: bool = False  # it may ring again until the answer gets through, which it can't at first
+    label: bool = True  # Sigint hears the answer, since the alarm was its own
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class Note:
     early: float = 0  # as in Alarm
     over: bool = False  # it says that the trouble is over, and is due then
     maybe: float = 0  # it may be this much later, or lost, since what tells of it is down
+    rings: bool = False  # with a sound, and still no case: Relay's own page, for when Dispatch can't
 
 
 @dataclass
@@ -99,9 +102,14 @@ def silent(at: float, lasts: float, thing: str, *expect: Alarm | Note) -> Troubl
     return Trouble(at, lasts, thing, {"silent": True}, {"silent": False, "around": None}, list(expect))
 
 
-def down(at: float, lasts: float, *pieces: str) -> Trouble:
+def down(at: float, lasts: float, *pieces: str, expect: list[Alarm | Note] | None = None) -> Trouble:
     """Pieces that lose power, and start again."""
-    return Trouble(at, lasts, "@" + " ".join(pieces), {}, {})
+    return Trouble(at, lasts, "@" + " ".join(pieces), {}, {}, expect or [])
+
+
+def stopped(title: str, answer: str = "accept") -> Alarm:
+    """What Relay notices of a piece, which Dispatch pages about."""
+    return Alarm(title, STOPS, answer, label=False)
 
 
 def broken(at: float, lasts: float, how: str) -> Trouble:
@@ -178,15 +186,16 @@ OUTAGES = [
     down(6.1, 10, "nats"),
     opens_unheard(6.15, 50, left_open(late=5)),
     door(8, 50, left_open(late=15)),
-    down(8.05, 20, "sigint"),
+    down(8.05, 20, "sigint", expect=[stopped("Sigint stopped: no alarm can go off until it is back")]),
     power(9.5, 50, outage(late=20)),
-    down(9.51, 20, "dispatch"),
+    down(9.51, 20, "dispatch", expect=[Note("Dispatch stopped", STOPS, rings=True), Note("Dispatch is back", over=True)]),
     cold(11, 75, kitchen(late=5)),
     down(11.1, 10, "influxdb"),
     door(13, 50, left_open()),
-    down(12.9, 60, "lattice"),
+    down(12.9, 60, "lattice", expect=[stopped("Lattice stopped: new readings may come without the name of their thing")]),
     power(14.5, 50, replace(outage(), again=True)),
-    down(14.51, 20, "conn"),
+    # nobody can answer without Conn, so it rings again until it is back
+    down(14.51, 35, "conn", expect=[stopped("Conn stopped: pages still come, but can't be answered on the phone", "ignore")]),
     door(16, 60, left_open(late=20)),
     broken(16.1, 20, "mute"),
     warm(17.5, 100, fridge(late=25)),
@@ -262,7 +271,8 @@ class Person:
                 try:
                     act(action, case, **({"reason": "it was meant to be"} if action == "decline_case" else {}))
                     self.todo.remove((due, action, case))
-                    self.unheard.add(case)
+                    if self.seen[case].alarm.label:
+                        self.unheard.add(case)
                     self.done[case] = time.time()
                 except httpx.HTTPError as e:
                     if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code >= 500:
@@ -346,8 +356,8 @@ def judge(trouble: list[Trouble], person: Person) -> list[str]:
                     wrong.append(f"{what}: no page, or not in time")
                     continue
                 unclaimed.remove(hit)
-                if not quiet(hit):
-                    wrong.append(f"{what}: it made a sound, and is only a note")
+                if quiet(hit) == x.rings:
+                    wrong.append(f"{what}: it made {'no sound' if x.rings else 'a sound, and is only a note'}")
                 continue
             seen = next((s for s in person.seen.values() if s.trouble is t and s.alarm is x), None)
             if seen is None:
@@ -387,7 +397,7 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
         elif rang := sum(when(p) > done + MINUTE for p in rings):
             wrong.append(f"it rang {rang} more times once it was answered")
         label = "true" if answer == "accept" else "false"
-        if heard != label:
+        if heard != label and s.alarm.label:
             wrong.append(f"Sigint should have heard that it was {label}, and heard {heard or 'nothing'}")
     if case is None or not case.get("closed"):
         wrong.append("its case is still open")
@@ -415,7 +425,7 @@ def main() -> int:
     for w in wrong:
         print(f"  ✗ {w}", flush=True)
     if not wrong:
-        step("every alarm reached the phone in time and its case closed, every note was quiet, and nothing else paged")
+        step("every alarm reached the phone in time and its case closed, every note came as it should, and nothing else paged")
     return 1 if wrong else 0
 
 

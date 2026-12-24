@@ -7,9 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The lake's files have an alarm for a power cut that the UPS can't see, because it is plugged into a battery power station: the Office
-  router down for 3 minutes while the main one, on the rack's batteries, still answers. It says "probably". Relay reads both pings
-  again each hour. The UPS's own alarm stays (#300).
+- A person is told when a piece of Ops OS stops (#37). `pieces.watch` names what the hub's Relay looks at. For most it publishes
+  `relay.<hub>.piece.stopped` and `.back`, which Dispatch's new trigger turns into a case. When Dispatch or NATS stops, Relay pages by
+  itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
+  `relay pieces` and the MCP tool `pieces` list the watches, and `PUT` and `DELETE` let a person change one, as Conn does.
+  **Dispatch needs a build with this Relay client**: an older one refuses the new kinds. Decision record 15.
 - Helm's *hold* in the glossary, on the architecture page and as the kinds `control.hold.placed` and `control.hold.lifted` (#69).
   Register them at the hub before Helm sends them.
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).
@@ -20,6 +22,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
   one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
   offers it once `WEBPUSH_KEY` is set. New extra `webpush`.
+- The lake's files have an alarm for a power cut that the UPS can't see, because it is plugged into a battery power station: the Office
+  router down for 3 minutes while the main one, on the rack's batteries, still answers. It says "probably". Relay reads both pings
+  again each hour. The UPS's own alarm stays (#300).
 - `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
   takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
 - `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm

@@ -54,6 +54,7 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Durable consumers, replay, dead letters | Delivery to a receiver that was down, or failed |
 | Bridges | Translation between protocols, without interpretation |
 | The console, HTTP API and MCP server | Seeing what is being delivered, and to whom |
+| The watch on the pieces | A message nobody is there to send or hear isn't delivered. Who hears of it is Dispatch's to say, except when Dispatch can't ([decision 15](decisions/0015-who-says-a-piece-stopped.md)) |
 
 ## Outside Relay
 

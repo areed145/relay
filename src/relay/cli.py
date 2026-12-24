@@ -230,6 +230,27 @@ async def cmd_sites(cfg: Config, a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pieces(cfg: Config, a: argparse.Namespace) -> int:
+    from .service import RelayService
+
+    rows = RelayService(cfg).piece_rows()
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    if not rows:
+        err.print("[yellow]no pieces are watched here: name them under `pieces.watch` in the config[/]")
+        return 1
+    colors = {"up": "green", "stopped": "red", "unknown": "yellow"}
+    t = Table("watched by", "piece", "status", "since", "problem", "who is told", box=None, header_style="dim")
+    for r in rows:
+        told = "nobody: it is off" if not r["on"] else ", ".join(r["to"]) if r["to"] else "Dispatch"
+        t.add_row(
+            r["site"], r["piece"], f"[{colors.get(r['status'], 'yellow')}]{r['status']}[/]", r["since"], r["problem"] or "", told
+        )
+    out.print(t)
+    return 0
+
+
 async def cmd_modes(cfg: Config, a: argparse.Namespace) -> int:
     from .modes import ModeKeeper
 
@@ -379,6 +400,11 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("sites", help="which sites the hub is hearing from", formatter_class=RichHelpFormatter)
     s.add_argument("--json", action="store_true")
 
+    s = sub.add_parser(
+        "pieces", help="which pieces of Ops OS are up, and who is told when one stops", formatter_class=RichHelpFormatter
+    )
+    s.add_argument("--json", action="store_true")
+
     s = sub.add_parser("modes", help="each site's operating mode", formatter_class=RichHelpFormatter)
     s.add_argument("--json", action="store_true")
 
@@ -435,6 +461,7 @@ COMMANDS = {
     "sources": cmd_sources,
     "sites": cmd_sites,
     "modes": cmd_modes,
+    "pieces": cmd_pieces,
     "reach": cmd_reach,
     "bridge": cmd_bridge,
     "mcp": cmd_mcp,
