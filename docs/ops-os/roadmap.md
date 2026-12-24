@@ -275,16 +275,18 @@ mode and every reflex that must work with the network down; Ops OS supervises an
    with rules over several things ([#197](https://github.com/areed145/relay/issues/197)) and a designer in Conn to make
    them ([#200](https://github.com/areed145/relay/issues/200)).
 5. **Decide:** cases from alerts ([#15](https://github.com/areed145/relay/issues/15)), on call at home
-   ([#49](https://github.com/areed145/relay/issues/49)), playbooks ([#53](https://github.com/areed145/relay/issues/53)),
-   and Seer investigating each case ([#67](https://github.com/areed145/relay/issues/67), [#31](https://github.com/areed145/relay/issues/31)).
+   ([#49](https://github.com/areed145/relay/issues/49)) and playbooks ([#53](https://github.com/areed145/relay/issues/53)).
 6. **Reach the person:** the home pager ([#62](https://github.com/areed145/relay/issues/62)) opening Conn on the
    phone ([#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34)).
-7. **Act:** Helm at the lake house ([#19](https://github.com/areed145/relay/issues/19)), every command confirmed
+7. **Act:** Helm at the lake house ([#19](https://github.com/areed145/relay/issues/19)), with commands requested in Conn
+   ([#33](https://github.com/areed145/relay/issues/33)), every command confirmed
    ([#56](https://github.com/areed145/relay/issues/56)) and a hold one tap away ([#69](https://github.com/areed145/relay/issues/69)).
-8. **Hand over and learn:** handover ([#50](https://github.com/areed145/relay/issues/50)), decision records
+8. **Investigate:** Seer at home ([#31](https://github.com/areed145/relay/issues/31)), looking into each case as it opens
+   ([#67](https://github.com/areed145/relay/issues/67)).
+9. **Hand over and learn:** handover ([#50](https://github.com/areed145/relay/issues/50)), decision records
    ([#52](https://github.com/areed145/relay/issues/52)) and reviews ([#59](https://github.com/areed145/relay/issues/59)).
-9. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
-   then three real days ([#66](https://github.com/areed145/relay/issues/66)).
+10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
+    then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Steps 1 and 2 can start now. Steps 3 and 4 are the critical path: nothing downstream has real work until Sigint's
-alarms are on Relay.
+Sigint's alarms are on Relay, so the later steps have real work. Next are playbooks (step 5) and control from Conn
+(step 7), side by side. Seer's investigations (step 8) come after control.
