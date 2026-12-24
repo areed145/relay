@@ -453,10 +453,11 @@ BEHIND = 100  # messages: a few are only on their way
 
 
 def attention(
-    sites: list[Row], sources: list[Row], dead: list[Row], streams: list[Row], consumers: list[Row]
+    info: Row, sites: list[Row], sources: list[Row], dead: list[Row], streams: list[Row], consumers: list[Row]
 ) -> list[tuple[str, Text]]:
     """What needs a person, worst first, each with the tab that has it, if it isn't on Home. Empty when nothing does."""
-    out = [
+    out = [] if info["nats"]["connected"] else [("", Text("not connected to NATS: no message moves here", style=BAD))]
+    out += [
         ("", Text(f"site {s['site']} is quiet: {s['reason'] or 'no heartbeat'}", style=BAD))
         for s in sites
         if s["status"] == "quiet"
@@ -492,7 +493,7 @@ def looks(todo: Iterable[tuple[str, Text]]) -> list[RenderableType]:
     """What needs a person, a line each. One that a tab has is a link to it, in a link's own color."""
     out: list[RenderableType] = []
     for name, says in todo:
-        go = Style(meta={"@click": f"app.tab({name!r})"}) if name else Style.parse(str(says.style))
+        go = Style(meta={"@click": f"app.look({name!r})"}) if name else Style.parse(str(says.style))
         out.append(Text.assemble(("● ", str(says.style)), (says.plain, go)))
     return out or [Text("nothing", style=GOOD)]
 

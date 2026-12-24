@@ -17,6 +17,7 @@ from relay.console import Node
 from relay.tui import LISTS, MOVED, TABS, Help, RelayConsole
 
 NOW = datetime.now(UTC)
+UP = {"nats": {"connected": True}}
 
 
 def iso(minutes_ago: float = 0) -> str:
@@ -103,9 +104,10 @@ async def test_home_says_what_needs_a_person() -> None:
         assert "2 messages" not in lines[-1] and "keys" in lines[-1]  # the number is on the tab
         row = next(i for i, line in enumerate(lines) if "1 dead letter in" in line)
         assert row < 10  # the news is at the top, with no banner over it
+        app.filters["delivery"] = "no such stream"
         await p.click(offset=(lines[row].index("dead letter"), row))
         await p.pause(0.2)
-        assert app.tab == "delivery"
+        assert app.tab == "delivery" and app._visible("delivery")  # the filter that hid them is gone
         await p.press("right_square_bracket", "right_square_bracket")
         assert app.tab == "home"
 
@@ -151,15 +153,15 @@ async def test_delivery_lists_what_fails_first() -> None:
 def test_a_message_the_consumer_never_handled_is_not_a_failing_consumer() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 1, "redelivered": 3}
     assert str(C.consumer_state(c)) == "1 sent again, 2 given up on"
-    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == [
         "consumer dispatch is failing: 1 message was sent to it again", "consumer dispatch never handled 2 messages"]  # fmt: skip
     c["ack_pending"] = 0
-    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
 
 
 def test_home_says_when_a_consumer_fails() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 20, "redelivered": 20}
-    assert [str(t) for _, t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == [
         "consumer dispatch is failing: 20 messages were sent to it again"]  # fmt: skip
 
 
@@ -318,3 +320,8 @@ def test_words_for_sizes_and_times() -> None:
 def test_an_unknown_tab_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--tab", "nope"]) == 2
     assert all(t in capsys.readouterr().err.replace("\n", " ") for t in TABS[:1])
+
+
+def test_home_says_that_nats_is_away() -> None:
+    [(_, says)] = C.attention({"nats": {"connected": False}}, [], [], [], [], [])
+    assert "not connected to NATS" in says.plain

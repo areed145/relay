@@ -382,7 +382,7 @@ class RelayConsole(Switching[None]):
             )
         ]
         info, traffic, sites, sources, dead, streams, consumers = await asyncio.gather(*reads)
-        self.needs = needs = C.attention(sites, sources, dead, streams, consumers)
+        self.needs = needs = C.attention(info, sites, sources, dead, streams, consumers)
         self.home = lambda width: C.home_view(width, info, traffic, sites, sources, needs)
         self._base("#home-view", Static).update(self.home(self.size.width - 4))
 
@@ -492,6 +492,12 @@ class RelayConsole(Switching[None]):
     def action_tab(self, tid: str) -> None:
         self._base("#tabs", TabbedContent).active = tid
         self._focus()
+
+    def action_look(self, tid: str) -> None:
+        """Open the tab that has the rows a line on Home is about."""
+        if tid in LISTS:
+            self.filters[tid] = ""  # it could hide the very rows the line is about
+        self.action_tab(tid)
 
     def action_step(self, by: int) -> None:
         self.action_tab(TABS[(TABS.index(self.tab) + by) % len(TABS)])
