@@ -276,6 +276,16 @@ def test_what_was_down_excuses_only_what_it_explains(day: ModuleType) -> None:
                     assert not excuse or any(a <= at <= b + 5 for a, b in down), (t, x)
 
 
+def test_a_watched_piece_is_away_for_clearly_longer_than_it_takes_to_page(day: ModuleType) -> None:
+    """Relay pages after STOPS. One away for about that long pages on some runs and not on others."""
+    watched = yaml.safe_load((ROOT / "deploy/relay.hub.yaml").read_text())["pieces"]["watch"]
+    for t in day.OUTAGES:
+        gone = t.thing[1:].split() if t.thing[0] == "@" else []
+        for piece in gone:
+            if piece in watched and "relay" not in gone:  # with Relay away too, nobody is watching
+                assert t.lasts * day.MINUTE >= day.STOPS + 5 * day.MINUTE and t.expect, piece
+
+
 def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:
     t = day.power(1, 50, day.replace(day.outage(), again=True))
     t.began, t.ended = 1000.0, 4000.0

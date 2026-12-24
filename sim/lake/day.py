@@ -85,7 +85,7 @@ def door(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
 def opens_unheard(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
     """A door that opens while what would tell of it is down: the alarm must still come, the note that it opened may not."""
     t = door(at, lasts, *expect)
-    t.expect[0] = Note("Front Door opened", maybe=10 * MINUTE)
+    t.expect[0] = Note("Front Door opened", maybe=20 * MINUTE)
     return t
 
 
@@ -182,9 +182,9 @@ OUTAGES = [
     broken(2.6, 15, "down"),  # nobody can reach Home Assistant, to hear or to page
     door(4.5, 50, left_open(late=10)),
     down(4.55, 10, "relay"),
-    warm(6, 80, fridge()),
-    down(6.1, 10, "nats"),
-    opens_unheard(6.15, 50, left_open(late=5)),
+    warm(6, 80, fridge(late=15)),
+    down(6.1, 20, "nats", expect=[Note("NATS stopped", STOPS, rings=True), Note("NATS is back", over=True)]),
+    opens_unheard(6.15, 50, left_open(late=15)),
     door(8, 50, left_open(late=15)),
     down(8.05, 20, "sigint", expect=[stopped("Sigint stopped: no alarm can go off until it is back")]),
     power(9.5, 50, outage(late=20)),

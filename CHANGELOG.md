@@ -125,6 +125,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   that page can arrive during the trip (areed145/dispatch#76).
 - The simulated day looks in Dispatch when Conn gave up waiting for an answer, and tries again if it wasn't taken. At 40 times speed Conn
   waits 75 ms, so a slow moment failed the run (#303).
+- The simulated day of outages stops NATS for 20 minutes and expects Relay's page about it. At 10 minutes the page came only sometimes,
+  and failed the run (#312).
 - A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
   reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
