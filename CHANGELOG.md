@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Helm's *confirmation* in the glossary and on the architecture page, and the kinds `control.command.confirmed` and
+  `control.command.unconfirmed` (#56). Register them at the hub before Helm sends them.
 - A person is told when a piece of Ops OS stops (#37). `pieces.watch` names what the hub's Relay looks at. For most it publishes
   `relay.<hub>.piece.stopped` and `.back`, which Dispatch's new trigger turns into a case. When Dispatch or NATS stops, Relay pages by
   itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
