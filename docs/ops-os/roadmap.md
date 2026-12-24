@@ -253,7 +253,7 @@ and Conn are tested first versions, so far only tested against stand-ins. None o
 |---|---|---|
 | Lattice | Version 0.2, used on real data; its own scale and governance phases are in its repo | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
 | Relay | Phase 1 built and tested across a real link drop; not running at the houses | [Relay](../project/roadmap.md) |
-| Sigint | Version 0.1, used on real data; alerts leave through sinks, not Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
+| Sigint | Version 0.1, used on real data; alerts go out on Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
 | Dispatch | First cut, tested; deploy files checked against the hub config | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
 | Helm | First cut, tested; Home Assistant only against a fake server | [Helm](https://areed145.github.io/helm/project/roadmap/) |
 | Seer | First cut, tested; never run against a real model | [Seer](https://areed145.github.io/seer/project/roadmap/) |
@@ -288,5 +288,5 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
     then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Sigint's alarms are on Relay, so the later steps have real work. Next are playbooks (step 5) and control from Conn
-(step 7), side by side. Seer's investigations (step 8) come after control.
+Sigint's alarms are on Relay, so the later steps have real work. Being built now, side by side, are playbooks (step 5)
+and control from Conn (step 7). Seer's investigations (step 8) come after control.
