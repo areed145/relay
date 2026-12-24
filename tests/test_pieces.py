@@ -11,13 +11,14 @@ import pytest
 import yaml
 from conftest import KINDS, ROOT, Pair, Server, eventually
 
-from relay import Envelope
+from relay import Envelope, Source
 from relay.app import create_app
 from relay.cli import main
 from relay.config import Config, expand_env
 from relay.pieces import PieceKeeper
+from relay.reach import NoAnswer
 from relay.service import RelayService
-from relay.store import SqliteStore
+from relay.store import PieceRow, SqliteStore
 
 PAGER = {
     "name": "pager",
@@ -92,6 +93,12 @@ async def after(keeper: PieceKeeper, seconds: float) -> None:
     await keeper.check()
 
 
+async def looks(keeper: PieceKeeper) -> None:
+    """As many good answers as it takes to believe that something is back."""
+    for _ in range(3):
+        await keeper.check()
+
+
 # -- the config --------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("watch", "why"),
@@ -152,7 +159,7 @@ async def test_relay_pages_when_dispatch_stops_with_nats_down_too(monkeypatch: p
     assert not world.pages  # once
 
     world.answers.clear()
-    await svc.pieces.check()
+    await looks(svc.pieces)
     assert world.pages[0]["title"] == "Dispatch is back" and world.pages[0]["priority"] == 2
     await svc.pieces.check()
     assert world.titles() == ["Dispatch is back"]
@@ -184,7 +191,7 @@ async def test_a_restarted_relay_says_nothing_twice_and_still_says_it_is_back(
     await after(again.pieces, 1)
     assert world.titles() == [] and again.piece_rows()[0]["status"] == "stopped"
     world.answers.clear()
-    await again.pieces.check()
+    await looks(again.pieces)
     assert world.titles() == ["Dispatch is back"]
 
 
@@ -260,7 +267,7 @@ async def test_a_person_turns_a_watch_off_and_makes_it_wait_longer(monkeypatch: 
         await svc.pieces.check()
         assert world.titles() == ["Dispatch stopped"]  # on again while it is still stopped
         world.answers.clear()
-        await svc.pieces.check()
+        await looks(svc.pieces)
         longer = await http.put(url, params={"by": "jo", "version": 2}, json={"after_s": 600})
         assert longer.json()["after_s"] == 600 and longer.json()["own"]["after_s"] == 1
         world.pages.clear()
@@ -269,6 +276,166 @@ async def test_a_person_turns_a_watch_off_and_makes_it_wait_longer(monkeypatch: 
         assert not world.pages
         await after(svc.pieces, 301)
         assert world.titles() == ["Dispatch stopped"]
+
+
+# -- what the review of #294 found --------------------------------------------------------------------------------
+async def test_nats_without_its_store_counts_as_stopped(nats_server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Connected, but nothing can be stored: no alarm's page gets through, so Relay says it itself."""
+    world, whole = World(), nats_server.conf.read_text()
+    svc = service(world, cfg(nats_server.url, nats={"page": ["jo"]}), monkeypatch)
+    await svc.start(guard=False)
+    try:
+        await eventually(lambda: svc.piece_rows()[0]["status"] == "up")
+        nats_server.stop()
+        nats_server.conf.write_text(f"listen: 127.0.0.1:{nats_server.port}\n")
+        nats_server.start()
+        await eventually(lambda: world.pages, timeout=20)
+        assert world.titles() == ["NATS stopped"]
+        await eventually(lambda: svc.relay.connected, timeout=20)
+        await asyncio.sleep(4)
+        assert world.titles() == [] and svc.piece_rows()[0]["status"] == "stopped"
+        nats_server.stop()
+        nats_server.conf.write_text(whole)
+        nats_server.start()
+        await eventually(lambda: world.pages, timeout=20)
+        assert world.titles() == ["NATS is back"]
+    finally:
+        await svc.stop()
+
+
+async def test_a_relay_that_starts_without_the_store_waits_and_pages(
+    nats_server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    whole = nats_server.conf.read_text()
+    nats_server.stop()
+    nats_server.conf.write_text(f"listen: 127.0.0.1:{nats_server.port}\n")
+    nats_server.start()
+    world = World()
+    svc = service(world, cfg(nats_server.url, nats={"page": ["jo"]}), monkeypatch)
+    starting = asyncio.create_task(svc.start(guard=False))
+    try:
+        await eventually(lambda: world.pages or starting.done(), timeout=20)
+        assert not starting.done() and world.titles() == ["NATS stopped"]
+        nats_server.stop()
+        nats_server.conf.write_text(whole)
+        nats_server.start()
+        await asyncio.wait_for(starting, 30)
+    finally:
+        starting.cancel()
+        await svc.stop()
+
+
+async def test_another_process_reads_what_the_running_relay_kept_each_time(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``relay mcp`` runs for days beside ``relay serve``."""
+    world, c = World(), cfg(store=f"sqlite:///{tmp_path}/relay.db", dispatch=DISPATCH)
+    running, mcp = service(world, c, monkeypatch), RelayService(c)
+    await running.pieces.check()
+    assert mcp.piece_rows()[0]["status"] == "up"
+    world.answers["dispatch/healthz"] = None
+    await after(running.pieces, 1)
+    await running.pieces.change("lake:dispatch", by="jo", version=0, on=False)
+    [row] = mcp.piece_rows()
+    assert row["status"] == "stopped" and row["on"] is False
+
+
+async def test_what_the_store_missed_is_kept_at_the_next_look(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    world, c = World(), cfg(store=f"sqlite:///{tmp_path}/relay.db", dispatch=DISPATCH)
+    svc = service(world, c, monkeypatch)
+    await svc.pieces.check()
+    store = svc.registry.store
+    with monkeypatch.context() as m:
+        m.setattr(store, "put_piece_state", lambda *_: (_ for _ in ()).throw(OSError("away")))
+        world.answers["dispatch/healthz"] = None
+        await after(svc.pieces, 1)
+    assert world.titles() == ["Dispatch stopped"] and store.piece_states()["lake:dispatch"]["status"] == "up"
+    await svc.pieces.check()
+    assert store.piece_states()["lake:dispatch"]["status"] == "stopped"
+
+
+async def test_a_change_whose_answer_was_lost_can_be_changed_again(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    c = cfg(store=f"sqlite:///{tmp_path}/relay.db", dispatch=DISPATCH)
+    svc = service(World(), c, monkeypatch)
+    put = svc.registry.store.put_piece_change
+
+    def lost(*a: Any) -> None:
+        put(*a)
+        raise OSError("the answer got lost")
+
+    with monkeypatch.context() as m:
+        m.setattr(svc.registry.store, "put_piece_change", lost)
+        with pytest.raises(NoAnswer):
+            await svc.pieces.change("lake:dispatch", by="jo", version=0, on=False)
+    await svc.pieces.check()
+    [row] = svc.pieces.rows()
+    assert row["on"] is False and row["version"] == 1
+    assert (await svc.pieces.change("lake:dispatch", by="jo", version=1))["on"] is True
+
+
+async def test_a_leafs_watch_is_changed_at_the_hub_which_takes_over_a_newer_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    leaf = service(World(), cfg(site="hewie", role="leaf", lake={"site": "lake", "page": ["jo"]}), monkeypatch)
+    with pytest.raises(PermissionError, match="at the hub"):
+        await leaf.pieces.change("hewie:lake", by="jo", version=0, on=False)
+    # a hub whose store came from an old backup knows less than the leaf
+    row = PieceRow("hewie:lake", 7, {"on": False}, "jo", "2026-12-24T12:00:00+00:00")
+    leaf.pieces.changes[row.id] = row
+    hub = service(World(), cfg(), monkeypatch)
+    await hub.pieces.heard_from("hewie", leaf.pieces.beat())
+    assert hub.registry.store.piece_changes() == [row]
+    got = await hub.pieces.change("hewie:lake", by="sam", version=7)
+    assert got["on"] is True and got["version"] == 8
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"by": "agent:seer"}, {"body": {"on": "no"}}, {"body": {"after_s": "long"}}, {"body": {"after_s": 1}}, {"by": ""}],
+)
+async def test_a_leaf_takes_no_change_that_the_hub_would_refuse(change: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    leaf = service(World(), cfg(site="hewie", role="leaf", lake={"site": "lake", "page": ["jo"]}), monkeypatch)
+    said = {"id": "hewie:lake", "version": 9, "body": {"on": False}, "by": "jo", "at": "2026-12-24T12:00:00+00:00"} | change
+    env = Envelope(source=Source(service="relay", site="lake"), kind="relay.site.heartbeat", data={"piece_changes": [said]})
+    await leaf.pieces._heard_hub(env)
+    assert leaf.piece_rows()[0]["version"] == 0 and leaf.piece_rows()[0]["on"] is True
+
+
+async def test_nobody_can_speak_for_relay_itself(monkeypatch: pytest.MonkeyPatch) -> None:
+    svc = service(World(), cfg(), monkeypatch)
+    with pytest.raises(ValueError, match="only Relay itself"):
+        await svc.publish("relay.site.heartbeat", {"piece_changes": []}, durable=False)
+
+
+async def test_a_piece_that_keeps_crashing_has_stopped_and_is_said_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = World()
+    svc = service(world, cfg(dispatch=DISPATCH), monkeypatch)
+    await svc.pieces.check()
+    for _ in range(4):
+        world.answers["dispatch/healthz"] = None
+        await after(svc.pieces, 1)
+        world.answers.clear()
+        await svc.pieces.check()  # one good answer, and it is gone again
+    assert world.titles() == ["Dispatch stopped"]
+    await looks(svc.pieces)
+    assert world.titles() == ["Dispatch is back"]
+
+
+async def test_a_quiet_leafs_watches_are_unknown_until_it_is_heard(monkeypatch: pytest.MonkeyPatch) -> None:
+    leaf = service(World(), cfg(site="hewie", role="leaf", lake={"site": "lake", "page": ["jo"]}), monkeypatch)
+    leaf.pieces.watches["lake"].status = "up"
+    hub = service(World(), cfg(), monkeypatch)
+    await hub.pieces.heard_from("hewie", leaf.pieces.beat())
+    assert hub.piece_rows()[0]["status"] == "up"
+    await hub.pieces.lost("hewie")
+    assert hub.piece_rows()[0]["status"] == "unknown" and "hewie" in hub.piece_rows()[0]["problem"]
+    await hub.pieces.heard_from("hewie", leaf.pieces.beat())
+    assert hub.piece_rows()[0]["status"] == "up"
+
+
+def test_a_notify_bridge_that_delivers_no_pages_is_no_pager() -> None:
+    raw = cfg(dispatch=DISPATCH).model_dump()
+    only = PAGER | {"routes": [{"match": "ha.*.door.opened", "title": "Door"}]}
+    with pytest.raises(ValueError, match="no notify bridge"):
+        Config.model_validate(raw | {"bridges": [only]})
 
 
 # -- the other house watches the hub -----------------------------------------------------------------------------

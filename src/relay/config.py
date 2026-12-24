@@ -327,6 +327,12 @@ class BridgeConfig(BaseModel):
     def options(self) -> dict[str, Any]:
         return dict(self.model_extra or {})
 
+    @property
+    def pages(self) -> bool:
+        """Whether this Relay can page people through it: one without routes delivers what the node says itself."""
+        routes = self.options.get("routes") or []
+        return self.enabled and self.type == "notify" and (not routes or any(r.get("page") for r in routes))
+
 
 class Config(Model):
     deployment: str = "relay"
@@ -379,7 +385,7 @@ class Config(Model):
                 raise ValueError(f"pieces.watch.{name} needs page: only the hub's word on a piece is stored for Dispatch")
             if w.site and (t.role is not Role.LEAF or w.site != t.hub_site):
                 raise ValueError(f"pieces.watch.{name}: a site is watched so by a leaf, and only its hub. A hub uses liveness")
-        if any(w.page for w in watched.values()) and not any(b.enabled and b.type == "notify" for b in self.bridges):
+        if any(w.page for w in watched.values()) and not any(b.pages for b in self.bridges):
             raise ValueError("pieces.watch has people to page, and there is no notify bridge that could")
         names = [b.name for b in self.bridges]
         if len(names) != len(set(names)):

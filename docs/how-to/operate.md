@@ -60,27 +60,31 @@ A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NA
 ## When a piece stops
 
 Silence reads as all clear, so Relay looks at every piece named under `pieces.watch` in its
-[config](../reference/configuration.md) every 15 seconds. One that gives no good answer for 2 minutes has stopped.
+[config](../reference/configuration.md) every 15 seconds. One that gives no good answer for 2 minutes has stopped. It is back after three good answers in a row, so one that keeps crashing is said once.
 
 | What stopped | Who notices | Who pages |
 |---|---|---|
 | Lattice, Sigint, Conn, Helm or Seer | The hub's Relay | Dispatch, through a case, as for any alarm: its trigger hears `relay.<hub>.piece.stopped`, and `.back` closes the case |
 | Dispatch, or its connection to Relay | The hub's Relay | The hub's Relay itself |
-| NATS | The hub's Relay | The hub's Relay itself |
+| NATS, or only its message store | The hub's Relay | The hub's Relay itself |
 | Relay at the hub, its server, its power or its internet | A leaf at another site, when it hears no heartbeats | The leaf's Relay itself |
 
 A page that Relay sends itself has no case, so nobody can accept it, and it comes once. A second one, without a sound, says that the
 piece is back. It takes each person's own ways to be reached. If none of them takes it, Relay tries again at each look, and Conn shows why.
 
 `relay pieces` and `GET /api/pieces` list the watches. In Conn they are under **Alarms** on the phone, a leaf's too, where a person
-can turn one off or have it wait longer. The change is kept in Relay's store. It reaches a leaf with the hub's next heartbeat, and stays
+can turn one off or have it wait longer. A leaf refuses a change made at the leaf itself. The change is kept in Relay's store. It reaches a leaf with the hub's next heartbeat, and stays
 there while the hub is gone.
 
 **Let the other house watch the hub.** It is off in `deploy/relay.leaf.yaml` until that house can reach a phone by itself. In
 `leaf.env`, set `HEWIE_WATCHES_LAKE=true` and `HEWIE_PHONE` to the phone's notify service in *that house's* Home Assistant, then restart
 Relay there. A person's own ways are kept at the hub, so the leaf uses the ones in its config.
 
-What nobody notices: a hub with no leaf that stops, both houses without internet at once, and a piece that answers but falls behind.
+What nobody notices:
+
+- a hub that stops and has no leaf, and both houses without internet at once
+- a piece that answers but falls behind ([#293](https://github.com/areed145/relay/issues/293))
+- one that answers 200 with `"ok": false`: Conn shows that, and only the status and `"relay": false` count here
 
 ## Backups
 

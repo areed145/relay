@@ -15,9 +15,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from nats.errors import NoRespondersError
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
-from nats.js.errors import NotFoundError
+from nats.js.errors import NotFoundError, ServiceUnavailableError
 
 from .client import Reject, Relay, _decode, shown
 from .config import Config, Role, parse_duration
@@ -103,7 +104,7 @@ class RelayService:
             await self.pieces.start()
         await self.relay.connect(wait=None)
         if streams:
-            await apply_streams(self.relay.js, self.cfg)
+            await self._streams()
         if guard:
             await self.start_guard()
         if self.cfg.state.enabled and streams:
@@ -112,6 +113,17 @@ class RelayService:
                 await self.modes.start()
         if self.cfg.liveness.enabled and streams:
             await self.site_keeper.start()
+
+    async def _streams(self) -> None:
+        """Have the streams there. While NATS stores nothing this waits, as for NATS itself: a Relay that ended and was started
+        again each time would forget since when, and page nobody."""
+        while True:
+            try:
+                await apply_streams(self.relay.js, self.cfg)
+                return
+            except (ServiceUnavailableError, NoRespondersError, NatsTimeout) as e:
+                log.warning("NATS can't store messages (%s), will retry", type(e).__name__)
+            await asyncio.sleep(2)
 
     async def stop(self) -> None:
         for t in self._guard_tasks + self.keeper.tasks + self.modes.tasks + self.site_keeper.tasks:
@@ -192,8 +204,7 @@ class RelayService:
         if self._reach is None or (self.pager and self._reach.pager is not self.pager):
             pager = self.pager
             for bc in self.cfg.bridges if pager is None else []:
-                routes = bc.options.get("routes") or []
-                if bc.enabled and bc.type == "notify" and (not routes or any(r.get("page") for r in routes)):
+                if bc.pages:
                     try:
                         built = build(self.relay, bc)
                     except ValueError as e:
@@ -220,7 +231,8 @@ class RelayService:
         schema: int | None = None,
         durable: bool = True,
     ) -> Envelope:
-        Kind.parse(kind)
+        if Kind.parse(kind).domain == "relay":  # others act on those: a site back, a watch turned off
+            raise ValueError(f"{kind}: only Relay itself says that")
         env = Envelope(
             source=Source(service=service, site=self.cfg.site),
             kind=kind,

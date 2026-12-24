@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import logging
 import time
 from collections.abc import Callable
@@ -40,6 +39,7 @@ from .client import Reject
 from .config import PieceWatch, Role, parse_duration
 from .envelope import Envelope, utcnow
 from .reach import Changed, NoAnswer
+from .topology import domain_stream, site_stream
 
 if TYPE_CHECKING:
     from .bridges.notify import NotifyBridge
@@ -54,6 +54,7 @@ STOPPED = "relay.piece.stopped"
 BACK = "relay.piece.back"
 HEALTH = "/healthz"
 ANSWER_S = 5.0  # for a piece to say how it is, and for the store
+GOOD = 3  # good answers in a row before something is believed to be back: one that keeps crashing gives one now and then
 SEND_S = 90.0  # for a channel to take a page: a little more than the slowest is given
 SHORTEST, LONGEST = 30.0, 86400.0  # what a person may set ``after`` to, in seconds
 
@@ -74,6 +75,8 @@ class Watched:
     paged: list[str] = field(default_factory=list)  # who was paged by us, until they are told it is back
     untold: str | None = None  # why someone couldn't be told
     bad_since: float | None = None  # on the monotonic clock
+    good: int = 0  # good answers in a row
+    saved: dict[str, Any] = field(default_factory=dict)  # what the store has of it
 
     def kept(self) -> dict[str, Any]:
         return {
@@ -124,6 +127,8 @@ class PieceKeeper:
         self.tasks: list[asyncio.Task[None]] = []
         self._threads = ThreadPoolExecutor(1, thread_name_prefix="relay-pieces")
         self._lock = asyncio.Lock()
+        self._running = False  # else this is another process, which only reads what the running one keeps
+        self._stale = False  # a change may be in the store that isn't here
         self._listening = False
         self._cut_off = True  # until this node has been connected to NATS for a whole look
         self._load()
@@ -131,7 +136,7 @@ class PieceKeeper:
     # -- what is kept ----------------------------------------------------------------------------------------
     def _load(self) -> None:
         try:
-            self.changes = {r.id: r for r in self.store.piece_changes()}
+            self._take(self.store.piece_changes())
             states = self.store.piece_states()
         except Exception as e:
             log.warning("can't read what is kept about the pieces: %s", type(e).__name__)
@@ -147,16 +152,28 @@ class PieceKeeper:
                     w.away_since = datetime.fromisoformat(body["away_since"]) if body.get("away_since") else None
                     w.status, w.problem = str(body["status"]), body.get("problem")
                     w.event, w.paged = body.get("event"), [str(p) for p in body.get("paged") or []]
+                    w.saved = body
+        for w in self.watches.values():
+            w.saved = w.saved or w.kept()
+
+    def _take(self, rows: list[PieceRow]) -> None:
+        """What the store has, unless something newer is here that it wouldn't take."""
+        for r in rows:
+            if (old := self.changes.get(r.id)) is None or r.version >= old.version:
+                self.changes[r.id] = r
+        self._stale = False
 
     async def _ask(self, call: Callable[[], T]) -> T:
         """Run something on the store without holding up the messages, or for long."""
         return await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(self._threads, call), ANSWER_S)
 
-    async def _keep(self, key: str, body: dict[str, Any]) -> None:
+    async def _keep(self, key: str, body: dict[str, Any]) -> bool:
         try:
             await self._ask(partial(self.store.put_piece_state, key, body))
+            return True
         except Exception as e:  # what is in memory still counts: a store that is down must not stop the watch
             log.warning("can't keep how %s is: %s", key, type(e).__name__)
+            return False
 
     # -- as a person sees it ---------------------------------------------------------------------------------
     def _on(self, w: Watched) -> bool:
@@ -193,6 +210,8 @@ class PieceKeeper:
     def rows(self) -> list[dict[str, Any]]:
         """Every watch: this node's, and at the hub the other sites' as they last said. ``pending`` is a change that the
         site hasn't taken over yet."""
+        if not self._running:
+            self._load()
         out = [self._row(w) | {"pending": False} for w in self.watches.values()]
         for found in self.others.values():
             for row in found.values():
@@ -219,9 +238,16 @@ class PieceKeeper:
         ``warnings`` that a person should read first."""
         if not by or by.startswith("agent:"):
             raise PermissionError("only a person can change what is watched")
+        if self.cfg.topology.role is Role.LEAF:
+            raise PermissionError(f"change it at the hub, {self.cfg.topology.hub_site}: this site takes it from there")
         if after_s is not None and not SHORTEST <= after_s <= LONGEST:
             raise ValueError("after must be between 30 seconds and 24 hours")
         async with self._lock:
+            try:
+                self._take(await self._ask(self.store.piece_changes))
+            except Exception as e:
+                log.warning("Relay's store failed (%s)", type(e).__name__)
+                raise NoAnswer("Relay's store doesn't answer, so nothing was changed") from e
             old = self.row(key)
             if version != old["version"]:
                 raise Changed("this changed since you opened it: look again before you save")
@@ -235,6 +261,7 @@ class PieceKeeper:
             try:
                 row = await self._ask(partial(self.store.put_piece_change, key, said or None, by, version))
             except Exception as e:
+                self._stale = True
                 log.warning("Relay's store failed (%s)", type(e).__name__)
                 raise NoAnswer("Relay's store doesn't answer. The change may still be saved: look again") from e
             if row is None:
@@ -261,9 +288,33 @@ class PieceKeeper:
         if good == had:
             return
         self.others[site] = good
+        for row in good.values():  # this store may be the older one, from a backup: a change here must follow on that
+            theirs = _change(row | {"body": row.get("change")})
+            if theirs is not None and theirs.version > (ours.version if (ours := self.changes.get(theirs.id)) else 0):
+                await self._adopt(theirs)
         for name in had.keys() | good.keys():
             if had.get(name) != good.get(name):
                 await self._keep(f"{site}:{name}", good.get(name, {}))
+
+    async def lost(self, site: str) -> None:
+        """At the hub: nothing is heard from a site any more, so nobody knows what its watches see."""
+        for name, row in self.others.get(site, {}).items():
+            row = row | {"status": "unknown", "since": utcnow().isoformat(), "problem": f"nothing is heard from {site}"}
+            self.others[site][name] = row
+            await self._keep(f"{site}:{name}", row)
+
+    async def _adopt(self, row: PieceRow) -> None:
+        """Take over a change that was made elsewhere, if it is newer than the one here."""
+        async with self._lock:
+            old = self.changes.get(row.id)
+            if old is not None and row.version <= old.version:
+                return
+            self.changes[row.id] = row
+            log.info("%s changed %s", row.by, row.id)
+            try:
+                await self._ask(partial(self.store.set_piece_change, row))
+            except Exception as e:
+                log.warning("can't keep a change to %s: %s", row.id, type(e).__name__)
 
     async def _heard_hub(self, env: Envelope) -> None:
         """At a leaf: the hub is there, and may know of a change to a watch here."""
@@ -276,20 +327,12 @@ class PieceKeeper:
             return
         for d in data.get("piece_changes") or []:
             row = _change(d)
-            if row is None or not row.id.startswith(f"{self.cfg.site}:"):
-                continue
-            async with self._lock:
-                old = self.changes.get(row.id)
-                if old is None or row.version > old.version:
-                    self.changes[row.id] = row
-                    log.info("%s changed %s", row.by, row.id)
-                    try:
-                        await self._ask(partial(self.store.set_piece_change, row))
-                    except Exception as e:
-                        log.warning("can't keep a change to %s: %s", row.id, type(e).__name__)
+            if row is not None and row.id.startswith(f"{self.cfg.site}:"):
+                await self._adopt(row)
 
     # -- the watch -------------------------------------------------------------------------------------------
     async def start(self) -> None:
+        self._running = True
         if self.watches:
             self.tasks.append(asyncio.create_task(self._watch(), name="piece-watch"))
 
@@ -310,6 +353,10 @@ class PieceKeeper:
 
     async def check(self) -> None:
         """Ask every piece how it is, then tell whoever has to know."""
+        if self._stale:
+            with contextlib.suppress(Exception):  # at the next look, then
+                async with self._lock:
+                    self._take(await self._ask(self.store.piece_changes))
         connected = self.relay.connected
         if connected and not self._listening and self.cfg.topology.role is Role.LEAF:
             await self.relay.subscribe("relay.*.site.heartbeat", self._heard_hub)
@@ -318,15 +365,14 @@ class PieceKeeper:
         await asyncio.gather(*(self._look(w, connected, steady) for w in self.watches.values()))
 
     async def _look(self, w: Watched, connected: bool, steady: bool) -> None:
-        before = w.kept()
         if w.cfg.site and not connected:
             w.bad_since = None  # we can't hear anyone, which says nothing about them
             self.heard.pop(w.cfg.site, None)
         else:
             self._judge(w, await self._problem(w, connected, steady))
         await self._tell(w)
-        if w.kept() != before:
-            await self._keep(w.id, w.kept())
+        if (now := w.kept()) != w.saved and await self._keep(w.id, now):
+            w.saved = now
 
     async def _problem(self, w: Watched, connected: bool, steady: bool) -> str | None:
         """What is wrong with it now, or None."""
@@ -335,7 +381,7 @@ class PieceKeeper:
             last = self.heard.setdefault(w.cfg.site, now)
             return "nothing is heard from it" if now - last > 2 * pace + 5 else None
         if w.cfg.url is None:
-            return None if connected else "Relay can't reach it"
+            return await self._nats(connected)
         if self.client is None:
             self.client = httpx.AsyncClient(timeout=ANSWER_S)
         try:
@@ -357,14 +403,31 @@ class PieceKeeper:
             return "it can't reach Relay's messages"
         return None
 
+    async def _nats(self, connected: bool) -> str | None:
+        """NATS can take connections and still store nothing, and then no page gets through either."""
+        if not connected:
+            return "Relay can't reach it"
+        stream = site_stream(self.cfg.site) if self.cfg.topology.role is Role.LEAF else domain_stream("relay")
+        try:
+            async with asyncio.timeout(ANSWER_S):
+                await self.relay.js.stream_info(stream)
+        except Exception as e:
+            log.debug("%s: %s", stream, type(e).__name__)
+            return "it stores no messages"
+        return None
+
     def _judge(self, w: Watched, problem: str | None) -> None:
         now = time.monotonic()
         if problem is None:
+            w.good += 1
+            if w.good < GOOD and (w.status == "stopped" or (w.status == "up" and w.bad_since is not None)):
+                return
             w.bad_since = None
             if w.status != "up":
                 w.status, w.since, w.problem = "up", utcnow(), None
                 log.info("%s answers", w.id)
             return
+        w.good = 0
         if w.bad_since is None:
             w.bad_since = now
         if w.status == "stopped":
@@ -458,13 +521,20 @@ def _sentence(text: str) -> str:
 
 
 def _change(d: Any) -> PieceRow | None:
+    """A change as another site sent it, or None unless ``PieceKeeper.change`` would have taken it."""
     from .store import PieceRow
 
     try:
         body = d["body"]
         if body is not None:
             body = {k: v for k, v in body.items() if k in ("on", "after_s")}
-            json.dumps(body)
+            after_s = body.get("after_s", SHORTEST)
+            if not isinstance(body.get("on", True), bool) or isinstance(after_s, bool):
+                return None
+            if not SHORTEST <= after_s <= LONGEST:
+                return None
+        if not d["by"] or str(d["by"]).startswith("agent:"):
+            return None
         return PieceRow(str(d["id"]), int(d["version"]), body, str(d["by"]), str(d["at"]))
     except (AttributeError, KeyError, TypeError, ValueError):
         return None

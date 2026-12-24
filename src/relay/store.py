@@ -208,7 +208,6 @@ class _Reach(ABC):
             (person, channel, address, *what.values()),
         )
 
-
     # -- the watches on pieces ----------------------------------------------------------------------------------
     def piece_changes(self) -> list[PieceRow]:
         rows = self._all("SELECT id, version, body, by_whom, at FROM relay_piece_changes ORDER BY id")
