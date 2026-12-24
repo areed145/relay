@@ -237,6 +237,11 @@ async def test_a_refusal_is_on_the_status_line() -> None:
         assert "set RELAY_TOKEN" in shown(app, "#status")
 
 
+def test_a_column_is_as_wide_as_the_longest_line_of_a_text() -> None:
+    assert C.width(C.Text("no heartbeat\nfor 90s\nor so")) == 12 and C.width(C.Text("")) == 0
+    assert C.width(C.Text("温度")) == 4  # two cells each
+
+
 def test_words_for_sizes_and_times() -> None:
     assert [C.span(s) for s in (5, 90, 7200, 90000, 200000)] == ["5 s", "1 min", "2 h", "25 h", "2 d"]
     assert [C.size(n) for n in (0, 999, 1500, 2.5e9)] == ["0 B", "999 B", "1.5 KB", "2.5 GB"]

@@ -490,7 +490,7 @@ class RelayConsole(Switching[None]):
             t.clear(columns=True)
             # The table measures its columns only once it is idle, and a cell painted before then stays cut to its heading.
             for i in order:
-                t.add_column(spec.columns[i], width=max([cell_len(spec.columns[i]), *(c[i].cell_len for c in cells)]))
+                t.add_column(spec.columns[i], width=max([cell_len(spec.columns[i]), *(C.width(c[i]) for c in cells)]))
             for r, c in zip(rows, cells, strict=True):
                 t.add_row(*(c[i] for i in order), key=spec.key(r))
             at = next((i for i, r in enumerate(rows) if spec.key(r) == held), 0) if held else 0
