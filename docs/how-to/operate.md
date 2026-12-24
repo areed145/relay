@@ -13,6 +13,7 @@
 | Room for messages | `/healthz` (`ok: false`, with why), console home, `GET /api/sites` (`low_space`), the stored event `relay.<hub>.space.low` | A site's disk or store is nearly full. See [When it runs out of room](#when-it-runs-out-of-room). |
 | Size of the streams | Console, Streams; `GET /api/streams` (`bytes`, `max_bytes`) | A stream at its `max_bytes` is dropping its oldest messages |
 | Rejected counts | Console, Publishers | A producer is sending payloads that don't fit its schema |
+| A piece that stopped | A page to whoever is on call; `relay pieces` | See [When a piece stops](#when-a-piece-stops) |
 | `/healthz` | Docker healthcheck, uptime monitors | 503: Relay can't reach its NATS server. 200 with `"ok": false`: it works, and is running out of room |
 
 NATS has its own monitoring on port 8222 (`/varz`, `/jsz`, `/leafz`), kept local in the shipped configs.
@@ -55,6 +56,36 @@ the hub publishes `relay.<hub>.space.low`, for itself and for each leaf, which a
 | `has used 8.1 GB of the 10.0 GB its messages may take` | Lower `LAKE_HA_MAX_BYTES`, or raise `max_file_store` and `space.max_store` together if the disk allows |
 
 A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NATS.
+
+## When a piece stops
+
+Silence reads as all clear, so Relay looks at every piece named under `pieces.watch` in its
+[config](../reference/configuration.md) every 15 seconds. One that gives no good answer for 2 minutes has stopped. Only three good answers in a row count, so one that keeps crashing has stopped too, and
+is said once.
+
+| What stopped | Who notices | Who pages |
+|---|---|---|
+| Lattice, Sigint, Conn, Helm or Seer | The hub's Relay | Dispatch, through a case, as for any alarm: its trigger hears `relay.<hub>.piece.stopped`, and `.back` closes the case |
+| Dispatch, or its connection to Relay | The hub's Relay | The hub's Relay itself |
+| NATS, or its message store alone (one that is only full is [low on space](#when-it-runs-out-of-room)) | The hub's Relay | The hub's Relay itself |
+| Relay at the hub, its server, its power or its internet | A leaf at another site, when it hears no heartbeats | The leaf's Relay itself |
+
+A page that Relay sends itself has no case, so nobody can accept it, and it comes once. A second one, without a sound, says that the
+piece is back. It takes each person's own ways to be reached. If none of them takes it, Relay tries again at each look, and Conn shows why.
+
+`relay pieces` and `GET /api/pieces` list the watches. In Conn they are under **Alarms** on the phone, a leaf's too, where a person
+can turn one off or have it wait longer. A leaf refuses a change made at the leaf itself. The change is kept in Relay's store. It reaches a leaf with the hub's next heartbeat, and stays
+there while the hub is gone.
+
+**Let the other house watch the hub.** It is off in `deploy/relay.leaf.yaml` until that house can reach a phone by itself. In
+`leaf.env`, set `HEWIE_WATCHES_LAKE=true` and `HEWIE_PHONE` to the phone's notify service in *that house's* Home Assistant, then restart
+Relay there. A person's own ways are kept at the hub, so the leaf uses the ones in its config.
+
+What nobody notices:
+
+- a hub that stops and has no leaf, and both houses without internet at once
+- a piece that answers but falls behind ([#293](https://github.com/areed145/relay/issues/293))
+- one that answers 200 with `"ok": false`: Conn shows that, and only the status and `"relay": false` count here
 
 ## Backups
 
