@@ -102,6 +102,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The console shows whole names in its lists. Streams and Publishers could be cut to the width of their headings (#296).
 - A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
   reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
