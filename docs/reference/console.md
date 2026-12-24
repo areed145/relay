@@ -14,11 +14,14 @@ nothing.
 | Delivery | `4` | What carries the messages, with what fails first: missing streams, consumers that had messages sent again because they failed on them or that gave up on some, consumers and site links more than 100 messages behind, and the last day's dead letters (messages a consumer or the guard couldn't handle, with the reason and the body). Then the consumers and streams that are fine, and older dead letters. `/dead` shows only the dead letters |
 | Kinds | `5` | The schema registry, with how many messages of each kind came since the node started, from whom, and how many the guard rejected. Rejected ones are first |
 
+A click or tap on a line under **Needs a look** opens the tab that has its rows. A column with nothing in it isn't shown.
+
 The highlighted row is shown in full below its table. The list follows the newest message while the top row is
 highlighted, and stays put when another row is.
 
 | Key | Does |
 |---|---|
+| `[` `]` | The tab before, the tab after |
 | `/` | In Messages, follow a subject pattern, such as `ha.*.state.changed`; elsewhere, show only rows with these words |
 | `esc` | Clear the filter |
 | `c` | In Messages, only the ones with the same correlation: an alert, its case, its page, its commands |

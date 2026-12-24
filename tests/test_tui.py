@@ -8,15 +8,18 @@ from typing import Any
 
 import httpx
 import pytest
+from conftest import Server, eventually, standalone_config
 from textual import events
 from textual.widgets import DataTable, Input, Static
 
+from relay import Registry
 from relay import console as C
 from relay.cli import main
-from relay.console import Node
+from relay.console import Node, Unreachable
 from relay.tui import LISTS, MOVED, TABS, Help, RelayConsole
 
 NOW = datetime.now(UTC)
+UP = {"nats": {"connected": True}}
 
 
 def iso(minutes_ago: float = 0) -> str:
@@ -98,6 +101,17 @@ async def test_home_says_what_needs_a_person() -> None:
         for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
                       "dispatch is 500 messages behind", "up 2 h", "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
             assert words in home, words
+        assert "5 things to look at" in shown(app, "#status")
+        lines = ["".join(s.text for s in strip) for strip in app.screen._compositor.render_strips()]
+        assert "2 messages" not in lines[-1] and "keys" in lines[-1]  # the number is on the tab
+        row = next(i for i, line in enumerate(lines) if "1 dead letter in" in line)
+        assert row < 10  # the news is at the top, with no banner over it
+        app.filters["delivery"] = "no such stream"
+        await p.click(offset=(lines[row].index("dead letter"), row))
+        await p.pause(0.2)
+        assert app.tab == "delivery" and app._visible("delivery")  # the filter that hid them is gone
+        await p.press("right_square_bracket", "right_square_bracket")
+        assert app.tab == "home"
 
 
 @pytest.mark.parametrize("size", [(140, 45), (48, 34)])
@@ -110,7 +124,10 @@ async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, i
             assert app.tab == tab
             table = app.query_one(f"#{tab}-rows", DataTable)
             assert table.row_count == len(app.rows[tab]) > 0, tab
-            assert len(table.columns) == (len(LISTS[tab].narrow) if size[0] < 70 else len(LISTS[tab].columns))
+            spec = LISTS[tab]
+            says = [dict(zip(spec.columns, spec.cells(row), strict=True)) for row in app.rows[tab]]
+            columns = [c for c in (spec.narrow if size[0] < 70 else spec.columns) if any(str(row[c]).strip() for row in says)]
+            assert [str(c.label) for c in table.ordered_columns] == columns, tab
             assert len(shown(app, f"#{tab}-detail")) > 40, tab
 
 
@@ -138,15 +155,15 @@ async def test_delivery_lists_what_fails_first() -> None:
 def test_a_message_the_consumer_never_handled_is_not_a_failing_consumer() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 1, "redelivered": 3}
     assert str(C.consumer_state(c)) == "1 sent again, 2 given up on"
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == [
         "consumer dispatch is failing: 1 message was sent to it again", "consumer dispatch never handled 2 messages"]  # fmt: skip
     c["ack_pending"] = 0
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
 
 
 def test_home_says_when_a_consumer_fails() -> None:
     c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 20, "redelivered": 20}
-    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+    assert [str(t) for _, t in C.attention(UP, [], [], [], [], [c])] == [
         "consumer dispatch is failing: 20 messages were sent to it again"]  # fmt: skip
 
 
@@ -305,3 +322,45 @@ def test_words_for_sizes_and_times() -> None:
 def test_an_unknown_tab_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--tab", "nope"]) == 2
     assert all(t in capsys.readouterr().err.replace("\n", " ") for t in TABS[:1])
+
+
+async def test_home_says_that_nats_is_away(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = RelayConsole(node(), splash=False)
+    get = app.node.get
+    async with app.run_test(size=(120, 50)) as p:
+        await p.pause(0.3)
+
+        async def away(path: str, **params: Any) -> Any:  # as a node does: it answers for itself, and fails for the rest
+            if path == "/api/info":
+                return await get(path) | {"nats": {"servers": [], "connected": False}}
+            if path != "/api/traffic":
+                raise Unreachable("500: Internal Server Error")
+            return await get(path)
+
+        monkeypatch.setattr(app.node, "get", away)
+        await p.press("r")
+        await p.pause(0.3)
+        home = shown(app, "#home-view")
+        assert "not connected to NATS: no message moves here" in home and "RELAY_HA" not in home
+        assert "1 thing to look at" in shown(app, "#status")
+
+
+async def test_home_says_so_when_a_real_broker_stops(nats_server: Server, registry: Registry) -> None:
+    from relay.app import Runtime, create_app
+    from relay.service import RelayService
+
+    cfg = standalone_config(nats_server.url)
+    rt = Runtime(cfg, RelayService(cfg, registry))
+    await rt.start()
+    app = RelayConsole(Node("http://relay", None, httpx.ASGITransport(create_app(cfg, rt, start=False))), splash=False)
+    try:
+        async with app.run_test(size=(120, 50)) as p:
+            await eventually(lambda: app.home is not None)
+            assert "not connected" not in shown(app, "#home-view")
+            nats_server.stop()
+            await eventually(lambda: not rt.service.relay.connected)
+            await p.press("r")
+            await eventually(lambda: "not connected to NATS: no message moves here" in shown(app, "#home-view"))
+    finally:
+        nats_server.start()  # so that the node can stop as it should
+        await rt.stop()

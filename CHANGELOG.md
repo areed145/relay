@@ -91,6 +91,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
+  line says how many there are, where it said "up to date" whatever was wrong. The footer leaves out the tabs' numbers, `[` and `]` go to the
+  tab before and after, and a column with nothing in it isn't shown. The conventions ask this of every console (#315).
 - The terminal console has 5 tabs instead of 9: Home, Messages, Last values, Delivery and Kinds (#310). Delivery has the streams,
   consumers and dead letters in one list, what fails first. Kinds says how many messages of each came, from whom, and how many were
   rejected. Home lists the sites and sources. `--tab` and addresses with the old names open the tab that has their rows now.
