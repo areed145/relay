@@ -27,10 +27,11 @@ second sensor changes nothing until it is named as the area's temperature sensor
 Lattice entity, alarms on the new one.
 
 Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
-sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS on
-battery alarms the same way. The door's sensor unavailable for a day is a quiet page, though a door unused for as long
-is none. A cold night outside is a quiet page with no case, and so is the bedroom's
-sensor going silent, because no alarm reads it.
+sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS
+on battery alarms the same way. Two routers restarting say nothing, and only the one on wall power down for 3
+minutes is an alarm. The door's sensor unavailable for a day is a quiet page, though a door unused for as long is
+none. A cold night outside is a quiet page with no case, and so is the bedroom's sensor going silent, because no
+alarm reads it.
 
 Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted. On trial it goes
 off and nobody is told. Turned on, it pages the role they chose when the freezer warms up, and once they take it away it
@@ -242,7 +243,7 @@ def drill(s: Stack) -> int:
     assert len(PAGES) == n + 2 and len(http.get(f"{s.url('dispatch')}/cases").json()) == opened
     step("one quiet page each and no case; the sensor dropping out and coming back sent nothing")
 
-    from sigint.assets import check_held
+    from sigint.assets import check_conditions, check_held
 
     def left(asset: str, tag: str, away: float, back: float, hours: float, minutes: int) -> str:
         """The tag says ``away`` once and no more; its alarm opens after ``minutes``, and closes when it says ``back``."""
@@ -273,6 +274,36 @@ def drill(s: Stack) -> int:
     section("The power goes out")
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
+
+    section("The wall power goes out, and the UPS is on a power station that hides it")
+    office, router = "lake/binary_sensor.ping_eero_office", "lake/binary_sensor.ping_eero"
+    cut, n, had = t0 + pd.Timedelta(hours=16), len(PAGES), {e.id for e in log.all()}
+
+    def pings(minute: float, looks: float, **says: float) -> list[Any]:
+        """What the pings say at ``minute``, if anything, then Sigint looking at ``looks``. Returns the alarm's events."""
+        by = {"office": office, "router": router}
+        if says:
+            sg.replay(pd.DataFrame({by[k]: [v] for k, v in says.items()}, index=[cut + pd.Timedelta(minutes=minute)]), None, None)
+        a = sg.registry.get("lake-wall-power")
+        check_conditions(a, cut + pd.Timedelta(minutes=looks), log)
+        sg.registry.put(a)
+        return [e for e in log.all() if e.id not in had and e.asset == "lake-wall-power"]
+
+    assert not pings(-60, -55, office=1, router=1)
+    # both restart, and the office one is back last: down for 5 minutes, but for only 2 of them alone
+    assert not pings(0, 1, office=0, router=0) and not pings(3, 4.9, router=1) and not pings(5, 12, office=1)
+    step("both routers restarting, the second one slower, said nothing")
+    assert not pings(20, 22.9, office=0)
+    [ev] = pings(20, 23.1)
+    assert ev.open, ev
+    case = s.case_for(ev.id)
+    page = until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
+    assert "probably" in page["title"] and page["data"]["push"]["interruption-level"] != "passive", page
+    assert page["title"] == "The wall power is probably out", page
+    [ev] = pings(50, 51, office=1)
+    assert not ev.open
+    until("the case to close", lambda: s.case(case["id"])["state"] != "open")
+    step(f"only the one on wall power down for 3 minutes: the phone rang with '{page['title']}', and its return closed the case")
 
     section("The fridge warms up and settles")
     title = left("lake-kitchen-fridge", "lake/sensor.kitchen_fridge_temperature", 10, 3, 15, 20)
@@ -389,7 +420,8 @@ def drill(s: Stack) -> int:
     listed = asks("site-alarms")
     assert listed["errors"] == {}
     rows = {r["id"]: r for r in listed["site"] + listed["rules"]}
-    assert {note, "page:door-opened", "trigger:sigint-alarms", cold, "lake-front-door:limits:door"} <= set(rows), sorted(rows)
+    known = {note, "page:door-opened", "trigger:sigint-alarms", cold, "lake-front-door:limits:door", "lake-wall-power:conditions"}
+    assert known <= set(rows), sorted(rows)
     outside, night = "lake/sensor.outdoor_temperature", t0 + pd.Timedelta(hours=17)
 
     def cold_spell(hours: float) -> list[Any]:

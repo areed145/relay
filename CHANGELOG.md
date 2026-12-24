@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The lake's files have an alarm for a power cut that the UPS can't see, because it is plugged into a battery power station: the Office
+  router down for 3 minutes while the main one, on the rack's batteries, still answers. It says "probably". Relay reads both pings
+  again each hour. The UPS's own alarm stays (#300).
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).
 - How a person finds and changes what a site came with that pages them (#288): the terms *site alarm*, *alarm change*, *standing
   rule* and *rule change* in the glossary, the link on the architecture page, and the kinds `work.rule.changed` and

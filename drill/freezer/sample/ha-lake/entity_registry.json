@@ -166,5 +166,33 @@
   "disabled_by": null,
   "hidden_by": null,
   "entity_category": null
+ },
+ {
+  "entity_id": "binary_sensor.ping_eero_office",
+  "device_id": "5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "area_id": null,
+  "platform": "ping",
+  "original_device_class": "connectivity",
+  "device_class": null,
+  "unique_id": "ping_eero_office",
+  "name": null,
+  "original_name": "Office Router",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
+  "entity_id": "binary_sensor.ping_eero",
+  "device_id": "6f708192a3b4c5d6e7f8091a2b3c4d5e",
+  "area_id": null,
+  "platform": "ping",
+  "original_device_class": "connectivity",
+  "device_class": null,
+  "unique_id": "ping_eero",
+  "name": null,
+  "original_name": "Main Router",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
  }
 ]

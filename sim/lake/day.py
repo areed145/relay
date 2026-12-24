@@ -31,6 +31,7 @@ REPEATS, OVERDUE = 5 * MINUTE, 15 * MINUTE  # when an alarm nobody answers rings
 KITCHEN, FRIDGE = "sensor.kitchen_temperature", "sensor.kitchen_fridge_temperature"
 BEDROOM, OUTSIDE = "sensor.bedroom_temperature", "sensor.outdoor_temperature"
 DOOR, UPS = "binary_sensor.front_door", "sensor.ups_status_data"
+OFFICE, ROUTER = "binary_sensor.ping_eero_office", "binary_sensor.ping_eero"  # on wall power, and on the rack's batteries
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,11 @@ def power(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
     return Trouble(at, lasts, UPS, {"state": "OB DISCHRG"}, {"state": "OL"}, list(expect))
 
 
+def wall_power(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
+    """The router on wall power is down and the main one, on batteries with the UPS, is not."""
+    return Trouble(at, lasts, OFFICE, {"state": "off"}, {"state": "on"}, list(expect))
+
+
 def silent(at: float, lasts: float, thing: str, *expect: Alarm | Note) -> Trouble:
     return Trouble(at, lasts, thing, {"silent": True}, {"silent": False, "around": None}, list(expect))
 
@@ -119,6 +125,10 @@ def outage(answer: str = "accept", late: float = 0, again: bool = False) -> Alar
     return Alarm("The power is out: the UPS is on battery", 2 * MINUTE, answer, late=late * MINUTE, again=again)
 
 
+def wall_outage(answer: str = "accept") -> Alarm:
+    return Alarm("The wall power is probably out", 3 * MINUTE, answer)
+
+
 TROUBLE = [
     cold(1, 9),  # a dip shorter than its limit's 15 minutes
     door(1.2, 1),
@@ -140,6 +150,9 @@ TROUBLE = [
     silent(9.5, 420, KITCHEN, Alarm("Kitchen sensor has stopped reporting", 6 * HOUR, early=STEADY)),
     power(11, 40, outage("ignore")),
     door(12, 45, left_open("ignore")),
+    Trouble(13, 4, ROUTER, {"state": "off"}, {"state": "on"}),  # both routers restart, and the office one is slower
+    wall_power(13, 6),
+    wall_power(13.2, 40, wall_outage()),
     door(14, 25, left_open()),
     door(14.75, 25, left_open()),  # again within the hour
     warm(15, 60, fridge("ignore")),

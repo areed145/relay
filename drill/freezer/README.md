@@ -45,7 +45,9 @@ Then the sensor goes silent for six hours, which pages too. Last, the drill swap
 and the alarm follows with no change to Sigint's files.
 
 Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10 minutes
-though it sends nothing more. The UPS on battery alarms after 2 minutes, and a night below 40 °F is a quiet page. So is
+though it sends nothing more. The UPS on battery alarms after 2 minutes. A UPS behind a battery power station
+doesn't notice a power cut until that is empty, so a router on wall power that is down for 3 minutes while the one on the rack's
+batteries answers says that the power is probably out. Both restarting say nothing. A night below 40 °F is a quiet page. So is
 the bedroom's sensor going silent, and the door's or the UPS's being unavailable for a day: of the sensors, only a room's
 that an alarm reads, like the kitchen's, pages out loud. A door nobody uses for a day says nothing, because Relay reads it
 again each hour.
@@ -74,6 +76,8 @@ step to how alarms are worked: the case that is open keeps its steps, and the ne
    The limit in `sigint/assets.yaml` is in the unit Home Assistant reports: 60 for °F, 15.6 for °C. Take out the assets
    the house doesn't have, such as the sample fridge, and put your own entity ids in the rest. Give each outside door
    an entry like the front door's. `deploy/relay.hub.yaml` writes a door's `on` and a UPS's `OB` as numbers for them.
+   `lake-wall-power` needs Home Assistant's Ping integration on two things: one on wall power that nothing backs up, and one on
+   the rack's batteries. Take it out if you have no such pair.
 5. Open `http://lake-nuc:8110/m/` on the phone once and give it Conn's token.
 6. Drill it for real: set the limit a few degrees above the room's temperature, wait for the page (15 minutes, and at
    least two readings below the limit), then put it back to 60.
