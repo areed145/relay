@@ -123,11 +123,13 @@ async def test_delivery_lists_what_fails_first() -> None:
     late = API["/api/streams"][0] | {"name": "RELAY_LATE", "sources": [{"name": "SITE_HEWIE", "lag": 900, "active_s": 2.0}]}
     rows = C.delivery([*API["/api/streams"], late], [fine, busy, fails, *API["/api/consumers"]], [*API["/api/deadletters"], old])
     assert [(r["what"], r.get("name") or r["reason"]) for r in rows] == [
-        ("stream", "RELAY_HA"), ("consumer", "broken"), ("consumer", "dispatch"), ("stream", "RELAY_LATE"), ("dead letter", "no entity_id"),
+        ("stream", "RELAY_HA"), ("consumer", "broken"), ("consumer", "dispatch"),
+        ("stream", "RELAY_LATE"), ("dead letter", "no entity_id"),
         ("consumer", "guard"), ("consumer", "busy"), ("stream", "SITE_LAKE"), ("dead letter", "long ago"),
     ]  # fmt: skip
     assert [str(C.delivery_cells(r)[2]) for r in rows] == [
-        "missing", "20 sent again", "500 behind", "900 behind", "no entity_id", "3 behind", "2 being handled", "7 behind", "long ago",
+        "missing", "20 sent again", "500 behind", "900 behind", "no entity_id",
+        "3 behind", "2 being handled", "7 behind", "long ago",
     ]  # fmt: skip
 
 
