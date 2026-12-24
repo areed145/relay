@@ -15,6 +15,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 
@@ -109,6 +110,43 @@ def day(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     for name in ("inside", "day"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("day")
+
+
+SILENT = (502, "dispatch did not answer: ReadTimeout")
+
+
+@pytest.mark.parametrize(
+    ("said", "triage", "taken"),
+    [
+        ([SILENT], "declined", True),
+        ([SILENT, (409, "case c1 is not in triage (declined)")], "declined", True),
+        ([SILENT], "pending", False),
+        ([SILENT], "accepted", False),
+        ([(502, "dispatch answered 500: oops")], "declined", False),
+        ([(409, "case c1 is not in triage (declined)")], "declined", False),
+    ],
+)
+def test_an_answer_counts_when_conn_heard_nothing_back_and_dispatch_took_it(
+    day: ModuleType, monkeypatch: pytest.MonkeyPatch, said: list[tuple[int, str]], triage: str, taken: bool
+) -> None:
+    """Each time but the last, Dispatch has it only once the look is over."""
+    left = list(said)
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/act":
+            status, detail = left.pop(0)
+            return httpx.Response(status, json={"detail": detail})
+        return httpx.Response(200, json={"id": "c1", "triage": "pending" if left else triage})
+
+    monkeypatch.setattr(sys.modules["inside"], "HTTP", httpx.Client(transport=httpx.MockTransport(answer)))
+    for _ in said[1:]:
+        with pytest.raises(httpx.HTTPStatusError):
+            day.act("decline_case", "c1")
+    if taken:
+        assert day.act("decline_case", "c1")
+    else:
+        with pytest.raises(httpx.HTTPStatusError):
+            day.act("decline_case", "c1")
 
 
 def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> list[str]:
