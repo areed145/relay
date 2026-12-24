@@ -45,6 +45,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -382,6 +383,38 @@ def drill(s: Stack) -> int:
     run([(15, 14.0)], warm + pd.Timedelta(hours=2), reading["tag"])
     assert not [e for e in log.all() if e.id not in before]
     step("cold again: the case closed. Taken away in Conn, the alarm says nothing more")
+
+    section("A person finds what the site came with, and changes it")
+    note, cold = "page:cold-night", "lake-outside:limits:temperature"
+    listed = asks("site-alarms")
+    assert listed["errors"] == {}
+    rows = {r["id"]: r for r in listed["site"] + listed["rules"]}
+    assert {note, "page:door-opened", "trigger:sigint-alarms", cold, "lake-front-door:limits:door"} <= set(rows), sorted(rows)
+    outside, night = "lake/sensor.outdoor_temperature", t0 + pd.Timedelta(hours=17)
+
+    def cold_spell(hours: float) -> list[Any]:
+        """Warm for long enough to close the last one, then 38 °F for 40 minutes, then warm: what that opens."""
+        before = {e.id for e in log.all()}
+        run([(90, 45.0), (40, 38.0), (60, 45.0)], night + pd.Timedelta(hours=hours), outside)
+        return [e for e in log.all() if e.id not in before]
+
+    n = len(PAGES)
+    off = saves("change_rule", note, change={"on": False}, version=rows[note]["version"])["rule"]
+    assert not off["on"] and len(cold_spell(0)) == 1
+    time.sleep(3)  # Dispatch goes by the rule as it is when it reads the alert, so let it read this one
+    assert not [x for x in PAGES[n:] if x.get("title") == "Cold outside at lake"], PAGES[n:]
+    assert saves("restore_rule", note, version=off["version"])["rule"]["on"]
+    lower = saves("change_alarm", cold, change={"low": 30, "summary": "It is below 30 outside"}, version=rows[cold]["version"])
+    sg.reread()
+    assert lower["settings"]["low"] == 30 and cold_spell(4) == []
+    onboard = next(r for r in asks("site-alarms")["site"] if r["id"] == cold)
+    assert (onboard["own"]["low"], onboard["settings"]["low"], onboard["by"]) == (40, 30, "adam"), onboard
+    assert saves("restore_alarm", cold, version=lower["version"])["settings"]["low"] == 40
+    sg.reread()
+    assert len(cold_spell(8)) == 1
+    quiet("Cold outside at lake")
+    assert len([x for x in PAGES[n:] if x.get("title") == "Cold outside at lake"]) == 1, PAGES[n:]
+    step("the note was off for one cold spell and the limit lower for the next, so only the third sent a page")
 
     section("A person changes how they are reached")
 

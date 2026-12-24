@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How a person finds and changes what a site came with that pages them (#288): the terms *site alarm*, *alarm change*, *standing
+  rule* and *rule change* in the glossary, the link on the architecture page, and the kinds `work.rule.changed` and
+  `work.rule.restored`. Register them at the hub before Dispatch sends them. The freezer drill turns a note and an alarm off
+  in Conn and back.
 - Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
   one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
   offers it once `WEBPUSH_KEY` is set. New extra `webpush`.

@@ -141,9 +141,13 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | SLA, escalation | How long a step may take, and what happens when it runs past. *Escalated* in Dispatch means late. | Dispatch | | `work.<site>.task.escalated` | escalate (for a rising severity: that is `alert.updated`) |
 | setup | What one site adds to a node: its processes and people in Dispatch, its policies in Helm, its assets and alarm records in Sigint. Sent whole over the piece's API, and replaced whole. *Onboarding* a site sends every piece its part. | Dispatch, Helm, Sigint | `Setup` | `work.<site>.setup.*`, `control.<site>.setup.*` | configuration (that is the node's file), tenant, profile |
 | single alarm | An alarm that a person adds or changes on its own, kept in Sigint beside each site's setup: one reading, one thing wrong with it, and its alarm record. | Sigint | `single_alarms` | | custom alarm, user alarm, one-off alarm |
+| site alarm | An alarm that a site came with: a limit, a silence, a forecast or a set of conditions in Sigint's assets file or a site's setup. A *single alarm* is one a person made on its own. | Sigint | `site_alarms` | | built-in alarm, default alarm, system alarm |
+| alarm change | What a person changed about a site alarm: off, or other limits, times or words. Kept in Sigint beside the site's setup, which says the rest and is never written over. *Restoring* the alarm takes the change away. | Sigint | `Kept`, `SiteAlarmBody` | | override (that is a rota's), snooze, tuning |
 | draft | A single alarm, or a change to a process, that is kept and does nothing, so it may be unfinished. | Sigint, Dispatch | `stage: draft` | | pending alarm, template |
 | trial | A single alarm that runs on live readings while nobody is told: Sigint lists when it would have gone off, until a person turns it on. *Trying* an alarm is different: that is on past readings, and saves nothing. | Sigint | `stage: trial`, `trial_until` | | test mode, silent mode, shadow (that is a monitor's) |
 | recipient rule | Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page. | Dispatch | `RecipientRule` | `work.<site>.recipient.*` | subscription, route, notification rule |
+| standing rule | A page rule or a trigger that Dispatch's config file or a site's setup brings, as a person sees it on a screen: what it hears, and whom it tells or which case it opens. | Dispatch | `StandingRule` | | automation, notification setting, system rule |
+| rule change | What a person changed about a standing rule: off, or for a page rule another role, no sound or other words. Kept in Dispatch beside the site's setup, which says the rest. *Restoring* the rule takes the change away. | Dispatch | `RuleChange` | `work.<site>.rule.*` | override (that is a rota's), mute, preference |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
 | on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
 | quiet page | A page for something to know and not to answer, such as a door that opened: once, without a sound, to the first level, and with no case of its own. | Dispatch | `PageRule.quiet` | `data.quiet` on `work.<site>.page.*` | note, notice, info alert |
@@ -250,6 +254,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.setup.removed` | Dispatch | What a site added was taken away | Built |
 | `work.recipient.changed` | Dispatch | A person said who hears about one alarm | Built |
 | `work.recipient.removed` | Dispatch | That was taken back, so the trigger and its process say again | Built |
+| `work.rule.changed` | Dispatch | A person changed a page rule or trigger that a setup or the config file brings | Built |
+| `work.rule.restored` | Dispatch | It is as its site has it again | Built |
 | `work.process.changed` | Dispatch | A person changed a process's steps, for the next case | Built |
 | `work.process.restored` | Dispatch | The site's own steps are back, for the next case | Built |
 | `control.command.requested` | Helm | A command was asked for | Built |
