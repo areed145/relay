@@ -11,6 +11,7 @@ services:
     env_file: !override [../sim/lake/.run/sim.env]
     environment: *fast
     ports: !reset []
+    extra_hosts: !reset []
     volumes: ["../sim/lake/.run:/clock:ro"]
     healthcheck: {disable: true}
     restart: "no"

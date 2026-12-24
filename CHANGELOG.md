@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
   `relay pieces` and the MCP tool `pieces` list the watches, and `PUT` and `DELETE` let a person change one, as Conn does.
   **Dispatch needs a build with this Relay client**: an older one refuses the new kinds. Decision record 15.
+  The hub asks each piece at its port on the same host, or where `LAKE_SIGINT_URL` and the like in `hub.env` say (#308).
 - Helm's *hold* in the glossary, on the architecture page and as the kinds `control.hold.placed` and `control.hold.lifted` (#69).
   Register them at the hub before Helm sends them.
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).
@@ -116,11 +117,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- The simulated day looks in Dispatch when Conn gave up waiting for an answer, and tries again if it wasn't taken. At 40 times speed Conn
-  waits 75 ms, so a slow moment failed the run (#303).
 - The console shows whole names in its lists. Streams and Publishers could be cut to the width of their headings (#296).
 - The gas-lift drill counts only the trip's pages as the trip's. Dispatch is about to page jo when jo's own step on GL-07 opens, and
   that page can arrive during the trip (areed145/dispatch#76).
+- The simulated day looks in Dispatch when Conn gave up waiting for an answer, and tries again if it wasn't taken. At 40 times speed Conn
+  waits 75 ms, so a slow moment failed the run (#303).
 - A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
   reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the

@@ -18,6 +18,7 @@ services:
     environment:
       RELAY_CONFIG: /etc/relay/relay.yaml
     ports: ["8096:8096"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # the other pieces, which run from other compose files
     volumes:
       - ./relay.hub.yaml:/etc/relay/relay.yaml:ro
       - ../examples/kinds:/etc/relay/kinds:ro
