@@ -44,6 +44,13 @@ liveness:                        # every node says it is there; the hub notices 
     hewie: {interval: 1m, grace: 3}
 modes:                           # a hub's: which reading is each site's operating mode
   lake: {ref: input_select.house_mode}
+pieces:                          # is each part of Ops OS still working
+  every: 15s                     # how often to look
+  after: 2m                      # how long one may give no good answer before somebody is told
+  watch:
+    sigint: {url: "http://sigint:8000", path: /readyz, means: "no alarm can go off until it is back"}
+    dispatch: {url: "http://dispatch:8100", page: [adam]}   # Relay pages Adam itself
+    nats: {page: [adam]}         # this node's own connection
 space:                           # say it while there is still room for messages
   path: /var/lib/relay           # any folder on the disk NATS's streams are on
   min_free: 2GB                  # less than this left on it is low
@@ -75,6 +82,12 @@ bridges:
 | `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
 | `modes.<site>.ref` | none | At a hub: the reading that is the site's [operating mode](../explanation/state.md#operating-modes), as `state.routes` finds it. Put it in the bridge's `reread` too |
 | `modes.<site>.options` | `new_state.attributes.options` | Where in its payload the names it is chosen from are |
+| `pieces.every`, `pieces.after` | `15s`, `2m` | How often Relay looks at each piece, and how long one may give no good answer before it has [stopped](../how-to/operate.md#when-a-piece-stops) |
+| `pieces.watch.<name>.url`, `.path` | none, `/healthz` | Where the piece is asked. Anything but a 200 is no good answer. A `path` that gives a 404 is asked at `/healthz` instead. Only `nats` has no `url` |
+| `pieces.watch.<name>.site` | none | At a leaf, in place of `url`: the hub's site, watched by its heartbeats |
+| `pieces.watch.<name>.page` | none | People this Relay pages itself, in place of the event for Dispatch. Needed for `nats` and at a leaf, and it needs a `notify` bridge |
+| `pieces.watch.<name>.means` | none | What doesn't work meanwhile, for the page |
+| `pieces.watch.<name>.after`, `.title`, `.enabled` | `pieces.after`, the name, `true` | Its own patience, its name on a page, and whether it is watched |
 | `liveness.interval` | `20s` | How often this site says it is there. The heartbeat carries it, so the hub follows each site's own pace. |
 | `liveness.grace` | `2` | At a hub: how many heartbeats in a row may be missed before it publishes `relay.<hub>.site.quiet` |
 | `liveness.sites` | none | `interval` and `grace` for one site, where they differ |

@@ -42,6 +42,17 @@ state:                  # last values (relay state <entity>) and liveness (relay
 liveness:               # every node says it is there; the hub publishes relay.lake.site.quiet when one stops
   interval: 20s
   grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
+pieces:                 # is each part of Ops OS still working; /m/#/alarms in Conn lists these and can turn one off
+  every: 15s
+  after: "${LAKE_PIECES_AFTER:-2m}"   # longer than an update takes
+  watch:
+    # Dispatch opens a case and pages for these (its stopped-pieces trigger). A piece that doesn't run here isn't listed.
+    lattice: {url: "http://lattice:8095", means: "new readings may come without the name of their thing"}
+    sigint: {url: "http://sigint:8000", path: /readyz, means: "no alarm can go off until it is back"}
+    conn: {url: "http://conn:8110", means: "pages still come, but can't be answered on the phone"}
+    # Relay pages for these itself, straight to each person's phone: no case can be opened without them.
+    dispatch: {url: "http://dispatch:8100", page: [adam], means: "alarms page nobody until it is back"}
+    nats: {page: [adam], means: "no reading or alarm gets through until it is back"}
 # Which reading is each house's operating mode. Make the helper in Home Assistant first, and add it to reread below.
 # modes:
 #   lake: {ref: input_select.house_mode}
