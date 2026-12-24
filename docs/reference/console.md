@@ -8,10 +8,10 @@ nothing.
 
 | Tab | Key | Shows |
 |---|---|---|
-| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers behind), the sites and sources this node hears, the node at a glance, and who publishes most |
+| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers failing or behind), the sites and sources this node hears, the node at a glance, and who publishes most |
 | Messages | `2` | Live messages, newest first, on top of the newest 200 stored |
 | Last values | `3` | What each entity is now: its components, their quality and age |
-| Delivery | `4` | What carries the messages, with what fails first: missing streams, consumers and site links more than 100 messages behind, and the last day's dead letters (messages a consumer or the guard couldn't handle, with the reason and the body). Then the consumers and streams that are fine, and older dead letters. `/dead` shows only the dead letters |
+| Delivery | `4` | What carries the messages, with what fails first: missing streams, consumers that had messages sent again because they failed on them, consumers and site links more than 100 messages behind, and the last day's dead letters (messages a consumer or the guard couldn't handle, with the reason and the body). Then the consumers and streams that are fine, and older dead letters. `/dead` shows only the dead letters |
 | Kinds | `5` | The schema registry, with how many messages of each kind came since the node started, from whom, and how many the guard rejected. Rejected ones are first |
 
 The highlighted row is shown in full below its table. The list follows the newest message while the top row is

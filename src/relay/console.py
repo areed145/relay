@@ -351,11 +351,11 @@ def kind_view(k: Row) -> RenderableType:
 
 
 def delivery(streams: list[Row], consumers: list[Row], dead: list[Row]) -> list[Row]:
-    """What carries the messages, with what fails first: missing streams, consumers and links that are behind, and the last
-    day's dead letters. Then the consumers and streams that are fine, and the older dead letters."""
+    """What carries the messages, with what fails first: missing streams, consumers that fail or are behind, links that
+    are behind, and the last day's dead letters. Then the consumers and streams that are fine, and the older dead letters."""
     first: list[Row] = [s | {"what": "stream"} for s in streams if not s.get("exists")]
-    behind = [c for c in consumers if c["pending"] > BEHIND]
-    first += [c | {"what": "consumer"} for c in sorted(behind, key=lambda c: -c["pending"])]
+    behind = [c for c in consumers if c["redelivered"] or c["pending"] > BEHIND]
+    first += [c | {"what": "consumer"} for c in sorted(behind, key=lambda c: (-c["redelivered"], -c["pending"]))]
     late = [s for s in streams if s.get("exists") and _lag(s) > BEHIND]
     first += [s | {"what": "stream"} for s in sorted(late, key=lambda s: -_lag(s))]
     first += [d | {"what": "dead letter"} for d in dead if _today(d)]
@@ -378,13 +378,23 @@ def _behind(n: int, fine: str) -> Text:
     return Text(f"{n:,} behind", style=BAD if n > BEHIND else WARN) if n else Text(fine, style=GOOD)
 
 
+def consumer_state(c: Row) -> Text:
+    """NATS sends a message again when its consumer failed on it or didn't answer, and counts it as pending no more."""
+    said = [Text(f"{c['redelivered']:,} sent again", style=BAD)] if c["redelivered"] else []
+    if c["pending"]:
+        said.append(_behind(c["pending"], ""))
+    if not said and c["ack_pending"]:
+        said.append(Text(f"{c['ack_pending']:,} being handled"))
+    return Text(", ").join(said) if said else Text("up to date", style=GOOD)
+
+
 def delivery_cells(x: Row) -> list[Any]:
     """What, its name, its state, where it reads or came from, and when."""
     if x["what"] == "dead letter":
         reason = Text((x["reason"] or "no reason given")[:120], style=BAD if _today(x) else DIM)
         return [x["what"], x["subject"] or "", reason, x["consumer"] or "", dim(clock(x["time"]))]
     if x["what"] == "consumer":
-        return [x["what"], x["name"], _behind(x["pending"], "up to date"), x["stream"], ""]
+        return [x["what"], x["name"], consumer_state(x), x["stream"], ""]
     if not x.get("exists"):
         return [x["what"], x["name"], Text("missing", style=BAD), "", ""]
     state = _behind(lag, "") if (lag := _lag(x)) else Text(f"{x['messages']:,} messages, {size(x['bytes'])}")
@@ -440,6 +450,11 @@ def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: li
     if day:
         many = f"{len(day)}{'+' if len(day) == len(dead) >= 50 else ''}"
         out.append(Text(f"{many} dead letter{'s' if len(day) > 1 else ''} in the last day", style=WARN))
+    out += [
+        Text(f"consumer {c['name']} is failing: {c['redelivered']:,} messages were sent to it again", style=WARN)
+        for c in consumers
+        if c["redelivered"]
+    ]
     out += [
         Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN) for c in consumers if c["pending"] > BEHIND
     ]

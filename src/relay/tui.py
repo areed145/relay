@@ -130,7 +130,7 @@ LISTS: dict[str, List] = {
         "Delivery",
         ("/api/streams", "/api/consumers", "/api/deadletters"),
         ("what", "name", "state", "from", "time"),
-        ("name", "state", "what"),
+        ("state", "name", "what"),
         C.delivery_cells,
         lambda x: f"{x['what']}/{x.get('stream')}/{x.get('name') or x.get('seq')}",
         C.delivery_view,
@@ -144,7 +144,7 @@ LISTS: dict[str, List] = {
         ("kind", "messages", "rejected"),
         lambda k: [
             k["kind"],
-            f"v{k['latest']}" if k["latest"] else Text("not registered", style=BAD),
+            f"v{k['latest']}" if k["latest"] is not None else Text("not registered", style=BAD),
             C.number(k["messages"] or None),
             C.number(k["rejected"], warn=True) if k["rejected"] else "",
             C.ago(k["last"]) if k["last"] else "",

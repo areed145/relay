@@ -117,16 +117,24 @@ async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, i
 async def test_delivery_lists_what_fails_first() -> None:
     fine = {"stream": "SITE_LAKE", "name": "guard", "filter": None, "pending": 3, "ack_pending": 0, "redelivered": 0,
             "waiting": 1, "delivered_seq": 40}  # fmt: skip
+    fails = fine | {"name": "broken", "pending": 0, "ack_pending": 20, "redelivered": 20}
+    busy = fine | {"name": "busy", "pending": 0, "ack_pending": 2}
     old = API["/api/deadletters"][0] | {"seq": 2, "time": iso(3000), "reason": "long ago"}
     late = API["/api/streams"][0] | {"name": "RELAY_LATE", "sources": [{"name": "SITE_HEWIE", "lag": 900, "active_s": 2.0}]}
-    rows = C.delivery([*API["/api/streams"], late], [fine, *API["/api/consumers"]], [*API["/api/deadletters"], old])
+    rows = C.delivery([*API["/api/streams"], late], [fine, busy, fails, *API["/api/consumers"]], [*API["/api/deadletters"], old])
     assert [(r["what"], r.get("name") or r["reason"]) for r in rows] == [
-        ("stream", "RELAY_HA"), ("consumer", "dispatch"), ("stream", "RELAY_LATE"), ("dead letter", "no entity_id"),
-        ("consumer", "guard"), ("stream", "SITE_LAKE"), ("dead letter", "long ago"),
+        ("stream", "RELAY_HA"), ("consumer", "broken"), ("consumer", "dispatch"), ("stream", "RELAY_LATE"), ("dead letter", "no entity_id"),
+        ("consumer", "guard"), ("consumer", "busy"), ("stream", "SITE_LAKE"), ("dead letter", "long ago"),
     ]  # fmt: skip
     assert [str(C.delivery_cells(r)[2]) for r in rows] == [
-        "missing", "500 behind", "900 behind", "no entity_id", "3 behind", "7 behind", "long ago",
+        "missing", "20 sent again", "500 behind", "900 behind", "no entity_id", "3 behind", "2 being handled", "7 behind", "long ago",
     ]  # fmt: skip
+
+
+def test_home_says_when_a_consumer_fails() -> None:
+    c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 20, "redelivered": 20}
+    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+        "consumer dispatch is failing: 20 messages were sent to it again"]  # fmt: skip
 
 
 def test_a_kind_says_who_publishes_it_and_a_rejected_one_comes_first() -> None:
