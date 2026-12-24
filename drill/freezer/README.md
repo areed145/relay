@@ -61,8 +61,8 @@ and freezing outside, unless the house is on battery. It opens one alert once bo
 it when the door shuts, and with the thermometer silent it opens nothing and says why. Then the house goes from home to away:
 an alarm for each mode watches the same door, only the one that applies pages, and the other pages when everyone leaves with
 the door still open. One that opened while they were away is told though somebody is home before Sigint looks, and an alarm
-for no mode in particular pages every time. Then come the alarm KPIs: one true and one false alarm. Last, a person adds a
-step to how alarms are worked: the case that is open keeps its steps, and the next one follows the new ones.
+for no mode in particular pages every time. Then come the alarm KPIs: one true and one false alarm. Last, a cold
+kitchen starts steps of its own instead of the usual ones, Conn shows them all on its case, and a person adds one: the case that is open keeps its steps, and the next one follows the new ones.
 
 ## Run it at the lake house
 
