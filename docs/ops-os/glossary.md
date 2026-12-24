@@ -171,6 +171,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
 | approval | A person's yes to a waiting command. Nobody who asked for it or has owned it can approve it, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
 | owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
+| hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. | Helm | `Hold` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
 | preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
 | adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
 | audit log | The insert-only, hash-chained record of every command event. | Helm | `AuditLog` | | history, journal |
@@ -271,7 +272,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.command.confirmed` | Helm | The world was seen to change | Planned |
 | `control.setup.changed` | Helm | What a site adds was sent or changed, by name | Built |
 | `control.setup.removed` | Helm | What a site added was taken away | Built |
-| `control.hold.*` | Helm | One hold stops every command, and is released | Planned |
+| `control.hold.placed` | Helm | A person stopped a waiting command, an entity or a site | Built |
+| `control.hold.lifted` | Helm | An approver ended that, and why | Built |
 | `agents.answer.given` | Seer | Seer answered a question | Built |
 | `agents.lesson.added` | Seer | A lesson was added | Built |
 | `agents.lesson.updated` | Seer | A lesson changed | Built |
