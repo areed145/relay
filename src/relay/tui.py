@@ -130,11 +130,12 @@ LISTS: dict[str, List] = {
         "Delivery",
         ("/api/streams", "/api/consumers", "/api/deadletters"),
         ("what", "name", "state", "from", "time"),
-        ("state", "name", "what"),
+        ("name", "state", "what"),
         C.delivery_cells,
         lambda x: f"{x['what']}/{x.get('stream')}/{x.get('name') or x.get('seq')}",
         C.delivery_view,
         "no streams, consumers or dead letters",
+        C.delivery_text,
         rows=C.delivery,
     ),
     "kinds": List(

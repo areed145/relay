@@ -378,20 +378,37 @@ def _behind(n: int, fine: str) -> Text:
     return Text(f"{n:,} behind", style=BAD if n > BEHIND else WARN) if n else Text(fine, style=GOOD)
 
 
+def retried(c: Row) -> tuple[int, int]:
+    """Messages NATS sent to a consumer again: how many it still waits for, and how many it gave up on after the last try."""
+    waiting = min(c["redelivered"], c["ack_pending"])
+    return waiting, c["redelivered"] - waiting
+
+
 def consumer_state(c: Row) -> Text:
     """NATS sends a message again when its consumer failed on it or didn't answer, and counts it as pending no more."""
-    said = [Text(f"{c['redelivered']:,} sent again", style=BAD)] if c["redelivered"] else []
+    again, lost = retried(c)
+    said = [Text(f"{again:,} sent again", style=BAD)] if again else []
+    if lost:
+        said.append(Text(f"{lost:,} given up on", style=BAD))
     if c["pending"]:
         said.append(_behind(c["pending"], ""))
     if not said and c["ack_pending"]:
-        said.append(Text(f"{c['ack_pending']:,} being handled"))
+        said.append(Text(f"{c['ack_pending']:,} not acknowledged yet"))
     return Text(", ").join(said) if said else Text("up to date", style=GOOD)
+
+
+REASON = 48  # characters of a dead letter's reason in the table; its detail has all of it
+
+
+def delivery_text(x: Row) -> str:
+    """What a filter looks in: the row as it reads, and a dead letter's whole reason and body."""
+    return " ".join([*(str(c) for c in delivery_cells(x)), str(x.get("reason") or ""), str(x.get("body") or "")])
 
 
 def delivery_cells(x: Row) -> list[Any]:
     """What, its name, its state, where it reads or came from, and when."""
     if x["what"] == "dead letter":
-        reason = Text((x["reason"] or "no reason given")[:120], style=BAD if _today(x) else DIM)
+        reason = Text((x["reason"] or "no reason given")[:REASON], style=BAD if _today(x) else DIM)
         return [x["what"], x["subject"] or "", reason, x["consumer"] or "", dim(clock(x["time"]))]
     if x["what"] == "consumer":
         return [x["what"], x["name"], consumer_state(x), x["stream"], ""]
@@ -450,11 +467,13 @@ def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: li
     if day:
         many = f"{len(day)}{'+' if len(day) == len(dead) >= 50 else ''}"
         out.append(Text(f"{many} dead letter{'s' if len(day) > 1 else ''} in the last day", style=WARN))
-    out += [
-        Text(f"consumer {c['name']} is failing: {c['redelivered']:,} messages were sent to it again", style=WARN)
-        for c in consumers
-        if c["redelivered"]
-    ]
+    for c in consumers:
+        again, lost = retried(c)
+        if again:
+            many = "1 message was" if again == 1 else f"{again:,} messages were"
+            out.append(Text(f"consumer {c['name']} is failing: {many} sent to it again", style=WARN))
+        if lost:
+            out.append(Text(f"consumer {c['name']} never handled {lost:,} message{'s' if lost > 1 else ''}", style=WARN))
     out += [
         Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN) for c in consumers if c["pending"] > BEHIND
     ]

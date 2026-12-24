@@ -129,8 +129,19 @@ async def test_delivery_lists_what_fails_first() -> None:
     ]  # fmt: skip
     assert [str(C.delivery_cells(r)[2]) for r in rows] == [
         "missing", "20 sent again", "500 behind", "900 behind", "no entity_id",
-        "3 behind", "2 being handled", "7 behind", "long ago",
+        "3 behind", "2 not acknowledged yet", "7 behind", "long ago",
     ]  # fmt: skip
+    assert [r["name"] for r in rows if "behind" in C.delivery_text(r)] == ["dispatch", "RELAY_LATE", "guard", "SITE_LAKE"]
+    assert "Traceback" in C.delivery_text(old | {"what": "dead letter", "reason": "x" * 90 + "Traceback"})
+
+
+def test_a_message_the_consumer_never_handled_is_not_a_failing_consumer() -> None:
+    c = API["/api/consumers"][0] | {"pending": 0, "ack_pending": 1, "redelivered": 3}
+    assert str(C.consumer_state(c)) == "1 sent again, 2 given up on"
+    assert [str(t) for t in C.attention([], [], [], [], [c])] == [
+        "consumer dispatch is failing: 1 message was sent to it again", "consumer dispatch never handled 2 messages"]  # fmt: skip
+    c["ack_pending"] = 0
+    assert [str(t) for t in C.attention([], [], [], [], [c])] == ["consumer dispatch never handled 3 messages"]
 
 
 def test_home_says_when_a_consumer_fails() -> None:
