@@ -35,9 +35,18 @@ assets:
     id: lake-wall-power
     conditions:
       on_delay: 3min
-      all:       # 1 is answering. Relay reads both again each hour; after a day unheard Conn says that this can't be judged
+      all:       # 1 is answering. Relay reads both again each hour (reread_every)
         - {entity: ha_entity=lake/binary_sensor.ping_eero_office, role: connectivity, low: 0.5, holds: true, stale_after: 1d}
         - {entity: ha_entity=lake/binary_sensor.ping_eero, role: connectivity, high: 0.5, holds: true, stale_after: 1d}
+  # Without either ping the alarm above can't go off, so one that is unavailable for a day is a quiet page.
+  - entity: ha_entity=lake/binary_sensor.ping_eero_office
+    id: lake-office-router
+    limits:
+      connectivity: {silent_after: 1d}
+  - entity: ha_entity=lake/binary_sensor.ping_eero
+    id: lake-main-router
+    limits:
+      connectivity: {silent_after: 1d}
   - entity: ha_entity=lake/sensor.outdoor_temperature
     id: lake-outside
     limits:

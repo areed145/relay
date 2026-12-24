@@ -47,7 +47,9 @@ and the alarm follows with no change to Sigint's files.
 Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10 minutes
 though it sends nothing more. The UPS on battery alarms after 2 minutes. A UPS behind a battery power station
 doesn't notice a power cut until that is empty, so a router on wall power that is down for 3 minutes while the one on the rack's
-batteries answers says that the power is probably out. Both restarting say nothing. A night below 40 °F is a quiet page. So is
+batteries answers says that the power is probably out. Both restarting say nothing, and either ping
+unavailable for a day is a quiet page. If the main router drops during a cut the alarm closes, and opens again 3 minutes after it is
+back. A night below 40 °F is a quiet page. So is
 the bedroom's sensor going silent, and the door's or the UPS's being unavailable for a day: of the sensors, only a room's
 that an alarm reads, like the kitchen's, pages out loud. A door nobody uses for a day says nothing, because Relay reads it
 again each hour.

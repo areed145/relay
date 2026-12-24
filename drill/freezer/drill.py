@@ -48,6 +48,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -304,6 +305,12 @@ def drill(s: Stack) -> int:
     assert not ev.open
     until("the case to close", lambda: s.case(case["id"])["state"] != "open")
     step(f"only the one on wall power down for 3 minutes: the phone rang with '{page['title']}', and its return closed the case")
+    untold = SimpleNamespace(record=lambda *a, **k: None)  # a door's silence is drilled below, page and all
+    for asset in ("lake-office-router", "lake-main-router"):  # each heard within the hour, and then not for a day
+        a, heard = sg.registry.get(asset), cut + pd.Timedelta(minutes=50 if asset == "lake-office-router" else 3)
+        assert check_silence(a, heard + pd.Timedelta(hours=23.9), untold) == [], asset
+        assert check_silence(a, heard + pd.Timedelta(hours=24.1), untold) == ["connectivity"], asset
+    step("either ping unheard for a day is noticed, since without both the alarm can't go off")
 
     section("The fridge warms up and settles")
     title = left("lake-kitchen-fridge", "lake/sensor.kitchen_fridge_temperature", 10, 3, 15, 20)

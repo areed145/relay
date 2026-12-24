@@ -125,8 +125,8 @@ def outage(answer: str = "accept", late: float = 0, again: bool = False) -> Alar
     return Alarm("The power is out: the UPS is on battery", 2 * MINUTE, answer, late=late * MINUTE, again=again)
 
 
-def wall_outage(answer: str = "accept") -> Alarm:
-    return Alarm("The wall power is probably out", 3 * MINUTE, answer)
+def wall_outage(answer: str = "accept", late: float = 0) -> Alarm:
+    return Alarm("The wall power is probably out", 3 * MINUTE, answer, late=late * MINUTE)
 
 
 TROUBLE = [
@@ -191,6 +191,8 @@ OUTAGES = [
     broken(16.1, 20, "mute"),
     warm(17.5, 100, fridge(late=25)),
     down(17.6, 30, *SERVER),  # the power is out for everything, and the fridge warms meanwhile
+    down(18.65, 10, "relay"),
+    wall_power(18.7, 50, wall_outage(late=10)),  # the ping that says so is missed, and read again
     cold(20, 50, kitchen(slow=15)),
     down(20.7, 20, *SERVER),  # and it is over before the server is back
 ]
