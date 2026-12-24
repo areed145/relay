@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Helm's *confirmation* in the glossary and on the architecture page, and the kinds `control.command.confirmed` and
+  `control.command.unconfirmed` (#56). Register them at the hub before Helm sends them.
 - Helm's *hold* in the glossary, on the architecture page and as the kinds `control.hold.placed` and `control.hold.lifted` (#69).
   Register them at the hub before Helm sends them.
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).
