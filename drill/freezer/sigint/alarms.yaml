@@ -26,6 +26,14 @@ records:
     severity: minor
     response: Shut it, or decline this if it is open on purpose
     respond_within: 1h
+  - id: wall-power-out
+    match: {monitor: conditions, asset: "*-wall-power"}
+    summary: "The wall power is probably out"
+    cause: A router on wall power stopped answering while the one on the rack's batteries still does. A power cut does that, and so does that router being unplugged, updating or broken
+    consequence: The heat is off, and the network and these alarms last only as long as the rack's batteries
+    severity: major
+    response: Check with the power company, and whether anything else on wall power still answers; if it is out for long, see to the heat and the pipes
+    respond_within: 30min
   - id: power-out
     match: {monitor: "limits:ups_status_data"}
     summary: "The power is out: the UPS is on battery"
