@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An alarm can start steps of its own (#53, areed145/dispatch#72): the freezer drill's cold kitchen does, and the drill checks that Conn
+  shows them all on its case and says which alarm starts them.
 - How a person finds and changes what a site came with that pages them (#288): the terms *site alarm*, *alarm change*, *standing
   rule* and *rule change* in the glossary, the link on the architecture page, and the kinds `work.rule.changed` and
   `work.rule.restored`. Register them at the hub before Dispatch sends them. The freezer drill turns a note and an alarm off

@@ -128,7 +128,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 |---|---|---|---|---|---|
 | case | One piece of work about one or more entities, from opened to closed, started by an alert, a person or a schedule. | Dispatch | `Case`, `CaseState` | `work.<site>.case.*` | **incident**, **ticket**, issue, work order, **job** |
 | task | One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off, or cancelled when its case ends first. | Dispatch | `Task`, `TaskState` | `work.<site>.task.*` | **job**, assignment, action item, to-do |
-| process | A case's definition: its steps in order. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
+| process | A case's definition: its steps in order, and what they are for. A trigger starts one, and can start another for an alarm that has steps of its own. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
 | process change | The steps a person gave a process on a screen, kept in Dispatch beside the site's setup. As a *draft* it does nothing; turned *on*, the next case follows it. Every case keeps the steps it opened with. | Dispatch | `ProcessChange` | `work.<site>.process.*` | workflow edit, process version, override (that is a rota's) |
 | step | One entry in a process; it becomes a task when the case reaches it. | Dispatch | `Step` | `data.step` | stage, phase, activity |
 | queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |

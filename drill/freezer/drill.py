@@ -600,13 +600,13 @@ def drill(s: Stack) -> int:
         f"kitchen-cold: {kc['events']} alarms, {kc['true']} true, {kc['false']} false "
         f"(false-alarm rate {kc['false_alarm_rate']:.0%})"
     )
-    section("A person adds a step to how alarms are worked")
+    section("A cold kitchen starts its own steps, and a person adds one")
 
     def alarm_process() -> dict[str, Any]:
-        return dict(asks("processes/alarm")["process"])
+        return dict(asks("processes/kitchen-cold")["process"])
 
     def changes(action: str, **fields: Any) -> dict[str, Any]:
-        r = s.act(action, "alarm", "adam", **fields)
+        r = s.act(action, "kitchen-cold", "adam", **fields)
         assert r.status_code == 200, r.text
         return dict(r.json())
 
@@ -629,25 +629,32 @@ def drill(s: Stack) -> int:
     run([(30, 68.0)], t0 + pd.Timedelta(hours=21), "lake/sensor.new_temperature")
     until("the kitchen's last case to close", lambda: s.case(swapped["id"])["state"] != "open")
     was = alarm_process()
-    assert [p["name"] for p in asks("processes")] == ["alarm", "triage"]
-    assert [x["name"] for x in was["steps"]] == ["triage", "respond"]
+    assert [p["name"] for p in asks("processes")] == ["alarm", "kitchen-cold", "triage"]
+    assert [x["name"] for x in was["steps"]] == ["triage", "heat", "watch"]
+    assert [t["alarms"] for t in was["started_by"]] == [["kitchen-cold"]], was
+    [trigger] = [r for r in asks("site-alarms")["rules"] if r["id"] == "trigger:sigint-alarms"]
+    assert trigger["process"] == "alarm" and trigger["alarms"]["kitchen-cold"]["process"] == "kitchen-cold", trigger
     begun = goes_off(22)
+    seen = asks(f"case/{begun['id']}")["case"]
+    assert (seen["process"], seen["about"]) == ("kitchen-cold", "Keep the pipes from freezing"), seen
+    assert [x["name"] for x in seen["steps"]] == ["triage", "heat", "watch"], seen
+    step("the cold kitchen's case has its own steps, all of them on Conn's case page, and Conn says which alarm starts them")
     check = {"name": "check-the-house", "title": "Check the house", "role": "ops", "sla": "1h", "escalate_to": "eng"}
-    drafted = [was["steps"][0], check, was["steps"][1]]
+    drafted = [*was["steps"][:2], check, was["steps"][2]]
     kept = changes("save_process", process={"steps": drafted, "stage": "draft"}, version=was["version"])
-    assert not kept["problems"] and [x["name"] for x in alarm_process()["steps"]] == ["triage", "respond"], kept
-    lost = [was["steps"][0], check | {"role": "opps"}, was["steps"][1]]
-    r = s.act("save_process", "alarm", "adam", process={"steps": lost, "stage": "on"}, version=kept["version"])
+    assert not kept["problems"] and [x["name"] for x in alarm_process()["steps"]] == ["triage", "heat", "watch"], kept
+    lost = [*was["steps"][:2], check | {"role": "opps"}, was["steps"][2]]
+    r = s.act("save_process", "kitchen-cold", "adam", process={"steps": lost, "stage": "on"}, version=kept["version"])
     assert r.status_code == 422 and "nobody holds 'opps'" in r.text, r.text
     on = changes("save_process", process={"steps": drafted, "stage": "on"}, version=kept["version"])
     now_on = alarm_process()
     assert (now_on["changed"]["by"], now_on["draft"]) == ("adam", None)
     step("'Check the house' was kept as a draft in Conn, then turned on, with no file edited and nothing restarted")
-    assert finishes(begun) == ["triage", "respond"]
+    assert finishes(begun) == ["triage", "heat", "watch"]
     run([(30, 68.0)], t0 + pd.Timedelta(hours=22, minutes=45), "lake/sensor.new_temperature")
     then = goes_off(25)
-    assert finishes(then) == ["triage", "check-the-house", "respond"]
-    step("the case that was open kept its two steps, and the next one went through all three")
+    assert finishes(then) == ["triage", "heat", "check-the-house", "watch"]
+    step("the case that was open kept its three steps, and the next one went through all four")
     run([(30, 68.0)], t0 + pd.Timedelta(hours=25, minutes=45), "lake/sensor.new_temperature")
     changes("restore_process", version=on["version"])
     back = alarm_process()
