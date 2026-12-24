@@ -80,17 +80,22 @@ def break_house(how: str) -> float:
 
 
 TAKEN = {"accept_case": "accepted", "decline_case": "declined"}
+UNANSWERED: set[str] = set()  # cases whose answer Conn heard nothing back about
 
 
 def act(action: str, case_id: str, **fields: Any) -> bool:
     """What a person does in Conn. Conn waits 3 simulated seconds for Dispatch, which is 75 ms at 40 times speed, so it can say
-    that it got no answer when Dispatch did take it. Like a person, look at the case before calling that a failure."""
+    that Dispatch did not answer when Dispatch did take it, and a second try is then refused. Like a person, look at the case
+    before calling that a failure. Any other error is one."""
     body = {"action": action, "target": case_id, "viewer": "adam", "fields": fields}
     try:
         HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
-    except httpx.HTTPError:
-        if get(f"{DISPATCH}/cases/{case_id}", WORK).get("triage") != TAKEN[action]:
+    except httpx.HTTPError as e:
+        if not isinstance(e, httpx.HTTPStatusError) or "did not answer" in e.response.text:
+            UNANSWERED.add(case_id)
+        if case_id not in UNANSWERED or get(f"{DISPATCH}/cases/{case_id}", WORK).get("triage") != TAKEN[action]:
             raise
+        print(f"    Conn heard nothing back about {action}, and Dispatch had taken it", flush=True)
     return True
 
 
