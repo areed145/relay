@@ -74,6 +74,7 @@ def banner(width: int = 100) -> Group:
     head.add_row(mark, title)
     return Group(head, Text(""), says, words)
 
+
 # Control characters, apart from tab and newline: in a terminal they are commands, and other people's text has none to give.
 CONTROL = dict.fromkeys([*range(9), 11, 12, *range(13, 32), *range(127, 160)])
 
@@ -312,22 +313,113 @@ def consumer_view(c: Row) -> RenderableType:
     )
 
 
-def publisher_view(p: Row) -> RenderableType:
-    return grid(
-        ("source", p["source"]),
-        ("kind", p["kind"]),
-        ("messages", number(p["count"])),
-        ("rejected", number(p["rejected"], warn=True)),
-        ("last", f"{clock(p['last'])}  ({ago(p['last'])})"),
-        ("counted", "by the guard, since this node started"),
-    )
+def kinds(registered: list[Row], traffic: Row) -> list[Row]:
+    """Each kind with who sent it since the node started: first the ones with a message rejected, then the others that were
+    sent. A kind that was sent and never registered has a row too."""
+    by: dict[str, list[Row]] = {}
+    for p in traffic["publishers"]:
+        by.setdefault(p["kind"], []).append(p)
+    known = {k["kind"] for k in registered}
+    unknown: list[Row] = [{"kind": k, "latest": None, "description": "", "versions": {}} for k in by if k not in known]
+    rows = []
+    for k in registered + unknown:
+        sent = by.get(k["kind"], [])
+        rows.append(
+            k
+            | {
+                "publishers": sent,
+                "messages": sum(p["count"] for p in sent),
+                "rejected": sum(p["rejected"] for p in sent),
+                "last": max((p["last"] for p in sent if p["last"]), default=None),
+            }
+        )
+    return sorted(rows, key=lambda k: (not k["rejected"], not k["messages"], k["kind"]))
 
 
 def kind_view(k: Row) -> RenderableType:
-    out: list[RenderableType] = [Text(k["description"] or "no description", style=INK)]
+    out: list[RenderableType] = [Text(k["description"] or "no description", style=INK), Text("")]
+    if k["publishers"]:
+        t = table("source", "messages", "rejected", "last")
+        for p in k["publishers"]:
+            t.add_row(plain(p["source"]), number(p["count"]), number(p["rejected"], warn=True), ago(p["last"]))
+        out += [heading("Who publishes it, since this node started"), t]
+    else:
+        out.append(dim("nobody has published it since this node started"))
     for v, schema in sorted(k["versions"].items(), key=lambda x: -int(x[0])):
         out += [Text(""), heading(f"v{v}"), as_json(schema)]
     return Group(*out)
+
+
+def delivery(streams: list[Row], consumers: list[Row], dead: list[Row]) -> list[Row]:
+    """What carries the messages, with what fails first: missing streams, consumers that fail or are behind, links that
+    are behind, and the last day's dead letters. Then the consumers and streams that are fine, and the older dead letters."""
+    first: list[Row] = [s | {"what": "stream"} for s in streams if not s.get("exists")]
+    behind = [c for c in consumers if c["redelivered"] or c["pending"] > BEHIND]
+    first += [c | {"what": "consumer"} for c in sorted(behind, key=lambda c: (-c["redelivered"], -c["pending"]))]
+    late = [s for s in streams if s.get("exists") and _lag(s) > BEHIND]
+    first += [s | {"what": "stream"} for s in sorted(late, key=lambda s: -_lag(s))]
+    first += [d | {"what": "dead letter"} for d in dead if _today(d)]
+    rest = [c | {"what": "consumer"} for c in consumers if c not in behind]
+    rest += [s | {"what": "stream"} for s in streams if s.get("exists") and s not in late]
+    return first + rest + [d | {"what": "dead letter"} for d in dead if not _today(d)]
+
+
+def _lag(stream: Row) -> int:
+    """How far behind the slowest of the streams it copies from is."""
+    return max((int(x["lag"]) for x in stream.get("sources") or []), default=0)
+
+
+def _today(d: Row) -> bool:
+    t = moment(d["time"])
+    return t is not None and (datetime.now(UTC) - t).total_seconds() < 86400
+
+
+def _behind(n: int, fine: str) -> Text:
+    return Text(f"{n:,} behind", style=BAD if n > BEHIND else WARN) if n else Text(fine, style=GOOD)
+
+
+def retried(c: Row) -> tuple[int, int]:
+    """Messages NATS sent to a consumer again: how many it still waits for, and how many it gave up on after the last try."""
+    waiting = min(c["redelivered"], c["ack_pending"])
+    return waiting, c["redelivered"] - waiting
+
+
+def consumer_state(c: Row) -> Text:
+    """NATS sends a message again when its consumer failed on it or didn't answer, and counts it as pending no more."""
+    again, lost = retried(c)
+    said = [Text(f"{again:,} sent again", style=BAD)] if again else []
+    if lost:
+        said.append(Text(f"{lost:,} given up on", style=BAD))
+    if c["pending"]:
+        said.append(_behind(c["pending"], ""))
+    if not said and c["ack_pending"]:
+        said.append(Text(f"{c['ack_pending']:,} not acknowledged yet"))
+    return Text(", ").join(said) if said else Text("up to date", style=GOOD)
+
+
+REASON = 48  # characters of a dead letter's reason in the table; its detail has all of it
+
+
+def delivery_text(x: Row) -> str:
+    """What a filter looks in: the row as it reads, and a dead letter's whole reason and body."""
+    return " ".join([*(str(c) for c in delivery_cells(x)), str(x.get("reason") or ""), str(x.get("body") or "")])
+
+
+def delivery_cells(x: Row) -> list[Any]:
+    """What, its name, its state, where it reads or came from, and when."""
+    if x["what"] == "dead letter":
+        reason = Text((x["reason"] or "no reason given")[:REASON], style=BAD if _today(x) else DIM)
+        return [x["what"], x["subject"] or "", reason, x["consumer"] or "", dim(clock(x["time"]))]
+    if x["what"] == "consumer":
+        return [x["what"], x["name"], consumer_state(x), x["stream"], ""]
+    if not x.get("exists"):
+        return [x["what"], x["name"], Text("missing", style=BAD), "", ""]
+    state = _behind(lag, "") if (lag := _lag(x)) else Text(f"{x['messages']:,} messages, {size(x['bytes'])}")
+    return [x["what"], x["name"], state, ", ".join(s["name"] for s in x["sources"] or []), ""]
+
+
+def delivery_view(x: Row) -> RenderableType:
+    return {"dead letter": dead_view, "consumer": consumer_view, "stream": stream_view}[x["what"]](x)
 
 
 def dead_view(d: Row) -> RenderableType:
@@ -349,24 +441,14 @@ def dead_view(d: Row) -> RenderableType:
     )
 
 
-def liveness_view(x: Row) -> RenderableType:
-    name = x.get("source")
-    return grid(
-        ("source" if name else "site", name or x["site"]),
-        ("site", x["site"]),
-        ("status", state(x["status"])),
-        ("since", f"{clock(x['since'])}  ({ago(x['since'])})"),
-        ("last heartbeat", ago(x["last_seen"])),
-        ("heartbeat every", f"{x['interval_s']:g} s"),
-        ("why", x["reason"] or "-"),
-    )
-
-
 def table(*cols: str) -> Table:
     t = Table(box=box.SIMPLE_HEAD, header_style=f"bold {INK}", border_style=LINE, pad_edge=False)
     for c in cols:
         t.add_column(c, justify="right" if c in ("messages", "behind", "rejected") else "left", overflow="ellipsis", no_wrap=True)
     return t
+
+
+BEHIND = 100  # messages: a few are only on their way
 
 
 def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: list[Row], consumers: list[Row]) -> list[Text]:
@@ -381,12 +463,19 @@ def attention(sites: list[Row], sources: list[Row], dead: list[Row], streams: li
         if s["status"] == "offline"
     ]
     out += [Text(f"stream {s['name']} doesn't exist yet", style=BAD) for s in streams if not s.get("exists")]
-    day = [d for d in dead if (t := moment(d["time"])) and (datetime.now(UTC) - t).total_seconds() < 86400]
+    day = [d for d in dead if _today(d)]
     if day:
         many = f"{len(day)}{'+' if len(day) == len(dead) >= 50 else ''}"
         out.append(Text(f"{many} dead letter{'s' if len(day) > 1 else ''} in the last day", style=WARN))
+    for c in consumers:
+        again, lost = retried(c)
+        if again:
+            many = "1 message was" if again == 1 else f"{again:,} messages were"
+            out.append(Text(f"consumer {c['name']} is failing: {many} sent to it again", style=WARN))
+        if lost:
+            out.append(Text(f"consumer {c['name']} never handled {lost:,} message{'s' if lost > 1 else ''}", style=WARN))
     out += [
-        Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN) for c in consumers if c["pending"] > 100
+        Text(f"consumer {c['name']} is {c['pending']:,} messages behind", style=WARN) for c in consumers if c["pending"] > BEHIND
     ]
     return out
 
@@ -400,20 +489,20 @@ def home_view(width: int, info: Row, traffic: Row, sites: list[Row], sources: li
         ("kinds", f"{info['kinds']} registered, {info['registry_mode']} checks"),
         ("domains", ", ".join(info["domains"]) or "none"),
     ]
-    if sites:
-        glance.append(("sites", _tally(sites, "site")))
-    if sources:
-        glance.append(("sources", _tally(sources, "source")))
     busy = table("source", "kind", "messages", "last") if width >= 70 else table("kind", "messages", "last")
     for p in traffic["publishers"][:10]:
         row: list[RenderableType] = [p["kind"], number(p["count"]), ago(p["last"])]
         busy.add_row(*map(plain, [p["source"], *row] if width >= 70 else row))
+    heard: list[RenderableType] = []
+    if sites or sources:
+        heard = [Text(""), heading("Who this node hears"), heard_view(width, sites, sources)]
     todo: list[RenderableType] = [Text("•", style=DIM) + Text(" ") + a for a in attention]
     return Group(
         banner(width),
         Text(""),
         heading("Needs a look"),
         *(todo or [Text("nothing", style=GOOD)]),
+        *heard,
         Text(""),
         grid(*glance),
         Text(""),
@@ -422,5 +511,12 @@ def home_view(width: int, info: Row, traffic: Row, sites: list[Row], sources: li
     )
 
 
-def _tally(rows: list[Row], name: str) -> Text:
-    return Text(", ").join(Text.assemble(f"{r[name]} ", state(r["status"])) for r in rows)
+def heard_view(width: int, sites: list[Row], sources: list[Row]) -> Table:
+    """The sites and the sources, the ones that aren't heard first."""
+    wide = width >= 70
+    t = table("site or source", "status", "last heartbeat", *(["since", "why"] if wide else []))
+    for x in sorted([*sites, *sources], key=lambda x: x["status"] == "online"):
+        name = plain(f"{x['source']}@{x['site']}") if x.get("source") else Text(x["site"], style=f"bold {INK}")
+        more = [clock(x["since"]), plain(x["reason"] or "")] if wide else []
+        t.add_row(name, state(x["status"]), ago(x["last_seen"]), *more)
+    return t

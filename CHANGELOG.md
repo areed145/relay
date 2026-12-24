@@ -91,6 +91,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The terminal console has 5 tabs instead of 9: Home, Messages, Last values, Delivery and Kinds (#310). Delivery has the streams,
+  consumers and dead letters in one list, what fails first. Kinds says how many messages of each came, from whom, and how many were
+  rejected. Home lists the sites and sources. `--tab` and addresses with the old names open the tab that has their rows now.
 - At the lake, a page's links open Conn at `https://conn.kk6gpv.net`, which works away from home (#263), and `OPS_OS_LINKS` has full
   addresses in place of bare ports, which lead nowhere from there. Change it in `hub.env` to match, and in Conn's `lake.env`.
 - The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has

@@ -32,7 +32,7 @@ relay -c examples/relay.local.yaml demo                         # a reading a se
 relay -c examples/relay.local.yaml sub 'demo.>'                 # watch them
 ```
 
-The console's **Live** tab shows the same messages. Click one to see its whole [envelope](../explanation/envelope.md):
+The console's **Messages** tab shows the same messages. Pick one to see its whole [envelope](../explanation/envelope.md):
 who sent it, its kind, its time and its data.
 
 ## 4. Get refused
@@ -44,7 +44,7 @@ relay -c examples/relay.local.yaml pub demo.reading.taken '{"sensor": "t1"}'
 ```
 
 Relay refuses it: the `demo.reading.taken` kind has a [schema](../explanation/schemas.md), and the payload doesn't
-fit. The **Publishers** tab counts the rejection.
+fit. The **Kinds** tab counts the rejection.
 
 ## 5. Send through a bridge
 

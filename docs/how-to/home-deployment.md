@@ -131,7 +131,7 @@ Phase 1 is done when Home Assistant events from both houses arrive at the hub an
 1. In the console, follow `ha.*.state.changed`. Toggle a light at each house; both appear.
 2. Stop the hub's NATS (`docker compose -f docker-compose.hub.yml stop nats`). Toggle lights at the other house.
    `relay replay 'ha.hewie.>' --since 10m` at the other house shows them stored there.
-3. Start the hub's NATS again. Within seconds the Streams tab shows the hewie source's lag fall to 0, and
+3. Start the hub's NATS again. Within seconds the Delivery tab shows the hewie source's lag fall to 0, and
    `relay replay 'ha.hewie.>' --since 10m` at the hub shows every toggle once.
 
 `tests/test_topology.py` does the same with real NATS servers in CI.

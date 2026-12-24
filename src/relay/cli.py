@@ -56,11 +56,11 @@ def _line(env: Envelope) -> str:
 def cmd_console(cfg: Config, a: argparse.Namespace) -> int:
     try:
         from .console import Node
-        from .tui import TABS, RelayConsole
+        from .tui import MOVED, TABS, RelayConsole
     except ImportError as e:
         err.print(f"[red]the console needs the tui extra:[/] pip install 'relay-bus\\[tui]' ({e})")
         return 1
-    if a.tab not in TABS:
+    if a.tab not in (*TABS, *MOVED):
         err.print(f"[red]no tab {a.tab!r}[/]: one of {', '.join(TABS)}", highlight=False)
         return 2
     url = a.url or os.environ.get("RELAY_URL") or f"http://127.0.0.1:{cfg.http.port}"
@@ -366,7 +366,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"relay {__version__}")
     c = p.add_argument_group("console (the default)")
     c.add_argument("--url", help="the node to open (default $RELAY_URL, else this machine's)")
-    c.add_argument("--tab", default="home", help="the tab to open on, such as messages or streams")
+    c.add_argument("--tab", default="home", help="the tab to open on, such as messages or delivery")
     c.add_argument("--no-splash", action="store_true", help="skip the banner")
     sub = p.add_subparsers(dest="cmd")
 
