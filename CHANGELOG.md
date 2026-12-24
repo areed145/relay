@@ -109,6 +109,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The gas-lift drill counts only the trip's pages as the trip's. Dispatch is about to page jo when jo's own step on GL-07 opens, and
+  that page can arrive during the trip (areed145/dispatch#76).
 - A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
   reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the
