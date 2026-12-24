@@ -46,7 +46,7 @@ def main() -> int:
     assert link.endswith(f"/m/#/case/{case['id']}"), link  # at whatever address the lake's config gives Conn
     step(f"left open: the phone rang after {waited / MINUTE:.1f} min with '{page['title']}', about case {case['id']}")
 
-    act("accept_case", case["id"])
+    until("Conn taking the accept", lambda: act("accept_case", case["id"]), SLACK)
     heard = lambda: [e.get("label") for e in get(f"{SIGINT}/ops/events", asset=asset)] == ["true"]  # noqa: E731
     until("Sigint hearing that the alarm was real", heard, SLACK)
     step("accepted in Conn, and Sigint marked the alarm as real")

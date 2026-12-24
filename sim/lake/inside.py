@@ -79,10 +79,19 @@ def break_house(how: str) -> float:
     return datetime.fromisoformat(r.json()["at"]).timestamp()
 
 
-def act(action: str, case_id: str, **fields: Any) -> None:
-    """What a person does in Conn."""
+TAKEN = {"accept_case": "accepted", "decline_case": "declined"}
+
+
+def act(action: str, case_id: str, **fields: Any) -> bool:
+    """What a person does in Conn. Conn waits 3 simulated seconds for Dispatch, which is 75 ms at 40 times speed, so it can say
+    that it got no answer when Dispatch did take it. Like a person, look at the case before calling that a failure."""
     body = {"action": action, "target": case_id, "viewer": "adam", "fields": fields}
-    HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
+    try:
+        HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
+    except httpx.HTTPError:
+        if get(f"{DISPATCH}/cases/{case_id}", WORK).get("triage") != TAKEN[action]:
+            raise
+    return True
 
 
 def cases() -> list[dict[str, Any]]:

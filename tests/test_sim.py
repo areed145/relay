@@ -15,6 +15,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 
@@ -109,6 +110,21 @@ def day(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     for name in ("inside", "day"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("day")
+
+
+@pytest.mark.parametrize(("triage", "taken"), [("accepted", True), ("pending", False), ("declined", False)])
+def test_an_answer_that_conn_heard_nothing_back_about_counts_if_dispatch_took_it(
+    day: ModuleType, monkeypatch: pytest.MonkeyPatch, triage: str, taken: bool
+) -> None:
+    def answer(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(502) if req.url.path == "/api/act" else httpx.Response(200, json={"id": "c1", "triage": triage})
+
+    monkeypatch.setattr(sys.modules["inside"], "HTTP", httpx.Client(transport=httpx.MockTransport(answer)))
+    if taken:
+        assert day.act("accept_case", "c1")
+    else:
+        with pytest.raises(httpx.HTTPStatusError, match="502"):
+            day.act("accept_case", "c1")
 
 
 def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> list[str]:
