@@ -86,6 +86,11 @@ class ArrivedIn(BaseModel):
     test: str
 
 
+class PieceChangeIn(BaseModel):
+    on: bool = Field(True, description="Whether anyone is told when it stops")
+    after_s: float | None = Field(None, description="Seconds it may give no good answer: 30 to 86400. Left out: the config's")
+
+
 class Runtime:
     """What a running node holds: the service, its bridges and their tasks."""
 
@@ -103,7 +108,7 @@ class Runtime:
             b = build(self.service.relay, bc)
             b.liveness = self._liveness
             b.store = self.service.registry.store
-            if isinstance(b, NotifyBridge) and self.service.pager is None and any(r.page for r in b.routes):
+            if isinstance(b, NotifyBridge) and self.service.pager is None and (not b.routes or any(r.page for r in b.routes)):
                 self.service.pager = b
             self.bridges[bc.name] = b
             self.tasks.append(asyncio.create_task(self._run(b), name=f"bridge-{bc.name}"))
@@ -369,6 +374,11 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         """Each site's operating mode: its name, since when, and the names it chooses from. Empty when none is configured."""
         return await svc.site_modes()
 
+    @app.get("/api/pieces", dependencies=guarded)
+    async def pieces() -> list[dict[str, Any]]:
+        """Every watch on a piece of Ops OS, a leaf's too: whether it is up, and who is told when it stops."""
+        return svc.piece_rows()
+
     # -- how people are reached --
     @contextlib.contextmanager
     def refusals() -> Iterator[None]:
@@ -386,6 +396,20 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(422, str(e)) from e
         except NoAnswer as e:
             raise HTTPException(503, str(e)) from e
+
+    @app.put("/api/pieces/{watch}", dependencies=guarded)
+    async def change_piece(
+        watch: str, body: PieceChangeIn, by: str, version: int = Query(ge=0), dry_run: bool = False
+    ) -> dict[str, Any]:
+        """Turn a watch off or on, or change how long it waits. ``version`` is the one it changes: 409 if it is an old one."""
+        with refusals():
+            return await svc.pieces.change(watch, by=by, version=version, on=body.on, after_s=body.after_s, dry_run=dry_run)
+
+    @app.delete("/api/pieces/{watch}", dependencies=guarded)
+    async def restore_piece(watch: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+        """Back to what the config says."""
+        with refusals():
+            return await svc.pieces.change(watch, by=by, version=version)
 
     @app.get("/api/reach", dependencies=guarded)
     async def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:

@@ -140,6 +140,7 @@ nav:
           - 12. History stays in the streams: explanation/decisions/0012-history-stays-in-the-streams.md
           - 13. The mode is a reading: explanation/decisions/0013-the-mode-is-a-reading.md
           - 14. Pages to the browser: explanation/decisions/0014-pages-to-the-browser.md
+          - 15. Who says that a piece stopped: explanation/decisions/0015-who-says-a-piece-stopped.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

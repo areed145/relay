@@ -27,7 +27,7 @@ anyone answered, or which alarms are one failure. Dispatch does.
 ## What it costs
 
 - With Dispatch down, nothing pages. Watching the pieces themselves is
-  [#37](https://github.com/areed145/relay/issues/37), and can't go through Dispatch alone.
+  [#37](https://github.com/areed145/relay/issues/37), and can't go through Dispatch alone ([decision 15](0015-who-says-a-piece-stopped.md)).
 - Dispatch doesn't know whether a phone got the page. An unanswered page climbs either way; one the bridge couldn't
   deliver is a dead letter.
 - A person is in two files: their roles and shifts in Dispatch, their phone in Relay, until the shared sign-in
