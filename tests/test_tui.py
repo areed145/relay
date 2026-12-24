@@ -114,6 +114,28 @@ async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, i
             assert len(shown(app, f"#{tab}-detail")) > 40, tab
 
 
+@pytest.mark.parametrize("tab", [t for t in TABS if t != "home"])
+async def test_names_are_whole_when_a_tab_is_painted_as_soon_as_it_is_drawn(tab: str) -> None:
+    app = RelayConsole(node(), splash=False, tab=tab)
+    async with app.run_test(size=(200, 45)) as p:
+        t = app.query_one(f"#{tab}-rows", DataTable)
+        for _ in range(100):
+            await p.pause(0.05)
+            if t.row_count:
+                break
+
+        def painted() -> list[str]:
+            return [t.render_line(y).text.rstrip() for y in range(t.row_count + 1)]
+
+        app._draw(tab)
+        first = painted()
+        await p.pause(0.5)
+        assert first == painted()
+        for row, line in zip(t.ordered_rows, painted()[1:], strict=True):
+            assert all(str(cell).strip() in line for cell in t.get_row(row.key)), line
+        assert t.row_count
+
+
 async def test_messages_follow_hold_the_selection_and_filter() -> None:
     asked: list[httpx.Request] = []
     app = RelayConsole(node(asked), tab="messages", splash=False)
@@ -213,6 +235,11 @@ async def test_a_refusal_is_on_the_status_line() -> None:
     async with app.run_test() as p:
         await p.pause(0.3)
         assert "set RELAY_TOKEN" in shown(app, "#status")
+
+
+def test_a_column_is_as_wide_as_the_longest_line_of_a_text() -> None:
+    assert C.width(C.Text("no heartbeat\nfor 90s\nor so")) == 12 and C.width(C.Text("")) == 0
+    assert C.width(C.Text("温度")) == 4  # two cells each
 
 
 def test_words_for_sizes_and_times() -> None:
