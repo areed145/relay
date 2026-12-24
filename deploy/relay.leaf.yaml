@@ -29,9 +29,29 @@ space:                          # say so before this house's disk or store is fu
   path: /var/lib/relay
   min_free: "${HEWIE_MIN_FREE:-1GB}"
   max_store: 10GB               # max_file_store in nats/leaf.conf: change them together
+# This house watches the hub, because the hub can't say that it is gone itself: the server, its power or its internet. Off
+# until leaf.env says how to reach people from here (docs/how-to/operate.md, "When a piece stops").
+pieces:
+  watch:
+    lake:
+      enabled: "${HEWIE_WATCHES_LAKE:-false}"
+      site: lake
+      after: 5m           # longer than a link takes to come back
+      page: [adam]
+      means: "no alarm from the lake reaches you until it is back: Ops OS, the power or the internet there is down"
 http:
   port: 8096
 bridges:
+  - name: pager           # only what this Relay says itself: Dispatch's pages go out from the hub
+    type: notify
+    enabled: "${HEWIE_WATCHES_LAKE:-false}"
+    channels:
+      homeassistant:
+        type: homeassistant
+        url: http://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}
+        token_env: HEWIE_HA_TOKEN
+    people:
+      adam: {homeassistant: "${HEWIE_PHONE:-mobile_app_adams_phone}"}   # notify.<service> in this house's Home Assistant
   - name: hewie-ha
     type: homeassistant
     url: ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket

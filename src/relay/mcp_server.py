@@ -78,6 +78,12 @@ def build_server(service: RelayService) -> Any:
         return await svc.sites()
 
     @mcp.tool
+    def pieces() -> list[dict[str, Any]]:
+        """Each piece of Ops OS that is watched: up, stopped or unknown, since when, what is wrong, whether anyone is told
+        when it stops (on) and who. As last kept by the running Relay. Only a person can change a watch, in Conn."""
+        return svc.piece_rows()
+
+    @mcp.tool
     async def modes() -> list[dict[str, Any]]:
         """Each site's operating mode (such as home or away), since when, and the names it chooses from. mode is null when
         its source no longer has it; a site that isn't listed has none configured, or it hasn't been heard."""

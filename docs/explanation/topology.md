@@ -36,7 +36,7 @@ A hub, or a standalone node, also keeps one stream per domain, **sourced** from 
 | `RELAY_<DOMAIN>` | `SITE_<site>` filtered to `<domain>.>`, for every site |
 | `RELAY_DLQ` | `DLQ_<site>`, for every site |
 
-It also stores what it says itself about its sites (`relay.<hub>.site.quiet` and `.back`, `relay.<hub>.space.low` and `.ok`,
+It also stores what it says itself about its sites (`relay.<hub>.site.quiet` and `.back`, `relay.<hub>.space.low` and `.ok`, `relay.<hub>.piece.stopped` and `.back`,
 see [Sites](state.md#sites)) in `RELAY_RELAY`.
 
 A leaf's stream is reached through its JetStream domain, `$JS.<site>.API`. When the link comes back, the hub picks
