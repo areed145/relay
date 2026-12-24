@@ -53,6 +53,14 @@ processes:
     steps:
       - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m, escalate_to: ops}
       - {name: respond, title: Do what the alarm's response says, sla: 2h}
+  # An alarm can have steps of its own, agreed ahead of time (areed145/relay#53). The description is what they are for.
+  kitchen-cold:
+    description: Keep the pipes from freezing
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m, escalate_to: ops}
+      - {name: heat, title: Check that the heat is on and the house is warming up, sla: 30m}
+      - {name: watch, title: Keep checking until the kitchen is back above 60 °F, sla: 12h}
   triage:
     description: Look at an alert, then either close it or hand it to engineering with a note
     close_on: [cleared]
@@ -74,7 +82,8 @@ triggers:
     open: "sigint.*.alert.opened"
     close: "sigint.*.alert.closed"
     when: {data.class: alarm}
-    process: alarm
+    process: alarm                               # an alarm without steps of its own
+    processes: {kitchen-cold: kitchen-cold}
     triage: true
     feedback: data.alert_id
     key: [data.alert_id]

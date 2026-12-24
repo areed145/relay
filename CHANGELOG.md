@@ -80,6 +80,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `max_bytes` takes a size such as `3GB`, `topology.dead_letters` limits the dead-letter streams, and `GET /api/streams` has each stream's `max_bytes` (#235).
 
 - `reread_every` on the `homeassistant` bridge publishes the `reread` states again at that pace, so a door that nobody uses can be told from one whose sensor has died. At the lake it is 1 hour, and a door or the UPS that has been unavailable for a day is a quiet page (`silent_after: 1d`). Install this before that limit. The lake house drill checks it (#216).
+- An alarm can start steps of its own (#53, areed145/dispatch#72): the freezer drill's cold kitchen does, and the drill checks that Conn
+  shows them all on its case and says which alarm starts them.
 
 ### Changed
 
