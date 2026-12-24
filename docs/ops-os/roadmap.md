@@ -253,7 +253,7 @@ and Conn are tested first versions, so far only tested against stand-ins. None o
 |---|---|---|
 | Lattice | Version 0.2, used on real data; its own scale and governance phases are in its repo | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
 | Relay | Phase 1 built and tested across a real link drop; not running at the houses | [Relay](../project/roadmap.md) |
-| Sigint | Version 0.1, used on real data; alerts leave through sinks, not Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
+| Sigint | Version 0.1, used on real data; alerts go out on Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
 | Dispatch | First cut, tested; deploy files checked against the hub config | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
 | Helm | First cut, tested; Home Assistant only against a fake server | [Helm](https://areed145.github.io/helm/project/roadmap/) |
 | Seer | First cut, tested; never run against a real model | [Seer](https://areed145.github.io/seer/project/roadmap/) |
@@ -275,16 +275,18 @@ mode and every reflex that must work with the network down; Ops OS supervises an
    with rules over several things ([#197](https://github.com/areed145/relay/issues/197)) and a designer in Conn to make
    them ([#200](https://github.com/areed145/relay/issues/200)).
 5. **Decide:** cases from alerts ([#15](https://github.com/areed145/relay/issues/15)), on call at home
-   ([#49](https://github.com/areed145/relay/issues/49)), playbooks ([#53](https://github.com/areed145/relay/issues/53)),
-   and Seer investigating each case ([#67](https://github.com/areed145/relay/issues/67), [#31](https://github.com/areed145/relay/issues/31)).
+   ([#49](https://github.com/areed145/relay/issues/49)) and playbooks ([#53](https://github.com/areed145/relay/issues/53)).
 6. **Reach the person:** the home pager ([#62](https://github.com/areed145/relay/issues/62)) opening Conn on the
    phone ([#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34)).
-7. **Act:** Helm at the lake house ([#19](https://github.com/areed145/relay/issues/19)), every command confirmed
+7. **Act:** Helm at the lake house ([#19](https://github.com/areed145/relay/issues/19)), with commands requested in Conn
+   ([#33](https://github.com/areed145/relay/issues/33)), every command confirmed
    ([#56](https://github.com/areed145/relay/issues/56)) and a hold one tap away ([#69](https://github.com/areed145/relay/issues/69)).
-8. **Hand over and learn:** handover ([#50](https://github.com/areed145/relay/issues/50)), decision records
+8. **Investigate:** Seer at home ([#31](https://github.com/areed145/relay/issues/31)), looking into each case as it opens
+   ([#67](https://github.com/areed145/relay/issues/67)).
+9. **Hand over and learn:** handover ([#50](https://github.com/areed145/relay/issues/50)), decision records
    ([#52](https://github.com/areed145/relay/issues/52)) and reviews ([#59](https://github.com/areed145/relay/issues/59)).
-9. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
-   then three real days ([#66](https://github.com/areed145/relay/issues/66)).
+10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
+    then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Steps 1 and 2 can start now. Steps 3 and 4 are the critical path: nothing downstream has real work until Sigint's
-alarms are on Relay.
+Sigint's alarms are on Relay, so the later steps have real work. Being built now, side by side, are playbooks (step 5)
+and control from Conn (step 7). Seer's investigations (step 8) come after control.
