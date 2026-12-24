@@ -57,6 +57,25 @@ CREATE TABLE IF NOT EXISTS relay_reach_tries (
 """
 
 
+# What a person changed about a watch on a piece (``body`` is null once it is as the config has it), and how each watch is.
+PIECES_SQL = """
+CREATE TABLE IF NOT EXISTS relay_piece_changes (
+  id      TEXT PRIMARY KEY,
+  version INTEGER NOT NULL,
+  body    TEXT,
+  by_whom TEXT NOT NULL,
+  at      TEXT NOT NULL
+)
+"""
+PIECE_STATES_SQL = """
+CREATE TABLE IF NOT EXISTS relay_piece_states (
+  id   TEXT PRIMARY KEY,
+  body TEXT NOT NULL
+)
+"""
+TABLES = (SCHEMA_SQL, REACH_SQL, TRIES_SQL, PIECES_SQL, PIECE_STATES_SQL)
+
+
 @dataclass(frozen=True, slots=True)
 class KindRow:
     kind: str
@@ -91,6 +110,20 @@ class TryRow:
     confirmed: str | None = None  # when the person last said a test arrived
 
 
+@dataclass(frozen=True, slots=True)
+class PieceRow:
+    """What a person changed about a watch on a piece: ``on`` and ``after_s``, or None for as the config has it."""
+
+    id: str
+    version: int
+    body: dict[str, Any] | None
+    by: str
+    at: str
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "version": self.version, "body": self.body, "by": self.by, "at": self.at}
+
+
 TRIED = ("sent", "problem", "failed", "test", "tested", "confirmed")
 
 
@@ -102,6 +135,11 @@ class Store(Protocol):
     def put_reach(self, person: str, ways: list[dict[str, str]] | None, by: str, version: int) -> ReachRow | None: ...
     def tries(self, person: str) -> list[TryRow]: ...
     def note_try(self, person: str, channel: str, address: str, **what: str | None) -> None: ...
+    def piece_changes(self) -> list[PieceRow]: ...
+    def put_piece_change(self, key: str, body: dict[str, Any] | None, by: str, version: int) -> PieceRow | None: ...
+    def set_piece_change(self, row: PieceRow) -> None: ...
+    def piece_states(self) -> dict[str, dict[str, Any]]: ...
+    def put_piece_state(self, key: str, body: dict[str, Any]) -> None: ...
     def close(self) -> None: ...
 
 
@@ -117,12 +155,20 @@ def _reach_row(r: Sequence[Any]) -> ReachRow:
     return ReachRow(r[0], int(r[1]), ways if isinstance(ways, list) else None, r[3], r[4])
 
 
+def _object(text: str | None) -> dict[str, Any] | None:
+    try:
+        found = json.loads(text) if text else None
+    except ValueError:
+        return None  # one spoiled row must not hide the others
+    return found if isinstance(found, dict) else None
+
+
 def _row(r: Sequence[Any]) -> KindRow:
     return KindRow(r[0], int(r[1]), json.loads(r[2]), r[3], r[4])
 
 
 class _Reach(ABC):
-    """The two reach tables, in SQL that SQLite and Postgres both take."""
+    """The reach and piece tables, in SQL that SQLite and Postgres both take."""
 
     @abstractmethod
     def _all(self, sql: str, args: Sequence[Any] = ()) -> list[Sequence[Any]]:
@@ -163,6 +209,42 @@ class _Reach(ABC):
         )
 
 
+    # -- the watches on pieces ----------------------------------------------------------------------------------
+    def piece_changes(self) -> list[PieceRow]:
+        rows = self._all("SELECT id, version, body, by_whom, at FROM relay_piece_changes ORDER BY id")
+        return [PieceRow(r[0], int(r[1]), _object(r[2]), r[3], r[4]) for r in rows]
+
+    def put_piece_change(self, key: str, body: dict[str, Any] | None, by: str, version: int) -> PieceRow | None:
+        """Keep ``body`` as the version after ``version``, or None when that isn't the newest any more."""
+        row = PieceRow(key, version + 1, body, by, _now())
+        done = self._all(
+            "INSERT INTO relay_piece_changes (id, version, body, by_whom, at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET version = excluded.version, body = excluded.body, by_whom = excluded.by_whom, "
+            "at = excluded.at WHERE relay_piece_changes.version = ? RETURNING id",
+            (key, row.version, None if body is None else json.dumps(body), by, row.at, version),
+        )
+        return row if done else None
+
+    def set_piece_change(self, row: PieceRow) -> None:
+        """Take over a change that was made at the hub, unless a newer one is here."""
+        self._all(
+            "INSERT INTO relay_piece_changes (id, version, body, by_whom, at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET version = excluded.version, body = excluded.body, by_whom = excluded.by_whom, "
+            "at = excluded.at WHERE relay_piece_changes.version < excluded.version",
+            (row.id, row.version, None if row.body is None else json.dumps(row.body), row.by, row.at),
+        )
+
+    def piece_states(self) -> dict[str, dict[str, Any]]:
+        rows = self._all("SELECT id, body FROM relay_piece_states ORDER BY id")
+        return {r[0]: body for r in rows if (body := _object(r[1]))}
+
+    def put_piece_state(self, key: str, body: dict[str, Any]) -> None:
+        self._all(
+            "INSERT INTO relay_piece_states (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body",
+            (key, json.dumps(body)),
+        )
+
+
 class SqliteStore(_Reach):
     def __init__(self, path: str | Path) -> None:
         if str(path) != ":memory:":
@@ -170,7 +252,7 @@ class SqliteStore(_Reach):
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         self._lock = threading.Lock()
         with self._lock:
-            for sql in (SCHEMA_SQL, REACH_SQL, TRIES_SQL):
+            for sql in TABLES:
                 self._db.execute(sql)
             self._db.commit()
 
@@ -211,7 +293,7 @@ class PostgresStore(_Reach):
         self._conn = self._connect()
         self._lock = threading.Lock()
         with self._cursor() as cur:
-            for sql in (SCHEMA_SQL, REACH_SQL, TRIES_SQL):
+            for sql in TABLES:
                 cur.execute(sql)
 
     def _all(self, sql: str, args: Sequence[Any] = ()) -> list[Sequence[Any]]:

@@ -42,6 +42,7 @@ from .state import SiteStatus, StateView
 if TYPE_CHECKING:
     from .client import Relay
     from .config import Config
+    from .pieces import PieceKeeper
 
 log = logging.getLogger("relay.sites")
 
@@ -55,11 +56,19 @@ OK = "relay.space.ok"
 class SiteKeeper:
     """Runs inside ``relay serve``: sends this site's heartbeat and, at a hub, keeps every site's status."""
 
-    def __init__(self, relay: Relay, cfg: Config, view: StateView | None = None, space: SpaceWatch | None = None) -> None:
+    def __init__(
+        self,
+        relay: Relay,
+        cfg: Config,
+        view: StateView | None = None,
+        space: SpaceWatch | None = None,
+        pieces: PieceKeeper | None = None,
+    ) -> None:
         self.relay = relay
         self.cfg = cfg
         self.view = view or StateView(relay)
         self.space = space or SpaceWatch(relay, cfg.space)
+        self.pieces = pieces  # what the heartbeats say of the watches on pieces goes through it
         self.interval, _ = cfg.liveness.limits(cfg.site)
         self.sites: dict[str, SiteStatus] = {}
         self.listening: datetime | None = None  # since when the hub has been able to hear; None while it can't
@@ -98,7 +107,8 @@ class SiteKeeper:
             if self.relay.connected:  # a heartbeat queued while cut off would be a lie when it arrives
                 try:
                     room = await self.space.look()
-                    await self.relay.publish(HEARTBEAT, {"interval_s": self.interval, "space": room.view()}, durable=False)
+                    said = {"interval_s": self.interval, "space": room.view()} | (self.pieces.beat() if self.pieces else {})
+                    await self.relay.publish(HEARTBEAT, said, durable=False)
                 except Exception as e:  # a missed heartbeat must never stop the node
                     log.warning("heartbeat not sent: %s", e)
             await asyncio.sleep(self.interval)
@@ -130,6 +140,8 @@ class SiteKeeper:
             await self._keep(st)
             if isinstance(data.get("space"), dict):  # a Relay older than this says nothing of its room
                 await self._room(st, data["space"])
+            if self.pieces:
+                await self.pieces.heard_from(site, data)
 
     async def _room(self, st: SiteStatus, space: dict[str, Any]) -> None:
         """Say once that a site is running out of room, and once that it isn't. A publish that fails is tried again at

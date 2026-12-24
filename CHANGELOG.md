@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A person is told when a piece of Ops OS stops (#37). `pieces.watch` names what the hub's Relay looks at. For most it publishes
+  `relay.<hub>.piece.stopped` and `.back`, which Dispatch's new trigger turns into a case. When Dispatch or NATS stops, Relay pages by
+  itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
+  `relay pieces` and the MCP tool `pieces` list the watches, and `PUT` and `DELETE` let a person change one, as Conn does.
+  **Dispatch needs a build with this Relay client**: an older one refuses the new kinds. Decision record 15.
 - How a person finds and changes what a site came with that pages them (#288): the terms *site alarm*, *alarm change*, *standing
   rule* and *rule change* in the glossary, the link on the architecture page, and the kinds `work.rule.changed` and
   `work.rule.restored`. Register them at the hub before Dispatch sends them. The freezer drill turns a note and an alarm off

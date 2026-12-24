@@ -23,6 +23,7 @@ from .client import Reject, Relay, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
 from .modes import ModeKeeper
+from .pieces import PieceKeeper
 from .registry import Registry
 from .sites import SiteKeeper
 from .space import SpaceWatch
@@ -89,7 +90,8 @@ class RelayService:
         self.modes = ModeKeeper(self.relay, cfg)
         self.keeper = StateKeeper(self.relay, cfg, self.state, self.modes if cfg.modes else None)
         self.space = SpaceWatch(self.relay, cfg.space)
-        self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space)
+        self.pieces = PieceKeeper(self.relay, cfg, self.registry.store, lambda: self.reach().pager)
+        self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space, self.pieces)
         self._guard_tasks: list[asyncio.Task[None]] = []
         self.pager: NotifyBridge | None = None  # the running one, when this node runs it
         self._reach: Reach | None = None
@@ -97,6 +99,8 @@ class RelayService:
 
     # -- lifecycle -------------------------------------------------------------------------------------------
     async def start(self, *, streams: bool = True, guard: bool = True) -> None:
+        if streams:  # before NATS is there, since NATS may be what stopped
+            await self.pieces.start()
         await self.relay.connect(wait=None)
         if streams:
             await apply_streams(self.relay.js, self.cfg)
@@ -112,6 +116,7 @@ class RelayService:
     async def stop(self) -> None:
         for t in self._guard_tasks + self.keeper.tasks + self.modes.tasks + self.site_keeper.tasks:
             t.cancel()
+        await self.pieces.stop()
         await self.relay.close()
 
     async def start_guard(self) -> None:
@@ -178,7 +183,8 @@ class RelayService:
     # -- how people are reached ------------------------------------------------------------------------------
     def reach(self) -> Reach:
         """How each person is reached, through the first ``notify`` bridge that delivers pages. A node that doesn't run it
-        (the MCP server, the command line, a bridge on its own) reads the same config and store."""
+        (the MCP server, the command line, a bridge on its own) reads the same config and store. One without routes
+        delivers what this node says itself (``pieces.py``)."""
         from .bridges import build
         from .bridges.notify import NotifyBridge
         from .reach import Reach
@@ -186,7 +192,8 @@ class RelayService:
         if self._reach is None or (self.pager and self._reach.pager is not self.pager):
             pager = self.pager
             for bc in self.cfg.bridges if pager is None else []:
-                if bc.enabled and bc.type == "notify" and any(r.get("page") for r in bc.options.get("routes") or []):
+                routes = bc.options.get("routes") or []
+                if bc.enabled and bc.type == "notify" and (not routes or any(r.get("page") for r in routes)):
                     try:
                         built = build(self.relay, bc)
                     except ValueError as e:
@@ -423,6 +430,10 @@ class RelayService:
     async def sites(self) -> list[dict[str, Any]]:
         """Every site's liveness as this hub hears it: online, quiet or unknown, since when, and its last heartbeat."""
         return await self.state.sites()
+
+    def piece_rows(self) -> list[dict[str, Any]]:
+        """Every watch on a piece of Ops OS: whether it is up, who is told when it stops, and what a person changed."""
+        return self.pieces.rows()
 
     async def site_modes(self) -> list[dict[str, Any]]:
         """Each site's operating mode, as its control layer last said it. Empty when the config names none."""

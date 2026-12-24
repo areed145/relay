@@ -259,6 +259,56 @@ class SpaceConfig(Model):
         return n
 
 
+class PieceWatch(Model):
+    """One piece of Ops OS to watch: at ``url``, or at a leaf a ``site`` by its heartbeats. With neither it is ``nats``,
+    this node's own connection."""
+
+    enabled: bool = True
+    url: str | None = None
+    path: str = "/healthz"
+    site: str | None = None
+    after: str | None = None  # how long it may give no good answer, when it isn't ``pieces.after``
+    page: list[str] = Field(default_factory=list)  # people Relay pages itself, for what Dispatch can't page about
+    title: str | None = None  # its name on a page, when it isn't the key
+    means: str = ""  # what doesn't work while it is stopped, said on the page
+
+    @field_validator("after")
+    @classmethod
+    def _dur(cls, v: str | None) -> str | None:
+        if v is not None:
+            _positive(v)
+        return v
+
+
+class PiecesConfig(Model):
+    """Which pieces this node watches, and how patiently (``pieces.py``)."""
+
+    every: str = "15s"
+    after: str = "2m"
+    watch: dict[str, PieceWatch] = Field(default_factory=dict)
+
+    @field_validator("every", "after")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        _positive(v)
+        return v
+
+    @field_validator("watch")
+    @classmethod
+    def _names(cls, v: dict[str, PieceWatch]) -> dict[str, PieceWatch]:
+        for name, w in v.items():
+            check_token(name, "piece")
+            if w.url and w.site:
+                raise ValueError(f"{name}: give a url or a site, not both")
+            if not w.url and not w.site and name != "nats":
+                raise ValueError(f"{name}: needs a url, or at a leaf a site. Only nats is watched without either")
+            if name == "nats" and (w.url or w.site):
+                raise ValueError("nats is this node's own connection: it takes no url or site")
+            if not w.url and not w.page:
+                raise ValueError(f"{name}: needs page, the people to tell: no message can say that messages have stopped")
+        return v
+
+
 def _positive(v: str) -> None:
     if parse_duration(v).total_seconds() <= 0:
         raise ValueError(f"duration {v!r} must be more than zero")
@@ -291,6 +341,7 @@ class Config(Model):
     liveness: LivenessConfig = Field(default_factory=LivenessConfig)
     space: SpaceConfig = Field(default_factory=SpaceConfig)
     modes: dict[str, ModeSource] = Field(default_factory=dict)  # a hub's: each site's operating mode
+    pieces: PiecesConfig = Field(default_factory=PiecesConfig)
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")
@@ -322,6 +373,14 @@ class Config(Model):
             raise ValueError("modes is for the hub, which says every site's: a leaf has none")
         if self.modes and not self.state.enabled:
             raise ValueError("modes needs state.enabled: a mode is one of the readings state.routes finds")
+        watched = {name: w for name, w in self.pieces.watch.items() if w.enabled}
+        for name, w in watched.items():
+            if t.role is Role.LEAF and not w.page:
+                raise ValueError(f"pieces.watch.{name} needs page: only the hub's word on a piece is stored for Dispatch")
+            if w.site and (t.role is not Role.LEAF or w.site != t.hub_site):
+                raise ValueError(f"pieces.watch.{name}: a site is watched so by a leaf, and only its hub. A hub uses liveness")
+        if any(w.page for w in watched.values()) and not any(b.enabled and b.type == "notify" for b in self.bridges):
+            raise ValueError("pieces.watch has people to page, and there is no notify bridge that could")
         names = [b.name for b in self.bridges]
         if len(names) != len(set(names)):
             raise ValueError("bridge names must be unique")
