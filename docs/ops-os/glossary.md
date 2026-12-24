@@ -170,7 +170,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | policy | Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked. | Helm | `Policy`, `Match` | `data.policy` | rule (for a policy), permission |
 | limit | A bound on a command's parameters or rate. | Helm | `Limit` | | threshold (that is Sigint's), constraint |
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
-| approval | A person's yes to a waiting command. Nobody who asked for it or has owned it can approve it, and agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
+| approval | A person's yes to a waiting command. Nobody it was reassigned to can approve it, nor who asked for it, except on a device the policy lists under `own_approval`. Agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
 | owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
 | hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. | Helm | `Hold` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
 | confirmation | Whether a command that ran was seen to take effect, from its target's last value on Relay: *waiting*, *confirmed* or *unconfirmed*. What Helm looks for is the *expected* value. | Helm | `Confirmation`, `ConfirmState`, `Expected`, `Confirm` | `control.<site>.command.confirmed`, `.unconfirmed` | readback, verification, acknowledgment |
@@ -197,7 +197,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
 | switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
-| Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, hand off or hand over work and answer a handover, approve, reject, ask. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
+| Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, hand off or hand over work and answer a handover, ask Helm for a command, approve, reject, cancel, hold or lift, ask Seer. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
 | viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
 
 ## Kinds on Relay

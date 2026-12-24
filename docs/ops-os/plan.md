@@ -78,8 +78,8 @@ piece goes deep.
   SQLite. Plug-ins go under entry-point groups. Every change writes its event through an outbox in the same
   transaction.
 - **Dispatch is designed fresh.** Fuzer's engine is a reference for requirements and tests, not code to copy.
-- **Helm is safe by default:** refuse by default, the requester can't approve their own command, agents can preview
-  but never approve, and the audit log is hash-chained.
+- **Helm is safe by default:** refuse by default, the requester can't approve their own command except on a device
+  the policy lists, agents can preview but never approve, and the audit log is hash-chained.
 - **Docs:** MkDocs Material in the shared areed145 style, in the same [Diátaxis](https://diataxis.fr/) structure in
   every repo: Tutorials, How-to guides, Reference, Explanation, and Project (plan, roadmap and gaps).
 - **Relay hosts the overall buildout:** this plan, the roadmap milestones and the cross-repo issues.
