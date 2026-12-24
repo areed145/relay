@@ -123,6 +123,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage drill waits for Adam's page about his next step before it cuts the link. That page can be some seconds late when the alarm was
+  slow to cross the link, and the drill took it for news from the silent house (#317).
 - The console shows whole names in its lists. Streams and Publishers could be cut to the width of their headings (#296).
 - The gas-lift drill counts only the trip's pages as the trip's. Dispatch is about to page jo when jo's own step on GL-07 opens, and
   that page can arrive during the trip (areed145/dispatch#76).
