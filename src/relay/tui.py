@@ -1,10 +1,9 @@
 """The terminal console: Relay's main interface for a person, opened by ``relay`` with no command and served in the
 browser at ``/`` by ``relay serve`` (:mod:`relay.terminal`).
 
-It reads a running node over its HTTP API and changes nothing. ``1`` to ``9`` switch between Home, Messages, Last
-values, Streams, Consumers, Publishers, Kinds, Dead letters and Liveness; the highlighted row is shown in full below
-its table. Messages follow live traffic. Built on `Textual <https://textual.textualize.io>`_, and laid out for a phone
-as well as a wide terminal.
+It reads a running node over its HTTP API and changes nothing. ``1`` to ``5`` switch between Home, Messages, Last
+values, Delivery and Kinds; the highlighted row is shown in full below its table. Messages follow live traffic. Built on
+`Textual <https://textual.textualize.io>`_, and laid out for a phone as well as a wide terminal.
 """
 
 from __future__ import annotations
@@ -59,7 +58,7 @@ KEPT = 500  # messages held for scrolling back
 
 HELP = f"""[b {ACCENT}]Keys[/]
 
-[b]1-9[/]    a tab, by its number
+[b]1-5[/]    a tab, by its number
 [b]↑ ↓[/]    move; the row is in full below
 [b]tab[/]    to the detail below, and back
 [b]/[/]      filter this tab
@@ -86,7 +85,7 @@ class List:
     """One tab: what it reads, its columns (a narrow screen shows only those ``narrow`` names, in order), a row and its detail."""
 
     label: str
-    path: str
+    paths: tuple[str, ...]
     columns: tuple[str, ...]
     narrow: tuple[str, ...]
     cells: Callable[[Row], list[Any]]
@@ -94,6 +93,7 @@ class List:
     detail: Callable[[Row], RenderableType]
     empty: str
     text: Callable[[Row], str] = field(default=C.compact)  # what a filter looks in
+    rows: Callable[..., list[Row]] = list  # what the API gave for each path, as the table's rows
 
 
 def _entity_cells(e: Row) -> list[Any]:
@@ -107,7 +107,7 @@ def _entity_cells(e: Row) -> list[Any]:
 LISTS: dict[str, List] = {
     "messages": List(
         "Messages",
-        "/api/messages",
+        ("/api/messages",),
         ("time", "subject", "about", "source", "entities"),
         ("time", "about", "subject"),
         lambda m: [C.dim(C.clock(m["time"])), m["subject"], C.gist(m)[:120], C.source(m), ", ".join(m["entities"])],
@@ -117,100 +117,54 @@ LISTS: dict[str, List] = {
     ),
     "values": List(
         "Last values",
-        "/api/state",
+        ("/api/state",),
         ("entity", "value", "quality", "age", "site"),
         ("entity", "value", "quality"),
         _entity_cells,
         lambda e: f"{e['site']}/{e['entity']}",
         C.entity_view,
         "no last values yet",
+        rows=lambda got: sorted(got, key=C.entity_name),
     ),
-    "streams": List(
-        "Streams",
-        "/api/streams",
-        ("stream", "messages", "size", "consumers", "behind"),
-        ("stream", "messages", "size"),
-        lambda s: [
-            s["name"],
-            C.number(s["messages"]) if s.get("exists") else Text("missing", style=BAD),
-            C.size(s.get("bytes")),
-            C.number(s.get("consumers")),
-            C.number(max((x["lag"] for x in s.get("sources") or []), default=0), warn=True),
-        ],
-        lambda s: str(s["name"]),
-        C.stream_view,
-        "no streams",
-    ),
-    "consumers": List(
-        "Consumers",
-        "/api/consumers",
-        ("consumer", "behind", "stream", "sent again", "reads"),
-        ("consumer", "behind", "stream"),
-        lambda c: [
-            c["name"],
-            C.number(c["pending"], warn=True),
-            c["stream"],
-            C.number(c["redelivered"], warn=True),
-            c["filter"] or "",
-        ],
-        lambda c: f"{c['stream']}/{c['name']}",
-        C.consumer_view,
-        "no durable consumers",
-    ),
-    "publishers": List(
-        "Publishers",
-        "/api/traffic",
-        ("kind", "messages", "source", "rejected", "last"),
-        ("kind", "messages", "source"),
-        lambda p: [p["kind"], C.number(p["count"]), p["source"], C.number(p["rejected"], warn=True), C.ago(p["last"])],
-        lambda p: f"{p['source']}/{p['kind']}",
-        C.publisher_view,
-        "nothing published since this node started",
+    "delivery": List(
+        "Delivery",
+        ("/api/streams", "/api/consumers", "/api/deadletters"),
+        ("what", "name", "state", "from", "time"),
+        ("name", "state", "what"),
+        C.delivery_cells,
+        lambda x: f"{x['what']}/{x.get('stream')}/{x.get('name') or x.get('seq')}",
+        C.delivery_view,
+        "no streams, consumers or dead letters",
+        rows=C.delivery,
     ),
     "kinds": List(
         "Kinds",
-        "/api/kinds",
-        ("kind", "latest", "description"),
-        ("kind", "latest", "description"),
-        lambda k: [k["kind"], f"v{k['latest']}", k["description"]],
+        ("/api/kinds", "/api/traffic"),
+        ("kind", "latest", "messages", "rejected", "last", "description"),
+        ("kind", "messages", "rejected"),
+        lambda k: [
+            k["kind"],
+            f"v{k['latest']}" if k["latest"] else Text("not registered", style=BAD),
+            C.number(k["messages"] or None),
+            C.number(k["rejected"], warn=True) if k["rejected"] else "",
+            C.ago(k["last"]) if k["last"] else "",
+            k["description"],
+        ],
         lambda k: str(k["kind"]),
         C.kind_view,
         "no kinds registered",
-        lambda k: f"{k['kind']} {k['description']}",
-    ),
-    "dead": List(
-        "Dead letters",
-        "/api/deadletters",
-        ("time", "subject", "reason", "consumer"),
-        ("time", "reason", "subject"),
-        lambda d: [
-            C.dim(C.clock(d["time"])),
-            d["subject"] or "",
-            Text((d["reason"] or "")[:120], style=BAD),
-            d["consumer"] or "",
-        ],
-        lambda d: str(d["seq"]),
-        C.dead_view,
-        "no dead letters",
-    ),
-    "liveness": List(
-        "Liveness",
-        "/api/sources",
-        ("name", "status", "last heartbeat", "since", "why"),
-        ("name", "status", "last heartbeat"),
-        lambda x: [
-            f"{x['source']}@{x['site']}" if x.get("source") else Text(x["site"], style=f"bold {INK}"),
-            C.state(x["status"]),
-            C.ago(x["last_seen"]),
-            C.clock(x["since"]),
-            x["reason"] or "",
-        ],
-        lambda x: f"{x['site']}/{x.get('source') or ''}",
-        C.liveness_view,
-        "no sites or sources",
+        lambda k: C.compact([k["kind"], k["description"], [p["source"] for p in k["publishers"]]]),
+        rows=C.kinds,
     ),
 }
 TABS = ["home", *LISTS]
+MOVED = {  # tabs there used to be, and what has their rows now
+    "streams": "delivery",
+    "consumers": "delivery",
+    "dead": "delivery",
+    "publishers": "kinds",
+    "liveness": "home",
+}
 
 
 class Splash(ModalScreen[None]):
@@ -292,7 +246,7 @@ class RelayConsole(Switching[None]):
     BINDINGS = [
         Binding("q", "quit", "quit"),
         Binding("question_mark", "help", "keys"),
-        *(Binding(str(i), f"tab('{t}')", t, show=i <= 5) for i, t in enumerate(TABS, 1)),
+        *(Binding(str(i), f"tab('{t}')", t) for i, t in enumerate(TABS, 1)),
         Binding("r", "refresh", "refresh"),
     ]
 
@@ -301,7 +255,7 @@ class RelayConsole(Switching[None]):
         self.register_theme(THEME)
         self.theme = THEME.name
         self.node = node
-        self.first_tab = tab
+        self.first_tab = MOVED.get(tab, tab)
         self.splash = splash
         self.every = refresh
         self.where = self.switch_base = node.url
@@ -395,14 +349,8 @@ class RelayConsole(Switching[None]):
             elif tid == "messages":
                 return
             else:
-                got = await self.node.get(LISTS[tid].path)
-                if tid == "publishers":
-                    got = got["publishers"]
-                elif tid == "values":
-                    got = sorted(got, key=C.entity_name)
-                elif tid == "liveness":
-                    got = await self.node.get("/api/sites") + got
-                self.rows[tid] = got
+                spec = LISTS[tid]
+                self.rows[tid] = spec.rows(*await asyncio.gather(*map(self.node.get, spec.paths)))
                 self._draw(tid)
             self._summary(tid)
         except Unreachable as e:
@@ -451,7 +399,7 @@ class RelayConsole(Switching[None]):
                             self._summary("messages")
                         continue
                     if self.pattern == ">" and m["kind"] == "relay.site.heartbeat":
-                        continue  # live only, every few seconds, and Liveness shows them
+                        continue  # live only, every few seconds, and Home says who is heard
                     if self.correlation in (None, m.get("correlation"), m["id"]):
                         self.live[m["id"]] = m
                         self.fresh = True

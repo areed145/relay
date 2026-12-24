@@ -14,7 +14,7 @@ from textual.widgets import DataTable, Input, Static
 from relay import console as C
 from relay.cli import main
 from relay.console import Node
-from relay.tui import LISTS, TABS, Help, RelayConsole
+from relay.tui import LISTS, MOVED, TABS, Help, RelayConsole
 
 NOW = datetime.now(UTC)
 
@@ -96,7 +96,7 @@ async def test_home_says_what_needs_a_person() -> None:
         await p.pause(0.3)
         home = shown(app, "#home-view")
         for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
-                      "dispatch is 500 messages behind", "up 2 h"):  # fmt: skip
+                      "dispatch is 500 messages behind", "up 2 h", "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
             assert words in home, words
 
 
@@ -112,6 +112,39 @@ async def test_every_tab_draws_its_rows_and_the_first_in_full(size: tuple[int, i
             assert table.row_count == len(app.rows[tab]) > 0, tab
             assert len(table.columns) == (len(LISTS[tab].narrow) if size[0] < 70 else len(LISTS[tab].columns))
             assert len(shown(app, f"#{tab}-detail")) > 40, tab
+
+
+async def test_delivery_lists_what_fails_first() -> None:
+    fine = {"stream": "SITE_LAKE", "name": "guard", "filter": None, "pending": 3, "ack_pending": 0, "redelivered": 0,
+            "waiting": 1, "delivered_seq": 40}  # fmt: skip
+    old = API["/api/deadletters"][0] | {"seq": 2, "time": iso(3000), "reason": "long ago"}
+    late = API["/api/streams"][0] | {"name": "RELAY_LATE", "sources": [{"name": "SITE_HEWIE", "lag": 900, "active_s": 2.0}]}
+    rows = C.delivery([*API["/api/streams"], late], [fine, *API["/api/consumers"]], [*API["/api/deadletters"], old])
+    assert [(r["what"], r.get("name") or r["reason"]) for r in rows] == [
+        ("stream", "RELAY_HA"), ("consumer", "dispatch"), ("stream", "RELAY_LATE"), ("dead letter", "no entity_id"),
+        ("consumer", "guard"), ("stream", "SITE_LAKE"), ("dead letter", "long ago"),
+    ]  # fmt: skip
+    assert [str(C.delivery_cells(r)[2]) for r in rows] == [
+        "missing", "500 behind", "900 behind", "no entity_id", "3 behind", "7 behind", "long ago",
+    ]  # fmt: skip
+
+
+def test_a_kind_says_who_publishes_it_and_a_rejected_one_comes_first() -> None:
+    sent = {"source": "a@lake", "kind": "sigint.alert.opened", "count": 2, "rejected": 0, "last": iso(9)}
+    odd = {"source": "b@lake", "kind": "odd.thing.done", "count": 1, "rejected": 1, "last": iso(1)}
+    rows = C.kinds(API["/api/kinds"], {"publishers": [sent, odd, sent | {"source": "c@hewie", "count": 5, "last": iso(4)}]})
+    assert [(r["kind"], r["latest"], r["messages"], r["rejected"]) for r in rows] == [
+        ("odd.thing.done", None, 1, 1), ("sigint.alert.opened", 2, 7, 0), ("ha.state.changed", 1, 0, 0),
+    ]  # fmt: skip
+    assert rows[2]["last"] is None and rows[1]["last"] == iso(4) and len(rows[1]["publishers"]) == 2
+
+
+@pytest.mark.parametrize("old", list(MOVED))
+async def test_an_old_tab_opens_the_one_that_has_its_rows_now(old: str) -> None:
+    app = RelayConsole(node(), tab=old, splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(0.3)
+        assert app.tab == MOVED[old] in TABS
 
 
 @pytest.mark.parametrize("tab", [t for t in TABS if t != "home"])
@@ -192,9 +225,9 @@ async def test_other_tabs_filter_by_words_and_help_closes_on_any_key() -> None:
             app.post_message(events.Key("x", None))
         await p.pause(0.2)
         assert len(app.screen_stack) == 1
-        await p.click("#--content-tab-streams")
+        await p.click("#--content-tab-delivery")
         await p.pause(0.2)
-        assert app.focused is app.query_one("#streams-rows")
+        assert app.focused is app.query_one("#delivery-rows")
 
 
 @pytest.mark.parametrize("tab", list(LISTS))
@@ -211,7 +244,7 @@ async def test_brackets_in_other_peoples_text_are_only_text(tab: str, monkeypatc
     if tab == "messages":
         monkeypatch.setitem(globals(), "LIVE", bracket(LIVE))
     else:
-        for path in (LISTS[tab].path, "/api/sites"):
+        for path in LISTS[tab].paths:
             monkeypatch.setitem(API, path, bracket(API[path]))
     app = RelayConsole(node(), tab=tab, splash=False)
     async with app.run_test(size=(120, 40)) as p:

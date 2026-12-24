@@ -111,7 +111,7 @@ Relay knows none of the names, and what follows from a mode is for others: Sigin
 | HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites`, `GET /api/modes` |
 | Python | `await relay.state("sensor.freezer_temperature")`, `await relay.sources()`, `await relay.sites()` |
 | MCP | `get_state`, `sources`, `sites`, `modes` |
-| Console | The Liveness tab: sites and sources |
+| Console | Home: the sites and sources |
 
 ```console
 $ relay state sensor.lake_freezer_temperature
