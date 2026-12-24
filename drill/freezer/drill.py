@@ -376,8 +376,7 @@ def drill(s: Stack) -> int:
 
     saves("remove_alarm", version=saved["version"])
     saves("remove_recipient", version=told["version"])
-    listed = asks("alarms")
-    assert listed["alarms"] == [] and listed["errors"] == {}
+    assert asks("alarms") == {"alarms": [], "errors": {}}
     rules = http.get(f"{s.url('dispatch')}/api/recipients")
     assert rules.status_code == 200 and rules.json() == [], rules.text  # one would speak for the next alarm with that id
     before = {e.id for e in log.all()}
@@ -387,6 +386,8 @@ def drill(s: Stack) -> int:
 
     section("A person finds what the site came with, and changes it")
     note, cold = "page:cold-night", "lake-outside:limits:temperature"
+    listed = asks("site-alarms")
+    assert listed["errors"] == {}
     rows = {r["id"]: r for r in listed["site"] + listed["rules"]}
     assert {note, "page:door-opened", "trigger:sigint-alarms", cold, "lake-front-door:limits:door"} <= set(rows), sorted(rows)
     outside, night = "lake/sensor.outdoor_temperature", t0 + pd.Timedelta(hours=17)
@@ -406,7 +407,7 @@ def drill(s: Stack) -> int:
     lower = saves("change_alarm", cold, change={"low": 30, "summary": "It is below 30 outside"}, version=rows[cold]["version"])
     sg.reread()
     assert lower["settings"]["low"] == 30 and cold_spell(4) == []
-    onboard = next(r for r in asks("alarms")["site"] if r["id"] == cold)
+    onboard = next(r for r in asks("site-alarms")["site"] if r["id"] == cold)
     assert (onboard["own"]["low"], onboard["settings"]["low"], onboard["by"]) == (40, 30, "adam"), onboard
     assert saves("restore_alarm", cold, version=lower["version"])["settings"]["low"] == 40
     sg.reread()
