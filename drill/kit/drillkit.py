@@ -635,7 +635,7 @@ class Sigint:
         from sigint.setups import alarm_book
 
         new, book = alarm_book(self.state_url), self.sink.book  # the event log has the same book, so it is changed in place
-        book.records, book.owner = new.records, new.owner
+        book.records, book.owner, book.words = new.records, new.owner, new.words
 
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""

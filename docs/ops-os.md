@@ -138,6 +138,13 @@ One alarm can be saved without sending the whole site: Sigint takes what it watc
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
+Everything else that can page a person or open a case shows on the same page in Conn, so nobody is told something they can't
+find. Sigint lists the alarms a site came with (`GET /ops/site-alarms`), and Dispatch its page rules and triggers
+(`GET /api/standing-rules`), such as "a door opened". Conn forwards a person's change to the owner, which keeps it beside the
+site's setup and lays it over: sending the setup again leaves the change, and restoring takes it away. An agent can't make one.
+Dispatch says so on Relay (`work.<site>.rule.*`). A monitor that Sigint finds by itself, and what another system sends without Ops OS, aren't
+listed.
+
 A sentence can become such an alarm too. Conn sends it to Seer (`POST /drafts/alarm`), Seer looks up what it is about in Lattice and
 Sigint and, when it finds a reading to watch, keeps a draft in Sigint as `agent:seer`. Conn opens it in its form. Sigint refuses an agent anything but a
 draft, so a person turns it on.
