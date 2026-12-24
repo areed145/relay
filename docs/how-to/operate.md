@@ -60,13 +60,14 @@ A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NA
 ## When a piece stops
 
 Silence reads as all clear, so Relay looks at every piece named under `pieces.watch` in its
-[config](../reference/configuration.md) every 15 seconds. One that gives no good answer for 2 minutes has stopped. It is back after three good answers in a row, so one that keeps crashing is said once.
+[config](../reference/configuration.md) every 15 seconds. One that gives no good answer for 2 minutes has stopped. Only three good answers in a row count, so one that keeps crashing has stopped too, and
+is said once.
 
 | What stopped | Who notices | Who pages |
 |---|---|---|
 | Lattice, Sigint, Conn, Helm or Seer | The hub's Relay | Dispatch, through a case, as for any alarm: its trigger hears `relay.<hub>.piece.stopped`, and `.back` closes the case |
 | Dispatch, or its connection to Relay | The hub's Relay | The hub's Relay itself |
-| NATS, or only its message store | The hub's Relay | The hub's Relay itself |
+| NATS, or its message store alone (one that is only full is [low on space](#when-it-runs-out-of-room)) | The hub's Relay | The hub's Relay itself |
 | Relay at the hub, its server, its power or its internet | A leaf at another site, when it hears no heartbeats | The leaf's Relay itself |
 
 A page that Relay sends itself has no case, so nobody can accept it, and it comes once. A second one, without a sound, says that the

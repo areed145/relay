@@ -200,11 +200,14 @@ async def test_dispatch_cut_off_from_relay_counts_as_stopped_but_not_with_nats_a
     svc = service(world, cfg(dispatch=DISPATCH), monkeypatch)
     world.answers["dispatch/healthz"] = httpx.Response(200, json={"ok": True, "relay": False})
     await after(svc.pieces, 1)
-    assert svc.piece_rows()[0]["status"] == "up"  # Relay has no connection itself, so that is not Dispatch's fault
+    assert svc.piece_rows()[0]["status"] == "unknown"  # Relay has no connection itself, so it can't tell
     monkeypatch.setattr(type(svc.relay), "connected", True)
     await svc.pieces.check()  # it may still be connecting again
     await after(svc.pieces, 1)
     assert world.titles() == ["Dispatch stopped"]
+    monkeypatch.setattr(type(svc.relay), "connected", False)
+    await looks(svc.pieces)
+    assert world.titles() == [] and svc.piece_rows()[0]["status"] == "stopped"  # nothing says that it is back
 
 
 # -- what Dispatch is told ---------------------------------------------------------------------------------------
@@ -429,6 +432,54 @@ async def test_a_quiet_leafs_watches_are_unknown_until_it_is_heard(monkeypatch: 
     assert hub.piece_rows()[0]["status"] == "unknown" and "hewie" in hub.piece_rows()[0]["problem"]
     await hub.pieces.heard_from("hewie", leaf.pieces.beat())
     assert hub.piece_rows()[0]["status"] == "up"
+
+
+@pytest.mark.parametrize("what", ["restart", "blip"])
+async def test_the_hub_is_back_only_when_it_is_heard(what: str, tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A leaf that restarts, or loses its own NATS for a moment, while the hub is still gone."""
+    world, store = World(), f"sqlite:///{tmp_path}/relay.db"
+    c = cfg(site="hewie", role="leaf", store=store, lake={"site": "lake", "page": ["jo"]})
+
+    async def subscribe(*_: Any) -> None: ...
+
+    def start() -> RelayService:
+        svc = service(world, c, monkeypatch)
+        monkeypatch.setattr(svc.relay, "subscribe", subscribe)
+        return svc
+
+    leaf = start()
+    monkeypatch.setattr(type(leaf.relay), "connected", True)
+    await leaf.pieces.check()
+    assert leaf.piece_rows()[0]["status"] == "unknown"  # it was never heard
+    leaf.pieces.waiting["lake"] -= 100
+    await after(leaf.pieces, 1)
+    assert world.titles() == ["Nothing is heard from lake"]
+    if what == "restart":
+        leaf = start()
+    else:
+        monkeypatch.setattr(type(leaf.relay), "connected", False)
+        await leaf.pieces.check()
+        monkeypatch.setattr(type(leaf.relay), "connected", True)
+    await looks(leaf.pieces)
+    assert world.titles() == [] and leaf.piece_rows()[0]["status"] == "stopped"
+    beat = Envelope(source=Source(service="relay", site="lake"), kind="relay.site.heartbeat", data={"interval_s": 20})
+    await leaf.pieces._heard_hub(beat)
+    await looks(leaf.pieces)
+    assert world.titles() == ["lake is heard again"]
+
+
+async def test_a_newer_change_from_a_leaf_that_the_store_missed_is_written_later(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hub = service(World(), cfg(store=f"sqlite:///{tmp_path}/relay.db"), monkeypatch)
+    hub.registry.store.put_piece_change("hewie:lake", None, "jo", 0)
+    row = {"id": "hewie:lake", "piece": "lake", "site": "hewie", "own": {"on": True, "after_s": 300}, "means": ""}
+    row |= {"version": 5, "change": {"on": False}, "by": "jo", "at": "2026-12-24T12:00:00+00:00"}
+    with monkeypatch.context() as m:
+        m.setattr(hub.registry.store, "set_piece_change", lambda *_: (_ for _ in ()).throw(OSError("away")))
+        await hub.pieces.heard_from("hewie", {"pieces": [row]})
+    await hub.pieces.check()
+    assert (await hub.pieces.change("hewie:lake", by="sam", version=5))["version"] == 6
 
 
 def test_a_notify_bridge_that_delivers_no_pages_is_no_pager() -> None:

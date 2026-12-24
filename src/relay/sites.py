@@ -181,10 +181,10 @@ class SiteKeeper:
                     QUIET,
                     {"site": st.site, "last_seen": st.last_seen.isoformat(), "interval_s": st.interval, "grace": st.grace},
                 )
-                await self._keep(replace(st, status="quiet", since=now, event=env.id))
-                log.warning("site %s is quiet: last heard %s", st.site, st.last_seen.isoformat())
                 if self.pieces:
                     await self.pieces.lost(st.site)
+                await self._keep(replace(st, status="quiet", since=now, event=env.id))
+                log.warning("site %s is quiet: last heard %s", st.site, st.last_seen.isoformat())
                 out.append(st.site)
             for site in list(self._unkept):
                 await self._keep(self.sites[site])

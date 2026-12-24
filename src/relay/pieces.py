@@ -54,6 +54,7 @@ STOPPED = "relay.piece.stopped"
 BACK = "relay.piece.back"
 HEALTH = "/healthz"
 ANSWER_S = 5.0  # for a piece to say how it is, and for the store
+UNSURE = ""  # in place of a problem: nothing says that it is wrong, or that it works
 GOOD = 3  # good answers in a row before something is believed to be back: one that keeps crashing gives one now and then
 SEND_S = 90.0  # for a channel to take a page: a little more than the slowest is given
 SHORTEST, LONGEST = 30.0, 86400.0  # what a person may set ``after`` to, in seconds
@@ -123,6 +124,7 @@ class PieceKeeper:
         self.changes: dict[str, PieceRow] = {}  # by id, this site's and, at the hub, the others'
         self.others: dict[str, dict[str, dict[str, Any]]] = {}  # at the hub: site -> name -> the row its Relay last sent
         self.heard: dict[str, float] = {}  # at a leaf: when each site's heartbeat last came
+        self.waiting: dict[str, float] = {}  # and since when it has listened for the first
         self.pace: dict[str, float] = {}  # and how often it said it would
         self.tasks: list[asyncio.Task[None]] = []
         self._threads = ThreadPoolExecutor(1, thread_name_prefix="relay-pieces")
@@ -314,6 +316,7 @@ class PieceKeeper:
             try:
                 await self._ask(partial(self.store.set_piece_change, row))
             except Exception as e:
+                self._stale = True
                 log.warning("can't keep a change to %s: %s", row.id, type(e).__name__)
 
     async def _heard_hub(self, env: Envelope) -> None:
@@ -356,7 +359,12 @@ class PieceKeeper:
         if self._stale:
             with contextlib.suppress(Exception):  # at the next look, then
                 async with self._lock:
-                    self._take(await self._ask(self.store.piece_changes))
+                    kept = await self._ask(self.store.piece_changes)
+                    has = {r.id: r.version for r in kept}
+                    for r in self.changes.values():
+                        if r.version > has.get(r.id, 0):
+                            await self._ask(partial(self.store.set_piece_change, r))
+                    self._take(kept)
         connected = self.relay.connected
         if connected and not self._listening and self.cfg.topology.role is Role.LEAF:
             await self.relay.subscribe("relay.*.site.heartbeat", self._heard_hub)
@@ -368,6 +376,7 @@ class PieceKeeper:
         if w.cfg.site and not connected:
             w.bad_since = None  # we can't hear anyone, which says nothing about them
             self.heard.pop(w.cfg.site, None)
+            self.waiting.pop(w.cfg.site, None)
         else:
             self._judge(w, await self._problem(w, connected, steady))
         await self._tell(w)
@@ -375,11 +384,13 @@ class PieceKeeper:
             w.saved = now
 
     async def _problem(self, w: Watched, connected: bool, steady: bool) -> str | None:
-        """What is wrong with it now, or None."""
+        """What is wrong with it now, None when it works, or ``UNSURE``."""
         if w.cfg.site:
             now, pace = time.monotonic(), self.pace.get(w.cfg.site, 20.0)
-            last = self.heard.setdefault(w.cfg.site, now)
-            return "nothing is heard from it" if now - last > 2 * pace + 5 else None
+            last = self.heard.get(w.cfg.site)
+            if now - (self.waiting.setdefault(w.cfg.site, now) if last is None else last) > 2 * pace + 5:
+                return "nothing is heard from it"
+            return UNSURE if last is None else None
         if w.cfg.url is None:
             return await self._nats(connected)
         if self.client is None:
@@ -399,8 +410,8 @@ class PieceKeeper:
         if r.status_code != 200:
             why = said.get("detail")
             return why[:200] if isinstance(why, str) and why else f"it answers {r.status_code}"
-        if steady and said.get("relay") is False:  # it runs, but hears nothing and can say nothing
-            return "it can't reach Relay's messages"
+        if said.get("relay") is False:  # it runs, but hears nothing and can say nothing
+            return "it can't reach Relay's messages" if steady else UNSURE
         return None
 
     async def _nats(self, connected: bool) -> str | None:
@@ -418,6 +429,11 @@ class PieceKeeper:
 
     def _judge(self, w: Watched, problem: str | None) -> None:
         now = time.monotonic()
+        if problem == UNSURE:
+            w.good = 0
+            if w.status != "stopped":
+                w.bad_since = None
+            return
         if problem is None:
             w.good += 1
             if w.good < GOOD and (w.status == "stopped" or (w.status == "up" and w.bad_since is not None)):
