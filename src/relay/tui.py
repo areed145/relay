@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
@@ -223,6 +223,9 @@ class MessageRows(Rows):
     BINDINGS = [Binding("c", "app.chain", "same correlation"), Binding("space", "app.pause", "pause")]
 
 
+HEARD = ("/api/sites", "/api/sources", "/api/deadletters", "/api/streams", "/api/consumers")  # what Home reads from NATS
+
+
 class RelayConsole(Switching[None]):
     TITLE = "relay"
     ENABLE_COMMAND_PALETTE = False
@@ -369,19 +372,11 @@ class RelayConsole(Switching[None]):
 
     async def _read_home(self) -> None:
         get = self.node.get
-        reads: list[Awaitable[Any]] = [
-            get(p)
-            for p in (
-                "/api/info",
-                "/api/traffic",
-                "/api/sites",
-                "/api/sources",
-                "/api/deadletters",
-                "/api/streams",
-                "/api/consumers",
-            )
-        ]
-        info, traffic, sites, sources, dead, streams, consumers = await asyncio.gather(*reads)
+        info, traffic = await asyncio.gather(get("/api/info"), get("/api/traffic"))
+        lists: list[Any] = [[] for _ in HEARD]
+        if info["nats"]["connected"]:  # the node can't say any of these without NATS, and answers with an error after a while
+            lists = await asyncio.gather(*map(get, HEARD))
+        sites, sources, dead, streams, consumers = lists
         self.needs = needs = C.attention(info, sites, sources, dead, streams, consumers)
         self.home = lambda width: C.home_view(width, info, traffic, sites, sources, needs)
         self._base("#home-view", Static).update(self.home(self.size.width - 4))

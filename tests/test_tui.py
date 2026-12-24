@@ -8,12 +8,14 @@ from typing import Any
 
 import httpx
 import pytest
+from conftest import Server, eventually, standalone_config
 from textual import events
 from textual.widgets import DataTable, Input, Static
 
+from relay import Registry
 from relay import console as C
 from relay.cli import main
-from relay.console import Node
+from relay.console import Node, Unreachable
 from relay.tui import LISTS, MOVED, TABS, Help, RelayConsole
 
 NOW = datetime.now(UTC)
@@ -322,6 +324,43 @@ def test_an_unknown_tab_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert all(t in capsys.readouterr().err.replace("\n", " ") for t in TABS[:1])
 
 
-def test_home_says_that_nats_is_away() -> None:
-    [(_, says)] = C.attention({"nats": {"connected": False}}, [], [], [], [], [])
-    assert "not connected to NATS" in says.plain
+async def test_home_says_that_nats_is_away(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = RelayConsole(node(), splash=False)
+    get = app.node.get
+    async with app.run_test(size=(120, 50)) as p:
+        await p.pause(0.3)
+
+        async def away(path: str, **params: Any) -> Any:  # as a node does: it answers for itself, and fails for the rest
+            if path == "/api/info":
+                return await get(path) | {"nats": {"servers": [], "connected": False}}
+            if path != "/api/traffic":
+                raise Unreachable("500: Internal Server Error")
+            return await get(path)
+
+        monkeypatch.setattr(app.node, "get", away)
+        await p.press("r")
+        await p.pause(0.3)
+        home = shown(app, "#home-view")
+        assert "not connected to NATS: no message moves here" in home and "RELAY_HA" not in home
+        assert "1 thing to look at" in shown(app, "#status")
+
+
+async def test_home_says_so_when_a_real_broker_stops(nats_server: Server, registry: Registry) -> None:
+    from relay.app import Runtime, create_app
+    from relay.service import RelayService
+
+    cfg = standalone_config(nats_server.url)
+    rt = Runtime(cfg, RelayService(cfg, registry))
+    await rt.start()
+    app = RelayConsole(Node("http://relay", None, httpx.ASGITransport(create_app(cfg, rt, start=False))), splash=False)
+    try:
+        async with app.run_test(size=(120, 50)) as p:
+            await eventually(lambda: app.home is not None)
+            assert "not connected" not in shown(app, "#home-view")
+            nats_server.stop()
+            await eventually(lambda: not rt.service.relay.connected)
+            await p.press("r")
+            await eventually(lambda: "not connected to NATS: no message moves here" in shown(app, "#home-view"))
+    finally:
+        nats_server.start()  # so that the node can stop as it should
+        await rt.stop()
