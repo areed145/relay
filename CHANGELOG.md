@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
   `relay pieces` and the MCP tool `pieces` list the watches, and `PUT` and `DELETE` let a person change one, as Conn does.
   **Dispatch needs a build with this Relay client**: an older one refuses the new kinds. Decision record 15.
+  The hub asks each piece at its port on the same host, or where `LAKE_SIGINT_URL` and the like in `hub.env` say (#308).
 - Helm's *hold* in the glossary, on the architecture page and as the kinds `control.hold.placed` and `control.hold.lifted` (#69).
   Register them at the hub before Helm sends them.
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).

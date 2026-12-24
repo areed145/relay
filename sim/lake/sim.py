@@ -42,6 +42,8 @@ def environment(rate: float, start: int) -> dict[str, str]:
     # It starts a day ago and must not reach the present: NATS stamps messages with real time, and a piece that asks it
     # for what came since a simulated time gets all of it only while that time is behind the real one.
     env["LAKE_PIECES_AFTER"] = "10m"  # a piece starts in real time, and at 60 times two minutes are two seconds
+    ports = {"lattice": 8095, "sigint": 8000, "dispatch": 8100, "conn": 8110}  # one network, and no port on this machine
+    env |= {f"LAKE_{name.upper()}_URL": f"http://{name}:{port}" for name, port in ports.items()}
     env |= {"FASTCLOCK_RATE": f"{rate:g}", "FASTCLOCK_REAL": str(start), "FASTCLOCK_SIM": str(start - DAY)}
     return env
 
