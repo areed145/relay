@@ -15,6 +15,7 @@ from typing import Any
 
 import httpx
 from rich import box
+from rich.cells import cell_len
 from rich.console import Group, RenderableType
 from rich.syntax import Syntax
 from rich.table import Table
@@ -135,6 +136,11 @@ class Node:
 
 
 # -- small parts --
+def width(t: Text) -> int:
+    """How wide a text is: its longest line, however many there are."""
+    return max((cell_len(line) for line in t.plain.splitlines()), default=0)
+
+
 def dim(s: object) -> Text:
     return Text(str(s), style=DIM)
 

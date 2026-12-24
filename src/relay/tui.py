@@ -15,6 +15,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
+from rich.cells import cell_len
 from rich.console import RenderableType
 from rich.text import Text
 from textual import on, work
@@ -484,12 +485,14 @@ class RelayConsole(Switching[None]):
         order = [spec.columns.index(c) for c in columns]
         held = self.shown[tid][0] if tid in self.shown and t.cursor_row > 0 else None
         top = t.scroll_y
+        cells = [[c if isinstance(c, Text) else Text(str(c)) for c in spec.cells(r)] for r in rows]
         with self.batch_update(), t.prevent(DataTable.RowHighlighted):
             t.clear(columns=True)
-            t.add_columns(*columns)
-            for r in rows:
-                cells = [c if isinstance(c, Text) else Text(str(c)) for c in spec.cells(r)]
-                t.add_row(*(cells[i] for i in order), key=spec.key(r))
+            # The table measures its columns only once it is idle, and a cell painted before then stays cut to its heading.
+            for i in order:
+                t.add_column(spec.columns[i], width=max([cell_len(spec.columns[i]), *(C.width(c[i]) for c in cells)]))
+            for r, c in zip(rows, cells, strict=True):
+                t.add_row(*(c[i] for i in order), key=spec.key(r))
             at = next((i for i, r in enumerate(rows) if spec.key(r) == held), 0) if held else 0
             if rows:
                 t.move_cursor(row=at, animate=False, scroll=False)
