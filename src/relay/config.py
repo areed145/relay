@@ -167,6 +167,7 @@ class StateRoute(Model):
     component: str = "component"
     quality: str = "quality"
     attributes: str | None = "new_state.attributes"
+    changed: str | None = "new_state.last_changed"
     default_component: str = "state"
     stale_after: str = "1h"
     expire_after: str = "6h"

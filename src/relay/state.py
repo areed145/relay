@@ -78,6 +78,15 @@ def _iso(t: datetime) -> str:
     return t.astimezone(UTC).isoformat()
 
 
+def _said(t: Any) -> datetime | None:
+    """A time from a source's payload; None when it isn't one. Without an offset it is UTC."""
+    try:
+        at = datetime.fromisoformat(t)
+    except (TypeError, ValueError):
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
+
+
 def _parse(t: str | None) -> datetime | None:
     return datetime.fromisoformat(t) if t else None
 
@@ -99,6 +108,7 @@ class Component:
     entities: tuple[str, ...] = ()
     attributes: dict[str, Any] | None = None
     message: str | None = None
+    changed: datetime | None = None  # when the value became this, if the source says: ``time`` moves when it is only said again
 
     @property
     def key(self) -> str:
@@ -120,6 +130,7 @@ class Component:
                 "entities": list(self.entities),
                 "attributes": self.attributes,
                 "message": self.message,
+                "changed": _iso(self.changed) if self.changed else None,
             },
             default=str,
         ).encode()
@@ -141,6 +152,7 @@ class Component:
             entities=tuple(d.get("entities") or ()),
             attributes=d.get("attributes"),
             message=d.get("message"),
+            changed=_parse(d.get("changed")),
         )
 
     def view(self, now: datetime, source_online: bool | None = None, site_quiet: bool = False) -> dict[str, Any]:
@@ -161,6 +173,8 @@ class Component:
             "age_s": round(age, 1),
             "expires": _iso(self.expires),
         }
+        if self.changed:
+            out["changed"] = _iso(self.changed)
         if why:
             out["why"] = why
         if self.ref:
@@ -204,6 +218,7 @@ def components_from(env: Envelope, route: StateRoute, now: datetime | None = Non
             entities=tuple(env.entities),
             attributes=attributes if isinstance(attributes, dict) else None,
             message=env.id,
+            changed=_said(lookup(data, route.changed)),
         )
         for e in ids
     ]

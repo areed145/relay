@@ -96,7 +96,7 @@ bridges:
 | `space.path` | `.` | A folder on the disk to watch |
 | `space.min_free` | `1GB` | Less free space than this is low: `/healthz` says so, and the hub publishes `relay.<hub>.space.low`. `0` never is. See [When it runs out of room](../how-to/operate.md#when-it-runs-out-of-room). |
 | `space.max_store` | none | NATS's `max_file_store`; 80% used is low. Unset: not watched. |
-| `state.routes` | Home Assistant states | Which messages set components and where the parts are; `default_component` names the component when the payload doesn't |
+| `state.routes` | Home Assistant states | Which messages set components and where the parts are; `default_component` names the component when the payload doesn't. `changed` is where the source says when the value last changed (`new_state.last_changed`) |
 
 ## Environment
 

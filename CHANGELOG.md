@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Last values say when a value last `changed`, if its source says so (#320), so a reader can tell a lock that has just locked from one
+  that was read again. State routes have a `changed` path, by default Home Assistant's `last_changed`.
 - Asking for a command from Conn, on the architecture page (#33), and a person's own approval on the devices a Helm policy lists, in
   the glossary and the plan (areed145/helm#37).
 - Helm's *confirmation* in the glossary and on the architecture page, and the kinds `control.command.confirmed` and
