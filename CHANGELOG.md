@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   itself, and a leaf can page when it no longer hears the hub (off until `leaf.env` sets `HEWIE_WATCHES_LAKE`). `GET /api/pieces`,
   `relay pieces` and the MCP tool `pieces` list the watches, and `PUT` and `DELETE` let a person change one, as Conn does.
   **Dispatch needs a build with this Relay client**: an older one refuses the new kinds. Decision record 15.
+  The hub asks each piece at its port on the same host, or where `LAKE_SIGINT_URL` and the like in `hub.env` say (#308).
 - Helm's *hold* in the glossary, on the architecture page and as the kinds `control.hold.placed` and `control.hold.lifted` (#69).
   Register them at the hub before Helm sends them.
 - The path to running the home on the roadmap has Seer's investigations after control from Conn, with playbooks alongside control (#291).
@@ -26,6 +27,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Pages can go straight to a browser, or to Conn on a phone's Home Screen: a `webpush` channel (#262). Each page is encrypted for
   one browser (RFC 8291). `GET /api/reach/<person>` gives each way a `name`, and that channel's `key` to subscribe with. The lake's config
   offers it once `WEBPUSH_KEY` is set. New extra `webpush`.
+- The lake's files have an alarm for a power cut that the UPS can't see, because it is plugged into a battery power station: the Office
+  router down for 3 minutes while the main one, on the rack's batteries, still answers. It says "probably". Relay reads both pings
+  again each hour. The UPS's own alarm stays (#300).
 - `sim/lake` runs the lake's own files off the lake, with a stand-in Home Assistant and a clock that runs about 20 times faster, and
   takes one alarm through them: the front door left open, paged, accepted in Conn and shut (#63).
 - `sim/lake/sim.py --day` lives through a day of faults, overlapping, repeating and ignored ones among them, and fails if an alarm
@@ -89,6 +93,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
+  line says how many there are, where it said "up to date" whatever was wrong. The footer leaves out the tabs' numbers, `[` and `]` go to the
+  tab before and after, and a column with nothing in it isn't shown. The conventions ask this of every console (#315).
+- The terminal console has 5 tabs instead of 9: Home, Messages, Last values, Delivery and Kinds (#310). Delivery has the streams,
+  consumers and dead letters in one list, what fails first. Kinds says how many messages of each came, from whom, and how many were
+  rejected. Home lists the sites and sources. `--tab` and addresses with the old names open the tab that has their rows now.
 - At the lake, a page's links open Conn at `https://conn.kk6gpv.net`, which works away from home (#263), and `OPS_OS_LINKS` has full
   addresses in place of bare ports, which lead nowhere from there. Change it in `hub.env` to match, and in Conn's `lake.env`.
 - The houses' bridges read lights, switches and outlets again on each connection and every hour, as they do doors, so one that nobody has
@@ -115,8 +125,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage drill waits for Adam's page about his next step before it cuts the link. That page can be some seconds late when the alarm was
+  slow to cross the link, and the drill took it for news from the silent house (#317).
+- The console shows whole names in its lists. Streams and Publishers could be cut to the width of their headings (#296).
 - The gas-lift drill counts only the trip's pages as the trip's. Dispatch is about to page jo when jo's own step on GL-07 opens, and
   that page can arrive during the trip (areed145/dispatch#76).
+- The simulated day looks in Dispatch when Conn gave up waiting for an answer, and tries again if it wasn't taken. At 40 times speed Conn
+  waits 75 ms, so a slow moment failed the run (#303).
+- The simulated day of outages stops NATS for 20 minutes and expects Relay's page about it. At 10 minutes the page came only sometimes,
+  and failed the run (#312).
 - A door that opens just as a house's NATS goes down is known once NATS is back, not up to an hour later: the Home Assistant bridge
   reads the states again after a message it couldn't publish (#277).
 - A temperature that changed while Relay or Home Assistant was down is known as soon as they connect again: `reread_connect` on the

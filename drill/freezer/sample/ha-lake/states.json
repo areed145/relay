@@ -100,5 +100,21 @@
   "attributes": {
    "friendly_name": "UPS Status data"
   }
+ },
+ {
+  "entity_id": "binary_sensor.ping_eero_office",
+  "state": "on",
+  "attributes": {
+   "device_class": "connectivity",
+   "friendly_name": "Office Router"
+  }
+ },
+ {
+  "entity_id": "binary_sensor.ping_eero",
+  "state": "on",
+  "attributes": {
+   "device_class": "connectivity",
+   "friendly_name": "Main Router"
+  }
  }
 ]

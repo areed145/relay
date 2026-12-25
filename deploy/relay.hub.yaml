@@ -46,12 +46,13 @@ pieces:                 # is each part of Ops OS still working; /m/#/alarms in C
   every: 15s
   after: "${LAKE_PIECES_AFTER:-2m}"   # longer than an update takes
   watch:
+    # They run from other compose files, so each is asked at the port it has on this host, as Conn does.
     # Dispatch opens a case and pages for these (its stopped-pieces trigger). A piece that doesn't run here isn't listed.
-    lattice: {url: "http://lattice:8095", means: "new readings may come without the name of their thing"}
-    sigint: {url: "http://sigint:8000", path: /readyz, means: "no alarm can go off until it is back"}
-    conn: {url: "http://conn:8110", means: "pages still come, but can't be answered on the phone"}
+    lattice: {url: "${LAKE_LATTICE_URL:-http://host.docker.internal:8095}", means: "new readings may come without the name of their thing"}
+    sigint: {url: "${LAKE_SIGINT_URL:-http://host.docker.internal:8098}", path: /readyz, means: "no alarm can go off until it is back"}
+    conn: {url: "${LAKE_CONN_URL:-http://host.docker.internal:8110}", means: "pages still come, but can't be answered on the phone"}
     # Relay pages for these itself, straight to each person's phone: no case can be opened without them.
-    dispatch: {url: "http://dispatch:8100", page: [adam], means: "alarms page nobody until it is back"}
+    dispatch: {url: "${LAKE_DISPATCH_URL:-http://host.docker.internal:8100}", page: [adam], means: "alarms page nobody until it is back"}
     nats: {page: [adam], means: "no reading or alarm gets through until it is back"}
 # Which reading is each house's operating mode. Make the helper in Home Assistant first, and add it to reread below.
 # modes:
@@ -69,7 +70,8 @@ bridges:
     events: [state_changed, automation_triggered]
     exclude_domains: [sun, weather, sensor_uptime]
     # what these are now, read again on each connection: a close or a return of power missed meanwhile would mislead
-    reread: [door, garage_door, opening, window, lock, light, switch, outlet, sensor.ups_status_data]
+    reread: [door, garage_door, opening, window, lock, light, switch, outlet, sensor.ups_status_data,
+             binary_sensor.ping_eero_office, binary_sensor.ping_eero]   # the two that say whether the wall power is out
     reread_connect: [temperature]     # on each connection only: a dead thermometer keeps its last value in Home Assistant
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",

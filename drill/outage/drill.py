@@ -82,6 +82,7 @@ def drill(s: Stack) -> int:
     pc = s.case_for(power.id, 30)
     page = until("the page", lambda: pager.about(pc["id"]), 15)
     step(f"It crossed the link: the lake's Dispatch opened '{pc['title']}' ({pc['priority']}) and paged {page['service']}")
+    rung = len(pager.pages)
     s.act("accept_case", pc["id"], "adam").raise_for_status()
     # relay#109: hewie's Relay keeps the lake's triage decisions too, so Sigint at a leaf hears them
     assert _labelled(sg, power.id, "true"), "the triage label never reached Sigint at hewie"
@@ -89,6 +90,8 @@ def drill(s: Stack) -> int:
     brief = s.task(pc["id"], "brief", "done")
     if s.lessons["hewie-outage"] in ((brief.get("result") or {}).get("lessons") or []):
         step("Seer briefed it from the lesson: backup sump pump first; expect the house to go quiet in half an hour")
+    # relay#317: it waits a few seconds when the alert was slow to cross the link, and it isn't news from the house gone quiet
+    until("the page that the next step is Adam's", lambda: pager.about(pc["id"], rung), 15)
     pump = s.entity("element=hewie/BACKUP-PUMP")
     cmd = s.request(pump, "switch.turn_on", "adam", "power out at hewie: backup sump pump on", s.case(pc["id"]))
     cmd = s.settled(cmd["id"])

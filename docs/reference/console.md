@@ -8,21 +8,20 @@ nothing.
 
 | Tab | Key | Shows |
 |---|---|---|
-| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers behind), the node at a glance, and who publishes most |
+| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers failing or behind), the sites and sources this node hears, the node at a glance, and who publishes most |
 | Messages | `2` | Live messages, newest first, on top of the newest 200 stored |
 | Last values | `3` | What each entity is now: its components, their quality and age |
-| Streams | `4` | Each stream's message count and size, and how far behind each site's source is |
-| Consumers | `5` | Durable consumers, by how many messages they have yet to handle |
-| Publishers | `6` | Who publishes what, and how many were rejected, as counted by the guard since the node started |
-| Kinds | `7` | The schema registry |
-| Dead letters | `8` | Messages a consumer or the guard couldn't handle, with the reason and the body |
-| Liveness | `9` | Which sites this hub is hearing, and which sources are online |
+| Delivery | `4` | What carries the messages, with what fails first: missing streams, consumers that had messages sent again because they failed on them or that gave up on some, consumers and site links more than 100 messages behind, and the last day's dead letters (messages a consumer or the guard couldn't handle, with the reason and the body). Then the consumers and streams that are fine, and older dead letters. `/dead` shows only the dead letters |
+| Kinds | `5` | The schema registry, with how many messages of each kind came since the node started, from whom, and how many the guard rejected. Rejected ones are first |
+
+A click or tap on a line under **Needs a look** opens the tab that has its rows. A column with nothing in it isn't shown.
 
 The highlighted row is shown in full below its table. The list follows the newest message while the top row is
 highlighted, and stays put when another row is.
 
 | Key | Does |
 |---|---|
+| `[` `]` | The tab before, the tab after |
 | `/` | In Messages, follow a subject pattern, such as `ha.*.state.changed`; elsewhere, show only rows with these words |
 | `esc` | Clear the filter |
 | `c` | In Messages, only the ones with the same correlation: an alert, its case, its page, its commands |
@@ -48,7 +47,7 @@ lists them with their health. An entry that can't be a link is left out, and the
 
 ## In the browser
 
-- **Addresses.** Each tab has its own (`/#streams`, `/#dead`), for bookmarks and links. A reload comes back to it.
+- **Addresses.** Each tab has its own (`/#delivery`, `/#kinds`), for bookmarks and links. A reload comes back to it.
 - **Times** are in the browser's time zone.
 - **On a phone,** tap a tab, a row or a key in the footer, and swipe to scroll. The bar at the bottom has the keys a phone
   lacks; `/` and the keyboard button open the phone's keyboard. `?fontsize=11` in the address fits more on the screen.

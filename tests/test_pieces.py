@@ -126,10 +126,12 @@ def test_a_leaf_pages_itself_and_needs_a_pager() -> None:
 
 def test_the_shipped_files_watch_every_piece_that_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     hub = Config.model_validate(expand_env(yaml.safe_load((ROOT / "deploy/relay.hub.yaml").read_text())))
-    services = yaml.safe_load((ROOT / "drill/freezer/compose.yaml").read_text())["services"]
-    ports = {n: next((str(p).split(":")[-1] for p in s.get("ports", [])), "8000") for n, s in services.items()}
-    for name in ("lattice", "sigint", "dispatch", "conn"):
-        assert hub.pieces.watch[name].url == f"http://{name}:{ports[name]}"
+    # the pieces run from other compose files, so their containers' names mean nothing here: the host's ports do (#308)
+    asked = {n: w.url for n, w in hub.pieces.watch.items() if w.url}
+    ports = {"lattice": 8095, "sigint": 8098, "dispatch": 8100, "conn": 8110}
+    assert asked == {n: f"http://host.docker.internal:{port}" for n, port in ports.items()}
+    relay = yaml.safe_load((ROOT / "deploy/docker-compose.hub.yml").read_text())["services"]["relay"]
+    assert relay["extra_hosts"] == ["host.docker.internal:host-gateway"]
     # what no case can be opened about goes straight to a person, and only that
     assert {n for n, w in hub.pieces.watch.items() if w.page} == {"dispatch", "nats"}
     [pager] = [b for b in hub.bridges if b.type == "notify"]

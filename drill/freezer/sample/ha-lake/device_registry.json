@@ -151,5 +151,39 @@
   ],
   "disabled_by": null,
   "entry_type": null
+ },
+ {
+  "id": "5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "name": "Office Router",
+  "name_by_user": null,
+  "area_id": "office",
+  "manufacturer": "Sample",
+  "model": "Router",
+  "connections": [],
+  "identifiers": [
+   [
+    "ping",
+    "ping_eero_office"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "6f708192a3b4c5d6e7f8091a2b3c4d5e",
+  "name": "Main Router",
+  "name_by_user": null,
+  "area_id": "utility",
+  "manufacturer": "Sample",
+  "model": "Router",
+  "connections": [],
+  "identifiers": [
+   [
+    "ping",
+    "ping_eero"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
  }
 ]

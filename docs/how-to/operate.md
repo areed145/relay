@@ -7,12 +7,12 @@
 
 | Signal | Where | Means |
 |---|---|---|
-| Source lag on `RELAY_<DOMAIN>` | Console, Streams (`4`); `relay streams --status` | A site's link is down or slow. It's catching up when the number falls. |
-| Consumer lag | Console, Consumers | A consumer is down or slower than its traffic |
-| Dead letters | Console, Dead letters | A consumer failed on a message, or the guard rejected one |
+| Source lag on `RELAY_<DOMAIN>` | Console, Delivery (`4`); `relay streams --status` | A site's link is down or slow. It's catching up when the number falls. |
+| Consumer lag | Console, Delivery | A consumer is down or slower than its traffic |
+| Dead letters | Console, Delivery | A consumer failed on a message, or the guard rejected one |
 | Room for messages | `/healthz` (`ok: false`, with why), console home, `GET /api/sites` (`low_space`), the stored event `relay.<hub>.space.low` | A site's disk or store is nearly full. See [When it runs out of room](#when-it-runs-out-of-room). |
-| Size of the streams | Console, Streams; `GET /api/streams` (`bytes`, `max_bytes`) | A stream at its `max_bytes` is dropping its oldest messages |
-| Rejected counts | Console, Publishers | A producer is sending payloads that don't fit its schema |
+| Size of the streams | Console, Delivery; `GET /api/streams` (`bytes`, `max_bytes`) | A stream at its `max_bytes` is dropping its oldest messages |
+| Rejected counts | Console, Kinds | A producer is sending payloads that don't fit its schema |
 | A piece that stopped | A page to whoever is on call; `relay pieces` | See [When a piece stops](#when-a-piece-stops) |
 | `/healthz` | Docker healthcheck, uptime monitors | 503: Relay can't reach its NATS server. 200 with `"ok": false`: it works, and is running out of room |
 

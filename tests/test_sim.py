@@ -15,6 +15,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 
@@ -109,6 +110,43 @@ def day(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     for name in ("inside", "day"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("day")
+
+
+SILENT = (502, "dispatch did not answer: ReadTimeout")
+
+
+@pytest.mark.parametrize(
+    ("said", "triage", "taken"),
+    [
+        ([SILENT], "declined", True),
+        ([SILENT, (409, "case c1 is not in triage (declined)")], "declined", True),
+        ([SILENT], "pending", False),
+        ([SILENT], "accepted", False),
+        ([(502, "dispatch answered 500: oops")], "declined", False),
+        ([(409, "case c1 is not in triage (declined)")], "declined", False),
+    ],
+)
+def test_an_answer_counts_when_conn_heard_nothing_back_and_dispatch_took_it(
+    day: ModuleType, monkeypatch: pytest.MonkeyPatch, said: list[tuple[int, str]], triage: str, taken: bool
+) -> None:
+    """Each time but the last, Dispatch has it only once the look is over."""
+    left = list(said)
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/act":
+            status, detail = left.pop(0)
+            return httpx.Response(status, json={"detail": detail})
+        return httpx.Response(200, json={"id": "c1", "triage": "pending" if left else triage})
+
+    monkeypatch.setattr(sys.modules["inside"], "HTTP", httpx.Client(transport=httpx.MockTransport(answer)))
+    for _ in said[1:]:
+        with pytest.raises(httpx.HTTPStatusError):
+            day.act("decline_case", "c1")
+    if taken:
+        assert day.act("decline_case", "c1")
+    else:
+        with pytest.raises(httpx.HTTPStatusError):
+            day.act("decline_case", "c1")
 
 
 def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> list[str]:
@@ -236,6 +274,16 @@ def test_what_was_down_excuses_only_what_it_explains(day: ModuleType) -> None:
                 due, over = t.at * 60 + x.after / day.MINUTE, t.at * 60 + t.lasts
                 for at, excuse in ((due, x.late), (over, x.slow)):
                     assert not excuse or any(a <= at <= b + 5 for a, b in down), (t, x)
+
+
+def test_a_watched_piece_is_away_for_clearly_longer_than_it_takes_to_page(day: ModuleType) -> None:
+    """Relay pages after STOPS. One away for about that long pages on some runs and not on others."""
+    watched = yaml.safe_load((ROOT / "deploy/relay.hub.yaml").read_text())["pieces"]["watch"]
+    for t in day.OUTAGES:
+        gone = t.thing[1:].split() if t.thing[0] == "@" else []
+        for piece in gone:
+            if piece in watched and "relay" not in gone:  # with Relay away too, nobody is watching
+                assert t.lasts * day.MINUTE >= day.STOPS + 5 * day.MINUTE and t.expect, piece
 
 
 def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:

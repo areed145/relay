@@ -163,7 +163,7 @@ def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
         return False
     try:
         from .terminal import mount
-        from .tui import TABS
+        from .tui import MOVED, TABS
     except ImportError as e:
         log.warning("the terminal console needs the tui extra (%s); serving the web page only", e)
         return False
@@ -176,7 +176,7 @@ def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
         env={"RELAY_TOKEN": cfg.http.token} if cfg.http.token else {},
         token=cfg.http.token,
         sign_in=cfg.http.console_sign_in,
-        tabs=TABS,
+        tabs=[*TABS, *MOVED],
         limit=cfg.http.consoles,
     )
     return True

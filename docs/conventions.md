@@ -285,12 +285,15 @@ and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all s
 - A **splash banner** at launch: the piece's terminal logo mark beside its name in figlet, in the logo's colors.
   This is the only place brand colors appear. `--no-splash` skips it, and nothing prints off a terminal or with
   `NO_COLOR` set, so container logs and MCP's stdio stay clean.
-- **Numbered tabs**: `1` Home, then the piece's main lists, each switched by its digit. Tabs past the first five
-  have keys but stay out of the footer.
+- **Numbered tabs**: `1` Home, then the piece's main lists, each switched by its digit, or by `[` and `]`. The number is on
+  the tab, so it stays out of the footer.
+- **Home starts with what needs a look**, worst first, without the banner. Each line there that a tab has the rows of opens that tab
+  with a click or tap.
+- **Lists** put what is wrong first and leave out a column that is empty in every row.
 - **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece. Single letters act on the
-  selected row, and the footer shows only the keys that matter on the current tab.
+  selected row, and the footer shows only the keys that do something to it.
 - **A status line** above the footer: where the console is connected, who it acts as, and the result of the last
-  action.
+  action. On Home it says how many things need a look.
 - **Screen chrome** in the shared dark tokens above, with the accent on the header and the cursor row.
 
 The console reads through the same service or HTTP API as everything else and writes only the piece's own data.
