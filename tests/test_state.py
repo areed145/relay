@@ -76,6 +76,26 @@ def test_components_from_a_message() -> None:
     assert components_from(ha("binary_sensor.front_door", "on"), route, now=NOW + timedelta(days=1)) == []
 
 
+def test_a_value_said_again_keeps_when_it_changed() -> None:
+    """A reread, or a new attribute, gives an old value a new time (#320)."""
+
+    def said(changed: Any) -> dict[str, Any]:
+        env = ha("lock.front_door", "locked")
+        env.data["new_state"]["last_changed"] = changed
+        [c] = components_from(env, StateRoute(), now=NOW)
+        assert Component.decode(c.encode()) == c
+        return c.view(NOW)
+
+    long_ago = NOW - timedelta(hours=3)
+    v = said(long_ago.isoformat())
+    assert (v["time"], v["changed"]) == (NOW.isoformat(), long_ago.isoformat())
+    assert said("2026-12-20T17:00:00")["changed"] == long_ago.isoformat()  # no offset: UTC, as everywhere
+    assert all("changed" not in said(odd) for odd in (None, "", "a while ago", 7))
+    before = json.loads(components_from(ha("lock.front_door", "locked"), StateRoute(), now=NOW)[0].encode())
+    del before["changed"]  # as an older Relay stored it
+    assert Component.decode(json.dumps(before).encode()).changed is None
+
+
 def test_quality_downgrades_with_age_and_a_dead_source() -> None:
     [c] = components_from(
         ha("sensor.freezer_temperature", "-18", device_class="temperature"),

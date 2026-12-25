@@ -22,7 +22,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
 | `GET /api/traffic` | Message counts and rejects per source and kind |
-| `GET /api/state?site=` | Every entity's [live components](../explanation/state.md), with quality and age, and any that expired (`stale`) |
+| `GET /api/state?site=` | Every entity's [live components](../explanation/state.md), with quality, age and, if the source says it, when the value last `changed`, and any that expired (`stale`) |
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
 | `GET /api/sites` | Each site as this hub hears it: `online`, `quiet` or `unknown`, since when, last heartbeat and why, and `low_space` while it is running out of room. Empty at a leaf. |

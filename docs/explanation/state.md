@@ -15,6 +15,7 @@ Each component keeps:
 | `value` | The last value the source sent |
 | `source` | The service that sent it (`home-assistant`), so two sources can each contribute their own components to one Lattice id |
 | `time` | The source's time for it, not when Relay heard it |
+| `changed` | When the value became what it is, if the source says so. `time` also moves when an old value is only said again: read again by the bridge, or sent with a new attribute |
 | `quality` | `good`, `uncertain` or `bad` (below) |
 | `expires` | When it drops out of the entity unless it is refreshed |
 
