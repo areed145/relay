@@ -131,6 +131,10 @@ Helm asks Lattice which site a command's target is at, and, for an adapter with 
 is. It refuses when Lattice doesn't answer or the answer isn't one thing, and fails a command whose entity changed after
 it was asked for.
 
+Conn asks Helm what a person can ask of one thing, `GET /actions`, and forwards what they ask for as `POST /commands`
+([#33](https://github.com/areed145/relay/issues/33)). Helm decides whether it runs, waits or is refused. On a device its policy lists,
+the person's own approval is enough ([Helm's decision 1](https://areed145.github.io/helm/explanation/decisions/0001-own-approval/)).
+
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
 

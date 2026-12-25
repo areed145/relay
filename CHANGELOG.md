@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Asking for a command from Conn, on the architecture page (#33), and a person's own approval on the devices a Helm policy lists, in
+  the glossary and the plan (areed145/helm#37).
 - Helm's *confirmation* in the glossary and on the architecture page, and the kinds `control.command.confirmed` and
   `control.command.unconfirmed` (#56). Register them at the hub before Helm sends them.
 - A person is told when a piece of Ops OS stops (#37). `pieces.watch` names what the hub's Relay looks at. For most it publishes
