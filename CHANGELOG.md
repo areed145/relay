@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
 - How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
   `work.answer.pass`, which are asked over request and reply and never stored.
+- A terminal console in the browser can open with a person's own sign-in, and run as them until it runs out (#363). A piece passes
+  `people` to `mount`; without it nothing changes.
 - A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).
 - [At an oilfield](docs/ops-os/oilfield.md): which concepts hold at a field, which still assume a house, and what to build next (#357).
   The gaps page has the new ones as 23 to 28, and gap 11, Helm's safety line, is closed. Decision 2 says that a knock-on more
