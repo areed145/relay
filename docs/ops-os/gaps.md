@@ -1,7 +1,8 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
-from [what proven operations centers do](lessons.md). The numbers stay when a gap closes, because issues point at them.
+from [what proven operations centers do](lessons.md), and 23 to 28 from
+[checking the concepts against an oilfield](oilfield.md). The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
 ## Open
@@ -26,9 +27,6 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   behind raises nothing yet ([#293](https://github.com/areed145/relay/issues/293)).
 - **10. Systems of record.** ([#39](https://github.com/areed145/relay/issues/39)) Raising SAP notifications and shift logs is planned as a Dispatch step through a
   connector, but no connector exists.
-- **11. The safety line isn't written down.** ([#24](https://github.com/areed145/relay/issues/24)) Before Helm writes anything at work, it should state that it
-  never replaces safety instrumented systems or management of change, and that writes stay inside the approved network
-  zones. Shared sign-in (5) comes first too.
 
 **What proven operations centers have that Ops OS doesn't**
 
@@ -55,6 +53,16 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 - **22. Work has no shared status words.** ([#90](https://github.com/areed145/relay/issues/90)) A person's task and a machine's command report progress
   differently.
 
+**What an oilfield has that a house doesn't**
+
+- **23. One site's rules can decide for another.** ([#342](https://github.com/areed145/relay/issues/342)) Helm's policies and roles hold at every site it serves.
+- **24. An alarm can't go to whoever has that place.** ([#343](https://github.com/areed145/relay/issues/343)) Dispatch picks who hears by the kind of alarm, not by where it is.
+- **25. A mode is a whole site's.** ([#344](https://github.com/areed145/relay/issues/344)) One well in workover can't have its own.
+- **26. A hold isn't enough for work on equipment.** ([#345](https://github.com/areed145/relay/issues/345)) It covers one id, and someone else can lift it.
+- **27. A field's own control system.** ([#346](https://github.com/areed145/relay/issues/346), [#347](https://github.com/areed145/relay/issues/347) and [#348](https://github.com/areed145/relay/issues/348)) Relay can't read it, nothing says whose its alarms are, and Helm only
+  confirms an exact value.
+- **28. Nothing says how much is at stake.** ([#350](https://github.com/areed145/relay/issues/350)) Cases of one priority have no order by what they cost.
+
 ## Closed
 
 | Gap | What closed it |
@@ -64,6 +72,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 | 3. No rule for passing `correlation` along | [The rule](../explanation/envelope.md), which Dispatch and Helm follow ([#12](https://github.com/areed145/relay/issues/12)) |
 | 4. Nothing runs all seven together | The drills in `relay/drill/` ([#13](https://github.com/areed145/relay/issues/13)), which CI runs |
 | 9. No readings in the historian at home | The bridge that writes them to InfluxDB ([#38](https://github.com/areed145/relay/issues/38)) |
+| 11. The safety line isn't written down | [Helm's safety line](https://areed145.github.io/helm/explanation/safety/) ([#24](https://github.com/areed145/relay/issues/24)) |
 | 12. No one can tell stale data from fresh | Quality on every value, and sources and sites that say when they go quiet ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#110](https://github.com/areed145/relay/issues/110)) |
 | 14. No one is on watch | Rotas, and handovers that the next person accepts ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51); [decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)) |
 

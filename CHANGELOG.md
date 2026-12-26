@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- [At an oilfield](docs/ops-os/oilfield.md): which concepts hold at a field, which still assume a house, and what to build next (#357).
+  The gaps page has the new ones as 23 to 28, and gap 11, Helm's safety line, is closed. Decision 2 says that a knock-on more
+  urgent than its case rings, and how to keep an alarm apart (#340).
 - The kind `work.decision.made`, *decision* and *undecided* in the glossary, and decisions on the architecture page (#52). Register the
   kind at the hub before Dispatch sends it. The freezer drill checks that a cold kitchen's case can't be closed without one, and the
   outage drill that Seer finds what was decided last time.
