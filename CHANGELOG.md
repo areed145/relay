@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Ops OS roadmap says, for each piece, what is built, what is installed at the lake house and what is on (#324).
 - The kind `agents.hypothesis.posted`, *investigation*, *evidence* and *hypothesis* in the glossary, and Seer's look into each case on the
   architecture page (#67). Register the kind at the hub before Seer sends it. The outage drill checks that Seer looks into both of its
   cases by itself, and that Conn shows it.
