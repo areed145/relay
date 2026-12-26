@@ -385,7 +385,7 @@ the owner's API.
 - **Contract tests.** Every kind a piece publishes is checked against its registered schema, and every kind it
   consumes is parsed from a sample that matches the producer's schema. Every HTTP route a neighbor calls has a test
   that pins its shape.
-- **Drills.** The five drills in `relay/drill/` run every piece end to end on a site of its own; the **Drills**
+- **Drills.** The drills in `relay/drill/` run every piece end to end on a site of its own; the **Drills**
   workflow in Relay runs them on every pull request there and nightly against all seven `main` branches.
 - **The simulated day.** `relay/sim/lake` runs the lake's own files off the lake, on a fast clock, through a day of faults and a
   day of outages. The **Simulated day** workflow in Relay runs both each Monday against all `main` branches.
@@ -445,7 +445,7 @@ The [roadmap](ops-os/roadmap.md) is generated from the issues, so it can't drift
 - **Bugs start with a failing check.** A bug's pull request first adds the test or drill check that fails without
   the fix, then the fix.
 - **Drills are regression tests.** A change to how pieces work together (an API a neighbor calls, an event, a
-  trigger, a policy) keeps all five drills in `relay/drill/` passing. A new drill finding comes back as an issue
+  trigger, a policy) keeps every drill in `relay/drill/` passing. A new drill finding comes back as an issue
   with `source: drill`.
 - **Main stays green.** A test that fails on `main` is fixed the same day or has a P0 issue; a test is never skipped
   to get a pull request through.

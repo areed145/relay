@@ -67,7 +67,7 @@ class Phase:
 
 # The order phases are worked in. Drill fixes come first: reliability before new features.
 PHASES = [
-    Phase("Drill fixes", "All five drills in relay/drill/ pass, with each finding they raised turned into a check"),
+    Phase("Drill fixes", "Every drill in relay/drill/ passes, with each finding they raised turned into a check"),
     Phase(
         "Phase 1: Relay core",
         "Home Assistant events from both houses reach the hub and survive a link drop",

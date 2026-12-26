@@ -1,0 +1,28 @@
+# What the hub's Dispatch works itself: a site that went quiet, which the site can't say. PUT /api/setups/field.
+roles:
+  jo: [on-call]
+  sam: [on-call]
+
+on_call:
+  rotas:
+    on-call: [{people: [jo]}]
+
+paging:
+  escalation:
+    on-call: [{to: on-call}]
+
+processes:
+  quiet-site:
+    description: Find out why a site went quiet; closes when it is back
+    close_on: [cleared]
+    steps:
+      - {name: look, title: Find out why the site went quiet, role: on-call, sla: 1h}
+
+triggers:
+  - name: quiet-sites
+    open: "relay.*.site.quiet"
+    close: "relay.*.site.back"
+    process: quiet-site
+    key: [data.site]
+    title: "{data[site]} went quiet"
+    priority: high

@@ -1,0 +1,10 @@
+# The one Conn everybody uses, at the hub. It asks the hub's Dispatch, which has copies of the pad's cases.
+site: field
+viewer: jo
+http: {port: 8610}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8595"}
+  relay:    {url: "http://127.0.0.1:8596"}
+  dispatch: {url: "http://127.0.0.1:8600"}
+  seer:     {url: "http://127.0.0.1:8604"}
+panels: [triage, health, sites, sources, state, work, cases, alerts, answers]

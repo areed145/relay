@@ -106,6 +106,7 @@ nav:
       - Operate Relay: how-to/operate.md
       - Write a bridge: how-to/write-a-bridge.md
       - Onboard a site: how-to/onboard-a-site.md
+      - Let a site work alone: how-to/a-site-that-works-alone.md
       - Page people: how-to/page-people.md
       - Work on all seven repos: how-to/workspace.md
   - Reference:
@@ -141,6 +142,7 @@ nav:
           - 13. The mode is a reading: explanation/decisions/0013-the-mode-is-a-reading.md
           - 14. Pages to the browser: explanation/decisions/0014-pages-to-the-browser.md
           - 15. Who says that a piece stopped: explanation/decisions/0015-who-says-a-piece-stopped.md
+          - 16. A site owns its cases: explanation/decisions/0016-a-site-owns-its-cases.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

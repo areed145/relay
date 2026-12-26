@@ -1,0 +1,18 @@
+# Dispatch at the hub: it works the hub's own cases, and keeps copies of the pad's.
+site: field
+service: dispatch
+store: "sqlite:///${STATE}/dispatch.db"
+nats: {servers: ["nats://127.0.0.1:4228"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8600}
+sla: {sweep: 1s}
+on_call:
+  timezone: America/Chicago
+paging:
+  batch: 1s
+  sweep: 1s
+  settle: 1s
+sites:
+  pad7: {every: 1s}                # the pad has a Dispatch of its own
+
+lattice: {url: "http://127.0.0.1:8595", namespace: field}

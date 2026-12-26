@@ -1,0 +1,30 @@
+# The field namespace: what a pad's equipment register says exists and what empties what, loaded by tools/register.py.
+label: Field
+description: The equipment on each pad, what depends on what, and the readings on each.
+strict: true
+
+kinds:
+  site:      {label: Pad, color: "#8e7cc3"}
+  pump:      {label: Pump, color: "#3f8fb6"}
+  tank:      {label: Tank, color: "#7cc35b"}
+  generator: {label: Generator, color: "#e0a35b"}
+  tag:       {label: Reading, color: "#3fb6a8"}
+
+relations:
+  part_of:    {label: Part of, from: [tag, pump, tank, generator], to: [pump, tank, generator, site]}
+  emptied_by: {label: Emptied by, from: [tank], to: [pump], impact: upstream}
+
+identifiers:
+  element: {match: exact, unique: true}       # pad7/TANK
+  site:    {match: exact, unique: true}       # pad7
+  tag:     {match: exact, unique: true}       # TANK.level
+
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:       {parents: [pump, tank, generator], required: true}
+      pump:      {parents: [site], required: true}
+      tank:      {parents: [site], required: true}
+      generator: {parents: [site], required: true}

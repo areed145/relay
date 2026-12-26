@@ -51,7 +51,8 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 - **20. Nothing holds a case open until its review is done.** ([#85](https://github.com/areed145/relay/issues/85) and [#59](https://github.com/areed145/relay/issues/59)) A case can be declined or merged, and
   Sigint learns from it ([#84](https://github.com/areed145/relay/issues/84)). There is no post-incident flow.
 - **21. One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but sites
-  can't reach each other without the hub, and Dispatch, Helm and Conn assume they can reach theirs.
+  can't reach each other without the hub, and Helm and Conn assume they can reach theirs. A site with its own Dispatch works alone
+  ([decision 16](../explanation/decisions/0016-a-site-owns-its-cases.md)).
 - **22. Work has no shared status words.** ([#90](https://github.com/areed145/relay/issues/90)) A person's task and a machine's command report progress
   differently.
 

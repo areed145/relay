@@ -292,6 +292,8 @@ class Stack:
         self.sigint_state = f"sqlite:///{self.state}/sigint.db"
         self.http = httpx.Client(timeout=15, event_hooks={"request": [self._sign]})
         self.pager = Pager(self.ports["pager"], self.ports.get("mail"))
+        leaf = self.spec.get("leaf") or {}
+        self.leaf_pager = Pager(leaf["pager"]) if "pager" in leaf else None  # what the leaf's own Relay reaches
         self.link: Link | None = None
         self.report: dict[str, Any] = {"scenario": folder.name, "site": self.site}
         self.sigint: Sigint | None = None
@@ -398,6 +400,10 @@ class Stack:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
         tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "SIGINT_API_KEY": TOKEN}
+        if "dispatch" in (leaf or {}):  # the leaf works its own cases
+            self.ports["dispatch-leaf"] = leaf["dispatch"]
+            self._run("dispatch-leaf", [_bin("dispatch"), "-c", str(self.render("dispatch-leaf.yaml")), "serve"])
+            self._wait("dispatch-leaf", f"{self.url('dispatch-leaf')}/healthz")
         for piece in ("dispatch", "helm", "seer", "conn"):
             if piece in self.ports:
                 self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"], tokens)
@@ -408,6 +414,8 @@ class Stack:
         self._run("sigint", [_bin("sigint"), "serve", "--port", str(self.ports["sigint"])], env)
         self._wait("sigint", f"{self.url('sigint')}/health")
         self.pager.start()
+        if self.leaf_pager:
+            self.leaf_pager.start()
         up = ", ".join(
             f"{p.title()} :{self.ports[p]}"
             for p in ("lattice", "relay", "dispatch", "helm", "sigint", "seer", "conn")
@@ -436,6 +444,9 @@ class Stack:
             self.link.close()
         with contextlib.suppress(Exception):
             self.pager.stop()
+        if self.leaf_pager:
+            with contextlib.suppress(Exception):
+                self.leaf_pager.stop()
         if not self.args.state:
             shutil.rmtree(self.state, ignore_errors=True)
 
@@ -446,11 +457,18 @@ class Stack:
         section("Onboard the site")
         relays = [self.url("relay")] + ([f"http://127.0.0.1:{self.spec['leaf']['relay']}"] if self.spec.get("leaf") else [])
         urls = {p: self.url(p) for p in self.ports if p not in ("nats", "pager", "mail")} | {"relay": ",".join(relays)}
+        hub = onboard.Site(self.dir / "hub") if (self.dir / "hub").exists() else None  # when the site isn't the hub's to work
+        own = self.ports.get("dispatch-leaf")
         self._empty()
 
         def send(say: Callable[[str], None]) -> Any:
+            tokens = {"helm": ONBOARD, "sigint": TOKEN}
             try:
-                return onboard.Onboarding(self.onboarding, urls, {"helm": ONBOARD, "sigint": TOKEN}, say).run()
+                if hub:
+                    more = onboard.Onboarding(hub, urls, tokens, say).run()
+                    assert not more.warnings, more.warnings
+                to = urls | ({"dispatch": self.url("dispatch-leaf")} if own else {})
+                return onboard.Onboarding(self.onboarding, to, tokens, say).run()
             except onboard.OnboardError as e:
                 raise SystemExit(f"  ✗ {e}") from e
 
@@ -460,16 +478,19 @@ class Stack:
         again = send(lambda line: None)
         assert not again.warnings and again.lessons == self.lessons, (again.warnings, again.lessons)
         assert {r["result"] for r in again.assets} == {"unchanged"}, again.assets
-        for piece in ("dispatch", "helm"):
+        for piece in ("dispatch", "helm", "dispatch-leaf"):
             if piece in self.ports:
                 info = self.http.get(f"{self.url(piece)}/api/info").json()
-                assert info["setups"] == [self.onboarding.site] and not info.get("refused_events"), info
+                whose = hub if hub and piece == "dispatch" else self.onboarding
+                assert info["setups"] == [whose.site] and not info.get("refused_events"), info
         step("sent a second time, it changes nothing: no asset, no lesson twice")
         self.sigint = Sigint(self)
 
     def _empty(self) -> None:
         """Every piece starts knowing nothing of the site: what it does later, it was told over its API."""
-        assert self.http.get(f"{self.url('dispatch')}/api/info").json()["triggers"] == []
+        for piece in ("dispatch", "dispatch-leaf"):
+            if piece in self.ports:
+                assert self.http.get(f"{self.url(piece)}/api/info").json()["triggers"] == []
         assert self.http.get(f"{self.url('sigint')}/ops/assets").json() == []
         if "helm" in self.ports:
             assert self.http.get(f"{self.url('helm')}/api/policies").json() == []
@@ -514,31 +535,33 @@ class Stack:
             f"{self.url('conn')}/api/act", json={"action": action, "target": target, "viewer": viewer, "fields": fields}
         )
 
-    def cases(self, **q: Any) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = self.http.get(f"{self.url('dispatch')}/cases", params={"limit": 500, **q}).json()
+    def cases(self, dispatch: str = "dispatch", **q: Any) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = self.http.get(f"{self.url(dispatch)}/cases", params={"limit": 500, **q}).json()
         return out
 
-    def case(self, case_id: str) -> dict[str, Any]:
-        out: dict[str, Any] = self.http.get(f"{self.url('dispatch')}/cases/{case_id}").json()
+    def case(self, case_id: str, dispatch: str = "dispatch") -> dict[str, Any]:
+        out: dict[str, Any] = self.http.get(f"{self.url(dispatch)}/cases/{case_id}").json()
         return out
 
-    def case_for(self, alert_id: str, timeout: float = 30.0) -> dict[str, Any]:
+    def case_for(self, alert_id: str, timeout: float = 30.0, dispatch: str = "dispatch") -> dict[str, Any]:
         return dict(
             until(
                 f"Dispatch's case for alert {alert_id[:12]}",
-                lambda: next((c for c in self.cases() if (c.get("data") or {}).get("alert_id") == alert_id), None),
+                lambda: next((c for c in self.cases(dispatch) if (c.get("data") or {}).get("alert_id") == alert_id), None),
                 timeout,
             )
         )
 
-    def task(self, case_id: str, step_name: str, state: str | None = None, timeout: float = 30.0) -> dict[str, Any]:
+    def task(
+        self, case_id: str, step_name: str, state: str | None = None, timeout: float = 30.0, dispatch: str = "dispatch"
+    ) -> dict[str, Any]:
         return dict(
             until(
                 f"the {step_name} task on {case_id}",
                 lambda: next(
                     (
                         t
-                        for t in self.case(case_id).get("tasks", [])
+                        for t in self.case(case_id, dispatch).get("tasks", [])
                         if t["step"] == step_name and (state is None or t["state"] == state)
                     ),
                     None,
@@ -706,7 +729,7 @@ def ended(s: Stack) -> None:
     assert 0 < len(cases) < 500, len(cases)  # all of them, not a page of them
     counts = dict.fromkeys(ENDS, 0)
     for c in cases:
-        until(f"{c['id']}'s events to be sent", lambda c=c: all(h["sent"] for h in s.case(c["id"])["history"]))
+        until(f"{c['id']}'s events to be sent", lambda c=c: all(h.get("sent", True) for h in s.case(c["id"])["history"]))
         case = s.case(c["id"])
         for t in case["tasks"]:
             said = [h for h in case["history"] if h["kind"] in ENDS.values() and h["data"]["task_id"] == t["id"]]
