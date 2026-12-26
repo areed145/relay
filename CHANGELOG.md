@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   *follow-up* in the glossary, and looking back on the architecture page (#59). Register the kinds at the hub before Dispatch sends them.
   The outage drill checks that the outage asks Adam what he learned, and that his lesson shows on the next case about the panel; the
   freezer drill, that a short cold spell asks for nothing.
+- A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).
 - [At an oilfield](docs/ops-os/oilfield.md): which concepts hold at a field, which still assume a house, and what to build next (#357).
   The gaps page has the new ones as 23 to 28, and gap 11, Helm's safety line, is closed. Decision 2 says that a knock-on more
   urgent than its case rings, and how to keep an alarm apart (#340).

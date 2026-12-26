@@ -142,6 +142,9 @@ One alarm can be saved without sending the whole site: Sigint takes what it watc
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
+Conn's terminal console charts readings too. Sigint gives the past of each with the limits its alarms have (`GET /ops/history`), and which
+ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
+
 Everything else that can page a person or open a case shows on the same page in Conn, so nobody is told something they can't
 find. Sigint lists the alarms a site came with (`GET /ops/site-alarms`), and Dispatch its page rules and triggers
 (`GET /api/standing-rules`), such as "a door opened". Conn forwards a person's change to the owner, which keeps it beside the
