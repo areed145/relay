@@ -71,6 +71,10 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |
 | match decision | A person's ruling on a suggestion: join, keep apart. Survives every sync. | Lattice | | | approval, **verdict** |
 | mint, merge, split, retire | What can happen to an entity's id: created, joined with another, separated, ended. | Lattice | | `lattice.<site>.entity.*` | create, dedupe, delete |
+| edit | One or more changes a person made by hand in Lattice, with who and why: a value, a relation, a new entity, a retirement. It holds over every source through every load, and is taken back whole. | Lattice | `Edits` | | override, patch, correction (that is one kind of it) |
+| correction | An edit to a relation that a source sends: its dates or details. | Lattice | | | fix, amendment |
+| set aside | What a retired entity's records are: still sent by a source, and held back so that no load brings it back. | Lattice | | | ignored, blocked, deleted |
+| part | An entity that goes when the one it belongs to is retired, such as the status light of a network device. The ontology says which relations mean it, with `part`. | Lattice | | | child, component |
 
 ## Relay: messages
 
