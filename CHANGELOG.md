@@ -9,8 +9,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The pad drill (#352): a well pad with its own Relay, Sigint and Dispatch loses its link in the middle of a fault, goes on alone, and
   the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
-- How a site works alone (#89): decision record 16, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
+- How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
   `work.answer.pass`, which are asked over request and reply and never stored.
+- A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).
+- [At an oilfield](docs/ops-os/oilfield.md): which concepts hold at a field, which still assume a house, and what to build next (#357).
+  The gaps page has the new ones as 23 to 28, and gap 11, Helm's safety line, is closed. Decision 2 says that a knock-on more
+  urgent than its case rings, and how to keep an alarm apart (#340).
 - The kind `work.decision.made`, *decision* and *undecided* in the glossary, and decisions on the architecture page (#52). Register the
   kind at the hub before Dispatch sends it. The freezer drill checks that a cold kitchen's case can't be closed without one, and the
   outage drill that Seer finds what was decided last time.

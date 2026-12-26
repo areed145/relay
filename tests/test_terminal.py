@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import pytest
@@ -31,6 +32,7 @@ class Tiny(App):
     def compose(self):
         seen = [k for k in ("RELAY_TOKEN", "RELAY_NATS_PASSWORD") if k in os.environ]
         yield Static(f"args={sys.argv[1:]} secrets={seen} tz={os.environ.get('TZ')} links={os.environ.get('OPS_OS_LINKS')}")
+        yield Static(f"kept={os.environ.get('CONSOLE_KEPT')}.")
     def action_crash(self):
         raise RuntimeError("fell over")
 app = Tiny()
@@ -134,6 +136,20 @@ async def test_the_console_runs_without_the_servers_secrets(tmp_path: Path, monk
             f"ws://{at}/terminal/ws?width=200&tab=;reboot&tz=../etc/passwd", additional_headers=await cookie(at)
         ) as ws:
             assert "args=[]" in await screen(ws, "secrets=")  # only known tabs and zones reach the command
+
+
+async def test_a_console_starts_with_what_the_browser_kept(tmp_path: Path) -> None:
+    async with serving(tmp_path) as at:
+        signed = await cookie(at)
+
+        async def starts_with(kept: str) -> str:
+            async with connect(f"ws://{at}/terminal/ws?width=100&height=20&kept={quote(kept)}", additional_headers=signed) as ws:
+                drawn = await screen(ws, "kept=")
+                return drawn if "." in drawn.partition("kept=")[2] else drawn + await screen(ws, ".")
+
+        assert 'kept={"tags":["lake/a °F"]}.' in await starts_with('{"tags":["lake/a °F"]}')
+        for wrong in ("", "two\nlines", "nul\0", "x" * 6001):
+            assert "kept=None." in await starts_with(wrong)
 
 
 async def test_who_may_not_open_a_console(tmp_path: Path) -> None:

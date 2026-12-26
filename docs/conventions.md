@@ -312,6 +312,9 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
   console only shows things. `http.console_act` lets such a console act as the person the piece is configured for,
   though never approve a command.
 - **Addresses.** `/#<tab>` opens a tab, and the page keeps its address on the tab a person is on.
+- **What a browser keeps.** A console that has to remember how a person arranged it, and whose piece has nowhere for that, hands one
+  line of text to its page (`#keep:`), and starts with it the next time in that browser. Never a secret, and never what a piece
+  should know ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 - **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
   action has a key in the footer to tap.
 - **The switcher.** `0` (and `F9`, which a phone's key bar sends) lists the pieces and goes to one in the same browser tab.
@@ -361,7 +364,7 @@ the owner's API.
   scanning with push protection is on.
 - **SECURITY.md** says how to report a problem privately and which versions get fixes.
 - **Equipment.** Only Helm's adapters write to equipment, and Helm never replaces safety instrumented systems or
-  management of change ([#24](https://github.com/areed145/relay/issues/24)).
+  management of change: see [the safety line](https://areed145.github.io/helm/explanation/safety/).
 
 ## Observability
 

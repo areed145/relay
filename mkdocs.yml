@@ -93,6 +93,7 @@ nav:
       - Components: ops-os/components.md
       - Gaps: ops-os/gaps.md
       - Lessons: ops-os/lessons.md
+      - At an oilfield: ops-os/oilfield.md
       - Glossary: ops-os/glossary.md
       - Consoles: ops-os/consoles.md
       - Conventions: conventions.md
@@ -142,7 +143,8 @@ nav:
           - 13. The mode is a reading: explanation/decisions/0013-the-mode-is-a-reading.md
           - 14. Pages to the browser: explanation/decisions/0014-pages-to-the-browser.md
           - 15. Who says that a piece stopped: explanation/decisions/0015-who-says-a-piece-stopped.md
-          - 16. A site owns its cases: explanation/decisions/0016-a-site-owns-its-cases.md
+          - 16. A browser keeps how a person arranged a console: explanation/decisions/0016-a-browser-keeps-the-layout.md
+          - 17. A site owns its cases: explanation/decisions/0017-a-site-owns-its-cases.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

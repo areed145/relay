@@ -1,0 +1,60 @@
+# At an oilfield
+
+Ops OS runs at a house first. This page checks its concepts against an oilfield: which hold as they are, which still
+assume a house, and what to build first. It isn't a plan to install it at one.
+
+In short, **the loop holds and the rules about place don't**. A failure that fans out to hundreds of wells is one case with
+one page, and a person approves what changes equipment. But a house is one place, with one on-call person, one mode and one set of
+rules, and a field is many places with their own.
+
+## What was run
+
+In December 2026, on one machine, against the main branch of all seven pieces:
+
+- The [gas lift drill](https://github.com/areed145/relay/tree/main/drill/gas-lift): a compressor trips and 23 of 24 wells on it lose lift. It
+  passes: 25 alarms in 51 minutes, one case, one page, a restart that a second person approves, and a well with a
+  fault of its own kept apart.
+- The same field with 600 wells: 602 alerts, one case, one page. Reading the whole trip took Sigint 51 seconds, and Conn's pages took about a tenth of a second or less.
+- Two fields on one Helm, and an urgent alarm during a trip that somebody had already accepted.
+
+Many field sites on one hub, slow radio links and real field devices weren't tested.
+
+## Concept by concept
+
+| Concept | At a field | Verdict |
+|---|---|---|
+| **Things and relations** (Lattice) | The site's ontology names wells, units and headers, and says which way a failure travels | Holds |
+| **One failure, one case** (Sigint, Dispatch) | A trip that takes down 600 wells is one case with one page | Holds. A knock-on more urgent than the case now rings. One as urgent, such as gas during an urgent trip, needs listing under `apart` ([#340](https://github.com/areed145/relay/issues/340)) |
+| **Silence is a signal** (Relay) | A quiet source or site is an event of its own, and its cases say there is no news | Holds |
+| **Cases, triage, steps, handover** (Dispatch) | Accept, decline or merge; steps with time limits; a shift hands over and the next one accepts | Holds |
+| **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |
+| **People approve** (Helm) | An agent asks and never approves; a restart can need two people | Holds |
+| **Who hears** (Dispatch) | Picked by the kind of alarm. A field picks by route or area: whoever has that well | A house's ([#343](https://github.com/areed145/relay/issues/343)) |
+| **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
+| **Operating mode** (Relay, Sigint) | One for the whole site. One well is in workover while the rest run | A house's ([#344](https://github.com/areed145/relay/issues/344)) |
+| **Stopping commands** (Helm) | A hold on a compressor doesn't cover its valves, and someone else can lift it. Work on it needs both held until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
+| **Did it take effect** (Helm) | The value must be exactly what was asked. A choke asked for 40 % reads 39.8 | A house's ([#348](https://github.com/areed145/relay/issues/348)) |
+| **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
+| **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
+| **Readings** (Relay) | OPC UA and Sparkplug B, which Relay can't read yet. Sigint can read a historian | Missing ([#346](https://github.com/areed145/relay/issues/346)) |
+| **Sites that work alone** (all) | Relay buffers through a link drop. A site with its own Dispatch goes on with its cases and pages ([decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md)). A cut-off field has no commands of its own yet | Built in part, and proven in the pad drill ([#89](https://github.com/areed145/relay/issues/89)) |
+| **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
+| **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
+
+Scale is not what stands in the way of one field. What broke at 600 wells was two lists: Conn showed only the newest 50 cases ([#341](https://github.com/areed145/relay/issues/341)), and
+a case that affects more than 500 things says 500 ([#349](https://github.com/areed145/relay/issues/349)).
+
+## The safety line
+
+Shutdowns, trips and permissives stay in the field's own controllers and safety systems, which work without Ops OS. Helm
+adds a check on top of them and never stands in for one: see [Helm's safety line](https://areed145.github.io/helm/explanation/safety/).
+
+## What to build next
+
+1. **Rules and roles per site** ([#342](https://github.com/areed145/relay/issues/342)), together with shared sign-in ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands
+   rests on it.
+2. **Alarms by place** ([#343](https://github.com/areed145/relay/issues/343)) and **a mode for one thing** ([#344](https://github.com/areed145/relay/issues/344)). They decide whether the right person is
+   rung, and only when it matters.
+3. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
+4. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
+5. **Work on equipment** ([#345](https://github.com/areed145/relay/issues/345)) and **near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).

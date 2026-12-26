@@ -142,6 +142,9 @@ One alarm can be saved without sending the whole site: Sigint takes what it watc
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).
 
+Conn's terminal console charts readings too. Sigint gives the past of each with the limits its alarms have (`GET /ops/history`), and which
+ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
+
 Everything else that can page a person or open a case shows on the same page in Conn, so nobody is told something they can't
 find. Sigint lists the alarms a site came with (`GET /ops/site-alarms`), and Dispatch its page rules and triggers
 (`GET /api/standing-rules`), such as "a door opened". Conn forwards a person's change to the owner, which keeps it beside the
@@ -204,7 +207,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Piece | Reads | Does |
 |---|---|---|
 | Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. It still publishes every alert. |
-| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own, and lists what the case affects |
+| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects |
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too |
 | Conn | Dispatch: the case's `alerts` and `impact`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer |
 
@@ -269,7 +272,7 @@ field site and an operations center at work. Sites link to a hub and to each oth
 doesn't stop the rest, and any site can take over as hub ([#88](https://github.com/areed145/relay/issues/88)). Each site stays authoritative for its own
 subjects and chooses which cross; under limited bandwidth, alerts, commands and pages go before readings. A site with
 its own Dispatch works its own cases, link or no link, and pages its own people. The hub keeps copies and passes answers on
-([decision 16](explanation/decisions/0016-a-site-owns-its-cases.md), [#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes
+([decision 17](explanation/decisions/0017-a-site-owns-its-cases.md), [#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes
 back to equipment is a Helm command with its own approval, never an ordinary subscription. See
 [Sites and streams](explanation/topology.md).
 
@@ -291,6 +294,7 @@ The plan for Ops OS as a whole lives beside this page:
 - [Components](ops-os/components.md): what each of the seven pieces changes, with its issues.
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
 - [Lessons](ops-os/lessons.md): what operations centers, standards and decision platforms teach Ops OS.
+- [At an oilfield](ops-os/oilfield.md): which concepts hold at a field, and which still assume a house.
 
 Each piece's docs have the same three pages under Project, for its own share of the work.
 

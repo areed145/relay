@@ -1,4 +1,4 @@
-# 16. A site owns its cases, link or no link
+# 17. A site owns its cases, link or no link
 
 Accepted December 2026. Issue: [#89](https://github.com/areed145/relay/issues/89). Builds on
 [decision 1](0001-site-liveness.md) and [decision 8](0008-a-site-is-sent-to-its-owners.md).

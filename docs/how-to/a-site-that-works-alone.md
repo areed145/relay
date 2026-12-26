@@ -2,7 +2,7 @@
 
 A site that only has a Relay loses nothing while its link to the hub is down, but nobody hears of a problem there until the link is
 back. With its own Sigint and Dispatch it goes on finding problems, opening cases and paging people, and the hub shows its cases as
-before. [Decision 16](../explanation/decisions/0016-a-site-owns-its-cases.md) says how the two share the work, and the
+before. [Decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md) says how the two share the work, and the
 [pad drill](https://github.com/areed145/relay/tree/main/drill/pad) runs it with a link that really drops.
 
 You need a site that is already [a leaf](home-deployment.md#the-leaf-at-the-other-house), called `hewie` here, with `lake` as its hub.

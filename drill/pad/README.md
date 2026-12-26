@@ -3,7 +3,7 @@
 Ops OS at an oil field: a hub (`field`) with every piece but Helm, and a well pad (`pad7`) with a Relay, a Sigint and a Dispatch of its
 own. The link between them drops in the middle of a fault. The pad goes on finding problems, opening cases and paging people,
 and the hub has all of it when the link is back, once ([#89](https://github.com/areed145/relay/issues/89),
-[decision 16](../../docs/explanation/decisions/0016-a-site-owns-its-cases.md)).
+[decision 17](../../docs/explanation/decisions/0017-a-site-owns-its-cases.md)).
 
 ```
 pad7:   readings ─▶ Sigint ─▶ Relay ─▶ Dispatch ─▶ the pad's pager ─▶ Jo, or Sam
