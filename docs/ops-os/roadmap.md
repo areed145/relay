@@ -246,18 +246,31 @@ Nothing waiting.
 
 ## Where each piece stands
 
-Sigint and Lattice work on real data. Relay's core is solid and tested across a real link drop. Dispatch, Helm, Seer
-and Conn are tested first versions, so far only tested against stand-ins. None of the seven is running anywhere yet.
+From the records of what was installed, as of December 26, 2026. Three words, kept apart: **built** is merged, with its tests and drills passing;
+**installed** is on a house's own server; **on** is doing its job there.
 
-| Piece | Stands at | Its roadmap |
-|---|---|---|
-| Lattice | Version 0.2, used on real data; its own scale and governance phases are in its repo | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
-| Relay | Phase 1 built and tested across a real link drop; not running at the houses | [Relay](../project/roadmap.md) |
-| Sigint | Version 0.1, used on real data; alerts go out on Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
-| Dispatch | First cut, tested; deploy files checked against the hub config | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
-| Helm | First cut, tested; Home Assistant only against a fake server | [Helm](https://areed145.github.io/helm/project/roadmap/) |
-| Seer | First cut, tested; never run against a real model | [Seer](https://areed145.github.io/seer/project/roadmap/) |
-| Conn | First cut, tested against fakes and the real Dispatch, Helm and Seer | [Conn](https://areed145.github.io/conn/project/roadmap/) |
+Relay, Lattice, Sigint, Dispatch and Conn are installed and on at the lake house, since December 22. Relay is also on at
+the second house, Hewie, since December 23, and passes what Hewie's Home Assistant says to the lake. Nothing in Ops OS can
+switch a real device yet.
+
+| Piece | Built | At the lake house | Its roadmap |
+|---|---|---|---|
+| Lattice | Version 0.2; its own scale and governance phases are in its repo | On: knows both houses' devices | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
+| Relay | Phase 1, tested across a real link drop | On: the hub, with Hewie linked to it | [Relay](../project/roadmap.md) |
+| Sigint | Version 0.1, with alarms made and changed in Conn | On: watches the lake's alarms and sends its alerts through Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
+| Dispatch | Cases, on call, workflows, and steps for each alarm | On: opens cases and pages; the steps for each alarm aren't installed | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
+| Helm | Approvals, holds and confirmed commands; Home Assistant only against a pretend house | Not installed | [Helm](https://areed145.github.io/helm/project/roadmap/) |
+| Seer | Answers, lessons, drafts and a first look into each case; never run against a real model | Not installed | [Seer](https://areed145.github.io/seer/project/roadmap/) |
+| Conn | Cases, alarms, workflows, places and pages, and asking for a command | On: at home, and from anywhere behind Cloudflare Access; without commands | [Conn](https://areed145.github.io/conn/project/roadmap/) |
+
+Built, and waiting to be installed:
+
+| What | Built | Installed | On | What is left |
+|---|---|---|---|---|
+| Steps for each alarm ([#53](https://github.com/areed145/relay/issues/53)) | Yes | No | No | The next update at the lake |
+| A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | No | No | The next update at the lake |
+| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes, against a pretend house | No | No | Agreeing on the first real device; from outside the house, also [#265](https://github.com/areed145/relay/issues/265) |
+| Seer looking into each case ([#67](https://github.com/areed145/relay/issues/67)) | Yes, against a pretend house | No | No | A model to judge a real case |
 
 ## The path to running the home
 
@@ -288,5 +301,5 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
     then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Sigint's alarms are on Relay, so the later steps have real work. Being built now, side by side, are playbooks (step 5)
-and control from Conn (step 7). Seer's investigations (step 8) come after control.
+Playbooks (step 5), control from Conn (step 7) and Seer's investigations (step 8) are built and not installed: see
+[Where each piece stands](#where-each-piece-stands).
