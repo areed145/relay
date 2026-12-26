@@ -11,9 +11,9 @@ strict: true
 kinds:
   site:   {label: House, color: "#8e7cc3"}
   floor:  {label: Floor}
-  area:   {label: Area, description: A room or zone, as Home Assistant names it}
+  area:   {label: Room, description: A room or zone; Home Assistant calls it an area}
   device: {label: Device, description: "A device or service: in Home Assistant, on Proxmox, or entered by hand", color: "#5b8fe0"}
-  entity: {label: HA entity, description: One Home Assistant entity (a sensor, switch, ...), color: "#3fb6a8"}
+  entity: {label: Reading, description: One Home Assistant entity (a sensor, switch, ...), color: "#3fb6a8"}
 
 relations:
   part_of:    {label: Part of, from: [entity, area, floor], to: [device, floor, site]}

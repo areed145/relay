@@ -54,6 +54,48 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | severity | How bad a behavior is, from how far past normal it went. | Sigint | `Alert.severity` | `sigint.<site>.alert.*` | level, criticality |
 | priority | How soon someone must act. | Dispatch | `Priority` | `work.<site>.case.*` | urgency, importance |
 
+## What there is, at any site
+
+A namespace names its own entity kinds, such as `well` or `room`. Each one belongs to one of four classes, which are the same at a
+house and at an oilfield, so nothing outside a namespace has to know its kinds.
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| entity class | Which of the four an entity kind is: place, equipment, reading or group. Always *entity class*, because an alert has a class too. Lattice doesn't keep it yet ([lattice#109](https://github.com/areed145/lattice/issues/109)). | Lattice | | | category, base type, supertype |
+| place | Where things are: a house, a floor, a room, a field, a pad. Places sit inside places, to any depth. The top one is a site. | Lattice | | | location (for the entity), zone; area (that is one with a role) |
+| equipment | Something that does a job and can fail, hardware or software: a freezer, a server, a well, a compressor. | Lattice | | | machine, unit (as a class); asset or device in anything shared between pieces |
+| reading | One thing measured or set, about a place or equipment: the kitchen's temperature, whether a door is open, a well's casing pressure. What it says at one time is its *value*. Sigint calls one it reads a *tag*, and Relay calls the newest value of one a *component*; people read *reading* for both. On a limit's alert, `data.reading` has the newest value past the limit, with its unit, the limit and since when, so a page can say "57 °F, below 60". | Lattice, Sigint | | `data.reading` on `sigint.<site>.alert.*` | measurement, sample, sensor (for what it measures), point, signal, score |
+| group | Things that belong together for a reason other than where they are: a pumper's route. | Lattice | | | collection, set, system |
+
+What a relation means follows from the class at each end, whatever a namespace calls it:
+
+| From | To | Means | At a house | At a field |
+|---|---|---|---|---|
+| reading | equipment, or a place it `measures` | reading of | a freezer's temperature | a well's casing pressure |
+| place, equipment or reading | place | is in | the freezer in the garage | a well in the field |
+| equipment | equipment | part of | a fridge's compressor | a unit of the compression station |
+| anything | group | in the group | | a well on a route |
+
+A relation with `impact` says besides which one's failure reaches the other: `powered_by`, `lift_gas_from`. In a new ontology give each
+meaning a relation of its own, so that `impact` on *part of* doesn't also say that one failed well takes down its field.
+
+## Words for people
+
+Screens, pages and docs use the glossary's words, and these where code and messages have another:
+
+| People read | Code and messages say | Notes |
+|---|---|---|
+| thing | `entity` | Say what it is when you know: a well, a room. Never in a class name, a field or a subject. |
+| reading, value | `tag`, `component` | "The kitchen's temperature is 57 °F." |
+| room | the kind `area`, from Home Assistant | *Area* is a place or group whose alarms go to a role. |
+| alarm | alert class `alarm` | Someone must respond, so it opens a case or joins one. |
+| notice | alert class `alert` | Worth knowing, with nothing to do. It may send a quiet page, and never opens a case. |
+| log entry | alert class `event` | Kept, and nobody is told. |
+| no news | *quiet* site, *offline* source, *stale* value, `silent:` monitor | Never "fine". |
+| steps | `process` | "How cases are worked." |
+
+A house and a field show the same things: cases at both, with one alarm in each or hundreds.
+
 ## Lattice: identity
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
@@ -108,13 +150,12 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | detector | An algorithm that scores how unusual each sample is. | Sigint | `BaseDetector`, `StreamingDetector`, `DetectionResult` | | model (for a detector), algorithm |
 | score, threshold | A detector's number for one sample, and the number past which it flags. | Sigint | | | value, limit (a limit is Helm's or the control layer's) |
 | alert | Sigint's record that behavior left normal: opened, updated when severity rises, closed when it clears. The one message Sigint publishes. | Sigint | `Alert`, `AlertManager` | `sigint.<site>.alert.*` | **incident**, alarm (for the message), finding, notification, event (for an alert) |
-| alert class | What an alert asks of people (ISA-18.2): `alarm` (someone must respond, so Dispatch opens a case), `alert` (worth seeing), `event` (kept, no record). | Sigint | `AlarmRecord.class` | `data.class` | type, kind (for the class) |
+| alert class | What an alert asks of people (ISA-18.2): `alarm` (someone must respond, so Dispatch opens a case), `alert` (worth seeing), `event` (kept, no record). People read *alarm*, *notice* and *log entry*. | Sigint | `AlarmRecord.class` | `data.class` | type, kind (for the class) |
 | alarm | An alert of class `alarm`, and the ISA-18.2 alarm logic and KPIs Sigint computes. Never a separate message. | Sigint | `AlarmRecord`, `AlarmBook`, `AlarmStateMachine` | | alert (when you mean an alarm-class alert) |
 | condition | One limit on one reading that an alarm needs, joined with others by `all`, `any` and `not`. True once the reading has been past it for its own `on_delay`; *unknown* when the reading is silent. It is *met* when it is as the alarm needs it, which under `not` is false. | Sigint | `conditions` | `conditions` in alert payloads | rule (alone), clause, trigger, criterion |
 | alarm record | The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond. | Sigint | `AlarmRecord` | | alarm definition, alarm config |
 | asset | Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity. | Sigint | `Asset`, `AssetRegistry`, `LatticeAssets` | | equipment, device |
 | data source | Where Sigint reads tags from: PI, Kusto, InfluxDB, a file. | Sigint | `FrameSource`, `FileSource`, `PISource`, `KustoSource` | | source (alone: that is a message's publisher), feed |
-| reading | One value of a tag at one time. On a limit's alert, the newest one past the limit, with its unit, the limit and since when, so a page can say "57 °F, below 60". | Sigint | | `data.reading` on `sigint.<site>.alert.*` | measurement, sample (in text for people), score |
 | forecast | A monitor that alerts when a tag's trend will cross a threshold within its horizon, and the alert it opens, which says how long is left. | Sigint | `TrendForecaster` | `data.time_to_threshold_s` | prediction, projection, early warning |
 | knock-on | An alert that opened while something upstream of it, or its own forecast, was alerting. Sigint marks it `consequence_of` its root; a person's label can still say otherwise. | Sigint | | `data.consequence_of` | child alert, duplicate |
 | root | The first alert in a chain of knock-ons, and the entity it is about. What the marks point at, not a diagnosis. | Sigint | | `data.root_entity`, `data.root_correlation` | root cause (that is a conclusion), parent |
@@ -123,6 +164,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | explanation | Why an alert fired: the top contributing tags, the matched signature, the time to a limit. | Sigint | `Explanation` | `data.details` | root cause (that is a person's or Seer's conclusion), diagnosis |
 | story | The readings that belong beside an alert, on one time axis: why each is there, when it moved, and which moved first. An order in time, not a cause. | Sigint | `story` | | timeline, context, root cause |
 | health | A score for how an asset is doing, from its monitors. | Sigint | `HealthScore`, `HealthFactor` | | condition, status (for health) |
+| coverage | What would raise an alarm about a thing: its *value*, only its *silence*, *nothing*, or *can't tell* when Sigint doesn't answer. One that nothing watches never looks fine. Planned: Sigint knows it, and nothing serves it yet. | Sigint | | | watched (alone: say by what), monitored |
 
 ## Dispatch: work
 
@@ -148,12 +190,12 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | draft | A single alarm, or a change to a process, that is kept and does nothing, so it may be unfinished. | Sigint, Dispatch | `stage: draft` | | pending alarm, template |
 | trial | A single alarm that runs on live readings while nobody is told: Sigint lists when it would have gone off, until a person turns it on. *Trying* an alarm is different: that is on past readings, and saves nothing. | Sigint | `stage: trial`, `trial_until` | | test mode, silent mode, shadow (that is a monitor's) |
 | recipient rule | Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page. | Dispatch | `RecipientRule` | `work.<site>.recipient.*` | subscription, route, notification rule |
-| area | A place in Lattice whose alarms go to a role of its own, such as a pumper's route. A thing's own area has it, or else the nearest above it. | Dispatch | `AreaRule` | | route (that is one kind of place), zone, territory, region |
+| area | A place or group in Lattice whose alarms go to a role of its own, such as a pumper's route. A thing's own area has it, or else the nearest above it. | Dispatch | `AreaRule` | | room (that is what Home Assistant calls an area), route (that is one kind of group), zone, territory, region |
 | standing rule | A page rule or a trigger that Dispatch's config file or a site's setup brings, as a person sees it on a screen: what it hears, and whom it tells or which case it opens. | Dispatch | `StandingRule` | | automation, notification setting, system rule |
 | rule change | What a person changed about a standing rule: off, or for a page rule another role, no sound or other words. Kept in Dispatch beside the site's setup, which says the rest. *Restoring* the rule takes the change away. | Dispatch | `RuleChange` | `work.<site>.rule.*` | override (that is a rota's), mute, preference |
 | rota | Who holds a role when: shifts by the clock, a rotation, or both. An *override* puts someone else on for a while. | Dispatch | `OnCallConfig`, `Shift`, `Override` | `work.<site>.rota.*` | schedule (for people), roster |
 | on call | Holding a role right now, by its rota, an override or, without either, the role itself. | Dispatch | `OnCall` | | on watch, on duty, on shift (for a role) |
-| quiet page | A page for something to know and not to answer, such as a door that opened: once, without a sound, to the first level, and with no case of its own. | Dispatch | `PageRule.quiet` | `data.quiet` on `work.<site>.page.*` | note, notice, info alert |
+| quiet page | A page for something to know and not to answer, such as a door that opened: once, without a sound, to the first level, and with no case of its own. | Dispatch | `PageRule.quiet` | `data.quiet` on `work.<site>.page.*` | note, info alert; notice (that is an alert, which may send one) |
 | level | One rung of a queue's escalation: the role paged next when nobody has answered. | Dispatch | `Level` | `data.level` on `work.<site>.page.*` | tier, stage |
 | answered | Said of a page once someone claims, completes or triages what it is about. | Dispatch | | | acknowledged (of a page), seen |
 | mark | A line Dispatch puts on an open task for whoever holds it, such as a command that wasn't approved in time. | Dispatch | `Task.mark` | `work.<site>.task.marked` | note (that is a person's), flag |
@@ -211,6 +253,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
 | Conn action | A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, hand off or hand over work and answer a handover, ask Helm for a command, approve, reject, cancel, hold or lift, ask Seer. An allowlist. | Conn | `ACTIONS` | | command (that is Helm's), operation |
 | viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
+| status (of an entity) | One word for how a thing is, put together from what its owners answer. The worst first: *in alarm*, *knock-on*, *no news*, *can't tell* (an owner didn't answer), *notice*, *held back* (by its mode), *not watched*, *fine*. A place, a group or equipment with parts shows the worst of what is in it, and how many. Planned. | Conn | | | health (that is Sigint's score), state, condition, mark (that is Dispatch's) |
+| needs you | What waits for the viewer's own answer: cases and tasks they have or could claim, approvals they may give, handovers offered to them, and decisions and retrospectives they owe. Never a notice, nor someone else's case. | Conn | | | inbox, to-do, action items |
 
 ## Kinds on Relay
 
@@ -339,4 +383,8 @@ the owning piece, to do when it next touches the code. The checker reports the o
 | *panel* is a plug-in in Conn and a widget in the Lattice and Sigint terminal consoles | three consoles | Same idea, one box on a screen; listed for all three |
 | *component* is a Relay last value and the [Components](components.md) page about pieces | Relay | Rename the page's sense to *what each piece changes*; *component* means a last value |
 | Who did something is `actor`, `person`, `assignee`, `by`, `requested_by`, `asked_by` and `viewer` | every piece | Keep the verb-specific fields; on events always `by` for whoever caused it |
+| *alert* is everything Sigint raises and one of its three classes, and *event* is a published fact and another class | `sigint.alert.*` `data.class` | Proposed: the classes become `alarm`, `notice` and `log`, in a new schema version. Until then screens say *notice* and *log entry* |
+| *severity* is how far past normal an alert is (`info`, `warning`, `critical`) and what an alarm record's consequence is (`minor`, `major`, `severe`) | Sigint's `AlarmRecord.severity`, sites' `alarms.yaml` | Proposed: the record's becomes `consequence_level`, and the old name still reads |
+| A reading's entity kind is `entity` at the houses and `tag` at the drills' other sites, and `tag` is a position in the process in Lattice's plant example | each namespace's ontology | Keep the kinds, since ids and selectors rest on them, and give each its entity class |
+| *area* is Home Assistant's room and Dispatch's place with a role | the home ontology, Dispatch's `areas` | Keep both keys. The home kind's label becomes *Room* |
 | Lattice's own published subjects were drafted as `lattice.<namespace>.…` | the architecture page | The second token is always a site; the namespace goes in `data` (Release 1 does this) |

@@ -10,7 +10,7 @@ kinds:
   runway:   {label: Runway, color: "#e0a35b"}
   navaid:   {label: Navaid, description: An ILS localizer or glide slope, color: "#5b8fe0"}
   lighting: {label: Lighting circuit, description: A constant current regulator and the lights on its loop, color: "#e0d35b"}
-  tag:      {label: Monitor reading, description: One measured series from a facility's monitor, color: "#3fb6a8"}
+  tag:      {label: Reading, description: One measured series from a facility's monitor, color: "#3fb6a8"}
 
 relations:
   part_of: {label: Part of, from: [tag, navaid, lighting, runway], to: [navaid, lighting, site]}

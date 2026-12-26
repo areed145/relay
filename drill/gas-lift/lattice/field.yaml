@@ -15,7 +15,7 @@ kinds:
   compressor: {label: Compressor unit, description: One unit of a compression station, color: "#e07b5b"}
   route:      {label: Route, description: The wells one pumper looks after, color: "#c9b458"}
   well:       {label: Well, description: A gas lift well, color: "#5b8fe0"}
-  tag:        {label: Historian tag, description: One measured series in the historian (a PI point), color: "#3fb6a8"}
+  tag:        {label: Reading, description: One measured series in the historian (a PI point), color: "#3fb6a8"}
 
 relations:
   part_of:       {label: Part of, from: [tag, compressor, station, well, route], to: [compressor, station, well, site],

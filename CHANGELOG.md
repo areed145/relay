@@ -130,6 +130,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
+  a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's
+  status. *Reading* is now what is measured, and its *value* what it says. The home ontology's areas are labeled *Room*, and every
+  drill's readings *Reading*; no kind is renamed.
 - `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services
   (#354). `rpc.>` still shows the requests.
 - The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
