@@ -33,7 +33,7 @@ seer: seer/lessons.yaml
 
 A part you leave out leaves that piece alone. The folders in
 [`drill/`](https://github.com/areed145/relay/tree/main/drill) are working examples: a house, a gas lift field, an airport
-tower, a second house behind a hub, and an operations center.
+tower, a second house behind a hub, a well pad that works alone, and an operations center.
 
 | Part | What goes in it |
 |---|---|

@@ -17,7 +17,8 @@ without the hub, and a route:
       - {match: "work.hewie.page.*", page: true}
 ```
 
-Check that the bridge is on. The one in `deploy/relay.leaf.yaml` is `enabled` only when `HEWIE_WATCHES_LAKE` is `true` in `leaf.env`.
+Check that the bridge is on. The one in `deploy/relay.leaf.yaml` is `enabled` only when `HEWIE_WATCHES_LAKE` is `true` in `leaf.env`,
+and it goes to the phone in `HEWIE_PHONE`. The same switch has the site page when it hasn't heard the hub for 5 minutes.
 
 A phone's app usually needs the internet. If the site loses that together with the link, a page only gets out by something
 at the site, such as a siren or a light in Home Assistant.
@@ -86,5 +87,6 @@ Do the first four together, in a quiet moment. Until they are done, an alarm at 
 
 1. Finish or close the site's open cases. They stay in its store, and nobody sees them or is paged for them afterwards.
 2. Stop the site's own Dispatch and Sigint.
-3. At the hub, take the site out of `sites`, put `work.*.page.*` back, and send the site's setup to the hub's Dispatch and Sigint.
+3. At the hub, take the site out of `sites`, put `work.*.page.*` back, send the site's setup to the hub's Dispatch and Sigint, and put
+   back whatever you took out of their files.
    Between these two steps nobody works the site's alarms, so do them together.
