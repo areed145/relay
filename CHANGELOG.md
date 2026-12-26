@@ -16,7 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   outage drill that Seer finds what was decided last time.
 - The gaps pages, Relay's own roadmap and the Ops OS roadmap say what is closed and what is on at the houses after the lake's update of
   December 26 (#290).
-- The Ops OS roadmap says that Seer runs at the lake house, without its look into each case (#336).
+- The Ops OS roadmap says that Seer runs at the lake house, without a model or its look into each case (#336, #31).
 - The Ops OS roadmap says, for each piece, what is built, what is installed at the lake house and what is on (#324).
 - The kind `agents.hypothesis.posted`, *investigation*, *evidence* and *hypothesis* in the glossary, and Seer's look into each case on the
   architecture page (#67). Register the kind at the hub before Seer sends it. The outage drill checks that Seer looks into both of its
@@ -142,6 +142,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as
+  Dispatch does (#334).
 - The simulated days have a person who does an alarm's steps in time, since the lake's alarms now have steps with a time limit. Once,
   they accept and do nothing more, and the phone must ring once that the step is overdue (#331).
 - The outage drill waits for Adam's page about his next step before it cuts the link. That page can be some seconds late when the alarm was
