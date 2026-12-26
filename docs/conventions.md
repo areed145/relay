@@ -307,7 +307,9 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
 - **A process per page.** Each open page runs its own `<piece> --url <itself>`, which gets the piece's token and none of
   its other secrets. A limit keeps a busy day from filling the host.
 - **Sign-in.** With a token configured, a browser gives it once and keeps a signed cookie for that console only. A
-  deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token.
+  deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token. Where people sign in to the
+  piece with a provider, `mount(people=...)` opens the console with that sign-in instead: it runs as that person, and ends when
+  their sign-in does. The page then signs in again and carries on in the same tab, so a tab keeps nothing that matters only in memory.
 - **Open means read-only.** Without a sign-in, or without a token to sign in with, nobody has said who they are, so the
   console only shows things. `http.console_act` lets such a console act as the person the piece is configured for,
   though never approve a command.

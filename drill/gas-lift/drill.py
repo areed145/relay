@@ -339,7 +339,9 @@ def drill(s: Stack) -> int:
         low = pd.DataFrame({tag: 700.0}, index=pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min"))
         [new] = [e for e in sg.replay(low, None, None) if e.asset == well.lower()]
         case = case_for(new.id)
-        return s.case(case["id"]), until(f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None))
+        return s.case(case["id"]), until(
+            f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None)
+        )
 
     case, page = goes_low("GL-25")
     assert page["service"] == "south_pumper" and case["area"]["role"] == "south-pumper", (page, case["area"])
@@ -347,7 +349,7 @@ def drill(s: Stack) -> int:
     os.killpg(s.procs["lattice"].pid, signal.SIGTERM)
     s.procs["lattice"].wait(10)
     case, page = goes_low("GL-03")
-    assert page["service"] == "field_operator" and case["area"].get("why") == "Lattice didn't say where it is", (page, case["area"])
+    assert page["service"] == "field_operator" and case["area"].get("why") == "Lattice didn't say where it is", page
     step(f"Lattice stopped, so GL-03's alarm rang {page['service']}, who is always there; its case says: {case['area']['why']}")
     report["areas"] = {"route_page": "south_pumper", "lattice_down_page": page["service"]}
 
