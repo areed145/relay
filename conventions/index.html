@@ -1,0 +1,3940 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The messaging layer: one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.">
+      
+      
+      
+        <link rel="canonical" href="https://areed145.github.io/relay/conventions/">
+      
+      
+        <link rel="prev" href="../ops-os/consoles/">
+      
+      
+        <link rel="next" href="../tutorials/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Conventions - Relay</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=DM+Sans:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"DM Sans";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ops-os-conventions" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Relay" class="md-header__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Relay
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Conventions
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ops-os/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Ops OS
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../how-to/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Explanation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Relay" class="md-nav__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    Relay
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ops OS
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ops OS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/lessons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ops-os/consoles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consoles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repository
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#developer-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Developer kit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-service-three-doors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One service, three doors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        APIs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="APIs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ids-and-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ids and time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UI
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web console
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#terminal-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminal console
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observability
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#versioning-and-releases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versioning and releases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#work-tracking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work tracking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-a-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking a repo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-pieces-differ-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where pieces differ today
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../how-to/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/home-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the home deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/operate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/write-a-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/onboard-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboard a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/page-people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Page people
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work on all seven repos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Principle and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/envelope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The envelope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subjects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sites and streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/bridges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bridges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last values and liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0001-site-liveness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Site liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0002-one-failure-one-case/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. One failure is one case
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0003-home-from-the-entity-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. The home starts from the entity service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0004-dispatch-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Dispatch decides who is paged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0005-terminal-consoles-in-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Terminal consoles in the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0006-who-is-asking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Who is asking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0007-a-handover-is-an-offer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. A handover is an offer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0008-a-site-is-sent-to-its-owners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. A site is sent to its owners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0009-one-key-to-another-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. One key goes to another piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0010-a-person-has-several-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. A person has several channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0011-an-alarm-on-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. An alarm made on a screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0012-history-stays-in-the-streams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. History stays in the streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0013-the-mode-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. The mode is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0014-pages-to-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Pages to the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/decisions/0015-who-says-a-piece-stopped/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Who says that a piece stopped
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project/gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repository
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#developer-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Developer kit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-service-three-doors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One service, three doors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        APIs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="APIs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ids-and-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ids and time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UI
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web console
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#terminal-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminal console
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observability
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#versioning-and-releases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versioning and releases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#work-tracking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work tracking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-a-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking a repo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-pieces-differ-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where pieces differ today
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ops-os-conventions">Ops OS conventions<a class="headerlink" href="#ops-os-conventions" title="Permanent link">&para;</a></h1>
+<p>The <a href="../ops-os/">architecture</a> says what each piece owns and how the pieces talk. This page says how each piece is
+built, so that all seven feel like one system to the person running them and to the agent changing them.</p>
+<p>It describes the target: clean, consistent code and one way of working across the seven, not a record of how any
+one piece happens to work today. It starts from what Sigint and Lattice proved on real data and the choices the five
+newer pieces made. Where a piece falls short, that is a gap to fix, not a reason to bend the rule.
+<code>tools/check_conventions.py</code> checks the parts a script can see (see <a href="#checking-a-repo">Checking a repo</a>), and
+<a href="#where-pieces-differ-today">Where pieces differ today</a> lists the rest.</p>
+<p>A piece may break a rule for a reason it writes down as a <a href="#decisions">decision record</a>. When a convention changes,
+change this page first, then the pieces.</p>
+<h2 id="repository">Repository<a class="headerlink" href="#repository" title="Permanent link">&para;</a></h2>
+<p>Every repo has the same shape:</p>
+<div class="highlight"><pre><span></span><code>&lt;piece&gt;/
+├── src/&lt;piece&gt;/              the package, with py.typed
+│   ├── service.py            the one service class (see "One service, three doors")
+│   ├── app.py                HTTP API
+│   ├── mcp_server.py         MCP server
+│   ├── cli.py                the command
+│   ├── settings.py           configuration models
+│   ├── migrations/           numbered SQL migrations
+│   └── static/               the web console
+├── tests/
+├── docs/                     MkDocs site, organized by Diátaxis (see "Docs")
+├── examples/                 sample configs, one per deployment shape
+├── .devcontainer/            the shared dev container (see "Developer kit")
+├── .vscode/                  shared settings, extensions, tasks and launch configs
+├── .claude/                  Claude Code settings, hooks and skills
+├── .mcp.json                 the piece's own MCP server, for Claude Code
+├── .github/
+│   ├── workflows/ci.yml      lint, types, tests, docs
+│   ├── workflows/claude.yml  @claude on issues and pull requests (and claude-review.yml)
+│   ├── workflows/docs.yml    publish the docs site
+│   ├── workflows/release.yml build and push the image on a tag
+│   ├── dependabot.yml
+│   ├── pull_request_template.md
+│   └── ISSUE_TEMPLATE/
+├── CLAUDE.md                 guiding principle, Ops OS section, the repo's own conventions
+├── README.md                 with the "Part of Ops OS" section
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── LICENSE
+├── Dockerfile
+├── Makefile
+├── .pre-commit-config.yaml
+├── mkdocs.yml
+└── pyproject.toml
+</code></pre></div>
+<ul>
+<li><strong>Default branch</strong> is <code>main</code>. Work happens on branches and lands by pull request.</li>
+<li><strong>Make targets</strong> are the same everywhere, so nobody has to learn a repo before working in it: <code>make install</code>
+  (editable install with <code>dev</code> and <code>docs</code>), <code>make lint</code> (<code>ruff check</code> and <code>ruff format --check</code>), <code>make types</code>
+  (<code>mypy</code>), <code>make test</code> (<code>pytest -q</code>), <code>make docs</code> (<code>mkdocs build --strict</code>), <code>make check</code> (all four) and
+  <code>make demo</code>. CI runs the same commands, never its own variants.</li>
+<li><strong>Pre-commit</strong> runs <code>ruff check --fix</code> and <code>ruff format</code> before every commit.</li>
+<li><strong>README</strong> has, in this order: the guiding sentence, what it does in a paragraph, a quick start (<code>pip install</code>
+  and <code>&lt;piece&gt; demo</code>), links to the docs, and "Part of Ops OS".</li>
+<li><strong>Issues and pull requests</strong> use the same templates in every repo. Labels are the shared set: <code>bug</code>,
+  <code>enhancement</code>, <code>documentation</code>, <code>roadmap</code>, and one label per piece (<code>lattice</code>, <code>relay</code> and so on) so Relay's
+  roadmap issues can name the repo where the work lands.</li>
+<li><strong>CLAUDE.md</strong> has the guiding principle, the Ops OS section (identical across the seven apart from the piece's own
+  paragraph) and the repo's own conventions, and points here for everything shared.</li>
+</ul>
+<h2 id="developer-kit">Developer kit<a class="headerlink" href="#developer-kit" title="Permanent link">&para;</a></h2>
+<p>Every repo carries the same developer kit, so a person in VS Code and Claude Code in a terminal get the same
+environment, commands and guard rails in all seven. Its source is <code>tools/devkit/</code> in Relay's repo, and
+<code>tools/sync_devkit.py</code> writes it into each repo; change it there and sync, never in one repo alone.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>tools/sync_devkit.py<span class="w"> </span>--siblings<span class="w">           </span><span class="c1"># write the kit into the seven repos cloned side by side</span>
+python<span class="w"> </span>tools/sync_devkit.py<span class="w"> </span>--siblings<span class="w"> </span>--check<span class="w">   </span><span class="c1"># exit 1 if any repo has drifted</span>
+</code></pre></div>
+<p>To set up a machine with all seven, see <a href="../how-to/workspace/">Work on all seven repos</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.devcontainer/</code></td>
+<td>Python 3.13, <code>nats-server</code>, NATS JetStream on <code>localhost:4222</code>, Postgres on <code>localhost:5432</code>, <code>uv</code>, pre-commit, the GitHub CLI and Claude Code. It mounts the folder that holds the repo, so the other repos cloned beside it are there too, and in a Codespace it clones them.</td>
+</tr>
+<tr>
+<td><code>ops-os.code-workspace</code>, <code>tools/ops-os.sh</code></td>
+<td>Written beside the seven by Relay's <code>tools/ops-os.sh setup</code>: one VS Code window over all seven, each folder with its own <code>.venv</code>, with tasks that clone and pull them, create each venv, run any Make target in every repo, run the drills, report the conventions and sync the kit. See <a href="../how-to/workspace/">Work on all seven repos</a>.</td>
+</tr>
+<tr>
+<td><code>.vscode/</code></td>
+<td>The interpreter in <code>.venv</code>, ruff as formatter (formatting only the lines you changed until a repo is formatted), mypy, pytest, the YAML schema for <code>mkdocs.yml</code>, recommended extensions, a task per Make target and launch configs for <code>serve</code>, <code>demo</code> and the terminal console.</td>
+</tr>
+<tr>
+<td><code>Makefile</code></td>
+<td>The targets under <a href="#repository">Repository</a>, plus <code>fix</code>, <code>serve-docs</code>, <code>serve</code>, <code>mcp</code> and <code>conventions</code> (this page's checker on the one repo).</td>
+</tr>
+<tr>
+<td><code>.pre-commit-config.yaml</code></td>
+<td><code>ruff check --fix</code> and <code>ruff format</code> on staged files, and basic file hygiene.</td>
+</tr>
+<tr>
+<td><code>.claude/settings.json</code></td>
+<td>Hooks: after Claude edits a Python file, ruff applies its safe fixes and reports what's left; before <code>git commit</code>, ruff, mypy and pytest must pass or the commit is blocked. Permissions allow the Make targets without a prompt.</td>
+</tr>
+<tr>
+<td><code>.claude/skills/</code></td>
+<td><code>/check</code>, <code>/ship</code> (the definition of done and the pull request), <code>/release</code>, <code>/add-route</code> (one service, three doors), <code>/add-subject</code> (a new event on Relay) and <code>/new-plugin</code>.</td>
+</tr>
+<tr>
+<td><code>.mcp.json</code></td>
+<td>The piece's own MCP server over stdio from <code>.venv</code>, so Claude can read real state while it builds.</td>
+</tr>
+<tr>
+<td><code>CLAUDE.md</code></td>
+<td>The "Working here" section: a short list of the commands, the definition of done and how work is tracked, pointing here for the rest; the same in all seven.</td>
+</tr>
+<tr>
+<td><code>.github/ISSUE_TEMPLATE/</code>, <code>pull_request_template.md</code></td>
+<td>Bug and gap forms that ask for where it was seen and when it is done, and a pull request template that links its issue and checks the definition of done.</td>
+</tr>
+<tr>
+<td><code>.github/workflows/triage.yml</code></td>
+<td>Labels a new issue <code>needs triage</code> and takes the label off once it has a type and a priority (see <a href="#work-tracking">Work tracking</a>).</td>
+</tr>
+<tr>
+<td><code>.github/workflows/claude.yml</code>, <code>claude-review.yml</code></td>
+<td><code>@claude</code> in an issue or pull request answers or makes the change, and every pull request gets a review against <code>CLAUDE.md</code> and this page. Both need the Claude GitHub App on the repo and a <code>CLAUDE_CODE_OAUTH_TOKEN</code> or <code>ANTHROPIC_API_KEY</code> secret, and skip without one.</td>
+</tr>
+</tbody>
+</table>
+<p>The hooks and the commit check apply ruff and mypy only where <code>pyproject.toml</code> configures them, so a repo that
+hasn't adopted them yet isn't blocked on findings it never had; adopting them is the gap to close.</p>
+<h2 id="stack">Stack<a class="headerlink" href="#stack" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Python 3.11 or later, typed throughout. <code>mypy --strict</code> and <code>ruff</code> (line length 130, rules <code>E F W I B UP</code>, and <code>ruff format</code>) pass on every commit.</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td>FastAPI on uvicorn. Request and response bodies are Pydantic models.</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>An MCP server built with FastMCP, started with <code>&lt;piece&gt; mcp</code> (stdio by default, <code>--transport http</code> to serve it).</td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>Relay's client, the only code shared between pieces: <code>relay.client</code>, <code>relay.envelope</code>, <code>relay.registry</code> and <code>relay.subjects</code>.</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>One small database wrapper: SQLite for local runs and <code>memory</code> for tests, Postgres at a hub, picked by a URL such as <code>sqlite:///var/lib/&lt;piece&gt;/&lt;piece&gt;.db</code>. SQL is written once. See <a href="#data">Data</a>.</td>
+</tr>
+<tr>
+<td>Packaging</td>
+<td><code>pyproject.toml</code> with hatchling, a package under <code>src/&lt;piece&gt;</code>, a <code>py.typed</code> marker, one console script named after the piece, and extras (<code>dev</code>, <code>docs</code>, <code>tui</code>) for what a server doesn't need.</td>
+</tr>
+<tr>
+<td>Plug-ins</td>
+<td>Anything a deployment adds at the edges is a plug-in under a <code>&lt;piece&gt;.&lt;things&gt;</code> entry-point group, such as <code>relay.bridges</code>, <code>dispatch.triggers</code>, <code>helm.adapters</code> and <code>conn.panels</code>. The core never imports a plug-in by name.</td>
+</tr>
+<tr>
+<td>Domain</td>
+<td>No plant, house or equipment knowledge in code. Sites, kinds, ontologies, processes, policies, routes and panels are configuration.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="one-service-three-doors">One service, three doors<a class="headerlink" href="#one-service-three-doors" title="Permanent link">&para;</a></h2>
+<p>Each piece has one service class that holds every operation (<code>DispatchService</code>, <code>HelmService</code> and so on). The HTTP
+API, the MCP server, the command line and the consoles all call it and add nothing of their own, so an operation
+behaves the same whoever asks, and is tested once.</p>
+<p>A person-facing tool and a remote one use the same calls: the terminal console runs against a local store or, with
+<code>--url URL</code>, against a running server over its HTTP API.</p>
+<h2 id="apis">APIs<a class="headerlink" href="#apis" title="Permanent link">&para;</a></h2>
+<h3 id="http">HTTP<a class="headerlink" href="#http" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Paths.</strong> Everything a program calls lives under <code>/api/</code>: plural nouns in lower case with hyphens
+  (<code>/api/cases</code>, <code>/api/cases/{id}/tasks</code>). An action that isn't a create, read, update or delete is a <code>POST</code> to a
+  verb under the thing (<code>/api/commands/{id}/approve</code>). Lattice scopes everything under a namespace,
+  <code>/api/ns/{ns}/...</code>; the other pieces scope by site in the query string. Only <code>/</code> (the console), <code>/web</code> (the
+  web page), <code>/terminal/*</code> (what the served console runs on), <code>/m/</code> (a phone page, where a piece has one), <code>/healthz</code>, <code>/readyz</code>, <code>/metrics</code>, <code>/docs</code> and static files sit outside <code>/api/</code>.</li>
+<li><strong>Fields</strong> are <code>snake_case</code> in JSON. Times and ids follow <a href="#ids-and-time">Ids and time</a>.</li>
+<li>
+<p><strong>Errors</strong> use FastAPI's shape, <code>{"detail": "..."}</code>, with a message a person can act on ("kind 'x.y' is not
+  registered", not "KeyError"). Status codes:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>The request makes no sense</td>
+</tr>
+<tr>
+<td>401</td>
+<td>No token, or a bad one</td>
+</tr>
+<tr>
+<td>403</td>
+<td>A good token that may not do this</td>
+</tr>
+<tr>
+<td>404</td>
+<td>No such thing</td>
+</tr>
+<tr>
+<td>409</td>
+<td>It conflicts with the current state, such as approving a command that already ran</td>
+</tr>
+<tr>
+<td>415</td>
+<td>A body that isn't JSON</td>
+</tr>
+<tr>
+<td>422</td>
+<td>A body or payload that fails its schema, with the list of errors in <code>detail</code></td>
+</tr>
+<tr>
+<td>502</td>
+<td>A neighbor this call needed failed</td>
+</tr>
+<tr>
+<td>503</td>
+<td>Not ready, such as not connected to NATS</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Changes to a kept thing</strong> that people edit name the version they change (<code>?version=3</code>), and get 409 when it isn't the
+  current one. The same change again is not an error. A new thing is sent without a version
+  (<a href="../explanation/decisions/0011-an-alarm-on-its-own/">decision 11</a>).</p>
+</li>
+<li><strong>Paging.</strong> Every list takes <code>limit</code>, with a default and a cap (<code>Query(100, ge=1, le=1000)</code> is typical), and
+  either <code>offset</code> for tables a person pages through or <code>since</code> (a time or a sequence number) for feeds read in
+  order. A list that pages by offset returns <code>{"items": [...], "total": n}</code>.</li>
+<li><strong>Versioning.</strong> The HTTP API grows by adding: new fields, new routes, new optional parameters. A change that would
+  break a caller adds a new route beside the old one, and the old one stays until no piece calls it.
+  <code>GET /api/info</code> returns the piece's <code>name</code>, <code>version</code> and public config.</li>
+<li><strong>Docs.</strong> Every route has a summary, shows in the OpenAPI page at <code>/docs</code>, and is in the piece's API reference.</li>
+</ul>
+<h3 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h3>
+<p>Tools are verbs on the service (<code>list_cases</code>, <code>request_command</code>, <code>ask</code>), take and return the same shapes as the
+HTTP API, and say in their description what they change. Agents may read and request. Anything that needs a
+person's say, such as approving a Helm command, is not an MCP tool.</p>
+<h3 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h3>
+<p>One command per piece, with the same verbs everywhere:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;piece&gt;</code></td>
+<td>Opens the terminal console, where the piece has one; otherwise prints help</td>
+</tr>
+<tr>
+<td><code>&lt;piece&gt; serve</code></td>
+<td>Runs headless: the HTTP API, the terminal console in the browser, the web page and background work</td>
+</tr>
+<tr>
+<td><code>&lt;piece&gt; mcp</code></td>
+<td>Serves agents over MCP</td>
+</tr>
+<tr>
+<td><code>&lt;piece&gt; demo</code></td>
+<td>Runs alone with an embedded store and sample data</td>
+</tr>
+<tr>
+<td><code>&lt;piece&gt; check</code></td>
+<td>Validates a config file without starting anything</td>
+</tr>
+</tbody>
+</table>
+<p>Scripting commands print tables for a person and take <code>--json</code> for a program. Commands that read a config take
+<code>--config</code> (<code>&lt;PIECE&gt;_CONFIG</code>), and commands that talk to a running piece take <code>--url</code> and <code>--token</code> (<code>&lt;PIECE&gt;_URL</code>,
+<code>&lt;PIECE&gt;_TOKEN</code>). Help uses rich-argparse in the shared colors.</p>
+<h2 id="messages">Messages<a class="headerlink" href="#messages" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Envelope.</strong> Every message on Relay uses the <a href="../explanation/envelope/">envelope</a>: <code>id</code>, <code>source</code>, <code>kind</code>,
+  <code>schema</code>, <code>time</code>, <code>sent</code>, <code>entities</code>, <code>correlation</code> and <code>data</code>. Build it with <code>relay.envelope</code>; never write the
+  JSON by hand.</li>
+<li><strong>Subjects</strong> are <code>&lt;domain&gt;.&lt;site&gt;.&lt;kind&gt;.&lt;event&gt;</code> (<a href="../explanation/subjects/">Subjects</a>). Each piece publishes
+  under one domain of its own: <code>lattice</code>, <code>sigint</code>, <code>work</code> (Dispatch), <code>control</code> (Helm) and <code>agents</code> (Seer). Events
+  are past-tense verbs: <code>opened</code>, <code>closed</code>, <code>requested</code>, <code>approved</code>, <code>given</code>.</li>
+<li><strong>Schemas.</strong> Each kind a piece publishes has a Pydantic model and a registered JSON Schema version
+  (<a href="../explanation/schemas/">Schemas</a>). A version never changes once something consumes it; a breaking change is a
+  new version.</li>
+<li><strong>Outbox.</strong> Every change writes its event with <code>Outbox.record</code> in the same transaction as the change. A
+  background task publishes the outbox to Relay and marks rows sent. Nothing publishes directly, so a change and its
+  event can't disagree.</li>
+<li><strong>Correlation.</strong> A message caused by another carries the cause's <code>correlation</code>, or its <code>id</code> if it had none
+  (<code>Envelope.reply()</code> does this). A piece that stores something started by a message stores that correlation with
+  it and puts it on every message it publishes about that thing, so an alert, its case, the case's tasks, a Seer
+  answer and a Helm command share one value. Something started by a person starts a new correlation.</li>
+<li><strong>Consuming.</strong> A consumer is idempotent on the envelope <code>id</code>, reads <code>schema</code> before <code>data</code>, and ignores fields it
+  doesn't know.</li>
+</ul>
+<h2 id="names">Names<a class="headerlink" href="#names" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>One word, one meaning.</strong> The <a href="../ops-os/glossary/">glossary</a> has every domain word, the piece that owns it, its
+  class or schema, its subjects and the words not to use. Name classes, fields, routes, subjects and screens from it.</li>
+<li><strong>A new word gets a row first.</strong> A new term, class in <code>models.py</code> or kind is added to the glossary in the same pull
+  request, owned by the piece whose question it answers.</li>
+<li><strong>Qualify a shared word.</strong> Where two pieces need one word, say whose: <em>entity kind</em> and <em>message kind</em>, <em>record
+  source</em> and <em>data source</em>, <em>command action</em> and <em>Conn action</em>.</li>
+</ul>
+<h2 id="ids-and-time">Ids and time<a class="headerlink" href="#ids-and-time" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Lattice ids are the only keys shared between pieces.</strong> A message, alert, case, command and lesson point at
+  entities by Lattice id, never by a tag name, a device id or a row number.</li>
+<li><strong>A piece's own ids</strong> are a short prefix and a ULID from <code>relay.new_id()</code>: <code>case_01JF...</code>, <code>cmd_01JF...</code>,
+  <code>ans_01JF...</code>. The prefix says what it is; the ULID sorts by time and needs no coordination.</li>
+<li><strong>Times</strong> are stored and sent in UTC, as ISO 8601 with a <code>Z</code> (<code>2026-12-20T20:41:07Z</code>). Only consoles convert to
+  local time, for display.</li>
+<li><strong>Clocks.</strong> Every host keeps time with NTP. An envelope's <code>time</code> is the source's time for what happened and <code>sent</code> is
+  when Relay's client sent it, so ages, expiries and time limits are honest across sites.</li>
+<li><strong>Durations</strong> in config are <code>30s</code>, <code>15m</code>, <code>12h</code>, <code>7d</code> or <code>2w</code>.</li>
+</ul>
+<h2 id="data">Data<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Migrations.</strong> Schema changes are numbered SQL files in <code>src/&lt;piece&gt;/migrations/</code> (<code>0001_init.sql</code>,
+  <code>0002_add_due.sql</code>), written once for SQLite and Postgres with the wrapper's placeholders. The piece applies them
+  at start-up, in order, recording each in a <code>schema_migrations</code> table. A migration is never edited after it ships;
+  a fix is a new one.</li>
+<li><strong>Outbox</strong> as above: the event row and the change commit together.</li>
+<li><strong>Retention.</strong> Everything that grows has a limit in config, with a default. Operational rows (sent outbox rows,
+  finished runs, Relay streams) expire by age. A piece's record of what happened is kept: Lattice's history and
+  Helm's audit log are never pruned, only archived.</li>
+<li><strong>Ownership.</strong> A piece writes only its own tables. Another piece's data is read through its API.</li>
+</ul>
+<h2 id="ui">UI<a class="headerlink" href="#ui" title="Permanent link">&para;</a></h2>
+<h3 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
+<p>MkDocs Material, built with <code>mkdocs build --strict</code>, in the shared areed145 style: Grafana dark grays, one cyan
+accent (<code>#36e8ff</code>), DM Sans for text and JetBrains Mono for code. The logo's own colors appear only on the logo and
+the wordmark, through <code>docs/stylesheets/brand.css</code>. The home page shows the guiding sentence in a card under the
+logo and the "Part of Ops OS" section. Diagrams are Mermaid with pan and zoom.</p>
+<p>Content is organized by <a href="https://diataxis.fr">Diátaxis</a>, with the same folders and nav order in every repo:</p>
+<table>
+<thead>
+<tr>
+<th>Nav</th>
+<th>Folder</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home</td>
+<td><code>docs/index.md</code></td>
+<td>The guiding sentence, what the piece does, "Part of Ops OS"</td>
+</tr>
+<tr>
+<td>Tutorials</td>
+<td><code>docs/tutorials/</code></td>
+<td>Learning by doing, starting from <code>&lt;piece&gt; demo</code></td>
+</tr>
+<tr>
+<td>How-to guides</td>
+<td><code>docs/how-to/</code></td>
+<td>Steps for one task: install, configure, deploy, operate</td>
+</tr>
+<tr>
+<td>Reference</td>
+<td><code>docs/reference/</code></td>
+<td>HTTP API, MCP tools, command line, configuration</td>
+</tr>
+<tr>
+<td>Explanation</td>
+<td><code>docs/explanation/</code></td>
+<td>How it works, the scope page (<code>scope.md</code>) and decision records (<code>decisions/</code>)</td>
+</tr>
+<tr>
+<td>Project</td>
+<td><code>docs/project/</code></td>
+<td><code>index.md</code>, <code>plan.md</code>, <code>roadmap.md</code> and <code>gaps.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>Relay's site also has the Ops OS section after Home: this page, the <a href="../ops-os/">architecture</a> and the Ops OS-wide
+plan, roadmap and gaps.</p>
+<h3 id="web-console">Web console<a class="headerlink" href="#web-console" title="Permanent link">&para;</a></h3>
+<p>Each piece serves one page at <code>/web</code> (<code>src/&lt;piece&gt;/static/console.html</code>) in the same tokens as the docs. The terminal
+console is the main one and has <code>/</code>; a piece without one yet serves this page there. A piece a
+person reaches from a phone (Conn, where a page's link lands) may also serve <code>/m/</code> (<code>static/mobile.html</code>): one
+column, thumb-sized buttons, the same tokens, and hash routes such as <code>/m/#/case/&lt;id&gt;</code> so a link opens one thing.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canvas</td>
+<td><code>#111217</code></td>
+</tr>
+<tr>
+<td>Panel</td>
+<td><code>#181b1f</code></td>
+</tr>
+<tr>
+<td>Line</td>
+<td><code>#2c2f35</code></td>
+</tr>
+<tr>
+<td>Ink</td>
+<td><code>#f3f1ee</code></td>
+</tr>
+<tr>
+<td>Muted</td>
+<td><code>#9fa1ab</code></td>
+</tr>
+<tr>
+<td>Accent</td>
+<td><code>#36e8ff</code></td>
+</tr>
+<tr>
+<td>Accent soft (selected row)</td>
+<td><code>#163237</code></td>
+</tr>
+<tr>
+<td>OK, warn, bad</td>
+<td><code>#4ade80</code>, <code>#fbbf24</code>, <code>#f87171</code></td>
+</tr>
+<tr>
+<td>Chart series, in order</td>
+<td>cyan, pink, green, orange, violet, amber</td>
+</tr>
+</tbody>
+</table>
+<p>Color carries state (OK, warn, bad) and the selection; it never decorates.</p>
+<h3 id="terminal-console">Terminal console<a class="headerlink" href="#terminal-console" title="Permanent link">&para;</a></h3>
+<p>Pieces that people work by hand ship a keyboard console in <a href="https://textual.textualize.io">Textual</a>, like Sigint's
+and Lattice's and Relay's. <a href="../ops-os/consoles/">Consoles</a> shows mockups of all seven following these rules:</p>
+<ul>
+<li>A <strong>splash banner</strong> at launch: the piece's terminal logo mark beside its name in figlet, in the logo's colors.
+  This is the only place brand colors appear. <code>--no-splash</code> skips it, and nothing prints off a terminal or with
+  <code>NO_COLOR</code> set, so container logs and MCP's stdio stay clean.</li>
+<li><strong>Numbered tabs</strong>: <code>1</code> Home, then the piece's main lists, each switched by its digit, or by <code>[</code> and <code>]</code>. The number is on
+  the tab, so it stays out of the footer.</li>
+<li><strong>Home starts with what needs a look</strong>, worst first, without the banner. Each line there that a tab has the rows of opens that tab
+  with a click or tap.</li>
+<li><strong>Lists</strong> put what is wrong first and leave out a column that is empty in every row.</li>
+<li><strong>Keys</strong>: <code>?</code> shows every key, <code>q</code> quits, <code>r</code> refreshes, <code>/</code> searches or filters, <code>0</code> goes to another piece. Single letters act on the
+  selected row, and the footer shows only the keys that do something to it.</li>
+<li><strong>A status line</strong> above the footer: where the console is connected, who it acts as, and the result of the last
+  action. On Home it says how many things need a look.</li>
+<li><strong>Screen chrome</strong> in the shared dark tokens above, with the accent on the header and the cursor row.</li>
+</ul>
+<p>The console reads through the same service or HTTP API as everything else and writes only the piece's own data.</p>
+<p><strong>In the browser.</strong> The terminal console is the main console people open, at the piece's own address: <code>&lt;piece&gt; serve</code>
+serves it at <code>/</code> with <a href="https://github.com/Textualize/textual-serve">textual-serve</a>, on the same port as the API
+(<a href="../explanation/decisions/0005-terminal-consoles-in-the-browser/">decision 5</a>).</p>
+<ul>
+<li><strong>Shared files.</strong> <code>src/&lt;piece&gt;/terminal.py</code> and <code>static/terminal.html</code> are the same in every piece, copied from Relay by
+  <code>tools/sync_devkit.py</code>. <code>app.py</code> calls <code>mount()</code> with the console's command. Change them in Relay.</li>
+<li><strong>A process per page.</strong> Each open page runs its own <code>&lt;piece&gt; --url &lt;itself&gt;</code>, which gets the piece's token and none of
+  its other secrets. A limit keeps a busy day from filling the host.</li>
+<li><strong>Sign-in.</strong> With a token configured, a browser gives it once and keeps a signed cookie for that console only. A
+  deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token.</li>
+<li><strong>Open means read-only.</strong> Without a sign-in, or without a token to sign in with, nobody has said who they are, so the
+  console only shows things. <code>http.console_act</code> lets such a console act as the person the piece is configured for,
+  though never approve a command.</li>
+<li><strong>Addresses.</strong> <code>/#&lt;tab&gt;</code> opens a tab, and the page keeps its address on the tab a person is on.</li>
+<li><strong>Phones.</strong> A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
+  action has a key in the footer to tap.</li>
+<li><strong>The switcher.</strong> <code>0</code> (and <code>F9</code>, which a phone's key bar sends) lists the pieces and goes to one in the same browser tab.
+  <code>src/&lt;piece&gt;/switcher.py</code> and <code>links.py</code> are the same in every piece, copied from Relay like the two files above: a console extends its
+  <code>Switching</code> instead of Textual's <code>App</code>. The links are in <code>OPS_OS_LINKS</code>, one variable with the same value for every
+  piece on a host (<a href="../explanation/decisions/0009-one-key-to-another-piece/">decision 9</a>).</li>
+<li><strong>Exit status.</strong> A console that falls over exits with a status other than 0, so the page can say so.</li>
+</ul>
+<h3 id="workflows">Workflows<a class="headerlink" href="#workflows" title="Permanent link">&para;</a></h3>
+<p>A person does a task in as few steps as the task allows, in the same place every time: the work waiting on them is
+on the first tab or panel, the action is one key or one button on the selected row, and every action says what it
+did on the status line. Anything a person does often in a piece's own console they can also do in Conn, through
+the owner's API.</p>
+<h2 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Configuration</td>
+<td>One YAML file per node, then <code>&lt;PIECE&gt;_*</code> environment variables (<code>OPS_OS_LINKS</code> alone is shared by all), then command-line flags, each overriding the last. An empty <code>&lt;PIECE&gt;_TOKEN</code> is the same as an unset one. Models refuse unknown keys. <code>&lt;piece&gt; check</code> validates a file without starting anything.</td>
+</tr>
+<tr>
+<td>Container image</td>
+<td>One <code>Dockerfile</code>: <code>python:3.13-slim</code>, a non-root user named after the piece, the piece's own port, <code>HEALTHCHECK</code> on <code>/healthz</code>, and <code>CMD ["&lt;piece&gt;", "serve"]</code>.</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td>Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104.</td>
+</tr>
+<tr>
+<td>Demo</td>
+<td><code>&lt;piece&gt; demo</code> runs the piece alone, with an embedded store and sample data, so anyone can try it in one command.</td>
+</tr>
+<tr>
+<td>Neighbors</td>
+<td>Every neighbor is optional. A missing one is logged once and retried with backoff; the rest of the piece keeps working, and <code>/readyz</code> names it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><strong>Sign-in.</strong> Every route but <code>/</code>, <code>/healthz</code>, <code>/readyz</code> and webhooks (which carry their own) takes
+  <code>Authorization: Bearer ...</code>, once a piece is given a token or a sign-in. With neither, a piece serves only loopback
+  and says so in its start-up log. Who is asking is settled the same way everywhere
+  (<a href="../explanation/decisions/0006-who-is-asking/">decision 6</a>):</p>
+<ul>
+<li><strong>People</strong> sign in through OpenID Connect (Microsoft at work, <a href="https://pocket-id.org">Pocket ID</a> at home) with
+  <code>sign_in</code>, which is optional. Conn passes the person's own token on, and the owner checks it itself. Roles come
+  from their groups.</li>
+<li><strong>Agents and services</strong> each have their own token under <code>http.callers</code>, named <code>agent:&lt;name&gt;</code> or <code>service:&lt;name&gt;</code>.</li>
+<li><strong>A verified caller is only itself</strong>, whatever name the request gives. The shared token says nothing about who is
+  asking, so with <code>sign_in</code> on it may only read.</li>
+</ul>
+<p>Helm, Dispatch, Sigint and Conn do this today, except that with neither set they all still listen everywhere, and only
+Sigint says so when it starts. Sigint keeps its callers and sign-in in the file that <code>SIGINT_ACCESS</code> names. Seer, Relay, Lattice,
+Sigint's MCP server and the terminal consoles are
+<a href="https://github.com/areed145/relay/issues/35">still to come</a>.
+- <strong>Secrets</strong> are never in a config file or the repo. The file names them as <code>${ENV_VAR}</code> and the piece reads the
+  environment when it loads. A piece whose file names a variable for <code>http.token</code> doesn't start when it is unset or empty;
+  to run open on purpose, leave <code>http.token</code> out of the file. Start-up logs say which secrets are missing, never their values.
+- <strong>Scanning.</strong> Dependabot keeps dependencies and actions current, <code>pip-audit</code> runs in CI, and GitHub secret
+  scanning with push protection is on.
+- <strong>SECURITY.md</strong> says how to report a problem privately and which versions get fixes.
+- <strong>Equipment.</strong> Only Helm's adapters write to equipment, and Helm never replaces safety instrumented systems or
+  management of change (<a href="https://github.com/areed145/relay/issues/24">#24</a>).</p>
+</li>
+</ul>
+<h2 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Logs.</strong> Standard <code>logging</code>, one logger per module named <code>&lt;piece&gt;.&lt;module&gt;</code>, to stderr. Text for a person by
+  default (<code>time level name: message</code>); <code>&lt;PIECE&gt;_LOG_FORMAT=json</code> writes one JSON object per line with <code>time</code>,
+  <code>level</code>, <code>logger</code> and <code>message</code>, plus <code>correlation</code>, <code>entities</code> and the ids involved when there are any. Log what
+  happened and to what (ids, not payloads), never a secret.</li>
+<li><strong>Health.</strong> <code>GET /healthz</code> is liveness: 200 while the process can answer. <code>GET /readyz</code> is readiness: 200 when
+  the piece can do its job, 503 with <code>{"detail": ..., "checks": {...}}</code> naming what's missing (NATS, the database,
+  a required neighbor). Neither needs a token. The image's <code>HEALTHCHECK</code> calls <code>/healthz</code>, so a lost NATS link
+  doesn't restart the container.</li>
+<li><strong>Metrics.</strong> <code>GET /metrics</code> in Prometheus format. Names are <code>&lt;piece&gt;_&lt;thing&gt;_&lt;unit&gt;</code>, counters end in <code>_total</code>
+  and durations in <code>_seconds</code>: <code>relay_messages_published_total</code>, <code>dispatch_cases_open</code>,
+  <code>helm_command_duration_seconds</code>. Labels are <code>site</code> and a small, fixed set per metric; never an id.</li>
+</ul>
+<h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>pytest -q</code> runs without NATS or any neighbor. Neighbors are faked (httpx <code>MockTransport</code> for HTTP); tests that
+  need a real <code>nats-server</code> skip without one.</li>
+<li><strong>Coverage</strong> of at least 80% of lines, enforced in CI with <code>--cov-fail-under</code>.</li>
+<li><strong>Contract tests.</strong> Every kind a piece publishes is checked against its registered schema, and every kind it
+  consumes is parsed from a sample that matches the producer's schema. Every HTTP route a neighbor calls has a test
+  that pins its shape.</li>
+<li><strong>Drills.</strong> The five drills in <code>relay/drill/</code> run every piece end to end on a site of its own; the <strong>Drills</strong>
+  workflow in Relay runs them on every pull request there and nightly against all seven <code>main</code> branches.</li>
+<li><strong>The simulated day.</strong> <code>relay/sim/lake</code> runs the lake's own files off the lake, on a fast clock, through a day of faults and a
+  day of outages. The <strong>Simulated day</strong> workflow in Relay runs both each Monday against all <code>main</code> branches.</li>
+<li><strong>End to end.</strong> The stack repo (<a href="https://github.com/areed145/relay/issues/13">#13</a>) runs all seven together and
+  sends one alert through to a closed case.</li>
+<li>Tests never call a real model, a real historian or real equipment.</li>
+</ul>
+<h2 id="versioning-and-releases">Versioning and releases<a class="headerlink" href="#versioning-and-releases" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Semantic versions</strong> in <code>pyproject.toml</code>, starting at <code>0.x</code> until a piece runs in production. The package
+  exposes <code>__version__</code> from the installed metadata.</li>
+<li><strong>CHANGELOG.md</strong> in <a href="https://keepachangelog.com">Keep a Changelog</a> form, with an <code>Unreleased</code> section that each
+  pull request adds to.</li>
+<li><strong>Releases</strong> are a <code>vX.Y.Z</code> tag on <code>main</code>. The release workflow builds the image and pushes it as
+  <code>ghcr.io/areed145/&lt;piece&gt;:X.Y.Z</code> and <code>:latest</code>.</li>
+<li><strong>Compatibility between pieces.</strong> A consumer accepts the current and the previous schema version of every kind
+  it reads, so producers and consumers can upgrade one at a time. A piece's HTTP API keeps every route its
+  neighbors call until none does. Each piece's docs list the Relay client version and neighbor API versions it was
+  tested with (<a href="https://github.com/areed145/relay/issues/14">#14</a>).</li>
+</ul>
+<h2 id="work-tracking">Work tracking<a class="headerlink" href="#work-tracking" title="Permanent link">&para;</a></h2>
+<p>GitHub issues are the only record of work. Drills, reviews, plans and threads file issues; nothing else keeps a list.
+The <a href="../ops-os/roadmap/">roadmap</a> is generated from the issues, so it can't drift from them.</p>
+<ul>
+<li><strong>Where an issue goes.</strong> Work that crosses pieces, or that an Ops OS phase waits on, is an issue in Relay's repo,
+  with a label for each repo where it lands and the phase as its milestone. Work inside one piece is an issue in that
+  piece's repo.</li>
+<li>
+<p><strong>Labels.</strong> Every open issue has one type and one priority, the same in all seven repos:</p>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type: bug</code></td>
+<td>Ops OS does something wrong: found by a drill, a test or in use</td>
+</tr>
+<tr>
+<td><code>type: gap</code></td>
+<td>A site needs something Ops OS can't do yet</td>
+</tr>
+<tr>
+<td><code>type: feature</code></td>
+<td>Planned new capability from the roadmap</td>
+</tr>
+<tr>
+<td><code>type: pattern</code></td>
+<td>An epic: one general fix for findings across sites, with the findings as its sub-issues</td>
+</tr>
+<tr>
+<td><code>priority: P0</code></td>
+<td>Loses work or breaks safety; fix before anything else</td>
+</tr>
+<tr>
+<td><code>priority: P1</code></td>
+<td>Drill-found bugs and what the next release needs; before new features</td>
+</tr>
+<tr>
+<td><code>priority: P2</code></td>
+<td>Next on the roadmap</td>
+</tr>
+<tr>
+<td><code>priority: P3</code></td>
+<td>Later</td>
+</tr>
+<tr>
+<td><code>source: drill</code></td>
+<td>Found by a drill in <code>relay/drill/</code></td>
+</tr>
+<tr>
+<td><code>needs triage</code></td>
+<td>New, not yet given a type, a priority and a phase</td>
+</tr>
+</tbody>
+</table>
+<p><code>tools/backlog.py labels --apply</code> writes this set into the seven repos and <code>milestones --apply</code> the phases.
+- <strong>Reliability first.</strong> Bugs that drills find go ahead of new features: the "Drill fixes" phase comes before the
+  numbered phases, and a P0 or P1 bug is worked before a feature of the same priority.
+- <strong>Writing an issue.</strong> One problem per issue, in the templates' shape: what happens, where it was seen (the drill
+  and its step, or the command), the lesson if there is one, and <strong>Done when</strong>, a check someone can run.
+- <strong>Triage.</strong> A new issue gets <code>needs triage</code> until it has a type, a priority and (in Relay's repo) a phase, or is
+  closed as a duplicate or won't fix with a line saying why. A weekly run triages what is waiting, and
+  <code>tools/backlog.py untriaged</code> lists it.
+- <strong>Epics.</strong> A fix plan becomes one <code>type: pattern</code> issue per fix pattern, with each finding it fixes as a GitHub
+  sub-issue. The epic closes when its sub-issues do.
+- <strong>Pull requests.</strong> One issue per pull request and one repo per pull request, small enough to review on a phone.
+  Its description says <code>Fixes areed145/relay#N</code> (or <code>Part of</code> for a step), so merging closes the issue. Work with no
+  issue gets one first.
+- <strong>Bugs start with a failing check.</strong> A bug's pull request first adds the test or drill check that fails without
+  the fix, then the fix.
+- <strong>Drills are regression tests.</strong> A change to how pieces work together (an API a neighbor calls, an event, a
+  trigger, a policy) keeps all five drills in <code>relay/drill/</code> passing. A new drill finding comes back as an issue
+  with <code>source: drill</code>.
+- <strong>Main stays green.</strong> A test that fails on <code>main</code> is fixed the same day or has a P0 issue; a test is never skipped
+  to get a pull request through.
+- <strong>Review.</strong> Every pull request gets a review from someone who didn't write it (the Claude review workflow or a
+  person) before it merges, and branch protection requires CI to pass.</p>
+</li>
+</ul>
+<h2 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h2>
+<p>A choice that someone would later ask "why?" about gets a short decision record in
+<code>docs/explanation/decisions/NNNN-title.md</code>: the context, the decision, and what it costs. Records are numbered,
+never edited after they're accepted, and replaced by a newer record that says so. Choices that cross pieces are
+recorded in Relay's repo. Write one when a design choice is settled (how a hub fails over, who may approve), and
+read the records before reopening a question: a settled choice changes only by a new record.</p>
+<h2 id="checking-a-repo">Checking a repo<a class="headerlink" href="#checking-a-repo" title="Permanent link">&para;</a></h2>
+<p><code>tools/check_conventions.py</code> in Relay's repo checks the parts of this page a script can see: the files above, the
+pyproject settings, the CI steps, the Dockerfile, the command's verbs, the HTTP routes, the docs folders, the
+<a href="#developer-kit">developer kit</a>, and that the "Part of Ops OS" section and CLAUDE.md's "Ops OS" and "Working here"
+sections match across the seven. It also checks names against the <a href="../ops-os/glossary/">glossary</a>: every kind a
+piece publishes is listed, every class in a piece's <code>models.py</code> is listed for that piece, no class is named after
+another piece's term or a word the glossary rules out, and CLAUDE.md points at the glossary. Given the other pieces' repos
+too, it checks that the copies of their kinds in Relay's <code>examples/kinds</code> match.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>tools/check_conventions.py<span class="w"> </span>../lattice<span class="w"> </span>../relay<span class="w"> </span>../sigint<span class="w"> </span>...<span class="w">   </span><span class="c1"># local checkouts</span>
+python<span class="w"> </span>tools/check_conventions.py<span class="w"> </span>--clone<span class="w">                              </span><span class="c1"># fetch all seven from GitHub</span>
+</code></pre></div>
+<p>It prints a table per repo and exits non-zero if anything fails (<code>--report</code> only reports). The <strong>Conventions</strong>
+workflow in Relay runs it weekly and on demand against all seven and writes the table to the run's summary.</p>
+<h2 id="where-pieces-differ-today">Where pieces differ today<a class="headerlink" href="#where-pieces-differ-today" title="Permanent link">&para;</a></h2>
+<p>Gaps in code that the checker can't see, to close as each piece is next worked on. The checker's report lists the
+missing files and settings.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lattice</td>
+<td>Starlette instead of FastAPI; errors as <code>{"error": "..."}</code>; no MCP server; info at <code>/api</code> rather than <code>/api/info</code>; lists return their own key (<code>entities</code>, <code>records</code>) rather than <code>items</code>; the default branch on GitHub is not <code>main</code></td>
+</tr>
+<tr>
+<td>Sigint</td>
+<td>Routes at the root rather than under <code>/api/</code>; health at <code>/health</code>; API key in <code>X-API-Key</code> as well as bearer; the <code>mcp</code> SDK instead of FastMCP; port 8000 rather than 8098; terminal console uses green as its accent instead of the shared tokens</td>
+</tr>
+<tr>
+<td>Lattice and Sigint</td>
+<td>Terminal banners still draw the old logos; neither publishes on Relay yet (<a href="https://github.com/areed145/relay/milestone/2">phase 2</a>)</td>
+</tr>
+<tr>
+<td>Dispatch, Helm, Seer</td>
+<td>Resource routes at the root (<code>/cases</code>, <code>/commands</code>, <code>/answers</code>) rather than under <code>/api/</code></td>
+</tr>
+<tr>
+<td>Helm, Seer</td>
+<td>No terminal console yet</td>
+</tr>
+<tr>
+<td>Lattice, Sigint</td>
+<td>A terminal console opened without a sign-in can still change things</td>
+</tr>
+<tr>
+<td>Dispatch, Helm, Seer, Conn</td>
+<td>Lists page by <code>limit</code> only and return bare arrays</td>
+</tr>
+<tr>
+<td>Relay</td>
+<td><code>/healthz</code> returns 503 without NATS; that check moves to <code>/readyz</code></td>
+</tr>
+<tr>
+<td>All seven</td>
+<td>Tables created with <code>CREATE TABLE IF NOT EXISTS</code> rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../ops-os/consoles/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Consoles">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Consoles
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../tutorials/" class="md-footer__link md-footer__link--next" aria-label="Next: Getting started">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Getting started
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "content.code.copy", "content.tabs.link", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/vendor/svg-pan-zoom.min.js"></script>
+      
+        <script src="../javascripts/diagrams.js"></script>
+      
+    
+<script>
+  (function () {
+    var title = document.querySelector(".md-header__title");
+    if (!title || document.querySelector(".ar-home")) return;
+    var a = document.createElement("a");
+    a.className = "ar-home";
+    a.href = "https://areed145.github.io/";
+    a.title = "All of areed145's projects";
+    a.innerHTML = '<img src="https://areed145.github.io/assets/avatar.png" alt="" width="20" height="20"><span>All projects</span>';
+    title.after(a);
+  })();
+</script>
+
+  </body>
+</html>

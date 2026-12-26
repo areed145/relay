@@ -1,0 +1,3260 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The messaging layer: one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.">
+      
+      
+      
+        <link rel="canonical" href="https://areed145.github.io/relay/ops-os/lessons/">
+      
+      
+        <link rel="prev" href="../gaps/">
+      
+      
+        <link rel="next" href="../glossary/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Lessons - Relay</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=DM+Sans:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"DM Sans";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lessons-from-proven-operations-centers" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Relay" class="md-header__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Relay
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lessons
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Ops OS
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../how-to/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Explanation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Relay" class="md-nav__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    Relay
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ops OS
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ops OS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The loop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-ten-things-to-adopt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ten things to adopt
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-each-source-teaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What each source teaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lessons-by-piece" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lessons by piece
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision-platforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision platforms
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decision platforms">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#palantir-foundry-and-aip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Palantir Foundry and AIP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cognite-data-fusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cognite Data Fusion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incidentio-the-reference-for-upsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        incident.io: the reference for upsets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anduril-lattice-and-lattice-mesh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anduril Lattice and Lattice Mesh
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-and-control-practice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command and control practice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-others" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The others
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-generalizes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it generalizes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-not-to-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What not to copy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../consoles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consoles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/home-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the home deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/operate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/write-a-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/onboard-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboard a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/page-people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Page people
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work on all seven repos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Principle and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/envelope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The envelope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subjects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sites and streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/bridges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bridges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last values and liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0001-site-liveness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Site liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0002-one-failure-one-case/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. One failure is one case
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0003-home-from-the-entity-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. The home starts from the entity service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0004-dispatch-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Dispatch decides who is paged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0005-terminal-consoles-in-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Terminal consoles in the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0006-who-is-asking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Who is asking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0007-a-handover-is-an-offer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. A handover is an offer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0008-a-site-is-sent-to-its-owners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. A site is sent to its owners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0009-one-key-to-another-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. One key goes to another piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0010-a-person-has-several-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. A person has several channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0011-an-alarm-on-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. An alarm made on a screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0012-history-stays-in-the-streams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. History stays in the streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0013-the-mode-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. The mode is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0014-pages-to-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Pages to the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0015-who-says-a-piece-stopped/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Who says that a piece stopped
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The loop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-ten-things-to-adopt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ten things to adopt
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-each-source-teaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What each source teaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lessons-by-piece" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lessons by piece
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision-platforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision platforms
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decision platforms">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#palantir-foundry-and-aip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Palantir Foundry and AIP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cognite-data-fusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cognite Data Fusion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incidentio-the-reference-for-upsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        incident.io: the reference for upsets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anduril-lattice-and-lattice-mesh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anduril Lattice and Lattice Mesh
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-and-control-practice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command and control practice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-others" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The others
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-generalizes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it generalizes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-not-to-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What not to copy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="lessons-from-proven-operations-centers">Lessons from proven operations centers<a class="headerlink" href="#lessons-from-proven-operations-centers" title="Permanent link">&para;</a></h1>
+<p>Ops OS is a decision system that sits above a control layer. Process plants, mission control, air traffic control,
+airline operations and incident response all run the same loop: <strong>sense, understand, decide, act, learn</strong>. They
+differ in vocabulary, not in shape, which is why one Ops OS can serve a house, an oil and gas operations center, a
+mission control room or a tower. This page says what Ops OS takes from them; the
+<a href="../plan/">plan</a>, <a href="../roadmap/">roadmap</a> and <a href="../gaps/">gaps</a> carry it into the work.</p>
+<h2 id="the-loop">The loop<a class="headerlink" href="#the-loop" title="Permanent link">&para;</a></h2>
+<pre class="diagram"><code>flowchart LR
+  S["Sense&lt;br/&gt;Relay"] --&gt; U["Understand&lt;br/&gt;Sigint"] --&gt; D["Decide&lt;br/&gt;Dispatch and a person&lt;br/&gt;Seer advises"] --&gt; A["Act&lt;br/&gt;Helm, or a Dispatch task"] --&gt; L["Learn&lt;br/&gt;Seer lessons, Sigint labels,&lt;br/&gt;Dispatch reviews"]
+  L -- lessons, tuned alarms, playbooks --&gt; S
+  K[("Knowledge&lt;br/&gt;Lattice")] -.- S &amp; U &amp; D &amp; A &amp; L
+  C["Conn: the person's window on every stage"] -.- S &amp; U &amp; D &amp; A &amp; L</code></pre>
+<p>The backbone is <strong>MAPE-K</strong> (monitor, analyze, plan, execute over shared knowledge, from autonomic computing), with a
+person in the decide step and learn made explicit. Three frameworks fill in the human parts MAPE-K leaves out:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Owner</th>
+<th>Framework</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sense</td>
+<td>Relay</td>
+<td>Sparkplug, OPC UA data quality</td>
+<td>Source liveness, quality on every value, source time versus received time</td>
+</tr>
+<tr>
+<td>Understand</td>
+<td>Sigint</td>
+<td>Endsley's situation awareness</td>
+<td>Three levels to serve: what is happening, what it means, what happens next</td>
+</tr>
+<tr>
+<td>Decide</td>
+<td>Dispatch and a person; Seer advises</td>
+<td>Rasmussen's decision ladder, Klein's recognition-primed decisions</td>
+<td>Experts shortcut from "I recognize this" to a known procedure; flight rules and playbooks write the shortcut down</td>
+</tr>
+<tr>
+<td>Act</td>
+<td>Helm for equipment, Dispatch tasks for people</td>
+<td>ISA-18.2, ATC readback</td>
+<td>Every action has an owner, a deadline and a confirmation</td>
+</tr>
+<tr>
+<td>Learn</td>
+<td>Seer, with Sigint and Dispatch</td>
+<td>ISA-18.2 monitoring and assessment, blameless reviews</td>
+<td>Measure the loop itself and change it through a controlled change</td>
+</tr>
+<tr>
+<td>Knowledge</td>
+<td>Lattice</td>
+<td>ISA-95 equipment hierarchy</td>
+<td>One model of what exists, read by every stage</td>
+</tr>
+</tbody>
+</table>
+<p>Conn is not a stage. It is the person's window onto every stage, designed around situation awareness rather than
+around the pieces.</p>
+<h2 id="the-ten-things-to-adopt">The ten things to adopt<a class="headerlink" href="#the-ten-things-to-adopt" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Stay above the control layer.</strong> Plants keep reflexes and safety in the DCS, PLCs and safety systems (ISA-95
+   levels 0 to 2). At home, Home Assistant is that layer. Losing Ops OS loses help, never safety.</li>
+<li><strong>Every alarm demands a response</strong> (ISA-18.2). Priority comes from consequence and time to respond, each alarm is
+   rationalized, and floods, chatter and standing alarms are measured.</li>
+<li><strong>Know when data can't be trusted.</strong> Every value is good, uncertain or bad, and a source that goes quiet says so.</li>
+<li><strong>Make the operating mode explicit:</strong> home, away, asleep; startup, normal, shutdown; launch, cruise, docking.</li>
+<li><strong>Exactly one owner, and handoffs that need acceptance,</strong> as in air traffic control.</li>
+<li><strong>Make decisions ahead of time.</strong> NASA's flight rules and playbooks; record the decisions that weren't pre-made.</li>
+<li><strong>Advice is labeled as advice.</strong> Back rooms recommend and the flight director decides; Seer advises and a person
+   or a written rule decides.</li>
+<li><strong>Close the loop on every action.</strong> A command is done when the world shows it took, not when it was sent.</li>
+<li><strong>Shift handover and on-call are core work.</strong> Failed handover contributed to Piper Alpha.</li>
+<li><strong>Learn on purpose:</strong> reviews, alarm performance, simulations and drills.</li>
+</ol>
+<h2 id="what-each-source-teaches">What each source teaches<a class="headerlink" href="#what-each-source-teaches" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Lesson for Ops OS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home Assistant</td>
+<td>It is the control layer at home: keep its integrations and local automations, import its area, device and entity registry into Lattice, and use its phone app as the pager.</td>
+</tr>
+<tr>
+<td>ISA-18.2 and EEMUA 191</td>
+<td>An alarm needs a response and a time to respond; about one alarm per 10 minutes per operator; shelving expires; suppress by design per mode. Sigint already computes the KPIs.</td>
+</tr>
+<tr>
+<td>ISA-101</td>
+<td>Gray screens, color only for the abnormal, values against their normal range, an overview before detail.</td>
+</tr>
+<tr>
+<td>ISA-95</td>
+<td>Supervision runs in minutes to days above control in seconds; one equipment hierarchy.</td>
+</tr>
+<tr>
+<td>SCADA platforms and Sparkplug</td>
+<td>Quality on every value, overlays for bad data, birth and death messages for sources, one namespace.</td>
+</tr>
+<tr>
+<td>UK HSE on shift handover</td>
+<td>Prepared, two-way, written and accepted.</td>
+</tr>
+<tr>
+<td>Mission control</td>
+<td>One decider, back rooms that recommend, flight rules, go and no-go polls, positions rather than people, constant simulation.</td>
+</tr>
+<tr>
+<td>Air traffic control</td>
+<td>One owner per aircraft, handoffs on acceptance, readback, predictive alerts, decision support that stays advisory.</td>
+</tr>
+<tr>
+<td>Airline operations</td>
+<td>Dispatcher and captain share authority and either can stop; fly with known defects only under written limits; recovery as a planned mode; daily non-punitive reporting.</td>
+</tr>
+<tr>
+<td>Incident command and PagerDuty</td>
+<td>Roles (commander, scribe, experts), severity, on-call schedules, blameless postmortems.</td>
+</tr>
+<tr>
+<td>Agentic SRE (incident.io)</td>
+<td>The agent starts investigating when an incident opens, shows validated and invalidated hypotheses with evidence, and the person approves before anything runs.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lessons-by-piece">Lessons by piece<a class="headerlink" href="#lessons-by-piece" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Adopt</th>
+<th>Issues</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lattice</td>
+<td>Load the model the site already has (Home Assistant's registry, PI AF); ontology packs per kind of operation</td>
+<td><a href="https://github.com/areed145/relay/issues/46">#46</a></td>
+</tr>
+<tr>
+<td>Relay</td>
+<td>Source liveness and data quality; a last-value view; a home pager; a simulation site</td>
+<td><a href="https://github.com/areed145/relay/issues/44">#44</a>, <a href="https://github.com/areed145/relay/issues/45">#45</a>, <a href="https://github.com/areed145/relay/issues/62">#62</a>, <a href="https://github.com/areed145/relay/issues/63">#63</a></td>
+</tr>
+<tr>
+<td>Sigint</td>
+<td>Rationalized alarms with response and time to respond; mode-aware alarms; lead with time to threshold</td>
+<td><a href="https://github.com/areed145/relay/issues/47">#47</a>, <a href="https://github.com/areed145/relay/issues/48">#48</a></td>
+</tr>
+<tr>
+<td>Dispatch</td>
+<td>On call and shifts; handover; handoffs on acceptance; decision records; playbooks; acknowledge and shelve; deferred defects; incident roles</td>
+<td><a href="https://github.com/areed145/relay/issues/49">#49</a> to <a href="https://github.com/areed145/relay/issues/55">#55</a>, <a href="https://github.com/areed145/relay/issues/68">#68</a></td>
+</tr>
+<tr>
+<td>Helm</td>
+<td>Confirm the effect; respect manual and local control; anyone on watch can call a hold</td>
+<td><a href="https://github.com/areed145/relay/issues/56">#56</a>, <a href="https://github.com/areed145/relay/issues/57">#57</a>, <a href="https://github.com/areed145/relay/issues/69">#69</a></td>
+</tr>
+<tr>
+<td>Seer</td>
+<td>Investigate when a case opens; glass-box answers; after-action reviews; learn by retrieval</td>
+<td><a href="https://github.com/areed145/relay/issues/67">#67</a>, <a href="https://github.com/areed145/relay/issues/58">#58</a>, <a href="https://github.com/areed145/relay/issues/59">#59</a></td>
+</tr>
+<tr>
+<td>Conn</td>
+<td>Screens for the abnormal (ISA-101); phone first at home; show the loop's own health</td>
+<td><a href="https://github.com/areed145/relay/issues/60">#60</a>, <a href="https://github.com/areed145/relay/issues/61">#61</a>, <a href="https://github.com/areed145/relay/issues/64">#64</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="decision-platforms">Decision platforms<a class="headerlink" href="#decision-platforms" title="Permanent link">&para;</a></h2>
+<p>Several products sell the same loop. They confirm the shape (a model of the world, events, typed actions and a
+record of decisions), but each keeps data, model, logic and apps in one platform. Ops OS keeps them as seven pieces
+with contracts, so a house runs without a platform and a plant keeps PI and SAP as they are.</p>
+<h3 id="palantir-foundry-and-aip">Palantir Foundry and AIP<a class="headerlink" href="#palantir-foundry-and-aip" title="Permanent link">&para;</a></h3>
+<p>Foundry's ontology has nouns (object types, properties, links with cardinality, and interfaces that several types
+share) and verbs (action types: parameters, rules, submission criteria, side effects and a log). Functions and
+LLM-backed AIP Logic return proposed edits; Automate runs them on conditions and either applies them or stages them
+as proposals a person accepts, with an agent decision log. Agents act through the same actions under a scope they
+inherit from a user. For Ops OS this means a <strong>federated ontology</strong>: Lattice holds the nouns and interfaces
+(<a href="https://github.com/areed145/relay/issues/76">#76</a>), Relay the live properties, Dispatch and Helm the typed verbs (<a href="https://github.com/areed145/relay/issues/75">#75</a>, <a href="https://github.com/areed145/relay/issues/81">#81</a>), and Seer proposes
+actions staged for review (<a href="https://github.com/areed145/relay/issues/79">#79</a>) under its own identity (<a href="https://github.com/areed145/relay/issues/80">#80</a>), earning autonomy per decision type
+(<a href="https://github.com/areed145/relay/issues/74">#74</a>). Conn's entity view assembles one entity from all of them (<a href="https://github.com/areed145/relay/issues/32">#32</a>).</p>
+<h3 id="cognite-data-fusion">Cognite Data Fusion<a class="headerlink" href="#cognite-data-fusion" title="Permanent link">&para;</a></h3>
+<p>Cognite's industrial knowledge graph separates functional locations (assets, in a hierarchy) from equipment, links
+time series, files, work orders and 3D to them, and records each record's source. Contextualization fills in the
+links: entity matching scoped by site, and diagram parsing that turns P&amp;ID tags into annotations with a confidence
+and a status of suggested, approved or rejected. Atlas AI agents reason over the graph and cite their sources. For
+Ops OS: Sigint reads its hierarchy and tag map from Lattice (<a href="https://github.com/areed145/relay/issues/78">#78</a>), Lattice ships an ISA-95 and ISO 14224 pack
+with functional locations and equipment (<a href="https://github.com/areed145/relay/issues/77">#77</a>), and Seer's readers propose document links for Lattice's review
+queue (<a href="https://github.com/areed145/relay/issues/82">#82</a>).</p>
+<h3 id="incidentio-the-reference-for-upsets">incident.io: the reference for upsets<a class="headerlink" href="#incidentio-the-reference-for-upsets" title="Permanent link">&para;</a></h3>
+<p>An alert opens an incident in triage; responders accept, decline or merge it, and the clock starts at accept.
+Statuses (how close to normal) are separate from severity (how bad) and kept few. Mitigate before fixing. An
+incident lead coordinates rather than debugs. Every transition is timestamped. A post-incident flow of owned,
+due, reminded tasks runs before the incident closes, and follow-ups outlive it. Its AI SRE investigates on declare
+and shows its evidence. For Ops OS this is Dispatch's lifecycle: triage that also teaches Sigint (<a href="https://github.com/areed145/relay/issues/84">#84</a>),
+statuses, timestamps and the post-incident flow (<a href="https://github.com/areed145/relay/issues/85">#85</a>), status updates to those affected (<a href="https://github.com/areed145/relay/issues/86">#86</a>), roles
+(<a href="https://github.com/areed145/relay/issues/55">#55</a>) and Seer investigating each case (<a href="https://github.com/areed145/relay/issues/67">#67</a>).</p>
+<h3 id="anduril-lattice-and-lattice-mesh">Anduril Lattice and Lattice Mesh<a class="headerlink" href="#anduril-lattice-and-lattice-mesh" title="Permanent link">&para;</a></h3>
+<p>The closest product to Ops OS in shape (and unrelated to Ops OS's Lattice despite the name). Entities are bags of
+components with provenance on every update and an expiry after which they are deleted unless refreshed, so nothing
+lingers looking current; templates separate assets you control from tracks you observe, and a fusion engine merges
+tracks from many sensors. Anything that can work is a taskable agent (a person, a team, a service, a machine) with a
+task catalog, and tasks move through one vocabulary: sent, received, acknowledged, will comply, executing, done or
+not done, with delivery kept apart from status, versioned updates and cancel as a request. Lattice Mesh shares data
+among edge nodes without a central hub. For Ops OS: live state as components with provenance and expiry (<a href="https://github.com/areed145/relay/issues/87">#87</a>),
+one task status vocabulary and capability catalogs across Dispatch and Helm (<a href="https://github.com/areed145/relay/issues/90">#90</a>), Relay as a mesh with no
+single hub (<a href="https://github.com/areed145/relay/issues/88">#88</a>), and every site able to run the whole loop disconnected (<a href="https://github.com/areed145/relay/issues/89">#89</a>).</p>
+<h3 id="command-and-control-practice">Command and control practice<a class="headerlink" href="#command-and-control-practice" title="Permanent link">&para;</a></h3>
+<p>Mission command doctrine (the US Army's ADP 6-0) names what every operations center reinvents: <strong>commander's intent</strong>
+(purpose and end state, so people act sensibly when the plan breaks; <a href="https://github.com/areed145/relay/issues/91">#91</a>), <strong>critical information requirements</strong>
+(what a decision-maker must hear at once, whatever the priority; <a href="https://github.com/areed145/relay/issues/92">#92</a>), a <strong>common operating picture</strong> filtered
+per echelon (<a href="https://github.com/areed145/relay/issues/60">#60</a>), a <strong>battle rhythm</strong> of scheduled briefs (<a href="https://github.com/areed145/relay/issues/93">#93</a>), <strong>decision points</strong> planned ahead
+(<a href="https://github.com/areed145/relay/issues/53">#53</a>, <a href="https://github.com/areed145/relay/issues/73">#73</a>), <strong>rules of engagement</strong> for what may be done without asking (<a href="https://github.com/areed145/relay/issues/74">#74</a>), and planning for
+<strong>denied, disrupted, intermittent and limited links</strong> (<a href="https://github.com/areed145/relay/issues/88">#88</a>, <a href="https://github.com/areed145/relay/issues/89">#89</a>).</p>
+<h3 id="the-others">The others<a class="headerlink" href="#the-others" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Borrow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aera Decision Cloud</td>
+<td>Count decisions recommended, accepted and automated per type (<a href="https://github.com/areed145/relay/issues/74">#74</a>)</td>
+</tr>
+<tr>
+<td>AVEVA Unified Operations Center, Honeywell Forge</td>
+<td>KPI hierarchies from site to equipment on the overview (<a href="https://github.com/areed145/relay/issues/60">#60</a>)</td>
+</tr>
+<tr>
+<td>ServiceNow AIOps</td>
+<td>Impact from the dependency map, and grouping by shared cause (<a href="https://github.com/areed145/relay/issues/72">#72</a>)</td>
+</tr>
+<tr>
+<td>Decision Model and Notation (OMG)</td>
+<td>Decision tables as data beside BPMN (<a href="https://github.com/areed145/relay/issues/73">#73</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-it-generalizes">How it generalizes<a class="headerlink" href="#how-it-generalizes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Home</th>
+<th>Oil and gas operations center</th>
+<th>Mission control</th>
+<th>Tower or airline operations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lattice</td>
+<td>Houses, areas, devices</td>
+<td>ISA-95 sites, units, wells, compressors</td>
+<td>Vehicle, subsystems, ground stations</td>
+<td>Airspace, runways, gates, aircraft</td>
+</tr>
+<tr>
+<td>Relay</td>
+<td>Home Assistant, MQTT</td>
+<td>PI, OPC UA, SCADA through the DMZ</td>
+<td>Telemetry from the ground system</td>
+<td>Surveillance, flight plans, weather</td>
+</tr>
+<tr>
+<td>Sigint</td>
+<td>Freezer warm, pump running long</td>
+<td>Compressor drift, alarm floods</td>
+<td>Limit and trend checks</td>
+<td>Delay and flow forecasts</td>
+</tr>
+<tr>
+<td>Dispatch</td>
+<td>Who is on call this weekend</td>
+<td>Shift teams, work orders, handover</td>
+<td>Positions, shifts, anomaly reports</td>
+<td>Recovery, maintenance deferrals</td>
+</tr>
+<tr>
+<td>Helm</td>
+<td>Locks, lights, water main</td>
+<td>Setpoints behind the plant's approval</td>
+<td>Stays out of the commanding path</td>
+<td>Ground and airline systems only</td>
+</tr>
+<tr>
+<td>Seer</td>
+<td>Diagnoses, lessons</td>
+<td>Diagnoses, procedures, lessons</td>
+<td>Back-room analysis, flight-rule lookup</td>
+<td>Recovery options, lessons</td>
+</tr>
+<tr>
+<td>Conn</td>
+<td>A phone</td>
+<td>Control-room screens</td>
+<td>Front- and back-room consoles</td>
+<td>Operations center screens</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The safety line holds everywhere.</strong> Ops OS never replaces a safety instrumented system, a certified flight or air
+traffic system, or management of change. In mission control and a tower, Helm stays out of the commanding path, and
+Ops OS serves the operations center around it: awareness, coordination, maintenance, recovery and learning.</p>
+<h2 id="what-not-to-copy">What not to copy<a class="headerlink" href="#what-not-to-copy" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Monolithic platforms.</strong> Keep data, alarms, screens and work in separate pieces with contracts.</li>
+<li><strong>Autonomy without approval.</strong> A person, or a rule a person wrote, stays in the decide step.</li>
+<li><strong>Alarm counts as a feature.</strong> ISA-18.2's targets are ceilings.</li>
+<li><strong>Color as decoration.</strong> Color is for what needs a person.</li>
+<li><strong>Rebuilding Home Assistant.</strong> Ops OS never owns a device driver.</li>
+<li><strong>Retraining as learning.</strong> Agents learn by retrieving reviewed lessons and decisions.</li>
+</ul>
+<h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
+<p><a href="https://reference.opcfoundation.org/Core/Part9/4.8">OPC UA alarms and conditions</a>,
+<a href="https://docs.inductiveautomation.com/docs/8.3/platform/tags/quality-codes-and-overlays">Ignition quality codes</a>,
+<a href="https://hivemq.com/blog/mqtt-sparkplug-session-management-iiot">Sparkplug sessions</a>,
+<a href="https://www.hse.gov.uk/humanfactors/topics/shift-handover.htm">UK HSE on shift handover</a>,
+<a href="https://en.wikipedia.org/wiki/Flight_controller">flight controllers</a>,
+<a href="https://www.faa.gov/Air_traffic/publications/atpubs/atc_html/chap13_section_2.html">FAA decision support tools</a>,
+<a href="https://en.wikipedia.org/wiki/Flight_dispatcher">flight dispatchers</a>,
+<a href="https://incident.io/blog/what-is-ai-sre-complete-guide-2026">incident.io on AI SRE</a> and
+<a href="https://incident.io/blog/how-it-feels-to-run-an-incident-with-ai-sre">running an incident with it</a>,
+<a href="https://companion.home-assistant.io/docs/notifications/actionable-notifications">Home Assistant actionable notifications</a>,
+and Sigint's alarm module, which already implements the ISA-18.2 and EEMUA 191 measures. ISA-18.2, ISA-101, ISA-95,
+EEMUA 191, MAPE-K, Endsley, Rasmussen and Klein are cited from their published summaries.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../gaps/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Gaps">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Gaps
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../glossary/" class="md-footer__link md-footer__link--next" aria-label="Next: Glossary">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Glossary
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "content.code.copy", "content.tabs.link", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/vendor/svg-pan-zoom.min.js"></script>
+      
+        <script src="../../javascripts/diagrams.js"></script>
+      
+    
+<script>
+  (function () {
+    var title = document.querySelector(".md-header__title");
+    if (!title || document.querySelector(".ar-home")) return;
+    var a = document.createElement("a");
+    a.className = "ar-home";
+    a.href = "https://areed145.github.io/";
+    a.title = "All of areed145's projects";
+    a.innerHTML = '<img src="https://areed145.github.io/assets/avatar.png" alt="" width="20" height="20"><span>All projects</span>';
+    title.after(a);
+  })();
+</script>
+
+  </body>
+</html>
