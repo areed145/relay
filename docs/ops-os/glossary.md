@@ -181,7 +181,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |
 | approval | A person's yes to a waiting command. Nobody it was reassigned to can approve it, nor who asked for it, except on a device the policy lists under `own_approval`. Agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
 | owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
-| hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. | Helm | `Hold` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
+| hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. One *for work* is on the parts of the equipment too, and whoever placed it lifts it; anyone else *overrides* it. | Helm | `Hold`, `Hold.for_work` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
 | confirmation | Whether a command that ran was seen to take effect, from its target's last value on Relay: *waiting*, *confirmed* or *unconfirmed*. What Helm looks for is the *expected* value. | Helm | `Confirmation`, `ConfirmState`, `Expected`, `Confirm` | `control.<site>.command.confirmed`, `.unconfirmed` | readback, verification, acknowledgment |
 | preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
 | adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
@@ -298,7 +298,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.setup.changed` | Helm | What a site adds was sent or changed, by name | Built |
 | `control.setup.removed` | Helm | What a site added was taken away | Built |
 | `control.hold.placed` | Helm | A person stopped a waiting command, an entity or a site | Built |
-| `control.hold.lifted` | Helm | An approver ended that, and why | Built |
+| `control.hold.lifted` | Helm | An approver ended that, or whoever placed one for work, and why | Built |
+| `control.hold.overridden` | Helm | Someone else ended a hold that a person placed for their work on equipment | Built |
 | `agents.answer.given` | Seer | Seer answered a question | Built |
 | `agents.lesson.added` | Seer | A lesson was added | Built |
 | `agents.lesson.updated` | Seer | A lesson changed | Built |
