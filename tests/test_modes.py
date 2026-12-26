@@ -11,6 +11,7 @@ from conftest import KINDS, Server, eventually
 from relay import Envelope, Source
 from relay.config import Config
 from relay.envelope import utcnow
+from relay.modes import ModeKeeper
 from relay.service import RelayService
 
 REF = "input_select.house_mode"
@@ -235,6 +236,11 @@ async def test_a_reading_may_be_the_mode_of_two_things_and_be_moved_to_another(n
         assert await now() == moved  # Lattice had the tag on the wrong well
         await svc.modes.heard(old, route)  # delivered again
         assert await now() == moved
+        again = ModeKeeper(svc.relay, svc.cfg)  # after a restart
+        await again.heard(well("workover", t - timedelta(minutes=1), entity="lt-gl14"), route)  # late, and never handled before
+        assert await now() == moved
+        await again.heard(well("producing", t + timedelta(minutes=2)), route)
+        assert await now() == moved | {"lt-gl12": "producing", "lt-gl13": None}
     finally:
         await svc.stop()
 

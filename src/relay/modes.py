@@ -120,6 +120,8 @@ class ModeKeeper:
         self.cfg = cfg
         self._kv: KeyValue | None = None
         self._lock = asyncio.Lock()
+        self._whose: dict[tuple[str, str], tuple[datetime, set[str]]] = {}  # kept in memory: a reading comes often
+        self._known = False
         self.tasks: list[asyncio.Task[None]] = []
 
     async def start(self) -> None:
@@ -217,20 +219,37 @@ class ModeKeeper:
                 whose.setdefault(entity, t)
             else:
                 log.warning("%s at %s is a mode, but it names no thing in Lattice, so nobody knows whose", ref, site)
+        if not lines:
+            return said
+        when = min(env.time, now or utcnow())
+        at, had = (await self._read()).get((site, str(ref)), (when, set()))
+        if when < at:  # an older one, late: what it names has been another's since
+            whose = {e: t for e, t in whose.items() if e in had}
         for entity, t in whose.items():
             said = await self._take(env, route, str(ref), entity, t.options, t.names, now) or said
-        if lines:
-            await self._moved(site, str(ref), set(whose), env.time, now or utcnow())
+        if when >= at:
+            for entity in had - set(whose):
+                await self._moved(site, entity, str(ref), when, now or utcnow())
+            self._whose[site, str(ref)] = when, set(whose)
         return said
 
-    async def _moved(self, site: str, ref: str, whose: set[str], at: datetime, now: datetime) -> None:
+    async def _read(self) -> dict[tuple[str, str], tuple[datetime, set[str]]]:
+        """Whose mode each reading was when it was last heard, and when that was."""
+        if not self._known:
+            for raw in await get_all(await self._bucket(), "*.*"):
+                st = SiteMode.decode(raw)
+                at, whose = self._whose.get((st.site, st.ref), (st.heard, set()))
+                about = {str(st.entity)} if st.mode is not None else set()
+                self._whose[st.site, st.ref] = max(at, st.heard), whose | about
+            self._known = True
+        return self._whose
+
+    async def _moved(self, site: str, entity: str, ref: str, at: datetime, now: datetime) -> None:
         """A reading that names another thing than before says nothing of the first any more, whose mode nobody knows then."""
-        for raw in await get_all(await self._bucket(), f"{site}.*"):
-            st = SiteMode.decode(raw)
-            if st.ref == ref and st.entity not in whose and st.mode is not None and st.heard <= at:
-                async with self._lock:
-                    if (old := await self.kept(site, st.entity)) is not None and old.ref == ref and old.mode is not None:
-                        await self._leave(replace(old, heard=min(at, now)), now)
+        async with self._lock:
+            st = await self.kept(site, entity)
+            if st is not None and st.ref == ref and st.mode is not None and st.heard <= at:
+                await self._leave(replace(st, heard=min(at, now)), now)
 
     async def _take(
         self, env: Envelope, route: StateRoute, ref: str, entity: str | None, options: str, names: list[str], now: datetime | None
