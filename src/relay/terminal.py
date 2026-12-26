@@ -135,7 +135,7 @@ class SignIn:
 
 @dataclass(frozen=True)
 class Person:
-    """Someone a piece's own sign-in vouches for: who, what their console gets in its environment, and when that ends (Unix time)."""
+    """Someone a piece's own sign-in vouches for: who, what their console's environment gets, and when that ends (Unix time)."""
 
     name: str
     env: Mapping[str, str]
