@@ -101,10 +101,22 @@
     location.replace(page + "?next=" + encodeURIComponent(location.pathname + location.hash));
   }
 
+  // Signing out, or in as someone else, in another tab ends this console too: it would go on as the person before.
+  var who = null;
+  function stillThem() {
+    if (!who) return;
+    fetch("terminal/session").then(function (r) {
+      if (r.status !== 401 && !r.ok) return;  // no telling now
+      return r.json().then(function (said) { if (said.name !== who) again(); });
+    }).catch(function () {});
+  }
+  setInterval(stillThem, 30000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") stillThem(); });
+
   // -- connecting --
   function begin() {
     fetch("terminal/session").then(function (r) {
-      if (r.ok) return open();
+      if (r.ok) return r.json().then(function (said) { who = said.name; open(); });
       if (r.status !== 401) throw new Error(r.status);
       return r.json().then(function (said) { if (said.login) goSignIn(said.login); else askOrUseKept(); });
     }).catch(waitForServer);
@@ -118,7 +130,10 @@
   function waitForServer() {
     card("Lost the connection. Trying again.", "Try now", again);
     setTimeout(function () {
-      fetch("terminal/session").then(again).catch(waitForServer);
+      fetch("terminal/session").then(function (r) {
+        if (!r.ok && r.status !== 401) throw new Error(r.status);  // it answers, but can't tell who this is yet
+        again();
+      }).catch(waitForServer);
     }, Math.min(1000 * Math.pow(2, tries++), 15000));
   }
   function closed(code) {

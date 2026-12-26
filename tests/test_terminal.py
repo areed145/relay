@@ -215,7 +215,7 @@ async def test_a_console_runs_as_the_person_who_signed_in_and_no_longer(tmp_path
 
     async def who(cookies: Mapping[str, str]) -> Person | None:
         name = cookies.get("person", "")
-        return Person({"WHO": name}, ends[name]) if name in ends else None
+        return Person(name, {"WHO": name}, ends[name]) if name in ends else None
 
     async with (
         serving(tmp_path, people=People(who), env={"WHO": "the piece"}) as at,
@@ -223,7 +223,7 @@ async def test_a_console_runs_as_the_person_who_signed_in_and_no_longer(tmp_path
     ):
         url = f"ws://{at}/terminal/ws"
         r = await c.get("/terminal/session")
-        assert (r.status_code, r.json()) == (401, {"ok": False, "login": "/login"})
+        assert (r.status_code, r.json()) == (401, {"ok": False, "login": "/login", "name": None})
         # The piece's token opens nothing here: it says nothing about who is there.
         r = await c.post("/terminal/session", json={"token": TOKEN})
         assert r.status_code == 403 and "set-cookie" not in r.headers
@@ -235,7 +235,8 @@ async def test_a_console_runs_as_the_person_who_signed_in_and_no_longer(tmp_path
         ):
             async with connect(url, additional_headers=nobody) as ws:
                 assert await close_code(ws) == 4401
-        assert (await c.get("/terminal/session", headers={"Cookie": "person=ada"})).status_code == 200
+        r = await c.get("/terminal/session", headers={"Cookie": "person=ada"})
+        assert r.status_code == 200 and r.json()["name"] == "ada"
         async with connect(url, additional_headers={"Cookie": "person=ada"}, origin="http://elsewhere.example") as ws:  # type: ignore[arg-type]
             assert await close_code(ws) == 4403
         async with connect(url, additional_headers={"Cookie": "person=ada"}) as ws:

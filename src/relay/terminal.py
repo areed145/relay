@@ -135,8 +135,9 @@ class SignIn:
 
 @dataclass(frozen=True)
 class Person:
-    """Someone a piece's own sign-in vouches for: what their console gets in its environment, and when that ends (Unix time)."""
+    """Someone a piece's own sign-in vouches for: who, what their console gets in its environment, and when that ends (Unix time)."""
 
+    name: str
     env: Mapping[str, str]
     until: float
 
@@ -201,6 +202,7 @@ def mount(
 
     With ``people``, each person signs in with the piece's own sign-in instead, whatever ``token`` and ``sign_in`` say. Their
     console runs with what that sign-in gives it, and ends with it: the page then signs in again and carries on in the same tab.
+    The page also looks now and then whether they are still the one signed in, so that signing out elsewhere closes it.
 
     A browser can keep one line of text for its console, such as how a person arranged a screen, because the console's process
     ends with the page and the piece may have nowhere of its own for it. ``app.open_url("#keep:" + quote(text), new_tab=False)``
@@ -227,8 +229,11 @@ def mount(
         if people is not None:
             if request.method == "POST":
                 return JSONResponse({"detail": f"people sign in at {people.page}"}, status_code=403)
-            ok = await known(request.cookies) is not None
-            return JSONResponse({"ok": ok, "login": people.page}, status_code=200 if ok else 401)
+            person = await known(request.cookies)
+            return JSONResponse(
+                {"ok": person is not None, "login": people.page, "name": person and person.name},
+                status_code=200 if person else 401,
+            )
         if request.method == "GET":
             ok = signed.ok(request.cookies)
             return JSONResponse({"ok": ok}, status_code=200 if ok else 401)
