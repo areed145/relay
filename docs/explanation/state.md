@@ -109,7 +109,9 @@ modes:
 
 Without `of`, it is the mode of the first Lattice id in the reading's `entities`, so a well added later is covered. If the bridge
 names the tag rather than the well, say `of`. These go out as `relay.<hub>.entity_mode.changed`, with the thing's id in `entity`, and
-never as the site's. When the config stops naming a thing's reading, the hub says that its mode isn't
+never as the site's. `*` takes dots too, so `*.mode` also finds `GL-12.pump.mode`: a thing with two such
+readings has the mode the newest says, and the hub logs it. When a reading names another thing than before, the first one's mode isn't known any more. When the config stops
+naming a thing's reading, the hub says that its mode isn't
 known, and a day later, unless another reading has said it, that it has none (`gone: true`).
 
 Relay knows none of the names, and what follows from a mode is for others: Sigint holds back the alarms that don't apply in it.

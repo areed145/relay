@@ -43,6 +43,7 @@ import json
 import logging
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING, Any
 
 from nats.js.errors import KeyNotFoundError
@@ -53,7 +54,7 @@ from .state import bucket, get_all, key_token, lookup
 
 if TYPE_CHECKING:
     from .client import Relay
-    from .config import Config, StateRoute
+    from .config import Config, StateRoute, ThingMode
 
 log = logging.getLogger("relay.modes")
 
@@ -209,13 +210,27 @@ class ModeKeeper:
         if want is None or ref is None:
             return False
         said = ref == want.ref and await self._take(env, route, str(ref), None, want.options, [], now)
-        for t in want.things:
-            entity = t.of or next(iter(env.entities), None)
-            if entity and t.says(ref, entity):
-                return await self._take(env, route, str(ref), entity, t.options, t.names, now) or said
-            if not entity and t.says(ref, ""):
+        whose: dict[str, ThingMode] = {}
+        lines = [t for t in want.things if fnmatchcase(str(ref), t.ref)]
+        for t in lines:
+            if entity := t.of or next(iter(env.entities), None):
+                whose.setdefault(entity, t)
+            else:
                 log.warning("%s at %s is a mode, but it names no thing in Lattice, so nobody knows whose", ref, site)
+        for entity, t in whose.items():
+            said = await self._take(env, route, str(ref), entity, t.options, t.names, now) or said
+        if lines:
+            await self._moved(site, str(ref), set(whose), env.time, now or utcnow())
         return said
+
+    async def _moved(self, site: str, ref: str, whose: set[str], at: datetime, now: datetime) -> None:
+        """A reading that names another thing than before says nothing of the first any more, whose mode nobody knows then."""
+        for raw in await get_all(await self._bucket(), f"{site}.*"):
+            st = SiteMode.decode(raw)
+            if st.ref == ref and st.entity not in whose and st.mode is not None and st.heard <= at:
+                async with self._lock:
+                    if (old := await self.kept(site, st.entity)) is not None and old.ref == ref and old.mode is not None:
+                        await self._leave(replace(old, heard=min(at, now)), now)
 
     async def _take(
         self, env: Envelope, route: StateRoute, ref: str, entity: str | None, options: str, names: list[str], now: datetime | None
@@ -232,6 +247,8 @@ class ModeKeeper:
                 if mode != old.mode:
                     log.info("%s was in mode %s at %s, before what it has said since", key_of(site, entity), mode, at)
                 return False
+            if old is not None and old.ref != ref:
+                log.warning("%s has two readings that are its mode, %s and %s: the newest counts", old.key, old.ref, ref)
             given = names or lookup(data, options)
             modes = tuple(str(m) for m in given) if isinstance(given, list) else old.modes if old else ()
             if old is not None and old.mode == mode and old.modes == modes:

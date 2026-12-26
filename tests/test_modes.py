@@ -216,6 +216,29 @@ def test_the_modes_of_things_are_checked(mode: dict[str, Any], why: str) -> None
         cfg(modes={"lake": mode})
 
 
+async def test_a_reading_may_be_the_mode_of_two_things_and_be_moved_to_another(nats_server: Server) -> None:
+    things = [{"ref": "well.*_mode"}, {"ref": "well.pad_mode", "of": "lt-a"}, {"ref": "well.pad_mode", "of": "lt-b"}]
+    svc, t = RelayService(cfg(nats_server.url, modes={"lake": {"things": things}})), utcnow() - timedelta(hours=1)
+    await svc.start(guard=False)
+
+    async def now() -> dict[str, Any]:
+        return {m["entity"]: m["mode"] for m in await svc.thing_modes()}
+
+    try:
+        route = svc.cfg.state.routes[0]
+        await svc.modes.heard(well("shut-in", t, "pad", None), route)
+        assert await now() == {"lt-a": "shut-in", "lt-b": "shut-in"}
+        old = well("workover", t)
+        await svc.modes.heard(old, route)
+        await svc.modes.heard(well("workover", t + timedelta(minutes=1), entity="lt-gl13"), route)
+        moved = {"lt-a": "shut-in", "lt-b": "shut-in", "lt-gl12": None, "lt-gl13": "workover"}
+        assert await now() == moved  # Lattice had the tag on the wrong well
+        await svc.modes.heard(old, route)  # delivered again
+        assert await now() == moved
+    finally:
+        await svc.stop()
+
+
 async def test_a_thing_whose_mode_moves_to_another_reading_is_not_said_to_have_none(nats_server: Server) -> None:
     svc, heard, t = RelayService(cfg(nats_server.url, modes={"lake": THINGS})), [], utcnow()
 

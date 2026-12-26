@@ -26,7 +26,8 @@ What it checks, in order:
    correlation, so Conn's case page shows alert, case, answer and command as one chain.
 7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case after the last one, and GL-07's
    stays open.
-8. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
+8. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
+9. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
    Lattice stops: an alarm at a well on the north route rings jo, who is always there.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -357,7 +358,7 @@ def drill(s: Stack) -> int:
     assert held and (held["mode"], held["of"]) == ("workover", "GL-14"), held
     assert not events["GL-15"].held and not events["GL-16"].held  # nothing says what GL-16 is doing
     never("a page for the well in workover", lambda: len(s.pager.rings(n)) > 2 or s.pager.about("GL-14", n), 5)
-    assert "relay.mode.changed" not in {m["kind"] for m in http.get(f"{s.url('relay')}/api/messages").json()}
+    assert http.get(f"{s.url('relay')}/api/messages", params={"subject": "relay.*.mode.changed"}).json() == []  # not the site's
     step("GL-14, GL-15 and GL-16 lost pressure: GL-15 and GL-16 rang, and GL-14's alarm waits for its workover")
     well_mode("GL-14", "producing")
     until("GL-14's page", lambda: s.pager.about("GL-14", n))
