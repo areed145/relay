@@ -32,7 +32,8 @@ REPEATS, OVERDUE = 5 * MINUTE, 15 * MINUTE  # when an alarm nobody answers rings
 KITCHEN, FRIDGE = "sensor.kitchen_temperature", "sensor.kitchen_fridge_temperature"
 BEDROOM, OUTSIDE = "sensor.bedroom_temperature", "sensor.outdoor_temperature"
 DOOR, UPS = "binary_sensor.front_door", "sensor.ups_status_data"
-OFFICE, ROUTER = "binary_sensor.ping_eero_office", "binary_sensor.ping_eero"  # on wall power, and on the rack's batteries
+SPEAKER, THERMOSTAT = "binary_sensor.ping_bedroom_homepod", "binary_sensor.ping_downstairs_thermostat"  # on wall power
+ROUTER = "binary_sensor.ping_eero"  # on the rack's batteries
 
 
 @dataclass(frozen=True)
@@ -93,9 +94,13 @@ def power(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
     return Trouble(at, lasts, UPS, {"state": "OB DISCHRG"}, {"state": "OL"}, list(expect))
 
 
-def wall_power(at: float, lasts: float, *expect: Alarm | Note) -> Trouble:
-    """The router on wall power is down and the main one, on batteries with the UPS, is not."""
-    return Trouble(at, lasts, OFFICE, {"state": "off"}, {"state": "on"}, list(expect))
+def unreachable(at: float, lasts: float, thing: str, *expect: Alarm | Note) -> Trouble:
+    return Trouble(at, lasts, thing, {"state": "off"}, {"state": "on"}, list(expect))
+
+
+def wall_power(at: float, lasts: float, *expect: Alarm | Note) -> list[Trouble]:
+    """What is on wall power is down and the router, on batteries with the UPS, is not."""
+    return [unreachable(at, lasts, SPEAKER), unreachable(at, lasts, THERMOSTAT, *expect)]
 
 
 def silent(at: float, lasts: float, thing: str, *expect: Alarm | Note) -> Trouble:
@@ -134,7 +139,7 @@ def outage(answer: str = "accept", late: float = 0, again: bool = False) -> Alar
 
 
 def wall_outage(answer: str = "accept", late: float = 0) -> Alarm:
-    return Alarm("The wall power is probably out", 3 * MINUTE, answer, late=late * MINUTE)
+    return Alarm("The wall power is probably out", 5 * MINUTE, answer, late=late * MINUTE)
 
 
 TROUBLE = [
@@ -158,9 +163,10 @@ TROUBLE = [
     silent(9.5, 420, KITCHEN, Alarm("Kitchen sensor has stopped reporting", 6 * HOUR, early=STEADY)),
     power(11, 40, outage("ignore")),
     door(12, 45, left_open("ignore")),
-    Trouble(13, 4, ROUTER, {"state": "off"}, {"state": "on"}),  # both routers restart, and the office one is slower
-    wall_power(13, 6),
-    wall_power(13.2, 40, wall_outage()),
+    unreachable(12.2, 20, SPEAKER),  # it updates
+    unreachable(13, 4, ROUTER),  # it restarts, and the others take 4 more minutes to find its Wi-Fi
+    *wall_power(13, 8),
+    *wall_power(13.25, 40, wall_outage()),
     door(14, 25, left_open()),
     door(14.75, 25, left_open()),  # again within the hour
     warm(15, 60, fridge("ignore")),
@@ -201,7 +207,7 @@ OUTAGES = [
     warm(17.5, 100, fridge(late=25)),
     down(17.6, 30, *SERVER),  # the power is out for everything, and the fridge warms meanwhile
     down(18.65, 10, "relay"),
-    wall_power(18.7, 50, wall_outage(late=10)),  # the ping that says so is missed, and read again
+    *wall_power(18.7, 50, wall_outage(late=10)),  # the ping that says so is missed, and read again
     cold(20, 50, kitchen(slow=15)),
     down(20.7, 20, *SERVER),  # and it is over before the server is back
 ]
