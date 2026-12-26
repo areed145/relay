@@ -59,7 +59,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 
 - **23. One site's rules can decide for another.** ([#342](https://github.com/areed145/relay/issues/342)) Helm's policies and roles hold at every site it serves.
 - **24. An alarm can't go to whoever has that place.** Closed ([#343](https://github.com/areed145/relay/issues/343)): `areas` on a trigger in Dispatch.
-- **25. A mode is a whole site's.** ([#344](https://github.com/areed145/relay/issues/344)) One well in workover can't have its own.
+- **25. A mode is a whole site's.** Closed ([#344](https://github.com/areed145/relay/issues/344)): `things` under a site's `modes` in Relay, and Sigint goes by the nearest one.
 - **26. A hold isn't enough for work on equipment.** ([#345](https://github.com/areed145/relay/issues/345)) One on a compressor doesn't cover its valves, and someone else can lift it.
 - **27. A field's own control system.** ([#346](https://github.com/areed145/relay/issues/346), [#347](https://github.com/areed145/relay/issues/347) and [#348](https://github.com/areed145/relay/issues/348)) Relay can't read it, nothing says whose its alarms are, and Helm only
   confirms an exact value.

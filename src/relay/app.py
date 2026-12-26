@@ -376,6 +376,11 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         """Each site's operating mode: its name, since when, and the names it chooses from. Empty when none is configured."""
         return await svc.site_modes()
 
+    @app.get("/api/modes/things", dependencies=guarded)
+    async def thing_modes() -> list[dict[str, Any]]:
+        """The same of each thing with a mode of its own, such as a well in workover: ``entity`` is its Lattice id."""
+        return await svc.thing_modes()
+
     @app.get("/api/pieces", dependencies=guarded)
     async def pieces() -> list[dict[str, Any]]:
         """Every watch on a piece of Ops OS, a leaf's too: whether it is up, and who is told when it stops."""

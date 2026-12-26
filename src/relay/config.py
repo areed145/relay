@@ -10,6 +10,7 @@ import os
 import re
 from datetime import timedelta
 from enum import StrEnum
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -235,11 +236,38 @@ class LivenessConfig(Model):
         return parse_duration(s.interval or self.interval).total_seconds(), s.grace or self.grace
 
 
-class ModeSource(Model):
-    """Which reading is a site's operating mode: ``ref`` as a state route finds it (``input_select.house_mode``)."""
+class ThingMode(Model):
+    """Which readings are the operating mode of one thing, such as a well or a room (#344)."""
 
-    ref: str
+    ref: str  # as a state route finds it; with ``*`` one line covers every well's
+    of: str | None = None  # the Lattice id of the thing; left out, the first one that the reading itself names
     options: str = "new_state.attributes.options"  # where in its payload the names it chooses from are
+    names: list[str] = Field(default_factory=list)  # those names, for a source that doesn't say them
+
+    @model_validator(mode="after")
+    def _one(self) -> ThingMode:
+        if self.of and any(c in self.ref for c in "*?["):
+            raise ValueError(f"modes: {self.ref!r} may be many readings, so they can't all be the mode of {self.of}")
+        return self
+
+    def says(self, ref: object, entity: str) -> bool:
+        """Whether the reading ``ref`` is the mode of ``entity``."""
+        return fnmatchcase(str(ref), self.ref) and self.of in (None, entity)
+
+
+class ModeSource(Model):
+    """Which reading is a site's operating mode: ``ref`` as a state route finds it (``input_select.house_mode``); and which are
+    the modes of single ``things`` there."""
+
+    ref: str | None = None
+    options: str = "new_state.attributes.options"  # where in its payload the names it chooses from are
+    things: list[ThingMode] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _some(self) -> ModeSource:
+        if self.ref is None and not self.things:
+            raise ValueError("modes: a site needs a ref, the reading that is its mode, or things that have one")
+        return self
 
 
 class SpaceConfig(Model):

@@ -16,8 +16,13 @@ topology:
     work: {max_age: 7d}
     control: {max_age: 30d}
     agents: {max_age: 7d}
+    scada: {max_age: 1d}
   site_buffer: {max_age: 1d}
-state: {heartbeat: 30s}
+state:
+  heartbeat: 30s
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value}]
+modes:                                         # each well's own: the reading names the well, so a new one is covered
+  northfield: {things: [{ref: "*.mode", names: [producing, workover, shut-in]}]}
 http: {port: 8196}
 bridges:
   - name: pager

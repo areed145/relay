@@ -26,6 +26,7 @@ STORED_SYSTEM_KINDS = frozenset(
         "relay.space.low",
         "relay.space.ok",
         "relay.mode.changed",
+        "relay.entity_mode.changed",
         "relay.piece.stopped",
         "relay.piece.back",
     }
