@@ -2,7 +2,7 @@
 
 1. Opening it is one page without a sound, and no case.
 2. Ten minutes later, by the lake's own limit, Sigint opens an alert at its next look, Dispatch a case, and the phone rings.
-3. The person accepts it in Conn. Nothing pages again.
+3. The person accepts it in Conn, and does each of its steps in time. Nothing pages again.
 4. Shutting the door is a page without a sound, and the case closes.
 
 It runs inside the simulation, on its clock: every time here is simulated. Exit 0 when every step passed.
@@ -15,7 +15,7 @@ import time
 from datetime import datetime
 from typing import Any
 
-from inside import DISPATCH, MINUTE, SIGINT, WORK, act, cases, get, pages, quiet, ready, step, tell, until
+from inside import DISPATCH, MINUTE, SIGINT, WORK, act, cases, do_step, get, pages, quiet, ready, step, tell, until
 
 DOOR = "binary_sensor.front_door"
 LIMIT, LOOKS = 10 * MINUTE, 5 * MINUTE  # sigint/assets.yaml's on_delay, and compose.yaml's --every
@@ -51,17 +51,21 @@ def main() -> int:
     until("Sigint hearing that the alarm was real", heard, SLACK)
     step("accepted in Conn, and Sigint marked the alarm as real")
     have = len(pages())
-    time.sleep(12 * MINUTE)  # past the 5 minutes after which an unanswered page is sent again
+    for wanted in ("Look at the cameras", "If nobody is there"):
+        done = until(f"the step '{wanted}'", lambda: do_step(case["id"], 3 * MINUTE), 5 * MINUTE)
+        assert done.startswith(wanted), done
+        step(f"did the step '{done}'")
+    time.sleep(12 * MINUTE)  # past the 5 minutes after which an unanswered page is sent again, and a step's 10
     assert len(pages()) == have, f"it paged again after it was accepted: {pages()[have:]}"
     step("12 minutes on, nothing has paged again")
 
     shut = tell(DOOR, state="off")
-    done = until(
+    closed = until(
         "the case to close",
         lambda: (c := get(f"{DISPATCH}/cases/{case['id']}", WORK))["state"] != "open" and c,
         LOOKS + SLACK,
     )
-    step(f"the door shut: the case is {done['state']} ({done.get('outcome')}) within {(time.time() - shut) / MINUTE:.1f} min")
+    step(f"the door shut: the case is {closed['state']} ({closed.get('outcome')}) within {(time.time() - shut) / MINUTE:.1f} min")
 
     time.sleep(LOOKS)
     got = [(p["title"], quiet(p)) for p in pages()]

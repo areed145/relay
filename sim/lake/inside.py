@@ -99,6 +99,22 @@ def act(action: str, case_id: str, **fields: Any) -> bool:
     return True
 
 
+def do_step(case_id: str, takes: float) -> str | None:
+    """What a person does next on a case they accepted: the step that has been open for ``takes``, whose title this returns. The
+    last step only waits for the alarm to clear, and the case closes once it is done, so they leave that one open."""
+    case = get(f"{DISPATCH}/cases/{case_id}", WORK)
+    last = case["steps"][-1]["name"]
+    for task in case["tasks"]:
+        opened = datetime.fromisoformat(task["created"]).timestamp()
+        if task["state"] in ("ready", "claimed") and task["step"] != last and time.time() >= opened + takes:
+            asks = task.get("decision")  # the step can't be done until they say which of its options they chose
+            fields = {"decision": {"decided": asks["options"][0]}} if asks else {}
+            body = {"action": "complete_task", "target": task["id"], "viewer": "adam", "fields": fields}
+            HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
+            return str(task["title"])
+    return None
+
+
 def cases() -> list[dict[str, Any]]:
     got: list[dict[str, Any]] = get(f"{DISPATCH}/cases", WORK, limit=500)
     return got

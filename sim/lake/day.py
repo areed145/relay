@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from inside import MINUTE, PIECES, SIGINT, act, answers, break_house, cases, get, pages, quiet, ready, step, tell
+from inside import MINUTE, PIECES, SIGINT, act, answers, break_house, cases, do_step, get, pages, quiet, ready, step, tell
 
 HOUR = 60 * MINUTE
 LOOKS = 5 * MINUTE  # how often Sigint looks: compose.yaml's --every
@@ -26,6 +26,7 @@ REPORTS = 4 * MINUTE  # how often a thermometer reports: house.py's DRIFT_S
 STEADY = 30 * MINUTE  # how long a thermometer may have said nothing before it died: Home Assistant passes on only changes
 SLACK = 3 * MINUTE  # for the messages between the pieces, on a clock where a real second is many
 ANSWERS = 2 * MINUTE  # how long the person takes to pick up the phone
+WORKS = 3 * MINUTE  # how long they take over each step of a case they accepted
 STOPS = 10 * MINUTE  # how long a piece may be away: LAKE_PIECES_AFTER in sim.py
 REPEATS, OVERDUE = 5 * MINUTE, 15 * MINUTE  # when an alarm nobody answers rings again: dispatch.lake.yaml
 
@@ -45,6 +46,7 @@ class Alarm:
     slow: float = 0  # how much later it may close, for what is broken when it is over
     again: bool = False  # it may ring again until the answer gets through, which it can't at first
     label: bool = True  # Sigint hears the answer, since the alarm was its own
+    forgets: float = 0  # accepted and then left alone: the phone rings once more, this long after, when its first step is overdue
 
 
 @dataclass(frozen=True)
@@ -125,8 +127,8 @@ def fridge(answer: str = "accept", late: float = 0) -> Alarm:
     return Alarm("Kitchen Fridge is warm", 20 * MINUTE, answer, late=late * MINUTE)
 
 
-def left_open(answer: str = "accept", late: float = 0) -> Alarm:
-    return Alarm("Front Door has been left open", 10 * MINUTE, answer, late=late * MINUTE)
+def left_open(answer: str = "accept", late: float = 0, forgets: float = 0) -> Alarm:
+    return Alarm("Front Door has been left open", 10 * MINUTE, answer, late=late * MINUTE, forgets=forgets * MINUTE)
 
 
 def outage(answer: str = "accept", late: float = 0, again: bool = False) -> Alarm:
@@ -140,7 +142,7 @@ def wall_outage(answer: str = "accept", late: float = 0) -> Alarm:
 TROUBLE = [
     cold(1, 9),  # a dip shorter than its limit's 15 minutes
     door(1.2, 1),
-    door(1.5, 35, left_open()),
+    door(1.5, 45, left_open(forgets=10)),  # accepted, and nobody looks at the cameras in time
     warm(1.6, 12),
     Trouble(2, 240, OUTSIDE, {"around": 30}, {"around": None}, [Note("Cold outside at lake", 30 * MINUTE)]),
     cold(2.2, 70, kitchen()),
@@ -237,7 +239,8 @@ def case_of(page: dict[str, Any]) -> str | None:
 
 
 class Person:
-    """Whoever has the phone. A ringing page is answered two minutes later, as the day says."""
+    """Whoever has the phone. A ringing page is answered two minutes later, as the day says, and an accepted case's
+    steps are done as they come."""
 
     def __init__(self, trouble: list[Trouble]) -> None:
         self.trouble = trouble
@@ -248,9 +251,11 @@ class Person:
         self.unheard: set[str] = set()  # answered, and Sigint hasn't been told yet
         self.heard: dict[str, str] = {}  # what it was told, by case
         self.done: dict[str, float] = {}  # when an answer got through, by case
+        self.busy: dict[str, float] = {}  # the cases with steps to do, and when to look at each again
 
     def look(self) -> None:
         self.listen()
+        self.work()
         got = pages()
         for page in got[self.read :]:
             print(f"    {clock(when(page))}  {'quiet' if quiet(page) else 'RINGS'}  {page['title']}", flush=True)
@@ -274,11 +279,24 @@ class Person:
                     if self.seen[case].alarm.label:
                         self.unheard.add(case)
                     self.done[case] = time.time()
+                    if action == "accept_case" and not self.seen[case].alarm.forgets:
+                        self.busy[case] = time.time()
                 except httpx.HTTPError as e:
                     if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code >= 500:
                         continue  # something is down: try again, as a person would
                     self.todo.remove((due, action, case))
                     self.strange.append(f"{clock(time.time())} Conn refused {action} on {case}: {e.response.text[:200]}")
+
+    def work(self) -> None:
+        """Do the next step of each accepted case, in Conn. A step that can't be done now is tried again a minute later, and one
+        that never can is overdue in the end, which fails the day."""
+        for case in [c for c, at in self.busy.items() if time.time() >= at]:
+            self.busy[case] = time.time() + MINUTE
+            try:
+                if did := do_step(case, WORKS):
+                    print(f"    {clock(time.time())}  did    {did}", flush=True)
+            except httpx.HTTPError as e:
+                print(f"    {clock(time.time())}  a step of {case} couldn't be done yet: {type(e).__name__}", flush=True)
 
     def listen(self) -> None:
         """Whether Sigint has heard the answers. Looked for at once, since trouble that is back within the hour is the same
@@ -387,15 +405,23 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
         elif not -5 <= over[0] <= slack(s.trouble) + s.alarm.slow:
             wrong.append(f"the phone said it was over {over[0] / MINUTE:.0f} minutes after it was")
     else:
+        done, heard = person.done.get(s.case), person.heard.get(s.case)
+        after = [p for p in rings if done and when(p) > done + MINUTE]
+        if s.alarm.forgets:
+            off = [when(p) - (done or 0) - s.alarm.forgets for p in after]
+            if [p["title"] for p in after] != [f"Overdue: {title}"] or not -5 <= off[0] <= SLACK:
+                wrong.append(
+                    f"its first step was left undone, and it then rang as {[p['title'] for p in after]}, not once in time"
+                )
+            rings, after = [p for p in rings if p not in after], []
         if len(rings) != 1 and not (s.alarm.again or s.alarm.late):  # a page that was held up comes with its repeat
             wrong.append(f"it rang {len(rings)} times, though it was answered after {ANSWERS / MINUTE:.0f} minutes")
         if notes:
             wrong.append(f"it was answered, and still left {notes}")
-        done, heard = person.done.get(s.case), person.heard.get(s.case)
         if done is None:
             wrong.append("the answer never got through")
-        elif rang := sum(when(p) > done + MINUTE for p in rings):
-            wrong.append(f"it rang {rang} more times once it was answered")
+        elif after:
+            wrong.append(f"it rang {len(after)} more times once it was answered")
         label = "true" if answer == "accept" else "false"
         if heard != label and s.alarm.label:
             wrong.append(f"Sigint should have heard that it was {label}, and heard {heard or 'nothing'}")
