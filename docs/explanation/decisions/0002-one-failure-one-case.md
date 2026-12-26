@@ -30,7 +30,8 @@ is on that panel, but nothing read it.
 
 - An alert found in an earlier run than its cause stays unmarked and opens its own case. A person can still merge it.
 - An unrelated fault that starts downstream during an outage is marked as a knock-on too. It is listed on the case and
-  holds it open. If it is more urgent than the case, it rings whoever has the case. If not, it pages nobody. An alarm that must
+  holds it open. If it is more urgent than the case, it rings whoever has the case's step, or whoever was paged for
+  it. If not, it pages nobody. An alarm that must
   never wait on another's case, such as gas at a well during a compressor trip, goes under the trigger's `apart`, and
   always opens its own. The window, and declining the root, are the other ways out.
 - Only an alert with an alarm record can be a root, so a site has to write one for what it wants named as a cause.

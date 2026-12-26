@@ -24,7 +24,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | Concept | At a field | Verdict |
 |---|---|---|
 | **Things and relations** (Lattice) | The site's ontology names wells, units and headers, and says which way a failure travels | Holds |
-| **One failure, one case** (Sigint, Dispatch) | A trip that takes down 600 wells is one case with one page | Holds. A more urgent knock-on now rings ([#340](https://github.com/areed145/relay/issues/340)) |
+| **One failure, one case** (Sigint, Dispatch) | A trip that takes down 600 wells is one case with one page | Holds. A knock-on more urgent than the case now rings. One as urgent, such as gas during an urgent trip, needs listing under `apart` ([#340](https://github.com/areed145/relay/issues/340)) |
 | **Silence is a signal** (Relay) | A quiet source or site is an event of its own, and its cases say there is no news | Holds |
 | **Cases, triage, steps, handover** (Dispatch) | Accept, decline or merge; steps with time limits; a shift hands over and the next one accepts | Holds |
 | **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |
@@ -32,7 +32,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Who hears** (Dispatch) | Picked by the kind of alarm. A field picks by route or area: whoever has that well | A house's ([#343](https://github.com/areed145/relay/issues/343)) |
 | **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
 | **Operating mode** (Relay, Sigint) | One for the whole site. One well is in workover while the rest run | A house's ([#344](https://github.com/areed145/relay/issues/344)) |
-| **Stopping commands** (Helm) | A hold covers one id, and someone else can lift it. Work on a compressor needs its valves held too, until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
+| **Stopping commands** (Helm) | A hold on a compressor doesn't cover its valves, and someone else can lift it. Work on it needs both held until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
 | **Did it take effect** (Helm) | The value must be exactly what was asked. A choke asked for 40 % reads 39.8 | A house's ([#348](https://github.com/areed145/relay/issues/348)) |
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
 | **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
