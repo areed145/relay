@@ -361,7 +361,9 @@ the owner's API.
     [still to come](https://github.com/areed145/relay/issues/35).
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the
   environment when it loads. A piece whose file names a variable for `http.token` doesn't start when it is unset or empty;
-  to run open on purpose, leave `http.token` out of the file. Start-up logs say which secrets are missing, never their values.
+  to run open on purpose, leave `http.token` out of the file. The same goes for `nats.password` and `nats.token`. The
+  variable is the whole value: `"p-${ENV_VAR}"` stops the piece from starting, because that text would be the secret.
+  Relay also reads a variable inside a longer value, and one with a default, as `${ENV_VAR:-}`. Start-up logs say which secrets are missing, never their values.
 - **Scanning.** Dependabot keeps dependencies and actions current, `pip-audit` runs in CI, and GitHub secret
   scanning with push protection is on.
 - **SECURITY.md** says how to report a problem privately and which versions get fixes.
