@@ -24,10 +24,5 @@
   "area_id": "bedroom",
   "name": "Bedroom",
   "floor_id": "main"
- },
- {
-  "area_id": "office",
-  "name": "Office",
-  "floor_id": "main"
  }
 ]

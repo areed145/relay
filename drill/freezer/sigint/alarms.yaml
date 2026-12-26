@@ -29,7 +29,7 @@ records:
   - id: wall-power-out
     match: {monitor: conditions, asset: "*-wall-power"}
     summary: "The wall power is probably out"
-    cause: A router on wall power stopped answering while the one on the rack's batteries still does. A power cut does that, and so does that router being unplugged, updating or broken
+    cause: A speaker and a thermostat on wall power both stopped answering while the router on the rack's batteries still does. A power cut does that, and Wi-Fi trouble can too
     consequence: The heat is off, and the network and these alarms last only as long as the rack's batteries
     severity: major
     response: Check with the power company, and whether anything else on wall power still answers; if it is out for long, see to the heat and the pipes

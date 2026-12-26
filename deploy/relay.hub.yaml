@@ -71,7 +71,8 @@ bridges:
     exclude_domains: [sun, weather, sensor_uptime]
     # what these are now, read again on each connection: a close or a return of power missed meanwhile would mislead
     reread: [door, garage_door, opening, window, lock, light, switch, outlet, sensor.ups_status_data,
-             binary_sensor.ping_eero_office, binary_sensor.ping_eero]   # the two that say whether the wall power is out
+             # the three that say whether the wall power is out
+             binary_sensor.ping_bedroom_homepod, binary_sensor.ping_downstairs_thermostat, binary_sensor.ping_eero]
     reread_connect: [temperature]     # on each connection only: a dead thermometer keeps its last value in Home Assistant
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",

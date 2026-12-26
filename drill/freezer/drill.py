@@ -30,10 +30,10 @@ Lattice entity, alarms on the new one.
 
 Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
 sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS
-on battery alarms the same way. Two routers restarting say nothing, and only the one on wall power down for 3
-minutes is an alarm. The door's sensor unavailable for a day is a quiet page, though a door unused for as long is
-none. A cold night outside is a quiet page with no case, and so is the bedroom's sensor going silent, because no
-alarm reads it.
+on battery alarms the same way. Two things on wall power that stop answering for 5 minutes, while the router on
+batteries still does, are an alarm; one of them, or all three, is not. The door's sensor unavailable for a day is a
+quiet page, though a door unused for as long is none. A cold night outside is a quiet page with no case, and so is
+the bedroom's sensor going silent, because no alarm reads it.
 
 Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted. On trial it goes
 off and nobody is told. Turned on, it pages the role they chose when the freezer warms up, and once they take it away it
@@ -296,12 +296,12 @@ def drill(s: Stack) -> int:
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
 
     section("The wall power goes out, and the UPS is on a power station that hides it")
-    office, router = "lake/binary_sensor.ping_eero_office", "lake/binary_sensor.ping_eero"
+    ping = "lake/binary_sensor.ping_"
+    by = {"speaker": f"{ping}bedroom_homepod", "thermostat": f"{ping}downstairs_thermostat", "router": f"{ping}eero"}
     cut, n, had = t0 + pd.Timedelta(hours=16), len(PAGES), {e.id for e in log.all()}
 
     def pings(minute: float, looks: float, **says: float) -> list[Any]:
         """What the pings say at ``minute``, if anything, then Sigint looking at ``looks``. Returns the alarm's events."""
-        by = {"office": office, "router": router}
         if says:
             sg.replay(pd.DataFrame({by[k]: [v] for k, v in says.items()}, index=[cut + pd.Timedelta(minutes=minute)]), None, None)
         a = sg.registry.get("lake-wall-power")
@@ -309,27 +309,31 @@ def drill(s: Stack) -> int:
         sg.registry.put(a)
         return [e for e in log.all() if e.id not in had and e.asset == "lake-wall-power"]
 
-    assert not pings(-60, -55, office=1, router=1)
-    # both restart, and the office one is back last: down for 5 minutes, but for only 2 of them alone
-    assert not pings(0, 1, office=0, router=0) and not pings(3, 4.9, router=1) and not pings(5, 12, office=1)
-    step("both routers restarting, the second one slower, said nothing")
-    assert not pings(20, 22.9, office=0)
-    [ev] = pings(20, 23.1)
+    assert not pings(-60, -55, speaker=1, thermostat=1, router=1)
+    # all restart, and the two find the Wi-Fi again 4 minutes after the router is back
+    assert not pings(0, 1, speaker=0, thermostat=0, router=0) and not pings(3, 6.9, router=1)
+    assert not pings(7, 9, speaker=1, thermostat=1)
+    step("the router restarting, and the two on wall power slow to come back, said nothing")
+    assert not pings(10, 30, speaker=0) and not pings(30, 31, speaker=1)
+    assert not pings(32, 52, thermostat=0) and not pings(52, 53, thermostat=1)
+    step("either of the two down on its own for 20 minutes said nothing")
+    assert not pings(60, 64.9, speaker=0, thermostat=0)
+    [ev] = pings(60, 65.1)
     assert ev.open, ev
     case = s.case_for(ev.id)
     page = until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
     assert "probably" in page["title"] and page["data"]["push"]["interruption-level"] != "passive", page
     assert page["title"] == "The wall power is probably out", page
-    [ev] = pings(50, 51, office=1)
+    [ev] = pings(90, 91, thermostat=1)
     assert not ev.open
     until("the case to close", lambda: s.case(case["id"])["state"] != "open")
-    step(f"only the one on wall power down for 3 minutes: the phone rang with '{page['title']}', and its return closed the case")
+    step(f"both down for 5 minutes: the phone rang with '{page['title']}', and one coming back closed the case")
     untold = SimpleNamespace(record=lambda *a, **k: None)  # a door's silence is drilled below, page and all
-    for asset in ("lake-office-router", "lake-main-router"):  # each heard within the hour, and then not for a day
-        a, heard = sg.registry.get(asset), cut + pd.Timedelta(minutes=50 if asset == "lake-office-router" else 3)
+    for asset, at in {"lake-bedroom-speaker": 60, "lake-downstairs-thermostat": 90, "lake-main-router": 3}.items():
+        a, heard = sg.registry.get(asset), cut + pd.Timedelta(minutes=at)  # each heard within the hour, then not for a day
         assert check_silence(a, heard + pd.Timedelta(hours=23.9), untold) == [], asset
         assert check_silence(a, heard + pd.Timedelta(hours=24.1), untold) == ["connectivity"], asset
-    step("either ping unheard for a day is noticed, since without both the alarm can't go off")
+    step("any of the three unheard for a day is noticed, since without it the alarm can't go off")
 
     section("The fridge warms up and settles")
     title = left("lake-kitchen-fridge", "lake/sensor.kitchen_fridge_temperature", 10, 3, 15, 20)
