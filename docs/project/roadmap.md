@@ -12,13 +12,22 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 - [x] HTTP API, MCP server, command line and console
 - [x] Terminal console, served in the browser
 - [x] Hub and leaf configs for the lake NUC and the other house
-- [ ] [Running at both houses](https://github.com/areed145/relay/issues/8)
+- [x] Running at both houses: the hub at the lake house since December 22, 2026, and a leaf at Hewie since December 23.
+  [The issue](https://github.com/areed145/relay/issues/8) is still open
+
+## Built since
+
+- [x] Kind schemas over HTTP ([#11](https://github.com/areed145/relay/issues/11)) and the `correlation` rule ([#12](https://github.com/areed145/relay/issues/12))
+- [x] Quality, liveness and last values ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)), and a site that goes quiet ([#110](https://github.com/areed145/relay/issues/110))
+- [x] Readings into the home historian ([#38](https://github.com/areed145/relay/issues/38))
+- [x] Pages to people, through several channels ([#36](https://github.com/areed145/relay/issues/36), [#62](https://github.com/areed145/relay/issues/62), [#262](https://github.com/areed145/relay/issues/262))
+- [x] A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37))
 
 ## Next steps
 
-1. **Phase 2:** [serve kind schemas](https://github.com/areed145/relay/issues/11),
-   [the correlation rule](https://github.com/areed145/relay/issues/12) and
-   [version rules](https://github.com/areed145/relay/issues/14).
-2. **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35) and
-   [readings into the home historian](https://github.com/areed145/relay/issues/38).
-3. **Later:** Sparkplug B, OPC UA, Kafka and Event Hubs bridges.
+1. **Fix first:** [the first replay on a new connection can come up short](https://github.com/areed145/relay/issues/295), and
+   [a house doesn't catch up after a link drop on nats-server 2.15](https://github.com/areed145/relay/issues/322).
+2. **Phase 2:** [version rules](https://github.com/areed145/relay/issues/14).
+3. **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35).
+4. **No single hub:** [Relay as a mesh](https://github.com/areed145/relay/issues/88).
+5. **Later:** Sparkplug B, OPC UA, Kafka and Event Hubs bridges.

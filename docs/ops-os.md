@@ -301,7 +301,7 @@ deciding well, the home on Ops OS, and work. See the [plan](ops-os/plan.md#relea
 
 ## Gaps
 
-The first four gaps are what it takes for [one alert, end to end](#one-alert-end-to-end) to actually run: Lattice
-and Sigint publishing on Relay, a home for schemas, a rule for passing `correlation` along, and a test that runs all
-seven together. The rest come from what proven operations centers and decision platforms do that Ops OS doesn't yet.
+The first four gaps, which kept [one alert, end to end](#one-alert-end-to-end) from running, are closed. What is left is mostly
+shared sign-in and version rules between pieces, and what proven operations centers and decision platforms do that Ops OS
+doesn't yet.
 See [Gaps](ops-os/gaps.md).
