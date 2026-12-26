@@ -1,4 +1,4 @@
-# Dispatch's events on Relay: work.<site>.case.*, work.<site>.task.*, work.<site>.setup.*, work.<site>.recipient.*, work.<site>.rule.*, work.<site>.process.* and work.<site>.decision.*. Copied from areed145/dispatch src/dispatch/kinds/work.yaml.
+# Dispatch's events on Relay: work.<site>.case.*, work.<site>.task.*, work.<site>.setup.*, work.<site>.recipient.*, work.<site>.rule.*, work.<site>.process.*, work.<site>.decision.* and work.<site>.retrospective.*. Copied from areed145/dispatch src/dispatch/kinds/work.yaml.
 kinds:
   - kind: work.case.opened
     description: A case was started
@@ -140,3 +140,19 @@ kinds:
     description: A request, never stored. A hub passes what someone asked for on a site's case to that site's Dispatch
     versions:
       1: {type: object, required: [method, path, body, who, at], properties: {method: {enum: [POST, PATCH]}, path: {type: string}, body: {type: string}, who: {type: object}, at: {type: string}}}
+  - kind: work.retrospective.asked
+    description: A big case ended, and a person is asked to look back on it
+    versions:
+      1: {type: object, required: [case_id, title, person, because], properties: {case_id: {type: string}, title: {type: string, description: "The case's title"}, person: {type: string}, because: {type: array, items: {type: string}, description: "Why the case was big"}}}
+  - kind: work.retrospective.written
+    description: A person looked back on a case that has ended; the newest one for a case counts
+    versions:
+      1: {type: object, required: [retrospective_id, case_id, title, process, because, why, lesson, follow_ups, by], properties: {retrospective_id: {type: string}, case_id: {type: string}, title: {type: string, description: "The case's title"}, process: {type: string}, alarm: {type: string, description: "The alarm record that opened the case"}, because: {type: array, items: {type: string}, description: "Why the case was big; empty when it wasn't asked for"}, why: {type: string}, lesson: {type: string, description: "What to do or check first the next time"}, follow_ups: {type: array, items: {type: object, required: [title, case_id], properties: {title: {type: string}, case_id: {type: string}}}}, by: {type: string}}}
+  - kind: work.retrospective.skipped
+    description: A person said that a big case has nothing to teach
+    versions:
+      1: {type: object, required: [case_id, title, by, reason], properties: {case_id: {type: string}, title: {type: string}, by: {type: string}, reason: {type: string}}}
+  - kind: work.retrospective.rule_changed
+    description: A person said which cases are big enough to look back on, or went back to what the config file says
+    versions:
+      1: {type: object, required: [by, unconfirmed], properties: {by: {type: string}, priority: {type: string}, lasted: {type: string}, alerts: {type: integer}, unconfirmed: {type: boolean}}}

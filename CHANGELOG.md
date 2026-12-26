@@ -11,6 +11,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
 - How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
   `work.answer.pass`, which are asked over request and reply and never stored.
+- The kinds `work.retrospective.asked`, `.written`, `.skipped` and `.rule_changed`, *retrospective*, *big case*, *retrospective rule* and
+  *follow-up* in the glossary, and looking back on the architecture page (#59). Register the kinds at the hub before Dispatch sends them.
+  The outage drill checks that the outage asks Adam what he learned, and that his lesson shows on the next case about the panel; the
+  freezer drill, that a short cold spell asks for nothing.
 - A terminal console in the browser can open with a person's own sign-in, and run as them until it runs out (#363). A piece passes
   `people` to `mount`; without it nothing changes.
 - A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).

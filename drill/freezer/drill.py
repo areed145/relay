@@ -206,6 +206,9 @@ def drill(s: Stack) -> int:
     assert silence(13.2) == []
     until("the case to close", lambda: http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()["state"] != "open")
     step("readings return: Sigint closed the alert, and Dispatch the case")
+    owed = http.get(f"{s.url('conn')}/api/panels/retrospectives").json()
+    assert not owed["error"] and owed["rows"] == [], owed  # relay#59
+    step("none of these was a big case, so nobody is asked what they learned from it")
 
     section("The kitchen's sensor is swapped")
     ha = load_module(HERE / "ha_registry.py")
