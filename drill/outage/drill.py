@@ -22,6 +22,7 @@ wrong" from "nothing can reach me".
    lake at once. Sigint named the outage in each alert, so they join its case, and nobody is paged again.
 5. The case lists what the outage set off, and for how long it was behind the dead link.
 6. The house recovers: every alert closes, and with the last one the case.
+7. Someone opens another case about the panel, and Seer puts what Adam decided this time beside it.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -104,6 +105,12 @@ def drill(s: Stack) -> int:
     cmd = s.request(pump, "switch.turn_on", "adam", "power out at hewie: backup sump pump on", s.case(pc["id"]))
     cmd = s.settled(cmd["id"])
     step(f"Adam turned on the backup sump pump through Helm: {cmd['state']} on '{cmd['adapter']}'")
+    # relay#52: what he chose is kept, with what he had to go by
+    said = {"decided": "Run the backup sump pump", "why": "The main pump is on the panel", "options": ["Wait for the power"]}
+    s.act("decide_case", pc["id"], "adam", **said).raise_for_status()
+    [made] = s.case(pc["id"])["decisions"]
+    assert {"alert", "answer"} <= {e["kind"] for e in made["evidence"]}, made
+    step(f"Adam's decision is on the case: '{made['decided']}', going by {len(made['evidence'])} things, Seer's brief among them")
     assert not sg.replay(data, at(14), at(LINK_DOWN)), "nothing else alarms before the link drops"
 
     # -- 3. the link drops ---------------------------------------------------------------------------------------------
@@ -208,6 +215,17 @@ def drill(s: Stack) -> int:
     assert not still, still
     step(f"The outage's case is {done['state']} ({done.get('outcome')}), with the last of its {len(done['alerts'])} alerts")
     report["cases_stuck_open"] = []
+
+    # -- 7. the next time ----------------------------------------------------------------------------------------------
+    section("The panel again: what was decided last time")
+    body = {"process": "house-alarm", "title": "The panel at hewie hums", "entities": [panel], "actor": "adam"}
+    r = http.post(f"{s.url('dispatch')}/cases", json=body)
+    r.raise_for_status()
+    nxt = r.json()
+    past = [e for e in _looked_into(s, nxt["id"])["evidence"] if e["kind"] == "past decision"]
+    assert [e["ref"] for e in past] == [pc["id"]] and "Run the backup sump pump" in past[0]["text"], past
+    step(f"Seer put it beside the new case: '{past[0]['text']}'")
+    http.patch(f"{s.url('dispatch')}/cases/{nxt['id']}", json={"actor": "adam", "close": "tightened a screw"}).raise_for_status()
     ended(s)
     kpis(s)
     print("The outage drill works.")

@@ -156,6 +156,8 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | answered | Said of a page once someone claims, completes or triages what it is about. | Dispatch | | | acknowledged (of a page), seen |
 | mark | A line Dispatch puts on an open task for whoever holds it, such as a command that wasn't approved in time. | Dispatch | `Task.mark` | `work.<site>.task.marked` | note (that is a person's), flag |
 | outcome | How a case ended: a word a person or a process step gave it. | Dispatch | `Case.outcome` | `work.<site>.case.closed` | resolution, result (a result is a task's) |
+| decision | What a person chose to do on a case, why, what else there was, the evidence, and whether it followed the process's own options. Never changed; a change of mind is another. | Dispatch | `Decision`, `DecisionMade`, `StepDecision` | `work.<site>.decision.made` | resolution, **verdict**, ruling; approval (that is Helm's), match decision (that is Lattice's) |
+| undecided | Said of a case that closed by itself before the person who had it said what they decided. It names them until they do. | Dispatch | `Case.decision_owed_by` | | unresolved, pending |
 | result | What a completed task produced: its filled-in form. | Dispatch | `Task.result` | `work.<site>.task.completed` | output, answer (taken by Seer) |
 | occurrence | One more alert that matched an open case and was counted against it instead of opening another. | Dispatch | `Case.occurrences` | `work.<site>.case.repeated` | duplicate, repeat |
 
@@ -250,7 +252,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.page.unrouted` | Dispatch | Nobody holds any role a page could go to | Built |
 | `work.rota.overridden` | Dispatch | Someone was put on call for a while in place of the rota | Built |
 | `work.rota.restored` | Dispatch | An override was taken away | Built |
-| `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Planned |
+| `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Built |
 | `work.handover.offered` | Dispatch | Someone offered their work, or one task, to the next person | Built |
 | `work.handover.accepted` | Dispatch | They accepted, and it is theirs | Built |
 | `work.handover.declined` | Dispatch | They declined, and it stays with whoever offered it | Built |

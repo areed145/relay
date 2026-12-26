@@ -7,4 +7,4 @@ neighbors:
   relay:    {url: "http://127.0.0.1:8096"}
   dispatch: {url: "http://127.0.0.1:8100"}
   sigint:   {url: "http://127.0.0.1:8106", token: "${SIGINT_API_KEY}"}
-panels: [triage, health, sources, state, work, cases, alerts]
+panels: [triage, health, sources, state, work, undecided, cases, alerts]

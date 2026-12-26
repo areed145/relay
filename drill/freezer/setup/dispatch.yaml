@@ -57,9 +57,11 @@ processes:
   kitchen-cold:
     description: Keep the pipes from freezing
     close_on: [cleared]
+    requires_decision: true                      # someone says what they decided before it is closed (areed145/relay#52)
     steps:
       - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m, escalate_to: ops}
-      - {name: heat, title: Check that the heat is on and the house is warming up, sla: 30m}
+      - {name: heat, title: Check that the heat is on and the house is warming up, sla: 30m,
+         decision: {options: [Drive out, Stay home and watch it]}}
       - {name: watch, title: Keep checking until the kitchen is back above 60 °F, sla: 12h}
   triage:
     description: Look at an alert, then either close it or hand it to engineering with a note
