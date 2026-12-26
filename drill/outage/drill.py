@@ -217,7 +217,11 @@ def drill(s: Stack) -> int:
 def _looked_into(s: Stack, case_id: str) -> dict[str, Any]:
     """What Seer found about a case, as Conn shows it."""
     url = f"{s.url('conn')}/api/case/{case_id}"
-    return dict(until("Seer to look into the case", lambda: s.http.get(url).json()["investigation"], 20))
+    return dict(
+        until(
+            "Seer to look into the case", lambda: (v := s.http.get(url).json()["investigation"]) and not v["weighing"] and v, 20
+        )
+    )
 
 
 def _quiet_case(s: Stack) -> dict[str, Any] | None:
