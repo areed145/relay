@@ -306,6 +306,7 @@ The main things that are built, and how far each one is:
 | What | Built | Installed | On | What is left |
 |---|---|---|---|---|
 | Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#328](https://github.com/areed145/relay/issues/328)); Seer citing the steps isn't built |
+| A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | No | No | Installing Dispatch, Seer and Conn at the lake; a model that drafts it |
 | A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | At the lake | At the lake | Hewie's part, which notices when the whole lake server is gone |
 | What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | No | No | The next update at the lake |
 | Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes, against a pretend house | No | No | A yes to install it for the first real device, the kitchen lights; from outside the house, also [#265](https://github.com/areed145/relay/issues/265) |
@@ -340,6 +341,6 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
     then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Playbooks (step 5) are on at the lake. Control from Conn (step 7), Seer's investigations (step 8) and decision records (step 9)
+Playbooks (step 5) are on at the lake. Control from Conn (step 7), Seer's investigations (step 8), and decision records and reviews (step 9)
 are built and not installed: see
 [Where each piece stands](#where-each-piece-stands).

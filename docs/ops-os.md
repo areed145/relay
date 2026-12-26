@@ -191,9 +191,11 @@ person has accepted. See [A handover is an offer](explanation/decisions/0007-a-h
    command confirmed. Anyone on watch can call a hold.
 6. **Conn** shows all of it on one phone screen, with the case's timeline built from every event that shares its
    `correlation`. Status updates go to the household on the severity's cadence.
-7. When Sigint publishes `sigint.<site>.alert.closed`, the case moves to monitoring, then to the post-incident flow:
-   Seer drafts the timeline, the person adds what happened, follow-ups become tasks, and a proposed lesson waits for
-   approval. A declined triage would instead have told Sigint the alarm was false.
+7. When Sigint publishes `sigint.<site>.alert.closed`, the case closes. If it was a big one, Dispatch asks whoever worked it to
+   look back: it has written what happened from the case itself, and the person adds the lesson, why, and what is left to
+   do, which becomes cases of its own. Seer remembers the lesson, and Conn shows it on the next case like it. A declined triage would
+   instead have told Sigint the alarm was false. A monitoring status before the close, and a model that drafts the look back,
+   are planned.
 
 ## One failure, one case
 
@@ -250,6 +252,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response), the reading past a limit, which Dispatch's page repeats, and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built |
 | Dispatch | `work.<site>.decision.made`: what a person decided on a case, why, what else there was, what it rests on and whether it followed the playbook | Built ([#52](https://github.com/areed145/relay/issues/52)). Conn takes it from a person, and Seer reads past ones through Dispatch's `GET /decisions` when it looks into a case about the same thing. |
+| Dispatch | `work.<site>.retrospective.*`: a big case asked someone to look back (`asked`), what they learned (`written`), that there was nothing to learn (`skipped`), and a change to which cases are big (`rule_changed`) | Built ([#59](https://github.com/areed145/relay/issues/59)). Dispatch reads `control.<site>.command.unconfirmed` for it. Conn takes it from a person. Seer reads them through Dispatch's `GET /retrospectives` and keeps each lesson, and Conn shows what bears on a case from Seer's `GET /cases/{id}/lessons`. |
 | Dispatch | `work.<site>.update.posted` | Planned ([#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built, with `hypothesis.posted`, a possible cause of a case with its evidence ([#67](https://github.com/areed145/relay/issues/67)); `proposal.*` planned ([#79](https://github.com/areed145/relay/issues/79)) |

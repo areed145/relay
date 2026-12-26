@@ -158,6 +158,10 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | outcome | How a case ended: a word a person or a process step gave it. | Dispatch | `Case.outcome` | `work.<site>.case.closed` | resolution, result (a result is a task's) |
 | decision | What a person chose to do on a case, why, what else there was, the evidence, and whether it followed the process's own options. Never changed; a change of mind is another. | Dispatch | `Decision`, `DecisionMade`, `StepDecision` | `work.<site>.decision.made` | resolution, **verdict**, ruling; approval (that is Helm's), match decision (that is Lattice's) |
 | undecided | Said of a case that closed by itself before the person who had it said what they decided. It names them until they do. | Dispatch | `Case.decision_owed_by` | | unresolved, pending |
+| retrospective | What a person learned from a case once it was over: the lesson, why it happened and what is left to do, beside the facts Dispatch wrote down. Written again, the newest counts. On a screen, *looking back*. | Dispatch | `Retrospective`, `RetrospectiveWritten`, `Case.retrospective_owed_by` | `work.<site>.retrospective.*` | review (that is Lattice's), after-action review, post-mortem |
+| big case | A case that asks for a retrospective once it is over, by the retrospective rule. Every other case asks for nothing. | Dispatch | `Case.retrospective_because` | `work.<site>.retrospective.asked` | major incident, serious case |
+| retrospective rule | Which cases are big: by priority and how long they lasted, by how many alerts they held, or by a command that was never confirmed. The config file has one, and a person can change it on a screen. | Dispatch | `RetrospectiveRule` | `work.<site>.retrospective.rule_changed` | threshold, severity rule |
+| follow-up | One thing a retrospective says is left to do. It is a case of its own. | Dispatch | `FollowUp` | | action item, corrective action |
 | result | What a completed task produced: its filled-in form. | Dispatch | `Task.result` | `work.<site>.task.completed` | output, answer (taken by Seer) |
 | occurrence | One more alert that matched an open case and was counted against it instead of opening another. | Dispatch | `Case.occurrences` | `work.<site>.case.repeated` | duplicate, repeat |
 
@@ -253,6 +257,10 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.rota.overridden` | Dispatch | Someone was put on call for a while in place of the rota | Built |
 | `work.rota.restored` | Dispatch | An override was taken away | Built |
 | `work.decision.made` | Dispatch | What was decided on a case, on what evidence, by whom | Built |
+| `work.retrospective.asked` | Dispatch | A big case ended, and a person is asked to look back on it | Built |
+| `work.retrospective.written` | Dispatch | What a person learned from a case, and what is left to do | Built |
+| `work.retrospective.skipped` | Dispatch | A person said a big case has nothing to teach | Built |
+| `work.retrospective.rule_changed` | Dispatch | A person said which cases are big | Built |
 | `work.handover.offered` | Dispatch | Someone offered their work, or one task, to the next person | Built |
 | `work.handover.accepted` | Dispatch | They accepted, and it is theirs | Built |
 | `work.handover.declined` | Dispatch | They declined, and it stays with whoever offered it | Built |
@@ -320,7 +328,7 @@ the owning piece, to do when it next touches the code. The checker reports the o
 | *incident* names Sigint's look-back module (`sigint/incidents.py`) and the post-incident flow in the architecture | Sigint, Relay docs | A case is the unit of work. Rename the module to `lookback.py` and say *post-case review* |
 | `Outcome` in Dispatch's processes is what a process wants next, not how a case ended | `dispatch/processes.py` | **Done** ([dispatch#10](https://github.com/areed145/dispatch/pull/10)): `NextSteps`, with `Outcome` kept as an alias |
 | *merge* is Lattice's entity merge and Dispatch's triage merge of two cases | Lattice, Dispatch | Keep both, always with the noun: *entity merge*, *case merge* |
-| *review* is Lattice's queue and Dispatch's planned post-case review | Lattice, Dispatch | Lattice keeps *review*; Dispatch says *retrospective* |
+| *review* is Lattice's queue and Dispatch's look back on a case | Lattice, Dispatch | Lattice keeps *review*; Dispatch says *retrospective* |
 | *panel* is a plug-in in Conn and a widget in the Lattice and Sigint terminal consoles | three consoles | Same idea, one box on a screen; listed for all three |
 | *component* is a Relay last value and the [Components](components.md) page about pieces | Relay | Rename the page's sense to *what each piece changes*; *component* means a last value |
 | Who did something is `actor`, `person`, `assignee`, `by`, `requested_by`, `asked_by` and `viewer` | every piece | Keep the verb-specific fields; on events always `by` for whoever caused it |

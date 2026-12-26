@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The kinds `work.retrospective.asked`, `.written`, `.skipped` and `.rule_changed`, *retrospective*, *big case*, *retrospective rule* and
+  *follow-up* in the glossary, and looking back on the architecture page (#59). Register the kinds at the hub before Dispatch sends them.
+  The outage drill checks that the outage asks Adam what he learned, and that his lesson shows on the next case about the panel; the
+  freezer drill, that a short cold spell asks for nothing.
 - The kind `work.decision.made`, *decision* and *undecided* in the glossary, and decisions on the architecture page (#52). Register the
   kind at the hub before Dispatch sends it. The freezer drill checks that a cold kitchen's case can't be closed without one, and the
   outage drill that Seer finds what was decided last time.

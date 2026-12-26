@@ -49,7 +49,8 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   Dispatch and Helm. In Helm it never approves. In Sigint it saves only drafts. In Dispatch it works its own
   steps, and can only draft a change to how cases are worked. Relay can't tell agents apart yet, and a change to equipment that Seer proposes has no list to wait in.
 - **20. Nothing holds a case open until its review is done.** ([#85](https://github.com/areed145/relay/issues/85) and [#59](https://github.com/areed145/relay/issues/59)) A case can be declined or merged, and
-  Sigint learns from it ([#84](https://github.com/areed145/relay/issues/84)). There is no post-incident flow.
+  Sigint learns from it ([#84](https://github.com/areed145/relay/issues/84)). A big case asks what was learned
+  after it closes, but nothing holds it open meanwhile, and no model drafts it.
 - **21. One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but sites
   can't reach each other without the hub, and Dispatch, Helm and Conn assume they can reach theirs.
 - **22. Work has no shared status words.** ([#90](https://github.com/areed145/relay/issues/90)) A person's task and a machine's command report progress

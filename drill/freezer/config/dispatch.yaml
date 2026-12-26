@@ -6,6 +6,7 @@ store: "sqlite:///${STATE}/dispatch.db"
 nats: {servers: ["nats://127.0.0.1:4222"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8100}
+retrospectives: {priority: high, lasted: 1h, alerts: 3, unconfirmed: true}  # as at the lake
 on_call:
   timezone: America/Chicago
 paging:
