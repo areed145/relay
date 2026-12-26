@@ -301,7 +301,8 @@ deciding well, the home on Ops OS, and work. See the [plan](ops-os/plan.md#relea
 
 ## Gaps
 
-The first four gaps, which kept [one alert, end to end](#one-alert-end-to-end) from running, are closed. What is left is mostly
+The first four gaps, about joining the pieces, are closed: at the lake house, an alert opens a case and pages a person. Seer's and
+Helm's parts of [one alert, end to end](#one-alert-end-to-end) don't run there yet. What is left is mostly
 shared sign-in and version rules between pieces, and what proven operations centers and decision platforms do that Ops OS
 doesn't yet.
 See [Gaps](ops-os/gaps.md).

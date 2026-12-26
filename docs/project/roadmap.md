@@ -13,7 +13,7 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 - [x] Terminal console, served in the browser
 - [x] Hub and leaf configs for the lake NUC and the other house
 - [x] Running at both houses: the hub at the lake house since December 22, 2026, and a leaf at Hewie since December 23.
-  [The issue](https://github.com/areed145/relay/issues/8) is still open
+  The drill with a real link drop is still to do ([#8](https://github.com/areed145/relay/issues/8))
 
 ## Built since
 

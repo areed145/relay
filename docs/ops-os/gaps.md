@@ -21,7 +21,8 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   ([decision 10](../explanation/decisions/0010-a-person-has-several-channels.md)). Still open: texts and voice calls,
   which need a paid provider ([#205](https://github.com/areed145/relay/issues/205)), and status updates to others ([#86](https://github.com/areed145/relay/issues/86)).
 - **8. Watching Ops OS itself.** Built for a piece that stops: a case opens, and Relay pages by itself when Dispatch or NATS is what
-  stopped ([decision 15](../explanation/decisions/0015-who-says-a-piece-stopped.md)). A piece that runs but falls
+  stopped ([decision 15](../explanation/decisions/0015-who-says-a-piece-stopped.md)). If the whole hub stops, only another site
+  can say so: Hewie's Relay can watch the lake, but that is off until someone turns it on. A piece that runs but falls
   behind raises nothing yet ([#293](https://github.com/areed145/relay/issues/293)).
 - **10. Systems of record.** ([#39](https://github.com/areed145/relay/issues/39)) Raising SAP notifications and shift logs is planned as a Dispatch step through a
   connector, but no connector exists.
@@ -32,23 +33,23 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 **What proven operations centers have that Ops OS doesn't**
 
 - **13. Changing the operating mode.** Sigint's alarms follow the mode that Relay reads from the control layer
-  ([decision 13](../explanation/decisions/0013-the-mode-is-a-reading.md)). Changing it from Conn, through Helm, isn't
+  ([#48](https://github.com/areed145/relay/issues/48), [decision 13](../explanation/decisions/0013-the-mode-is-a-reading.md)), where a site's setup names one. The lake's doesn't yet. Changing it from Conn, through Helm, isn't
   built ([#249](https://github.com/areed145/relay/issues/249)).
 - **15. Decisions made ahead, cited.** Dispatch keeps what a person decided, why and on what evidence, and an alarm can
   start steps agreed ahead of time. Seer doesn't cite those steps yet ([#53](https://github.com/areed145/relay/issues/53)), and there are no decision tables
   ([#73](https://github.com/areed145/relay/issues/73)).
-- **16. Manual control isn't respected.** ([#57](https://github.com/areed145/relay/issues/57)) Helm confirms that a command took effect, and anyone can put one on
-  hold. It doesn't know when a person has just switched the same thing by hand.
+- **16. Manual control isn't respected.** ([#57](https://github.com/areed145/relay/issues/57)) Helm confirms that a command took effect ([#56](https://github.com/areed145/relay/issues/56)), and anyone can put one on
+  hold ([#69](https://github.com/areed145/relay/issues/69)). It doesn't know when a person has just switched the same thing by hand.
 - **17. No one measures the loop.** ([#64](https://github.com/areed145/relay/issues/64)) There is a simulated day to drill on, but no alarm philosophy, and no
   targets for alarm rate, time to acknowledge or handover.
 - **18. Verbs aren't typed, and no screen shows one thing whole.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32)) Nothing
   declares the pieces' operations as typed verbs per interface. Conn's page for a thing has its last value and what Helm
   lets a person ask of it, not its cases, alerts and lessons.
 - **19. Agents' scopes.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Seer can have a token of its own in Lattice, Sigint,
-  Dispatch and Helm. In Helm it never approves, and in Sigint and Dispatch it saves only drafts. Relay can't tell
-  agents apart yet, and a change to equipment that Seer proposes has no list to wait in.
+  Dispatch and Helm. In Helm it never approves. In Sigint it saves only drafts. In Dispatch it works its own
+  steps, and can only draft a change to how cases are worked. Relay can't tell agents apart yet, and a change to equipment that Seer proposes has no list to wait in.
 - **20. Nothing holds a case open until its review is done.** ([#85](https://github.com/areed145/relay/issues/85) and [#59](https://github.com/areed145/relay/issues/59)) A case can be declined or merged, and
-  Sigint learns from it. There is no post-incident flow.
+  Sigint learns from it ([#84](https://github.com/areed145/relay/issues/84)). There is no post-incident flow.
 - **21. One hub, and pieces that assume a link.** ([#88](https://github.com/areed145/relay/issues/88) and [#89](https://github.com/areed145/relay/issues/89)) Relay buffers through a link drop, but sites
   can't reach each other without the hub, and Dispatch, Helm and Conn assume they can reach theirs.
 - **22. Work has no shared status words.** ([#90](https://github.com/areed145/relay/issues/90)) A person's task and a machine's command report progress
@@ -61,7 +62,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 | 1. The main flow doesn't run end to end | Lattice and Sigint publish on Relay ([#9](https://github.com/areed145/relay/issues/9), [#10](https://github.com/areed145/relay/issues/10)), and a Sigint alert opens a Dispatch case at the lake house ([#15](https://github.com/areed145/relay/issues/15)) |
 | 2. No home for schemas | Relay serves each kind's schema over HTTP ([#11](https://github.com/areed145/relay/issues/11)) |
 | 3. No rule for passing `correlation` along | [The rule](../explanation/envelope.md), which Dispatch and Helm follow ([#12](https://github.com/areed145/relay/issues/12)) |
-| 4. Nothing runs all seven together | The drills in `relay/drill/` ([#13](https://github.com/areed145/relay/issues/13)) and a simulated day at the lake ([#63](https://github.com/areed145/relay/issues/63)) |
+| 4. Nothing runs all seven together | The drills in `relay/drill/` ([#13](https://github.com/areed145/relay/issues/13)), which CI runs |
 | 9. No readings in the historian at home | The bridge that writes them to InfluxDB ([#38](https://github.com/areed145/relay/issues/38)) |
 | 12. No one can tell stale data from fresh | Quality on every value, and sources and sites that say when they go quiet ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#110](https://github.com/areed145/relay/issues/110)) |
 | 14. No one is on watch | Rotas, and handovers that the next person accepts ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51); [decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)) |
