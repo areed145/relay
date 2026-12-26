@@ -105,6 +105,8 @@ def drill(s: Stack) -> int:
     step(f"ntfy came back, and the same page rang {phone['service']}")
     area = s.case(gl07_case["id"])["area"]
     assert area["role"] == "north-pumper" and area["name"] == "northfield/NORTH", area
+    astray = [p for p in PAGES if gl07_case["id"] in json.dumps(p) and p["service"] in ("field_operator", "jo@field.example")]
+    assert not astray, astray
     step(f"It rang kim and not jo, who is on call: Lattice says GL-07 is on {area['name']}")
     conn_act("accept_case", gl07_case["id"], "kim").raise_for_status()
     until("GL-07's label", lambda: (e := log.get(gl07.id)) is not None and e.label == "true")
@@ -175,6 +177,7 @@ def drill(s: Stack) -> int:
     flood_pages = rang()
     assert trip["id"] in json.dumps(flood_pages[0]) and flood_pages[0]["service"] == "field_operator", flood_pages[0]
     assert update["data"]["tag"] == flood_pages[0]["data"]["tag"], update  # it replaces the page, without a sound
+    assert held["area"].get("why") == "it is in no area", held["area"]
     step(f"One page rang {flood_pages[0]['service']}: '{flood_pages[0]['title']}'; it now says '{update['message']}'")
     report["pages"] = len(flood_pages)
     report |= {
@@ -326,7 +329,7 @@ def drill(s: Stack) -> int:
 
     # -- 8. whose route it is on ----------------------------------------------------------------------------------------
     section("A well added to a route, and Lattice down")
-    data = drill_well(s, data, "GL-25", route="SOUTH")
+    drill_well(s, "GL-25", route="SOUTH")
     assert "gl-25" in {a["asset"] for a in sg.sync() if a["result"] == "added"}
     step("GL-25 was drilled: the register puts it on the south route, and nothing was sent to Dispatch")
 
@@ -334,10 +337,9 @@ def drill(s: Stack) -> int:
         """The case and the page of a well whose casing pressure is low from here on."""
         n, tag = len(PAGES), f"{well}.casing_p"
         low = pd.DataFrame({tag: 700.0}, index=pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min"))
-        data.loc[low.index[0] : low.index[-1]] = float("nan")
         [new] = [e for e in sg.replay(low, None, None) if e.asset == well.lower()]
         case = case_for(new.id)
-        return s.case(case["id"]), until(f"{well}'s page", lambda: next(iter(s.pager.rings(n)), None))
+        return s.case(case["id"]), until(f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None))
 
     case, page = goes_low("GL-25")
     assert page["service"] == "south_pumper" and case["area"]["role"] == "south-pumper", (page, case["area"])
@@ -345,7 +347,7 @@ def drill(s: Stack) -> int:
     os.killpg(s.procs["lattice"].pid, signal.SIGTERM)
     s.procs["lattice"].wait(10)
     case, page = goes_low("GL-03")
-    assert page["service"] == "field_operator" and case["area"].get("why"), (page, case["area"])
+    assert page["service"] == "field_operator" and case["area"].get("why") == "Lattice didn't say where it is", (page, case["area"])
     step(f"Lattice stopped, so GL-03's alarm rang {page['service']}, who is always there; its case says: {case['area']['why']}")
     report["areas"] = {"route_page": "south_pumper", "lattice_down_page": page["service"]}
 
@@ -355,14 +357,13 @@ def drill(s: Stack) -> int:
     return 0
 
 
-def drill_well(s: Stack, data: pd.DataFrame, well: str, route: str) -> pd.DataFrame:
-    """Add a well like GL-24 to the register on ``route``, as the field would, and its readings to the history."""
+def drill_well(s: Stack, well: str, route: str) -> None:
+    """Add a well like GL-24 to the register on ``route``, as the field would."""
     elements, attributes = af_register.read_dir(HERE / "register")
     elements.append(next(e for e in elements if e["element"] == "GL-24") | {"element": well, "route": route})
     like = [a for a in attributes if a["element"] == "GL-24"]
     attributes += [a | {"element": well, "tag": a["tag"].replace("GL-24", well)} for a in like]
     af_register.send(s.url("lattice"), s.ns, af_register.records(s.site, elements, attributes))
-    return data.join(data[[a["tag"] for a in like]].rename(columns=lambda tag: tag.replace("GL-24", well)))
 
 
 if __name__ == "__main__":
