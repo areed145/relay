@@ -269,6 +269,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |
 | Relay | `relay.<hub>.piece.stopped` and `.back` from the hub, stored there, when a piece of Ops OS stops working and works again | Built ([#37](https://github.com/areed145/relay/issues/37)). A Dispatch trigger opens a case. For Dispatch, NATS and the hub itself Relay pages without one, and Conn lists every watch and changes it through Relay's `/api/pieces`. |
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
+| Relay | `relay.<hub>.entity_mode.changed` from the hub, stored there, when the operating mode of one thing changes, such as a well's. Sigint goes by it before the site's | Built ([#344](https://github.com/areed145/relay/issues/344)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
 | Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 

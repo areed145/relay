@@ -22,7 +22,7 @@ records:
     severity: major
     response: Find which unit or line is short of gas; restart or isolate it
     respond_within: 1h
-  - id: well-lift-low
+  - id: well-lift-low                          # a well in workover or shut in has no lift to lose
     match: {monitor: "limits:casing_p", asset: "gl-*"}
     summary: "{name} casing pressure is low"
     cause: The header is short of gas, the injection choke has frozen (hydrate), or an unloading valve is stuck open
@@ -30,3 +30,4 @@ records:
     severity: major
     response: Check the injection rate against its setpoint and the header; methanol the choke if it has frozen
     respond_within: 4h
+    modes: [producing]

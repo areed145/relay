@@ -451,6 +451,10 @@ class RelayService:
         """Each site's operating mode, as its control layer last said it. Empty when the config names none."""
         return await self.modes.all()
 
+    async def thing_modes(self) -> list[dict[str, Any]]:
+        """The operating mode of each thing that has one of its own, such as a well in workover."""
+        return await self.modes.things()
+
     async def report_source(self, service: str, status: str, reason: str | None = None) -> dict[str, Any]:
         """Record a source going online or offline (or a heartbeat), and say so live on ``relay.<site>.source.*``."""
         st = await self.state.set_source(self.cfg.site, service, status, interval=self.heartbeat, reason=reason)

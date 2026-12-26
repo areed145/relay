@@ -97,6 +97,21 @@ the names it is chosen from (`modes`) and the reading (`ref`), with the message 
 - A mode that stays is said again each day, so a consumer that is new hears it too, and one that hasn't heard it for longer knows
   that nobody vouches for it any more.
 
+One thing can have a mode of its own, such as a well in workover while the rest of the field runs, or a nursery at nap time:
+
+```yaml
+modes:
+  northfield:                                  # a site needn't have a mode itself
+    things:
+      - {ref: "*.mode", names: [producing, workover, shut-in]}        # each such reading, of the thing it names
+      - {ref: input_select.nursery_mode, of: lt-4k2m9x}               # one reading, of the thing you say
+```
+
+Without `of`, it is the mode of the first Lattice id in the reading's `entities`, so a well added later is covered. If the bridge
+names the tag rather than the well, say `of`. These go out as `relay.<hub>.entity_mode.changed`, with the thing's id in `entity`, and
+never as the site's. When the config stops naming a thing's reading, the hub says that its mode isn't
+known, and a day later, unless another reading has said it, that it has none (`gone: true`).
+
 Relay knows none of the names, and what follows from a mode is for others: Sigint holds back the alarms that don't apply in it.
 [Decision 13](decisions/0013-the-mode-is-a-reading.md) says why it works this way.
 
@@ -109,7 +124,7 @@ Relay knows none of the names, and what follows from a mode is for others: Sigin
 | Door | Call |
 |---|---|
 | Command line | `relay state [ENTITY]`, `relay sources`, `relay sites`, `relay modes` |
-| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites`, `GET /api/modes` |
+| HTTP | `GET /api/state`, `GET /api/state/<entity>`, `GET /api/sources`, `GET /api/sites`, `GET /api/modes`, `GET /api/modes/things` |
 | Python | `await relay.state("sensor.freezer_temperature")`, `await relay.sources()`, `await relay.sites()` |
 | MCP | `get_state`, `sources`, `sites`, `modes` |
 | Console | Home: the sites and sources |

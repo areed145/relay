@@ -81,6 +81,7 @@ bridges:
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |
 | `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
 | `modes.<site>.ref` | none | At a hub: the reading that is the site's [operating mode](../explanation/state.md#operating-modes), as `state.routes` finds it. Put it in the bridge's `reread` too |
+| `modes.<site>.things` | none | The readings that are the mode of one thing there: `ref` (it may have `*`), `of` (the thing's Lattice id; without it, the first one the reading names), `options`, and `names` for a source that doesn't say them |
 | `modes.<site>.options` | `new_state.attributes.options` | Where in its payload the names it is chosen from are |
 | `pieces.every`, `pieces.after` | `15s`, `2m` | How often Relay looks at each piece, and how long one may give no good answer before it has [stopped](../how-to/operate.md#when-a-piece-stops) |
 | `pieces.watch.<name>.url`, `.path` | none, `/healthz` | Where the piece is asked. Anything but a 200 is no good answer. A `path` that gives a 404 is asked at `/healthz` instead. Only `nats` has no `url` |

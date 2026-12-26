@@ -86,9 +86,10 @@ def build_server(service: RelayService) -> Any:
     @mcp.tool
     async def modes() -> list[dict[str, Any]]:
         """Each site's operating mode (such as home or away), since when, and the names it chooses from. mode is null when
-        its source no longer has it; a site that isn't listed has none configured, or it hasn't been heard."""
+        its source no longer has it; a site that isn't listed has none configured, or it hasn't been heard. A row with
+        an entity is about that one thing, such as a well in workover, and not about its site."""
         await _ready()
-        return await svc.site_modes()
+        return await svc.site_modes() + await svc.thing_modes()
 
     @mcp.tool
     def validate(kind: str, data: Any, schema: int | None = None) -> dict[str, Any]:

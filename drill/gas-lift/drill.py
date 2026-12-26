@@ -49,6 +49,8 @@ sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
 import af_register  # noqa: E402
 from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
 
+from relay.registry import push_kinds  # noqa: E402
+
 TRIP_UNIT = "glc-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
 
@@ -327,7 +329,42 @@ def drill(s: Stack) -> int:
     assert g7["state"] == "open"
     step("GL-07's case is still open: its valve is still stuck")
 
-    # -- 8. whose route it is on ----------------------------------------------------------------------------------------
+    # -- 8. a well with a mode of its own -------------------------------------------------------------------------------
+    def low(*wells: str) -> dict[str, Any]:
+        """The events of wells whose casing pressure is low from here on."""
+        at = pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min")
+        found = sg.replay(pd.DataFrame({f"{w}.casing_p": 700.0 for w in wells}, index=at), None, None)
+        return {e.asset.upper(): e for e in found}
+
+    def well_mode(well: str, mode: str, at: pd.Timestamp | None = None) -> None:
+        """What the field's control system says when someone changes a well's mode, and Sigint hears of it."""
+        eid = s.entity(f"af_element=northfield/{well}")
+        said: dict[str, Any] = {"kind": "scada.tag.changed", "data": {"tag": f"{well}.mode", "value": mode}, "entities": [eid]}
+        if at is not None:
+            said["time"] = at.isoformat()
+        http.post(f"{s.url('relay')}/api/publish", json=said).raise_for_status()
+        until(f"{well} in {mode}", lambda: (sg.runner.modes.thing(eid) or {}).get("mode") == mode)
+
+    section("One well in workover")
+    push_kinds(s.url("relay"), [HERE / "kinds" / "scada.yaml"])
+    since = data.index[-1].tz_localize("UTC") - pd.Timedelta("1h")
+    well_mode("GL-14", "workover", since)
+    well_mode("GL-15", "producing", since)
+    n = len(PAGES)
+    events = low("GL-14", "GL-15", "GL-16")
+    until("the pages of the two wells that produce", lambda: len(s.pager.rings(n)) == 2)
+    held = events["GL-14"].suppressed
+    assert held and (held["mode"], held["of"]) == ("workover", "GL-14"), held
+    assert not events["GL-15"].held and not events["GL-16"].held  # nothing says what GL-16 is doing
+    never("a page for the well in workover", lambda: len(s.pager.rings(n)) > 2 or s.pager.about("GL-14", n), 5)
+    assert "relay.mode.changed" not in {m["kind"] for m in http.get(f"{s.url('relay')}/api/messages").json()}
+    step("GL-14, GL-15 and GL-16 lost pressure: GL-15 and GL-16 rang, and GL-14's alarm waits for its workover")
+    well_mode("GL-14", "producing")
+    until("GL-14's page", lambda: s.pager.about("GL-14", n))
+    step("The workover ended with the pressure still low, and then GL-14 rang too")
+    report["held_by_a_wells_mode"] = 1
+
+    # -- 9. whose route it is on ----------------------------------------------------------------------------------------
     section("A well added to a route, and Lattice down")
     drill_well(s, "GL-25", route="SOUTH")
     assert "gl-25" in {a["asset"] for a in sg.sync() if a["result"] == "added"}
@@ -335,13 +372,10 @@ def drill(s: Stack) -> int:
 
     def goes_low(well: str) -> tuple[dict[str, Any], dict[str, Any]]:
         """The case and the page of a well whose casing pressure is low from here on."""
-        n, tag = len(PAGES), f"{well}.casing_p"
-        low = pd.DataFrame({tag: 700.0}, index=pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min"))
-        [new] = [e for e in sg.replay(low, None, None) if e.asset == well.lower()]
-        case = case_for(new.id)
-        return s.case(case["id"]), until(
-            f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None)
-        )
+        n = len(PAGES)
+        case = case_for(low(well)[well].id)
+        rung = until(f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None))
+        return s.case(case["id"]), rung
 
     case, page = goes_low("GL-25")
     assert page["service"] == "south_pumper" and case["area"]["role"] == "south-pumper", (page, case["area"])

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One thing can have an operating mode of its own, such as a well in workover (#344): `modes.<site>.things` names the readings, by one line
+  for every well if they are alike. The hub says `relay.<hub>.entity_mode.changed`, `GET /api/modes/things` lists them, and `relay modes`
+  and the MCP tool `modes` show them with the sites'. The gas lift drill checks that a workover holds back that well's alarm and no other.
 - The gas lift drill has two pumpers' routes (#343): each well's alarm rings whoever has its route in Lattice, a well added to a route is
   covered with no change in Dispatch, and with Lattice stopped the alarm still rings someone. *Area* is in the glossary, and
   decision 18 says why the place comes from Lattice and the role from Dispatch.

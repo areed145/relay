@@ -79,7 +79,8 @@ def test_a_leaf_plans_its_stream_from_the_hub() -> None:
     assert got["RELAY_WORK"] == ("RELAY_WORK: sources SITE_HEWIE[work.>], RELAY_WORK[work.lake.case.triaged] via $JS.lake.API")
     assert "RELAY_HA" not in got and "RELAY_RELAY" not in got
     hub = {p.name: p.describe() for p in plan(cfg("lake", "hub", "nats://x"))}
-    kinds = ("mode.changed", "piece.back", "piece.stopped", "site.back", "site.quiet", "space.low", "space.ok")
+    kinds = ("entity_mode.changed", "mode.changed", "piece.back", "piece.stopped", "site.back", "site.quiet")
+    kinds += ("space.low", "space.ok")
     said = ", ".join(f"relay.lake.{k}" for k in kinds)
     assert hub["RELAY_RELAY"] == f"RELAY_RELAY: captures {said}"
 

@@ -255,16 +255,17 @@ async def cmd_modes(cfg: Config, a: argparse.Namespace) -> int:
     from .modes import ModeKeeper
 
     async with Relay.from_config(cfg, service="cli") as relay:
-        rows = await ModeKeeper(relay, cfg).all()
+        keeper = ModeKeeper(relay, cfg)
+        rows = await keeper.all() + await keeper.things()
     if a.json:
         print(json.dumps(rows, indent=2))
         return 0
     if not rows:
-        err.print("[yellow]no modes here: `modes` in the hub's config names each site's, and one shows once it is heard[/]")
+        err.print("[yellow]no modes here: `modes` in the hub's config names the readings that are one, each shown once heard[/]")
         return 1
-    t = Table("site", "mode", "since", "one of", box=None, header_style="dim")
+    t = Table("site", "thing", "mode", "since", "one of", box=None, header_style="dim")
     for r in rows:
-        t.add_row(r["site"], r["mode"] or "[yellow]unknown[/]", r["since"], ", ".join(r["modes"]))
+        t.add_row(r["site"], r.get("entity", ""), r["mode"] or "[yellow]unknown[/]", r["since"], ", ".join(r["modes"]))
     out.print(t)
     return 0
 
@@ -405,7 +406,7 @@ def parser() -> argparse.ArgumentParser:
     )
     s.add_argument("--json", action="store_true")
 
-    s = sub.add_parser("modes", help="each site's operating mode", formatter_class=RichHelpFormatter)
+    s = sub.add_parser("modes", help="the operating mode of each site, and of things at it", formatter_class=RichHelpFormatter)
     s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("pub", help="publish one message", formatter_class=RichHelpFormatter)

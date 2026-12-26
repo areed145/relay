@@ -17,7 +17,7 @@ relay mcp -c /etc/relay/relay.yaml --transport http --port 8097
 | `sources` | Each source's liveness |
 | `sites` | Each site's liveness, as this hub hears it |
 | `pieces` | Which [pieces of Ops OS](../how-to/operate.md#when-a-piece-stops) are up, and who is told when one stops |
-| `modes` | Each site's operating mode, since when, and the names it is chosen from |
+| `modes` | The operating mode of each site and of each thing with one of its own (`entity`), since when, and the names it is chosen from |
 | `validate` | Check a payload without publishing it |
 | `publish` | Publish one message at this node's site (source service `agent` by default) |
 | `recent_messages` | Stored messages on a subject pattern |

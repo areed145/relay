@@ -142,3 +142,100 @@ async def test_a_mode_that_stays_is_said_again_each_day(nats_server: Server) -> 
     finally:
         await again.stop()
     assert all(task.done() for task in again.modes.tasks)
+
+
+def well(mode: str, at: datetime, name: str = "gl_12", entity: str | None = "lt-gl12") -> Envelope:
+    data = {"entity_id": f"well.{name}_mode", "component": "well", "new_state": {"state": mode}}
+    source = Source(service="historian", site="lake")
+    return Envelope(source=source, kind="ha.state.changed", data=data, time=at, entities=[entity] if entity else [])
+
+
+THINGS = {
+    "things": [{"ref": "input_select.nursery", "of": "lt-nursery"}, {"ref": "well.*_mode", "names": ["producing", "workover"]}]
+}
+
+
+async def test_a_thing_can_have_a_mode_of_its_own(nats_server: Server) -> None:
+    svc, heard, t = RelayService(cfg(nats_server.url, modes={"lake": {"ref": REF} | THINGS})), [], utcnow() - timedelta(hours=10)
+
+    async def on(env: Envelope) -> None:
+        heard.append(env)
+
+    await svc.start(guard=False)
+    try:
+        for noun in ("mode", "entity_mode"):
+            await svc.relay.consume(f"relay.*.{noun}.*", f"test-{noun}", on)
+        room = said("nap", t, "input_select.nursery", names=["nap", "awake"])
+        work = well("workover", t + timedelta(hours=1))
+        nobody = well("workover", t, "gl_99", None)  # it names no thing, so nobody knows whose it is
+        for env in (said("home", t), well("producing", t), room, nobody, work, well("producing", t, "gl_13", "lt-gl13")):
+            await svc.relay.publish_envelope(env)
+        await eventually(lambda: len(heard) == 5)
+        assert [m["mode"] for m in await svc.site_modes()] == ["home"]  # a thing's is never taken for its site's
+        things = {m["entity"]: (m["mode"], m["modes"]) for m in await svc.thing_modes()}
+        names = ["producing", "workover"]
+        assert things.pop("lt-nursery") == ("nap", ["nap", "awake"])
+        assert things == {"lt-gl12": ("workover", names), "lt-gl13": ("producing", names)}
+        then = next(e for e in heard if e.data["mode"] == "workover")
+        assert (then.kind, then.entities, then.causation) == ("relay.entity_mode.changed", ["lt-gl12"], work.id)
+        assert (then.data["site"], then.data["entity"], then.data["was"]) == ("lake", "lt-gl12", "producing")
+        assert [e.kind for e in heard if "entity" not in e.data] == ["relay.mode.changed"]
+        assert await svc.modes.say_again(utcnow() + timedelta(days=2)) == 4  # each of them, once a day
+    finally:
+        await svc.stop()
+
+
+async def test_a_thing_the_config_no_longer_names_has_no_mode(nats_server: Server) -> None:
+    svc, heard, t = RelayService(cfg(nats_server.url, modes={"lake": THINGS})), [], utcnow()
+
+    async def on(env: Envelope) -> None:
+        heard.append(env.data)
+
+    await svc.start(guard=False)
+    try:
+        await svc.modes.heard(well("workover", t), svc.cfg.state.routes[0])
+        assert await svc.site_modes() == [] and len(await svc.thing_modes()) == 1
+        await svc.relay.consume("relay.*.entity_mode.*", "test-gone", on, deliver="all")
+        svc.cfg.modes["lake"].things.pop()
+        assert await svc.thing_modes() == []
+        for _ in range(2):
+            await svc.modes.say_again()  # another reading may be about to say it, so for a day nobody knows
+        await svc.modes.say_again(utcnow() + timedelta(days=1, minutes=1))
+        await eventually(lambda: len(heard) == 3)
+        assert [(d["mode"], d["was"], d.get("gone")) for d in heard[1:]] == [(None, "workover", None), (None, None, True)]
+        assert await svc.modes.say_again(utcnow() + timedelta(days=3)) == 0 and len(heard) == 3  # said once
+    finally:
+        await svc.stop()
+
+
+@pytest.mark.parametrize(
+    ("mode", "why"), [({}, "needs a ref"), ({"things": [{"ref": "*.mode", "of": "lt-1"}]}, "may be many readings")]
+)
+def test_the_modes_of_things_are_checked(mode: dict[str, Any], why: str) -> None:
+    with pytest.raises(ValueError, match=why):
+        cfg(modes={"lake": mode})
+
+
+async def test_a_thing_whose_mode_moves_to_another_reading_is_not_said_to_have_none(nats_server: Server) -> None:
+    svc, heard, t = RelayService(cfg(nats_server.url, modes={"lake": THINGS})), [], utcnow()
+
+    async def on(env: Envelope) -> None:
+        heard.append(env.data)
+
+    await svc.start(guard=False)
+    try:
+        await svc.relay.consume("relay.*.entity_mode.*", "test-moved", on)
+        route, nursery = svc.cfg.state.routes[0], svc.cfg.modes["lake"].things[0]
+        await svc.modes.heard(said("nap", t, "input_select.nursery"), route)
+        nursery.ref = "input_select.nursery_2"
+        for days in (0, 2, 4):
+            await svc.modes.say_again(t + timedelta(days=days))
+        assert await svc.thing_modes() == [] and await svc.modes.say_again(t + timedelta(days=5)) == 0
+        await eventually(lambda: len(heard) == 5)  # what it was, and each day that nobody knows
+        assert not any(d.get("gone") for d in heard)
+        assert await svc.modes.heard(
+            said("awake", t - timedelta(hours=1), "input_select.nursery_2"), route
+        )  # said before the move
+        assert [m["mode"] for m in await svc.thing_modes()] == ["awake"]
+    finally:
+        await svc.stop()
