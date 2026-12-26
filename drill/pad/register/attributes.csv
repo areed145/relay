@@ -1,0 +1,4 @@
+element,attribute,tag,unit
+PUMP,pressure,PUMP.pressure,psi
+TANK,level,TANK.level,%
+GEN,fuel,GEN.fuel,%

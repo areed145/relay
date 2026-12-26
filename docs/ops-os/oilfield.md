@@ -37,7 +37,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
 | **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
 | **Readings** (Relay) | OPC UA and Sparkplug B, which Relay can't read yet. Sigint can read a historian | Missing ([#346](https://github.com/areed145/relay/issues/346)) |
-| **Sites that work alone** (all) | Relay buffers through a link drop. A cut-off field has no cases, paging or commands of its own yet | Designed, not built ([#89](https://github.com/areed145/relay/issues/89)) |
+| **Sites that work alone** (all) | Relay buffers through a link drop. A site with its own Dispatch goes on with its cases and pages ([decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md)). A cut-off field has no commands of its own yet | Built in part, and proven in the pad drill ([#89](https://github.com/areed145/relay/issues/89)) |
 | **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
 | **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
 

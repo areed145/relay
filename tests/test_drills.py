@@ -287,8 +287,8 @@ def _source(folder: Path) -> tuple[dict, dict]:  # type: ignore[type-arg]
     return onto, src
 
 
-def test_there_are_five_drills() -> None:
-    assert [p.name for p in SCENARIOS] == ["freezer", "gas-lift", "outage", "shift-change", "tower"]
+def test_there_are_six_drills() -> None:
+    assert [p.name for p in SCENARIOS] == ["freezer", "gas-lift", "outage", "pad", "shift-change", "tower"]
 
 
 @pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)

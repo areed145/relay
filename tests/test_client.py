@@ -248,3 +248,18 @@ async def test_everything_live_is_heard_once_whoever_else_reads_it(nats_server: 
         live = await relay.publish("demo.reading.taken", reading, durable=False)
         await eventually(lambda: live.id in heard)
         assert heard == [stored.id, live.id]
+
+
+async def test_a_request_from_another_site_is_no_false_claim(
+    nats_server: Server, registry: Registry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """relay#352: its subject names the site it is for, so every one of them logged a warning."""
+    registry.register("demo.sum.requested", 1, {"type": "array", "items": {"type": "number"}})
+
+    async def answer(env: Envelope) -> list[int]:
+        return env.data
+
+    async with await node(nats_server, registry) as relay:
+        await relay.serve("demo.sum.requested", answer, site="elsewhere")
+        await relay.request("demo.sum.requested", [1, 2], site="elsewhere")
+    assert "claims" not in caplog.text

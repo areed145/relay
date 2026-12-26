@@ -260,6 +260,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response), the reading past a limit, which Dispatch's page repeats, and, on a knock-on, the alert that caused it | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built |
 | Dispatch | `work.<site>.decision.made`: what a person decided on a case, why, what else there was, what it rests on and whether it followed the playbook | Built ([#52](https://github.com/areed145/relay/issues/52)). Conn takes it from a person, and Seer reads past ones through Dispatch's `GET /decisions` when it looks into a case about the same thing. |
+| Dispatch | `rpc.work.<site>.copy.read` and `rpc.work.<site>.answer.pass` (requests, never stored): the hub's Dispatch asks a site's for the cases that changed, and passes on an answer to one | Built ([#351](https://github.com/areed145/relay/issues/351)) |
 | Dispatch | `work.<site>.retrospective.*`: a big case asked someone to look back (`asked`), what they learned (`written`), that there was nothing to learn (`skipped`), and a change to which cases are big (`rule_changed`) | Built ([#59](https://github.com/areed145/relay/issues/59)). Dispatch reads `control.<site>.command.unconfirmed` for it. Conn takes it from a person. Seer reads them through Dispatch's `GET /retrospectives` and keeps each lesson, and Conn shows what bears on a case from Seer's `GET /cases/{id}/lessons`. |
 | Dispatch | `work.<site>.update.posted` | Planned ([#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
@@ -278,8 +279,9 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 Every site runs the whole loop and keeps running when cut off: the lake NUC and the other house at home, a node per
 field site and an operations center at work. Sites link to a hub and to each other, so losing the hub or one link
 doesn't stop the rest, and any site can take over as hub ([#88](https://github.com/areed145/relay/issues/88)). Each site stays authoritative for its own
-subjects and chooses which cross; under limited bandwidth, alerts, commands and pages go before readings. Work done
-while disconnected syncs afterwards ([#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes
+subjects and chooses which cross; under limited bandwidth, alerts, commands and pages go before readings. A site with
+its own Dispatch works its own cases, link or no link, and pages its own people. The hub keeps copies and passes answers on
+([decision 17](explanation/decisions/0017-a-site-owns-its-cases.md), [#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes
 back to equipment is a Helm command with its own approval, never an ordinary subscription. See
 [Sites and streams](explanation/topology.md).
 

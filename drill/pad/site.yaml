@@ -1,0 +1,9 @@
+# The pad, as tools/onboard.py sends it. Its Dispatch part goes to the pad's own Dispatch.
+site: pad7
+lattice:
+  namespace: field
+  ontology: lattice/field.yaml
+  register: register               # tools/register.py: elements.csv and attributes.csv
+dispatch: setup/dispatch.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+seer: seer/lessons.yaml

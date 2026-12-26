@@ -60,7 +60,7 @@ def test_every_drill_can_be_picked() -> None:
     data = json.loads(load().workspace_json())
     (pick,) = data["tasks"]["inputs"]
     on_disk = sorted(p.parent.name for p in (ROOT / "drill").glob("*/drill.py"))
-    assert pick["options"] == on_disk and len(on_disk) == 5
+    assert pick["options"] == on_disk and len(on_disk) == 6
 
 
 def test_every_task_calls_a_command_the_script_has() -> None:

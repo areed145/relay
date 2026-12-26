@@ -1,0 +1,8 @@
+lessons:
+  - key: pump-breaker
+    title: The transfer pump at pad 7 trips when the line is cold
+    body: >-
+      Thick oil in the gathering line overloads the transfer pump after a cold night. Reset its breaker once; if it
+      trips again, shut in the wells, since the oil tank holds about an hour of production.
+    tags: [pump, tank]
+    entities: [element=pad7/PUMP, element=pad7/TANK]
