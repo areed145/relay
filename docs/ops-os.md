@@ -163,6 +163,11 @@ A sentence can become such a change too. Conn sends it to Seer (`POST /drafts/pr
 Dispatch, and keeps the change there as `agent:seer`. Dispatch refuses an agent anything but a draft, and a draft in place of a
 person's, so a person turns it on.
 
+Seer looks into each case as it opens. It asks Dispatch for new cases (`GET /cases`) and reads what could explain one: commands from Helm
+(`GET /commands`), mode changes, changed settings and last values from Relay (`GET /api/messages`, `/api/modes`, `/api/state`), what the
+case depends on from Lattice, and other cases from Dispatch. It keeps what it found, posts each possible cause on Relay, and Conn shows it on
+the case from `GET /investigations`. It changes nothing.
+
 At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
 person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 
@@ -246,7 +251,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built |
 | Dispatch | `work.<site>.decision.made`, `work.<site>.update.posted` | Planned ([#52](https://github.com/areed145/relay/issues/52), [#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
-| Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built; `hypothesis.posted` and `proposal.*` planned ([#67](https://github.com/areed145/relay/issues/67), [#79](https://github.com/areed145/relay/issues/79)) |
+| Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built, with `hypothesis.posted`, a possible cause of a case with its evidence ([#67](https://github.com/areed145/relay/issues/67)); `proposal.*` planned ([#79](https://github.com/areed145/relay/issues/79)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live); `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
 | Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |

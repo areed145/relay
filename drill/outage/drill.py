@@ -92,6 +92,14 @@ def drill(s: Stack) -> int:
         step("Seer briefed it from the lesson: backup sump pump first; expect the house to go quiet in half an hour")
     # relay#317: it waits a few seconds when the alert was slow to cross the link, and it isn't news from the house gone quiet
     until("the page that the next step is Adam's", lambda: pager.about(pc["id"], rung), 15)
+    # relay#67: Seer looked into the case as it opened, with nobody asking, and Conn shows what it found
+    found = _looked_into(s, pc["id"])
+    facts = {e["kind"]: e for e in found["evidence"]}
+    assert s.lessons["hewie-outage"] == facts["lesson"]["ref"], found["evidence"]
+    assert facts["other case"]["ref"] is None and facts["command"]["ref"] is None, found["evidence"]
+    assert set(found["unread"]) <= {"mode changes"}, found["unread"]  # neither house has a mode here
+    assert not found["hypotheses"] and found["note"], found  # no model in the drill: the facts, and that nobody weighed them
+    step(f"Seer looked into the case by itself: {len(found['evidence'])} facts on its page in Conn, and no command before it")
     pump = s.entity("element=hewie/BACKUP-PUMP")
     cmd = s.request(pump, "switch.turn_on", "adam", "power out at hewie: backup sump pump on", s.case(pc["id"]))
     cmd = s.settled(cmd["id"])
@@ -118,6 +126,9 @@ def drill(s: Stack) -> int:
         f"hewie quiet; Dispatch opened '{qc['title']}' ({qc['priority']}) and paged {page['service']}"
     )
     report["quiet_case_s"] = round(quiet_after, 1)
+    facts_q = {e["ref"]: e for e in _looked_into(s, qc["id"])["evidence"]}
+    assert facts_q[pc["id"]]["kind"] == "other case" and facts_q[cmd["id"]]["kind"] == "command", facts_q
+    step(f"Seer put two facts beside the quiet: '{facts_q[pc['id']]['text']}', and Adam's command to the pump")
     cases_before, pages_before = len(s.cases()), len(pager.pages)
     rows = {r["id"]: r for r in http.get(f"{s.url('conn')}/api/panels/cases").json()["rows"]}
     assert rows[pc["id"]].get("no_news_since") == hewie["last_seen"], rows[pc["id"]]
@@ -201,6 +212,12 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The outage drill works.")
     return 0
+
+
+def _looked_into(s: Stack, case_id: str) -> dict[str, Any]:
+    """What Seer found about a case, as Conn shows it."""
+    url = f"{s.url('conn')}/api/case/{case_id}"
+    return dict(until("Seer to look into the case", lambda: s.http.get(url).json()["investigation"], 20))
 
 
 def _quiet_case(s: Stack) -> dict[str, Any] | None:
