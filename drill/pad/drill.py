@@ -97,10 +97,11 @@ def drill(s: Stack) -> int:
     held = until("the tank to join", lambda: (c := s.case(own["id"], PAD)) and len(c["alerts"]) == 2 and c, 20)
     assert {a["joined"] for a in held["alerts"]} == {"opened", "grouped"}, held["alerts"]
     step(f"00:46 the oil tank fills ({tank.monitor}): it joined the pump's case, as the pump empties the tank")
-    page_tank = until("the page about the tank", lambda: next((p for p in pad_pager.rings(pad_pages)), None), 15)
-    assert page_tank["service"] == "mobile_app_jos_phone", page_tank
+    full = "TANK is filling"
+    rang = until("the page about the tank", lambda: [p for p in pad_pager.rings(pad_pages) if p["title"] == full], 15)
+    assert [p["service"] for p in rang] == ["mobile_app_jos_phone"], rang
     pad_pages = len(pad_pager.pages)
-    step(f"It is more urgent than the pump, so the pad rang Jo, who has the case, though Sam is on call: '{page_tank['title']}'")
+    step(f"It is more urgent than the pump, so the pad rang Jo, who has the case, though Sam is on call: '{full}'")
     [fuel] = sg.replay(data, at(50), at(65))
     alone = s.case_for(fuel.id, dispatch=PAD)
     t = time.time()
@@ -145,8 +146,7 @@ def drill(s: Stack) -> int:
     step("The hub put Jo back on call, and the pad knows")
     rung = [[(x["service"].split("_")[2], x["title"]) for x in p.rings()] for p in (hub_pager, pad_pager)]
     yours = "For you: Do what the alarm's response says"
-    joined = ("jos", page_tank["title"])
-    want = [("jos", own["title"]), ("jos", yours), joined, ("sams", alone["title"]), ("sams", yours)]
+    want = [("jos", own["title"]), ("jos", yours), ("jos", full), ("sams", alone["title"]), ("sams", yours)]
     assert rung == [[("sams", quiet["title"])], want], rung
     report["pages"] = 6
     step("Six pages rang in all: each alarm once, each step that became someone's once, and the quiet pad once")
