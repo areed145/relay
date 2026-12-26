@@ -421,7 +421,7 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
         if done is None:
             wrong.append("the answer never got through")
         elif after:
-            wrong.append(f"it rang {len(after)} more times once it was answered: {[p['title'] for p in after]}")
+            wrong.append(f"it rang {len(after)} more times once it was answered")
         label = "true" if answer == "accept" else "false"
         if heard != label and s.alarm.label:
             wrong.append(f"Sigint should have heard that it was {label}, and heard {heard or 'nothing'}")
