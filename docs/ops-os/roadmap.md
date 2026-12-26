@@ -288,7 +288,8 @@ server; **on** is doing its job there.
 
 Relay, Lattice, Sigint, Dispatch and Conn are installed and on at the lake house, since December 22. Relay is also on at
 the second house, Hewie, since December 23, and passes what Hewie's Home Assistant says to the lake
-([#8](https://github.com/areed145/relay/issues/8) is still open). Helm is installed at the lake with nothing it may switch. No record shows Seer installed.
+([#8](https://github.com/areed145/relay/issues/8) is still open). Helm is installed at the lake with nothing it may switch. Seer runs
+there too, but doesn't look into cases by itself yet.
 
 | Piece | Built | At the lake house | Its roadmap |
 |---|---|---|---|
@@ -297,7 +298,7 @@ the second house, Hewie, since December 23, and passes what Hewie's Home Assista
 | Sigint | Version 0.1, with alarms made and changed in Conn | On: watches the lake's alarms and sends its alerts through Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
 | Dispatch | Cases, on call, processes, and steps of their own for the lake's six common alarms | On: opens cases and says who to page, with those steps; keeping what was decided on a case isn't installed | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
 | Helm | Approvals, holds and confirmed commands; Home Assistant only against a pretend house | Installed, read only: an earlier version with no devices set up | [Helm](https://areed145.github.io/helm/project/roadmap/) |
-| Seer | Answers, lessons, drafts and investigations; never run against a real model | No record of an install | [Seer](https://areed145.github.io/seer/project/roadmap/) |
+| Seer | Answers, lessons, drafts and investigations; not yet tested against a real model | Installed and running, at [the version of December 22](https://github.com/areed145/seer/commit/c3642f2), from before investigations. No model is set up, so it lists lessons and can't draft | [Seer](https://areed145.github.io/seer/project/roadmap/) |
 | Conn | Cases, alarms, processes, places and pages, and asking for a command | On: at home, and from anywhere behind Cloudflare Access; without commands or what was decided | [Conn](https://areed145.github.io/conn/project/roadmap/) |
 
 The main things that are built, and how far each one is:
@@ -308,7 +309,7 @@ The main things that are built, and how far each one is:
 | A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | At the lake | At the lake | Hewie's part, which notices when the whole lake server is gone |
 | What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | No | No | The next update at the lake |
 | Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes, against a pretend house | No | No | A yes to install it for the first real device, the kitchen lights; from outside the house, also [#265](https://github.com/areed145/relay/issues/265) |
-| Seer's investigations ([#67](https://github.com/areed145/relay/issues/67)) | Yes, tested without a real model | No | No | Control working first, Seer installed at the lake ([#31](https://github.com/areed145/relay/issues/31)), and a model to judge a real case |
+| Seer's investigations ([#67](https://github.com/areed145/relay/issues/67)) | Yes, tested without a real model | No | No | Control working first, a newer Seer at the lake, and a model there to judge a real case ([#31](https://github.com/areed145/relay/issues/31)) |
 
 ## The path to running the home
 

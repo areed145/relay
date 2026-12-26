@@ -2,7 +2,8 @@
 
 Accepted December 2026. Issues: [#119](https://github.com/areed145/relay/issues/119),
 [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72),
-[#104](https://github.com/areed145/relay/issues/104).
+[#104](https://github.com/areed145/relay/issues/104),
+[#340](https://github.com/areed145/relay/issues/340).
 
 ## Context
 
@@ -28,6 +29,9 @@ is on that panel, but nothing read it.
 ## What it costs
 
 - An alert found in an earlier run than its cause stays unmarked and opens its own case. A person can still merge it.
-- An unrelated fault that starts downstream during an outage is marked as a knock-on too. It is still listed on the
-  case and holds it open, but it pages nobody. The window, and declining the root, are the ways out.
+- An unrelated fault that starts downstream during an outage is marked as a knock-on too. It is listed on the case and
+  holds it open. If it is more urgent than the case, it rings whoever has the case's step, whoever was paged for it,
+  or else a role of the case that someone holds. If not, it pages nobody. An alarm that must
+  never wait on another's case, such as gas at a well during a compressor trip, goes under the trigger's `apart`, and
+  always opens its own. The window, and declining the root, are the other ways out.
 - Only an alert with an alarm record can be a root, so a site has to write one for what it wants named as a cause.
