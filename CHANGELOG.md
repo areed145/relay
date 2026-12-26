@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *Story* in the glossary, and how Conn explains an alert with one on the architecture page (#370).
 - One thing can have an operating mode of its own, such as a well in workover (#344): `modes.<site>.things` names the readings, by one line
   for every well if they are alike. The hub says `relay.<hub>.entity_mode.changed`, `GET /api/modes/things` lists them, and `relay modes`
   and the MCP tool `modes` show them with the sites'. The gas lift drill checks that a workover holds back that well's alarm and no other.
