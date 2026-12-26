@@ -206,7 +206,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Piece | Reads | Does |
 |---|---|---|
 | Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. It still publishes every alert. |
-| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own, and lists what the case affects |
+| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects |
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too |
 | Conn | Dispatch: the case's `alerts` and `impact`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer |
 
@@ -292,6 +292,7 @@ The plan for Ops OS as a whole lives beside this page:
 - [Components](ops-os/components.md): what each of the seven pieces changes, with its issues.
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
 - [Lessons](ops-os/lessons.md): what operations centers, standards and decision platforms teach Ops OS.
+- [At an oilfield](ops-os/oilfield.md): which concepts hold at a field, and which still assume a house.
 
 Each piece's docs have the same three pages under Project, for its own share of the work.
 
