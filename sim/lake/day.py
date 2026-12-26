@@ -401,10 +401,12 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
     rings, notes = [p for p in mine if not quiet(p)], [p["title"] for p in mine if quiet(p)]
     over = [when(p) - s.trouble.ended for p in mine if quiet(p)]
     if answer == "ignore":
-        due = {title: 0.0, f"Unanswered: {title}": REPEATS, f"Overdue: {title}": OVERDUE}
+        # Dispatch counts the time to respond from when the case opened, and the first page can come a moment after that
+        opened = datetime.fromisoformat(case["opened"]).timestamp() if case else first
+        due = {title: first, f"Unanswered: {title}": first + REPEATS, f"Overdue: {title}": opened + OVERDUE}
         if [p["title"] for p in rings] != list(due):
             wrong.append(f"nobody answered, and it rang as {[p['title'] for p in rings]}")
-        elif late := [p["title"] for p in rings if not -5 <= when(p) - first - due[p["title"]] <= LOOKS + SLACK]:
+        elif late := [p["title"] for p in rings if not -5 <= when(p) - due[p["title"]] <= LOOKS + SLACK]:
             wrong.append(f"nobody answered, and these rang at the wrong time: {late}")
         if notes != [f"Cleared: {title}"]:
             wrong.append(f"nobody answered, and once it was over the phone should have said so once, not {notes}")
