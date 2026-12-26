@@ -314,7 +314,7 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
 - **Addresses.** `/#<tab>` opens a tab, and the page keeps its address on the tab a person is on.
 - **What a browser keeps.** A console that has to remember how a person arranged it, and whose piece has nowhere for that, hands one
   line of text to its page (`#keep:`), and starts with it the next time in that browser. Never a secret, and never what a piece
-  should know.
+  should know ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 - **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
   action has a key in the footer to tap.
 - **The switcher.** `0` (and `F9`, which a phone's key bar sends) lists the pieces and goes to one in the same browser tab.
