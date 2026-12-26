@@ -29,7 +29,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Cases, triage, steps, handover** (Dispatch) | Accept, decline or merge; steps with time limits; a shift hands over and the next one accepts | Holds |
 | **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |
 | **People approve** (Helm) | An agent asks and never approves; a restart can need two people | Holds |
-| **Who hears** (Dispatch) | Picked by the kind of alarm. A field picks by route or area: whoever has that well | A house's ([#343](https://github.com/areed145/relay/issues/343)) |
+| **Who hears** (Dispatch) | A trigger's `areas` say which role has which route, by where things sit in Lattice. A well added to a route is covered, and someone hears when Lattice doesn't answer | Holds, since [#343](https://github.com/areed145/relay/issues/343) |
 | **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
 | **Operating mode** (Relay, Sigint) | One for the whole site. One well is in workover while the rest run | A house's ([#344](https://github.com/areed145/relay/issues/344)) |
 | **Stopping commands** (Helm) | A hold on a compressor doesn't cover its valves, and someone else can lift it. Work on it needs both held until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
@@ -53,8 +53,7 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
 
 1. **Rules and roles per site** ([#342](https://github.com/areed145/relay/issues/342)), together with shared sign-in ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands
    rests on it.
-2. **Alarms by place** ([#343](https://github.com/areed145/relay/issues/343)) and **a mode for one thing** ([#344](https://github.com/areed145/relay/issues/344)). They decide whether the right person is
-   rung, and only when it matters.
+2. **A mode for one thing** ([#344](https://github.com/areed145/relay/issues/344)), so that a well in workover rings nobody.
 3. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
 4. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
 5. **Work on equipment** ([#345](https://github.com/areed145/relay/issues/345)) and **near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).

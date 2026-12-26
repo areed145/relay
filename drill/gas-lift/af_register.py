@@ -1,8 +1,8 @@
 """Load a field's asset register into Lattice's ``field`` namespace: the work-site twin of ``drill/freezer/ha_registry.py``.
 
 A field's register says what exists: the compression station, its compressor units, the wells and the historian
-tags on each, and which station each well takes its lift gas from. Here it is two CSV files, shaped like a PI AF
-export (``elements.csv``: element, template, parent, lift_gas_from, description; ``attributes.csv``: element,
+tags on each, which station each well takes its lift gas from and whose route it is on. Here it is two CSV files, shaped
+like a PI AF export (``elements.csv``: element, template, parent, lift_gas_from, route, description; ``attributes.csv``: element,
 attribute, tag, unit, measurement). This sends them to Lattice as one source's full set, ``af_<site>``, so a well
 removed from the register retires in Lattice.
 
@@ -30,7 +30,7 @@ from typing import Any
 import httpx
 import yaml
 
-KINDS = {"gas_lift_compression": "station", "compressor": "compressor", "gas_lift_well": "well"}
+KINDS = {"gas_lift_compression": "station", "compressor": "compressor", "gas_lift_well": "well", "pumper_route": "route"}
 
 
 def read_dir(path: str | Path) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -74,6 +74,8 @@ def records(
         rel("part_of", key, f"element/{parent}" if parent in known else "site")
         if e.get("lift_gas_from") in known:
             rel("lift_gas_from", key, f"element/{e['lift_gas_from']}")
+        if e.get("route") in known:
+            rel("on_route", key, f"element/{e['route']}")
     for a in attributes:
         if a["element"] not in known:
             raise ValueError(f"tag {a['tag']}: element {a['element']!r} is not in elements.csv")

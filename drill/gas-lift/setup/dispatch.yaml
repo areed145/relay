@@ -1,6 +1,8 @@
 # What northfield adds to Dispatch, sent over its API: PUT /api/setups/northfield.
 roles:
-  jo:  [on-call, operator]          # the field operator on call tonight
+  jo:  [on-call, operator]          # the field operator on call tonight, who has what is on nobody's route
+  kim: [north-pumper]               # the pumper who has the north route
+  lee: [south-pumper]
   sam: [control-room, supervisor]   # the control room supervisor, who approves commands
 
 on_call:
@@ -11,6 +13,8 @@ on_call:
 paging:
   escalation:
     on-call: [{to: on-call}, {to: supervisor, after: 10m}]
+    north-pumper: [{to: north-pumper}, {to: on-call, after: 10m}]
+    south-pumper: [{to: south-pumper}, {to: on-call, after: 10m}]
   events:
     - name: approvals
       match: control.*.command.requested
@@ -29,7 +33,7 @@ paging:
       mark: "{data[action]} was not approved in time ({time})"
 
 processes:
-  # An alarm is triaged by the on-call operator (paged), Seer gathers what is known about the entity, and whoever
+  # An alarm is triaged by whoever has its route, or the on-call operator (paged), Seer gathers what is known about the entity, and whoever
   # accepted it responds. It closes when Sigint clears the alarm.
   lift-gas-alarm:
     description: Triage a field alarm, brief it from past lessons, respond, and close when it clears
@@ -51,6 +55,11 @@ triggers:
     feedback: data.alert_id
     group_by: data.root_entity      # a knock-on, as Sigint marks it, joins its root's case
     window: 4h
+    areas:                          # an alarm at a well rings the pumper whose route it is on
+      hierarchy: routes
+      roles:
+        af_element=northfield/NORTH: north-pumper
+        af_element=northfield/SOUTH: south-pumper
     impact: {depth: 6}              # ask Lattice what the case affects
     key: [data.alert_id]
     title: "{data[summary]}"
