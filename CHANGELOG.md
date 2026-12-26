@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).
 - The kind `work.decision.made`, *decision* and *undecided* in the glossary, and decisions on the architecture page (#52). Register the
   kind at the hub before Dispatch sends it. The freezer drill checks that a cold kitchen's case can't be closed without one, and the
   outage drill that Seer finds what was decided last time.
