@@ -42,8 +42,9 @@ come from [what proven operations centers do](lessons.md) that Ops OS doesn't ye
     The proposal: the mode lives in the control layer, is changed through Helm and travels on Relay.
 14. **No one is on watch.** Closed ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) and [#51](https://github.com/areed145/relay/issues/51)): Dispatch keeps rotas and pages whoever is on call,
     and work changes hands only when the next person accepts it ([decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)).
-15. **Decisions leave no record.** ([#52](https://github.com/areed145/relay/issues/52) and [#53](https://github.com/areed145/relay/issues/53)) A case closes with an outcome, not with what was decided, on
-    what evidence, by whom, or which playbook it followed. Nothing is decided ahead of time.
+15. **Decisions leave no record.** ([#52](https://github.com/areed145/relay/issues/52) and [#53](https://github.com/areed145/relay/issues/53)) A case closed with an outcome, not with what was decided, on
+    what evidence, by whom, or which playbook it followed. Dispatch now keeps each decision, and a process can require one before
+    its case is closed.
 16. **Actions aren't confirmed.** ([#56](https://github.com/areed145/relay/issues/56), [#57](https://github.com/areed145/relay/issues/57) and [#69](https://github.com/areed145/relay/issues/69)) A command counts as done when its adapter returns,
     not when the world changed, and no one can stop everything with one hold.
 17. **No one measures the loop.** ([#63](https://github.com/areed145/relay/issues/63) and [#64](https://github.com/areed145/relay/issues/64)) There is no alarm philosophy, no targets for alarm rate,

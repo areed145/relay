@@ -16,6 +16,8 @@ declined):
 5. The person accepts it (or declines it as a false alarm) through Conn; Dispatch tells Sigint, which labels the
    alert's event ``true`` (or ``false``).
 6. The kitchen warms up: Sigint closes the alert, and Dispatch closes the case.
+7. Nobody could close the accepted case by hand without saying what they decided, and once it closed by itself Conn asks
+   the person who had it. The declined one is a decision already.
 
 Between the two, the kitchen gets cold again within an hour of warming up, which opens a second case and pages again.
 
@@ -134,6 +136,11 @@ def drill(s: Stack) -> int:
         until(f"Sigint's label {want}", lambda: (e := log.get(ev.id)) is not None and e.label == want)
         step(f"{decide} in Conn; Sigint labelled the alert {want}: {log.get(ev.id).label_note}")
 
+        if decide == "accepted":  # relay#52: a home case takes a decision to close
+            r = http.patch(f"{s.url('dispatch')}/cases/{case['id']}", json={"actor": "adam", "close": "fine"})
+            assert r.status_code == 409 and "decided" in r.text, r.text
+            step(f"Dispatch won't let adam close it yet: {r.json()['detail']}")
+
         run([(30, 68.0)], start + pd.Timedelta(minutes=45))
         step("the kitchen is warm again: Sigint closed the alert")
         closed = until(
@@ -141,6 +148,18 @@ def drill(s: Stack) -> int:
             lambda: (c := http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()) and c["state"] != "open" and c,
         )
         step(f"Dispatch's case is {closed['state']} ({closed.get('outcome') or closed.get('triage')})")
+
+        def undecided() -> list[str]:
+            return [r["id"] for r in http.get(f"{s.url('conn')}/api/panels/undecided").json()["rows"]]
+
+        if decide == "accepted":
+            assert undecided() == [case["id"]]
+            said = {"decided": "Stay home and watch it", "why": "The heat was on and it warmed up"}
+            s.act("decide_case", case["id"], "adam", **said).raise_for_status()
+            assert not undecided()
+        [made] = http.get(f"{s.url('conn')}/api/case/{case['id']}").json()["case"]["decisions"]
+        assert made["by"] == "adam" and ev.id in {e["ref"] for e in made["evidence"]}, made
+        step(f"The record says what adam decided, '{made['decided']}', and why: {made['why']}")
         return str(case["id"])
 
     section("The edges of the limit: 60 °F itself, and a short dip")
@@ -662,7 +681,12 @@ def drill(s: Stack) -> int:
         """The steps a case goes through after it was accepted, each done by adam."""
         while (now := s.case(case["id"]))["state"] == "open":
             task = next(t for t in now["tasks"] if t["state"] in ("ready", "claimed"))
-            s.act("complete_task", task["id"], "adam").raise_for_status()
+            asked = task["decision"]
+            if asked:
+                r = s.act("complete_task", task["id"], "adam")
+                assert r.status_code == 409 and "decided" in r.text, r.text
+            said = {"decision": {"decided": asked["options"][0]}} if asked else {}
+            s.act("complete_task", task["id"], "adam", **said).raise_for_status()
         return [t["step"] for t in now["tasks"]]
 
     run([(30, 68.0)], t0 + pd.Timedelta(hours=21), "lake/sensor.new_temperature")
@@ -694,6 +718,10 @@ def drill(s: Stack) -> int:
     then = goes_off(25)
     assert finishes(then) == ["triage", "heat", "check-the-house", "watch"]
     step("the case that was open kept its three steps, and the next one went through all four")
+    past = http.get(f"{s.url('dispatch')}/decisions", params={"entity": room.entity}).json()
+    latest = [(d["decided"], (d["rule"] or {}).get("followed")) for d in past[:2]]
+    assert latest == [("Drive out", True)] * 2 and len(past) == 4, past
+    step(f"Dispatch lists the {len(past)} decisions about the kitchen, and that the last two followed the playbook")
     run([(30, 68.0)], t0 + pd.Timedelta(hours=25, minutes=45), "lake/sensor.new_temperature")
     changes("restore_process", version=on["version"])
     back = alarm_process()

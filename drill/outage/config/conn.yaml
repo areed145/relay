@@ -8,4 +8,4 @@ neighbors:
   dispatch: {url: "http://127.0.0.1:8400"}
   helm:     {url: "http://127.0.0.1:8402", token: "${HELM_TOKEN}"}
   seer:     {url: "http://127.0.0.1:8404"}
-panels: [triage, health, sites, sources, state, work, cases, alerts, commands, answers]
+panels: [triage, health, sites, sources, state, work, undecided, cases, alerts, commands, answers]
