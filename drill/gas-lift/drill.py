@@ -13,8 +13,9 @@ What it checks, in order:
 
 1. Sigint reads the station, its three units and the 24 wells from Lattice, with their historian tags; Lattice also
    says which way a failure travels: a unit takes its station down, and the station the wells it lifts.
-2. Before the trip: GL-07's low casing pressure opens an alarm, a case, a page; the operator accepts it in Conn and
-   Seer briefs it, without the lesson about trips, because nothing upstream is wrong.
+2. Before the trip: GL-07's low casing pressure opens an alarm, a case, a page; kim, the pumper who has the north route
+   that Lattice says GL-07 is on, accepts it in Conn and Seer briefs it, without the lesson about trips, because nothing upstream
+   is wrong.
 3. The trip: unit B, the header and 23 more wells alarm. Sigint names the trip in the other 24, so Dispatch opens one
    case, sends one page, and lists the 24 on it. GL-07's alarm is older than the trip and keeps its own case.
 4. The operator accepts the trip in Conn; nobody merges anything. Sigint labels the trip ``true`` and counts the rest
@@ -25,6 +26,8 @@ What it checks, in order:
    correlation, so Conn's case page shows alert, case, answer and command as one chain.
 7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case after the last one, and GL-07's
    stays open.
+8. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
+   Lattice stops: an alarm at a well on the north route rings jo, who is always there.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -32,6 +35,8 @@ It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step pass
 from __future__ import annotations
 
 import json
+import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -40,7 +45,8 @@ from typing import Any
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "kit"))
+sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
+import af_register  # noqa: E402
 from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
 
 TRIP_UNIT = "glc-b"
@@ -89,17 +95,22 @@ def drill(s: Stack) -> int:
     gl07_case = case_for(gl07.id)
     step(f"Dispatch opened case {gl07_case['id']} '{gl07_case['title']}' ({gl07_case['priority']}), in triage")
     page = until("GL-07's page", lambda: next((x for x in PAGES if gl07_case["id"] in json.dumps(x)), None))
-    assert page["service"] == "jo@field.example" and page["title"] == gl07_case["title"], page
+    assert page["service"] == "kim@field.example" and page["title"] == gl07_case["title"], page
     step(f"The field's ntfy was down, so the page went by email to {page['service']}: '{page['title']}'")
     s.pager.down.clear()
     phone = until(
-        "the phone's page once ntfy is back", lambda: next((x for x in PAGES if x["service"] == "field_operator"), None), 60
+        "the phone's page once ntfy is back", lambda: next((x for x in PAGES if x["service"] == "north_pumper"), None), 60
     )
     assert gl07_case["id"] in phone["data"]["url"] and not phone["quiet"], phone
     step(f"ntfy came back, and the same page rang {phone['service']}")
-    conn_act("accept_case", gl07_case["id"], "jo").raise_for_status()
+    area = s.case(gl07_case["id"])["area"]
+    assert area["role"] == "north-pumper" and area["name"] == "northfield/NORTH", area
+    astray = [p for p in PAGES if gl07_case["id"] in json.dumps(p) and p["service"] in ("field_operator", "jo@field.example")]
+    assert not astray, astray
+    step(f"It rang kim and not jo, who is on call: Lattice says GL-07 is on {area['name']}")
+    conn_act("accept_case", gl07_case["id"], "kim").raise_for_status()
     until("GL-07's label", lambda: (e := log.get(gl07.id)) is not None and e.label == "true")
-    step("jo accepted it in Conn; Sigint labelled the alert true")
+    step("kim accepted it in Conn; Sigint labelled the alert true")
     brief = until(
         "Seer's brief on GL-07",
         lambda: next(
@@ -122,7 +133,7 @@ def drill(s: Stack) -> int:
     pages_before = len(PAGES)
 
     def rang() -> list[dict[str, Any]]:
-        """What rang since, apart from jo's own step on GL-07, which opened as Seer finished and may still be on its way."""
+        """What rang since, apart from kim's own step on GL-07, which opened as Seer finished and may still be on its way."""
         return [p for p in s.pager.rings(pages_before) if gl07_case["id"] not in json.dumps(p)]
 
     t_flood = time.time()
@@ -164,8 +175,9 @@ def drill(s: Stack) -> int:
     update = until("the trip's page to count its knock-ons", lambda: s.pager.about("24 knock-on alarms", pages_before), 30)
     never("a second page for one trip", lambda: len(rang()) > 1, 5)
     flood_pages = rang()
-    assert trip["id"] in json.dumps(flood_pages[0]), flood_pages[0]
+    assert trip["id"] in json.dumps(flood_pages[0]) and flood_pages[0]["service"] == "field_operator", flood_pages[0]
     assert update["data"]["tag"] == flood_pages[0]["data"]["tag"], update  # it replaces the page, without a sound
+    assert held["area"].get("why") == "it is in no area", held["area"]
     step(f"One page rang {flood_pages[0]['service']}: '{flood_pages[0]['title']}'; it now says '{update['message']}'")
     report["pages"] = len(flood_pages)
     report |= {
@@ -315,10 +327,45 @@ def drill(s: Stack) -> int:
     assert g7["state"] == "open"
     step("GL-07's case is still open: its valve is still stuck")
 
+    # -- 8. whose route it is on ----------------------------------------------------------------------------------------
+    section("A well added to a route, and Lattice down")
+    drill_well(s, "GL-25", route="SOUTH")
+    assert "gl-25" in {a["asset"] for a in sg.sync() if a["result"] == "added"}
+    step("GL-25 was drilled: the register puts it on the south route, and nothing was sent to Dispatch")
+
+    def goes_low(well: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The case and the page of a well whose casing pressure is low from here on."""
+        n, tag = len(PAGES), f"{well}.casing_p"
+        low = pd.DataFrame({tag: 700.0}, index=pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min"))
+        [new] = [e for e in sg.replay(low, None, None) if e.asset == well.lower()]
+        case = case_for(new.id)
+        return s.case(case["id"]), until(
+            f"{well}'s page", lambda: next((p for p in s.pager.rings(n) if case["id"] in json.dumps(p)), None)
+        )
+
+    case, page = goes_low("GL-25")
+    assert page["service"] == "south_pumper" and case["area"]["role"] == "south-pumper", (page, case["area"])
+    step(f"Its first alarm rang {page['service']}: '{page['title']}'")
+    os.killpg(s.procs["lattice"].pid, signal.SIGTERM)
+    s.procs["lattice"].wait(10)
+    case, page = goes_low("GL-03")
+    assert page["service"] == "field_operator" and case["area"].get("why") == "Lattice didn't say where it is", page
+    step(f"Lattice stopped, so GL-03's alarm rang {page['service']}, who is always there; its case says: {case['area']['why']}")
+    report["areas"] = {"route_page": "south_pumper", "lattice_down_page": page["service"]}
+
     ended(s)
     kpis(s)
     print("The cascade drill works.")
     return 0
+
+
+def drill_well(s: Stack, well: str, route: str) -> None:
+    """Add a well like GL-24 to the register on ``route``, as the field would."""
+    elements, attributes = af_register.read_dir(HERE / "register")
+    elements.append(next(e for e in elements if e["element"] == "GL-24") | {"element": well, "route": route})
+    like = [a for a in attributes if a["element"] == "GL-24"]
+    attributes += [a | {"element": well, "tag": a["tag"].replace("GL-24", well)} for a in like]
+    af_register.send(s.url("lattice"), s.ns, af_register.records(s.site, elements, attributes))
 
 
 if __name__ == "__main__":

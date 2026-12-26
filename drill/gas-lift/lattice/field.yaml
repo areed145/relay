@@ -4,7 +4,7 @@
 #
 # Sigint reads its assets from here (an asset is a station, a compressor or a well; its tags are the tag entities
 # that are part of it), Dispatch cases and Helm commands name these ids, and lift_gas_from says which wells lose lift
-# when a station's compressors trip.
+# when a station's compressors trip. on_route says which pumper's round a well is on, and so whose phone its alarm rings.
 label: Field
 description: Gas lift wells, the compression station that supplies their lift gas, and the historian tags on each.
 strict: true
@@ -13,14 +13,16 @@ kinds:
   site:       {label: Field, color: "#8e7cc3"}
   station:    {label: Compression station, description: Compresses lift gas into the injection header, color: "#e0a35b"}
   compressor: {label: Compressor unit, description: One unit of a compression station, color: "#e07b5b"}
+  route:      {label: Route, description: The wells one pumper looks after, color: "#c9b458"}
   well:       {label: Well, description: A gas lift well, color: "#5b8fe0"}
   tag:        {label: Historian tag, description: One measured series in the historian (a PI point), color: "#3fb6a8"}
 
 relations:
-  part_of:       {label: Part of, from: [tag, compressor, station, well], to: [compressor, station, well, site],
+  part_of:       {label: Part of, from: [tag, compressor, station, well, route], to: [compressor, station, well, site],
                   impact: downstream}        # a unit that trips takes its station down
   lift_gas_from: {label: Lift gas from, description: The station whose header injects this well's lift gas,
                   from: [well], to: [station], impact: upstream}   # and the station takes its wells
+  on_route:      {label: On route, description: The pumper's route this is on, from: [well, station], to: [route]}
 
 identifiers:
   af_element: {match: exact, unique: true}                         # northfield/GL-03
@@ -37,3 +39,9 @@ hierarchies:
       compressor: {parents: [station], required: true}
       station:    {parents: [site], required: true}
       well:       {parents: [site], required: true}
+      route:      {parents: [site], required: true}
+  routes:
+    label: Routes
+    description: Each well on its pumper's route, and what is on no route under the field
+    relations: [on_route, part_of]
+    single_parent: false                                           # a well is on a route, and part of the field

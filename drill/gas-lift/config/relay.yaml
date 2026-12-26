@@ -28,6 +28,8 @@ bridges:
       email: {type: email, host: 127.0.0.1, port: 8225, security: none, from: "Ops OS <ops@field.example>"}
     people:
       jo: [{ntfy: field_operator}, {email: jo@field.example, when: failed}]
+      kim: [{ntfy: north_pumper}, {email: kim@field.example, when: failed}]
+      lee: [{ntfy: south_pumper}]
       sam: [{ntfy: control_room}, {teams: control_room}]
     links:
       case: "http://127.0.0.1:8210/m/#/case/{case_id}"

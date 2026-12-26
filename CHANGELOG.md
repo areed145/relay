@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The gas lift drill has two pumpers' routes (#343): each well's alarm rings whoever has its route in Lattice, a well added to a route is
+  covered with no change in Dispatch, and with Lattice stopped the alarm still rings someone. *Area* is in the glossary, and
+  decision 18 says why the place comes from Lattice and the role from Dispatch.
 - The kinds `work.retrospective.asked`, `.written`, `.skipped` and `.rule_changed`, *retrospective*, *big case*, *retrospective rule* and
   *follow-up* in the glossary, and looking back on the architecture page (#59). Register the kinds at the hub before Dispatch sends them.
   The outage drill checks that the outage asks Adam what he learned, and that his lesson shows on the next case about the panel; the
