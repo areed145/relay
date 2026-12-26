@@ -23,6 +23,17 @@ control system already knows it, and its own automations use it, so a second cop
   "unknown" would page for everything held back.
 - **An alert somebody was told of isn't taken back** when the mode changes. It closes when what is wrong ends.
 
+## One thing's own mode
+
+Added December 2026, for [#344](https://github.com/areed145/relay/issues/344). One well is in workover while the rest of the field runs.
+
+- **It is a kind of its own**, `relay.<hub>.entity_mode.changed`. A reader from before it would take a well's mode for its site's, and
+  silence the field.
+- **An alarm goes by the nearest mode that has the names it lists**: its own thing's, else that of what the thing is part of in
+  Lattice, else its site's. A well's mode doesn't answer whether anyone is home.
+- **In doubt it still goes off.** Of two things as near, neither silences what the other doesn't. A source that doesn't say its names
+  holds nothing back. When a reading is no longer a thing's mode, the mode is unknown for a day before the thing has none.
+
 Changing the mode is done where it lives. Changing it from Ops OS is a command, so it waits for Helm.
 
 ## Consequences

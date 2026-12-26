@@ -29,6 +29,7 @@ open), so one well alarm is real and must stay its own case.
 | `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |
 | `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
 | `config/` | Relay (the operator and the two pumpers on ntfy, with email for kim when it is down; the control room on ntfy and Teams), Dispatch, Helm, Seer and Conn for the drill on one machine |
+| `kinds/scada.yaml` | What the drill's stand-in for the field's control system says: a tag that changed, such as a well's mode |
 | `drill.py` | The drill |
 
 ## Run the drill on one machine
@@ -45,7 +46,7 @@ ontology and register to Lattice, the GLC lesson to Seer, the assets and alarm r
 shifted to end now, and checks every hop: the alerts on Relay, the 24 that name the trip as
 their cause, one case and one page for all 25, the operator accepting it in Conn, Sigint's labels, Seer's brief from
 the field's lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
-the cases closing as the header recovers, and an alarm on a well added to a route and one with Lattice stopped each ringing
+the cases closing as the header recovers, an alarm held back by its own well's workover while two others ring, and an alarm on a well added to a route and one with Lattice stopped each ringing
 someone. Lines marked `!` are findings, not failures. `--report out.json`
 writes the numbers, and `--keep` leaves the stack running to look at in Conn.
 

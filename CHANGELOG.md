@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One thing can have an operating mode of its own, such as a well in workover (#344): `modes.<site>.things` names the readings, by one line
+  for every well if they are alike. The hub says `relay.<hub>.entity_mode.changed`, `GET /api/modes/things` lists them, and `relay modes`
+  and the MCP tool `modes` show them with the sites'. The gas lift drill checks that a workover holds back that well's alarm and no other.
 - The pad drill (#352): a well pad with its own Relay, Sigint and Dispatch loses its link in the middle of a fault, goes on alone, and
   the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
 - How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and

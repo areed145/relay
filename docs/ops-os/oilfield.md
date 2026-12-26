@@ -31,7 +31,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **People approve** (Helm) | An agent asks and never approves; a restart can need two people | Holds |
 | **Who hears** (Dispatch) | A trigger's `areas` say which role has which route, by where things sit in Lattice. A well added to a route is covered, and someone hears when Lattice doesn't answer | Holds, since [#343](https://github.com/areed145/relay/issues/343) |
 | **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
-| **Operating mode** (Relay, Sigint) | One for the whole site. One well is in workover while the rest run | A house's ([#344](https://github.com/areed145/relay/issues/344)) |
+| **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |
 | **Stopping commands** (Helm) | A hold on a compressor doesn't cover its valves, and someone else can lift it. Work on it needs both held until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
 | **Did it take effect** (Helm) | The value must be exactly what was asked. A choke asked for 40 % reads 39.8 | A house's ([#348](https://github.com/areed145/relay/issues/348)) |
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
@@ -53,7 +53,6 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
 
 1. **Rules and roles per site** ([#342](https://github.com/areed145/relay/issues/342)), together with shared sign-in ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands
    rests on it.
-2. **A mode for one thing** ([#344](https://github.com/areed145/relay/issues/344)), so that a well in workover rings nobody.
-3. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
-4. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
-5. **Work on equipment** ([#345](https://github.com/areed145/relay/issues/345)) and **near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).
+2. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
+3. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
+4. **Work on equipment** ([#345](https://github.com/areed145/relay/issues/345)) and **near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).

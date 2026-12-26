@@ -13,7 +13,8 @@ from where it stopped, in order and without duplicates::
     RELAY_<DOMAIN>   sources SITE_<site> filtered to <domain>.>, for every site
     RELAY_DLQ        sources DLQ_<site>, for every site
     RELAY_RELAY      captures relay.<hub>.site.quiet and .back, .space.low and .ok, the hub's word on its sites,
-                     relay.<hub>.piece.stopped and .back, and relay.<hub>.mode.changed
+                     relay.<hub>.piece.stopped and .back, relay.<hub>.mode.changed and
+                     relay.<hub>.entity_mode.changed
 
 A leaf can keep chosen messages from the hub too (``topology.from_hub``), such as the triage decisions that a detector
 at the site learns from. It gets the domain's stream under the same name as at the hub, holding its own messages and
