@@ -145,6 +145,9 @@ from Dispatch, tries the alarm on the past through Sigint, and forwards the two 
 Conn's terminal console charts readings too. Sigint gives the past of each with the limits its alarms have (`GET /ops/history`), and which
 ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 
+It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
+moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
+
 Everything else that can page a person or open a case shows on the same page in Conn, so nobody is told something they can't
 find. Sigint lists the alarms a site came with (`GET /ops/site-alarms`), and Dispatch its page rules and triggers
 (`GET /api/standing-rules`), such as "a door opened". Conn forwards a person's change to the owner, which keeps it beside the
