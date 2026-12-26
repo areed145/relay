@@ -17,17 +17,20 @@ without the hub, and a route:
       - {match: "work.hewie.page.*", page: true}
 ```
 
+Check that the bridge is on. The one in `deploy/relay.leaf.yaml` is `enabled` only when `HEWIE_WATCHES_LAKE` is `true` in `leaf.env`.
+
 A phone's app usually needs the internet. If the site loses that together with the link, a page only gets out by something
 at the site, such as a siren or a light in Home Assistant.
 
-## 2. Start Dispatch and Sigint at the site
+## 2. Start Dispatch and Sigint at the site, with no setup yet
 
-Dispatch, on the site's own NATS:
+Dispatch, on the site's own NATS. Without a `paging` section it pages nobody:
 
 ```yaml
 site: hewie
 nats: {servers: ["nats://nats:4222"], user: hewie}
 relay: {enabled: true}
+paging: {}
 hub:
   site: lake
   roles: [on-call]       # who the hub puts on call counts here too
@@ -36,39 +39,52 @@ hub:
 Sigint, publishing on the site's own Relay. It reads its assets from Lattice at the hub, and the readings from a historian at
 the site, or it is blind when the link drops.
 
-Then [send the site's setup](onboard-a-site.md) with `DISPATCH_URL` and `SIGINT_URL` naming the site's own.
+## 3. Write down what the hub does for the site
 
-## 3. Turn it over
+From step 4 on, the hub's Dispatch leaves alone everything that the site says: its triggers open no case, and its page rules page
+nobody. So the site's setup has to hold all of it. Look in both places at the hub, the site's setup and the config file, for:
 
-Do these together. Between them an alarm would be worked twice, or by nobody.
+- each trigger, and the process it starts
+- each page rule, such as one for a door that opens
+- the roles, the rota and the escalation they use
 
-1. At the hub's Dispatch, list the site, and it opens no more cases for it:
+Then check it against the site's own pieces, which changes nothing: [`onboard.py --check`](onboard-a-site.md) with `DISPATCH_URL` and
+`SIGINT_URL` naming them.
+
+## 4. Turn it over
+
+Do the first four together, in a quiet moment. Until they are done, an alarm at the site can page twice.
+
+1. Send the site's setup to its own Dispatch and Sigint, with `onboard.py`. From here it works its cases.
+2. At the hub's Dispatch, list the site, and restart it. It opens no more cases for the site:
 
     ```yaml
     sites:
       hewie: {}
     ```
 
-2. At the hub's Relay, send only the hub's own pages. With `work.*.page.*` each of the site's would arrive twice:
+3. At the hub's Relay, send only the hub's own pages. With `work.*.page.*` each of the site's would arrive twice:
 
     ```yaml
         routes:
           - {match: "work.lake.page.*", page: true}
     ```
 
-3. Take its assets away from the hub's Sigint: `DELETE /ops/setups/hewie`.
+4. Take the site's assets away from the hub's Sigint: `DELETE /ops/setups/hewie` if they came as a setup, or out of its assets file.
+   Its open alarms there end, and so do their cases at the hub. What is still wrong opens a case at the site.
+5. Once the hub has no open case of its own about the site, take the site's setup away from the hub's Dispatch:
+   `DELETE /api/setups/hewie` if it was sent as one. Its triggers are what hears an alarm clear, so not before.
 
-A case that the hub already opened stays at the hub, and closes there when its alarm clears. Once none is left, take the site's setup
-away from the hub's Dispatch too: `DELETE /api/setups/hewie`. Its triggers are what hears the alarm clear, so not before.
-
-## 4. Check it
+## 5. Check it
 
 - `GET /api/sites` at the hub's Dispatch says `reachable: true`, and lists no `problems`.
-- Try an alarm at the site. One phone rings once, and the case is in Conn with the site's name on it.
+- Try an alarm at the site, and each page rule you moved. One phone rings once, and the case is in Conn with the site's name on it.
 - Take the link down for a minute, such as with `tailscale down` at the site. The hub pages that the site is quiet. An alarm at the site
   still rings. When the link is back the case is in Conn.
 
 ## Go back
 
-Take the site out of `sites`, put `work.*.page.*` back, send the site's setup to the hub's Dispatch and Sigint, and stop the site's
-own. The cases it had stay in its store, and are no longer shown at the hub.
+1. Finish or close the site's open cases. They stay in its store, and nobody sees them or is paged for them afterwards.
+2. Stop the site's own Dispatch and Sigint.
+3. At the hub, take the site out of `sites`, put `work.*.page.*` back, and send the site's setup to the hub's Dispatch and Sigint.
+   Between these two steps nobody works the site's alarms, so do them together.

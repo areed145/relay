@@ -133,13 +133,17 @@ def drill(s: Stack) -> int:
     assert _seen(s, "dispatch") == _seen(s, PAD) and len(s.cases()) == 3, [c["title"] for c in s.cases()]
     [kept] = s.case(alone["id"])["decisions"]
     assert kept["decided"] == decided["decided"], kept
+    assert not s.case(own["id"], PAD)["decisions"], "the answer that was refused was kept, and done later"
     step("Its backlog opened no second case and rang no phone again; what Sam decided is at the hub")
     s.put_on("on-call", "jo")
     until("the pad to know", lambda: _on_call(s) == ["jo"], 10)
     step("The hub put Jo back on call, and the pad knows")
-    rung = [x for p in (hub_pager, pad_pager) for x in p.rings()]
-    report["pages"] = len(rung)
-    step(f"{len(rung)} pages rang in all")
+    rung = [[(x["service"].split("_")[2], x["title"]) for x in p.rings()] for p in (hub_pager, pad_pager)]
+    yours = "For you: Do what the alarm's response says"
+    want = [("jos", own["title"]), ("jos", yours), ("sams", alone["title"]), ("sams", yours)]
+    assert rung == [[("sams", quiet["title"])], want], rung
+    report["pages"] = 5
+    step("Five pages rang in all: each alarm once, each step that became someone's once, and the quiet pad once")
     ended(s)
     kpis(s)
     print("The pad drill works.")
