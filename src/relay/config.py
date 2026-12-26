@@ -356,6 +356,9 @@ class Config(Model):
     def _tok(cls, v: str) -> str:
         return check_token(v)
 
+    def _pager(self) -> BridgeConfig | None:
+        return next((b for b in self.bridges if b.pages), None)
+
     @model_validator(mode="after")
     def _topology(self) -> Config:
         t = self.topology
@@ -388,6 +391,12 @@ class Config(Model):
                 raise ValueError(f"pieces.watch.{name}: a site is watched so by a leaf, and only its hub. A hub uses liveness")
         if any(w.page for w in watched.values()) and not any(b.pages for b in self.bridges):
             raise ValueError("pieces.watch has people to page, and there is no notify bridge that could")
+        if any(b.enabled and b.type == "notify" and b.options.get("from_hub") for b in self.bridges) and (
+            t.role is not Role.LEAF or t.hub_site is None
+        ):
+            raise ValueError("from_hub on a notify bridge is for a leaf that names its topology.hub_site")
+        if any(b.enabled and b.type == "notify" and b.options.get("from_hub") for b in self.bridges if b is not self._pager()):
+            raise ValueError("from_hub is for the first notify bridge with a page route, which is the one that pages people")
         names = [b.name for b in self.bridges]
         if len(names) != len(set(names)):
             raise ValueError("bridge names must be unique")

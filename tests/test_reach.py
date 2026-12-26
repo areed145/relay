@@ -7,15 +7,17 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
-from conftest import Server, standalone_config
+from conftest import Pair, Server, eventually, standalone_config
 
-from relay import Envelope, Registry, Source
+from relay import Envelope, Registry, Relay, Source
+from relay import reach as reach_module
 from relay.app import Runtime, create_app
 from relay.bridges.channels import Undelivered
 from relay.bridges.notify import NotifyBridge
@@ -495,3 +497,208 @@ async def test_a_relay_that_delivers_no_pages_says_so() -> None:
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(cfg, start=False)), base_url="http://r") as c:
         r = await c.get("/api/reach")
     assert r.status_code == 404 and "delivers no pages" in r.json()["detail"]
+
+
+# -- at a site that delivers its own pages ----------------------------------------------------------------------------
+def at_a_site(far: Far, store: Store | None = None, *shared: str) -> Reach:
+    r = pager(far, store, from_hub=list(shared or ("ntfy", "sms")))
+    return Reach(r.pager, r.store, hub="lake")
+
+
+async def test_a_site_pages_people_as_they_chose_at_the_hub() -> None:
+    """relay#354: on the channels whose addresses mean the same at both, and the site's own ways when those fail."""
+    far = Far()
+    r = at_a_site(far)
+    chose = [way("home", "mobile_app_the_hubs_name_for_it"), way("ntfy", "jos-own")]
+    r.adopt({"jo": {"ways": chose, "by": "jo"}, "sam": {"ways": None, "by": "sam"}})
+    await r.pager.handle(page("jo", "sam"))
+    assert sorted(far.went()) == ["ntfy/jos-own", "ntfy/site-sam"]
+    assert r.store.reach("jo").ways == chose[1:]  # type: ignore[union-attr]  # an address that means nothing here isn't kept
+    assert [(w["address"], w["when"]) for w in (await r.person("jo"))["ways"]] == [
+        ("jos-own", "always"), ("site-jo", "failed"), ("+15550100", "failed")]
+    r.adopt({"jo": {"ways": None, "by": "jo"}})  # Jo went back to the site's
+    await r.pager.handle(page("jo", tag="case_2"))
+    assert sorted(far.went()) == ["ntfy/site-jo", "sms/+15550100"]
+
+
+async def test_the_sites_own_way_is_tried_when_what_someone_chose_fails() -> None:
+    far = Far()
+    r = at_a_site(far, None, "ntfy")
+    r.adopt({"jo": {"ways": [way("ntfy", "jos-own")], "by": "jo"}})
+    far.down = {"ntfy"}  # it is at the hub's end of a link that is down
+    with pytest.raises(Undelivered):
+        await r.pager.handle(page("jo"))
+    assert far.went() == ["sms/+15550100"]
+
+
+async def test_a_way_kept_for_when_nobody_answers_still_stands_in_for_one_that_fails() -> None:
+    """The site has Jo's text messages for every page, so they are what is left when ntfy is down."""
+    far = Far()
+    r = at_a_site(far)
+    r.adopt({"jo": {"ways": [way("ntfy", "jos-own"), way("sms", "+15550100", "unanswered")], "by": "jo"}})
+    far.down = {"ntfy"}
+    with pytest.raises(Undelivered):
+        await r.pager.handle(page("jo"))
+    assert far.went() == ["sms/+15550100"]
+    with pytest.raises(Undelivered):
+        await r.pager.handle(page("jo", reason="unanswered", tag="case_2"))
+    assert far.went() == ["sms/+15550100"]  # once
+
+
+async def test_someone_the_site_doesnt_list_falls_back_to_everyones_ways() -> None:
+    far = Far()
+    r = pager(far, from_hub=["ntfy"], everyone=[{"sms": "+15550199"}])
+    r.pager.store = r.store
+    r.adopt({"kim": {"ways": [way("ntfy", "kims-own")], "by": "kim"}})
+    far.down = {"ntfy"}
+    with pytest.raises(Undelivered):
+        await r.pager.handle(page("kim"))
+    assert far.went() == ["sms/+15550199"]
+
+
+def test_an_older_answer_never_writes_over_a_newer_one() -> None:
+    r = at_a_site(Far())
+    r._turn = 2
+    r.adopt({"jo": {"ways": [way("ntfy", "new")], "by": "jo"}}, 2)
+    r.adopt({"jo": {"ways": [way("ntfy", "old")], "by": "jo"}}, 1)  # it was given up on, and ended late
+    row = r.store.reach("jo")
+    assert row and row.ways == [way("ntfy", "new")]
+
+
+async def test_a_change_undone_after_a_try_that_failed_is_undone_here_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(reach_module, "EVERY_S", 0.01)
+    r = at_a_site(Far())
+    old, new = {"jo": {"ways": [way("ntfy", "old")], "by": "jo"}}, {"jo": {"ways": [way("ntfy", "new")], "by": "jo"}, "sam": {}}
+    says = [("m1", old), ("m2", new), ("m1", old)]  # Sam's row can't be taken, and then the hub has the old one again
+
+    class Hub:
+        async def request(self, kind: str, data: Any, *, site: str) -> Any:
+            mark, people = says.pop(0) if len(says) > 1 else says[0]
+            answer = {"mark": mark} if data["mark"] == mark else {"mark": mark, "people": people}
+            return Envelope(source=Source(service="relay", site=site), kind=kind, data=answer)
+
+    task = asyncio.create_task(r.follow(Hub()))  # type: ignore[arg-type]
+
+    def ways() -> Any:
+        return (row := r.store.reach("jo")) and row.version == 3 and row.ways
+
+    await eventually(ways)
+    task.cancel()
+    assert ways() == [way("ntfy", "old")]
+
+
+def test_one_row_that_cant_be_taken_holds_up_nobody_else() -> None:
+    r = at_a_site(Far())
+    with pytest.raises(KeyError):  # so it is asked for again
+        r.adopt({"ann": {"ways": None}, "jo": {"ways": [way("ntfy", "jos-own")], "by": "jo"}})
+    assert r.store.reach("jo")
+
+
+async def test_a_store_that_hangs_at_the_hub_takes_no_thread_a_page_needs(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(reach_module, "ANSWER_S", 1.05)
+    store = Stuck()
+    teller = reach_module.Teller(store)  # type: ignore[arg-type]
+    first = await teller.answer(None)
+    assert first["people"] == {} and await teller.answer(first["mark"]) == {"mark": first["mark"]}
+    store.go.clear()
+    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(2))
+    try:
+        for _ in range(4):
+            with pytest.raises(NoAnswer):
+                await teller.answer(None)
+        assert await asyncio.wait_for(asyncio.get_running_loop().getaddrinfo("localhost", 80), 5)
+    finally:
+        store.go.set()
+    assert (await teller.answer(None))["mark"] == first["mark"]
+    store.broken = True
+    with pytest.raises(NoAnswer):
+        await teller.answer(None)
+    teller.close()
+
+
+async def test_the_hubs_word_counts_whatever_its_version(tmp_path: Path) -> None:
+    """The hub's store may have been put back from a backup, or new."""
+    far, store = Far(), SqliteStore(tmp_path / "relay.db")
+    r = at_a_site(far, store)
+    for topic in ("first", "second", "third"):
+        r.adopt({"jo": {"ways": [way("ntfy", topic)], "by": "jo"}})
+    r.adopt({"jo": {"ways": [way("ntfy", "third")], "by": "jo"}})
+    kept_row = store.reach("jo")
+    assert kept_row and kept_row.version == 3  # one that says nothing new isn't a change
+    await r.pager.handle(page("jo"))
+    assert far.went() == ["ntfy/third"]
+    r.adopt({})  # a hub that knows of nobody takes nothing away
+    assert store.reach("jo") == kept_row
+
+
+def test_at_such_a_site_nobody_changes_it_there() -> None:
+    r = at_a_site(Far())
+    for change in (lambda: r.save("jo", [way("ntfy", "x")], by="jo", version=0), lambda: r.clear("jo", by="jo", version=0)):
+        with pytest.raises(PermissionError, match="change it at the hub, lake"):
+            change()
+
+
+def test_from_hub_names_channels_and_is_for_a_leaf() -> None:
+    with pytest.raises(ValueError, match="which it has no channel for"):
+        pager(Far(), from_hub=["pigeon"])
+    raw = standalone_config("nats://x").model_dump() | {"bridges": [SPEC | {"from_hub": ["ntfy"]}]}
+    with pytest.raises(ValueError, match="is for a leaf"):
+        Config.model_validate(raw)
+    other = SPEC | {"name": "other", "from_hub": ["ntfy"]}
+    with pytest.raises(ValueError, match="for the first notify bridge"):
+        Config.model_validate(raw | {"topology": {"role": "leaf", "hub_site": "hub"}, "bridges": [SPEC, other]})
+    Config.model_validate(raw | {"topology": {"role": "leaf", "hub_site": "hub", "domains": {"work": {}}}})
+
+
+async def test_a_way_added_at_the_hub_is_used_by_a_page_a_cut_off_site_sends(
+    hub_and_leaf: Pair, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reach_module, "EVERY_S", 0.2)
+    far = Far()
+
+    def node(site: str, role: str, url: str, **spec: Any) -> Config:
+        return Config.model_validate({
+            "site": site, "nats": {"servers": [url]}, "store": f"sqlite:///{tmp_path}/{site}.db",
+            "registry": {"mode": "open"}, "bridges": [SPEC | {"settle_s": 0} | spec],
+            "topology": {"role": role, "hub_site": "lake", "sites": ["lake", "hewie"], "domains": {"work": {}}},
+        })  # fmt: skip
+
+    async def run(cfg: Config) -> Runtime:
+        rt = Runtime(cfg)
+        await rt.start(guard=False)
+        assert rt.service.pager
+        for c in rt.service.pager.channels.values():
+            c.client = httpx.AsyncClient(transport=httpx.MockTransport(far))
+        return rt
+
+    hub = await run(node("lake", "hub", hub_and_leaf.hub.url, routes=[{"match": "work.lake.page.*", "page": True}]))
+    site = node("hewie", "leaf", hub_and_leaf.leaf.url, from_hub=["ntfy"])
+    leaf = await run(site)
+    seen: list[Envelope] = []
+
+    async def on(env: Envelope) -> None:
+        seen.append(env)
+
+    listener = await Relay("test", "lake", servers=[hub_and_leaf.hub.url]).connect()
+    asked: list[Envelope] = []
+
+    async def on_request(env: Envelope) -> None:
+        asked.append(env)
+
+    await listener.subscribe(">", on)
+    await listener.subscribe("rpc.>", on_request)
+    try:
+        hub.service.reach().save("jo", [way("ntfy", "jos-own")], by="jo", version=0)
+        await eventually(lambda: leaf.service.registry.store.reach("jo"))
+        await eventually(lambda: asked)
+        assert not [e for e in seen if e.kind == "relay.reach.read"]  # an address isn't for whoever listens
+        await hub.stop()
+        hub_and_leaf.hub.stop()
+        await leaf.stop()
+        leaf = await run(site)  # and it is still there after a restart
+        await leaf.service.relay.publish("work.page.requested", page("jo").data)
+        await eventually(lambda: far.got)
+        assert far.went() == ["ntfy/jos-own"]
+    finally:
+        await listener.close()
+        await leaf.stop()

@@ -24,6 +24,7 @@ bridges:
     type: notify
     target: {type: homeassistant, url: "http://127.0.0.1:8624", token_env: DRILL_PAGER_TOKEN,
              phones: {jo: [mobile_app_jos_phone], sam: [mobile_app_sams_phone]}}
+    from_hub: [homeassistant]     # and what they chose at the hub: the phones have the same names there
     links:
       case: "http://127.0.0.1:8610/m/#/case/{case_id}"
       triage: "http://127.0.0.1:8610/m/#/"

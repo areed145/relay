@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How people chose to be reached follows them to a site that delivers its own pages (#354). `from_hub` on the site's notify bridge names
+  the channels whose addresses mean the same at both. The site asks the hub, keeps the answer for when the link is down, and
+  tries its own ways when what someone chose takes no page. The pad drill has someone choose a new phone just before the link drops.
 - The pad drill (#352): a well pad with its own Relay, Sigint and Dispatch loses its link in the middle of a fault, goes on alone, and
   the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
 - How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
@@ -123,6 +126,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services
+  (#354). `rpc.>` still shows the requests.
 - The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
   line says how many there are, where it said "up to date" whatever was wrong. The footer leaves out the tabs' numbers, `[` and `]` go to the
   tab before and after, and a column with nothing in it isn't shown. The conventions ask this of every console (#315).

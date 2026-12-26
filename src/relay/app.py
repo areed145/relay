@@ -112,6 +112,8 @@ class Runtime:
                 self.service.pager = b
             self.bridges[bc.name] = b
             self.tasks.append(asyncio.create_task(self._run(b), name=f"bridge-{bc.name}"))
+        if self.service.pager is not None and self.service.pager.from_hub:
+            self.tasks.append(asyncio.create_task(self.service.reach().follow(self.service.relay), name="reach-from-hub"))
         if self.bridges and self.cfg.state.enabled:
             self.tasks.append(asyncio.create_task(self._heartbeat(), name="bridge-heartbeat"))
 

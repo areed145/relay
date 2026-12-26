@@ -36,4 +36,3 @@ The two Relays have a stand-in pager each, so the drill can tell which one a pag
 
 - **Conn at the pad** ([#356](https://github.com/areed145/relay/issues/356)). Sam answers through the pad's Dispatch while it is cut off.
 - **Restarting Sigint while the pad is cut off**, when Lattice can't be asked ([#355](https://github.com/areed145/relay/issues/355)).
-- **How people are reached.** The pad's config lists the phones ([#354](https://github.com/areed145/relay/issues/354)).

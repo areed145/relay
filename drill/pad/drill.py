@@ -9,7 +9,7 @@ of the pad's readings (``data/historian.csv.gz``), shifted so they end now.
 
 1. 00:10 the transfer pump trips. The pad's Dispatch opens the case and the pad's Relay pages Jo. The hub shows a copy:
    Jo accepts it in the hub's Conn, the pad does it, and Seer, at the hub, briefs it.
-2. The hub puts Sam on call, and the pad hears of it.
+2. The hub puts Sam on call, and Sam chooses a new phone in the hub's Conn. The pad hears of both.
 3. 00:30 the link drops. The hub pages Sam that the pad is quiet, and refuses an answer to the pad's case.
 4. Cut off, the pad joins the filling tank to the pump's case and rings Jo, who has it. It opens a case for the
    generator's fuel, pages Sam from its own Relay, and goes on without Seer. Sam answers at the pad, and both cases
@@ -73,6 +73,10 @@ def drill(s: Stack) -> int:
     s.put_on("on-call", "sam")
     until("the pad to know", lambda: _on_call(s) == ["sam"], 10)
     step("The pad pages Sam from now on too")
+    ways = {"ways": [{"channel": "homeassistant", "address": "mobile_app_sams_new_phone", "when": "always"}]}
+    s.act("save_reach", "sam", "sam", reach=ways, version=0).raise_for_status()
+    until("the pad to know Sam's new phone", lambda: _reached(s, "sam")[0] == "mobile_app_sams_new_phone", 25)
+    step("Sam chose a new phone in the hub's Conn, and the pad's Relay knows it")
 
     # -- 3. the link drops ---------------------------------------------------------------------------------------------
     section("00:30 the link drops")
@@ -82,7 +86,7 @@ def drill(s: Stack) -> int:
     s.link.down()
     quiet = until("a case for the quiet pad", lambda: next((c for c in s.cases(state="open") if c["site"] == "field"), None), 30)
     page = until("the page", lambda: hub_pager.about(quiet["id"]), 15)
-    assert page["service"] == "mobile_app_sams_phone", page
+    assert page["service"] == "mobile_app_sams_new_phone", page
     step(f"The hub opened '{quiet['title']}' and paged {page['service']}")
     copy = until("the hub to say so", lambda: (c := s.case(own["id"])) and not c["copied"]["reachable"] and c, 15)
     r = http.post(f"{s.url('dispatch')}/cases/{own['id']}/decisions", json={"by": "sam", "decided": "Shut in", "why": "Tank"})
@@ -106,7 +110,7 @@ def drill(s: Stack) -> int:
     alone = s.case_for(fuel.id, dispatch=PAD)
     t = time.time()
     page = until("the pad's page", lambda: pad_pager.about(alone["id"], pad_pages), 15)
-    assert page["service"] == "mobile_app_sams_phone", page
+    assert page["service"] == "mobile_app_sams_new_phone", page
     step(f"00:59 '{alone['title']}': a case at the pad, and a page to {page['service']} with no hub ({time.time() - t:.0f} s)")
     base = f"{s.url(PAD)}/cases/{alone['id']}"
     http.post(f"{base}/accept", json={"person": "sam"}).raise_for_status()
@@ -154,6 +158,11 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The pad drill works.")
     return 0
+
+
+def _reached(s: Stack, person: str) -> list[str]:
+    """Where the pad's own Relay would page someone, in order."""
+    return [w["address"] for w in s.http.get(f"http://127.0.0.1:{s.spec['leaf']['relay']}/api/reach/{person}").json()["ways"]]
 
 
 def _on_call(s: Stack) -> list[str]:

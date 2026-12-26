@@ -43,6 +43,8 @@ envs = await relay.replay("ha.hewie.state.changed", since=yesterday, limit=500)
 a restart. A handler that raises is retried with backoff; after `max_deliver` tries (default 5) the message goes to
 dead letters with the error. Raise `relay.Reject` for a message that will never succeed, to skip the retries.
 
+`subscribe` on `>` leaves out requests and their answers, which are between two services. `rpc.>` has the requests.
+
 Messages are handled one after another. With `apart`, a function that names each message, those with different names are
 handled side by side, up to `batch` (64) at once, and those with the same name in order. A handler that waits on
 something slow then holds up only its own, and the broker doesn't send its message again meanwhile.

@@ -25,6 +25,7 @@ from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
 from .modes import ModeKeeper
 from .pieces import PieceKeeper
+from .reach import READ, Teller
 from .registry import Registry
 from .sites import SiteKeeper
 from .space import SpaceWatch
@@ -94,6 +95,7 @@ class RelayService:
         self.pieces = PieceKeeper(self.relay, cfg, self.registry.store, lambda: self.reach().pager)
         self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space, self.pieces)
         self._guard_tasks: list[asyncio.Task[None]] = []
+        self.teller = Teller(self.registry.store)
         self.pager: NotifyBridge | None = None  # the running one, when this node runs it
         self._reach: Reach | None = None
         self.started = time.time()
@@ -113,6 +115,13 @@ class RelayService:
                 await self.modes.start()
         if self.cfg.liveness.enabled and streams:
             await self.site_keeper.start()
+        if self.cfg.topology.role is Role.HUB and streams:
+            await self.relay.serve(READ, self._tell_reach)
+
+    async def _tell_reach(self, env: Envelope) -> dict[str, Any]:
+        """At the hub: a site that delivers its own pages asks how people chose to be reached."""
+        mark = env.data.get("mark") if isinstance(env.data, dict) else None
+        return await self.teller.answer(mark)
 
     async def _streams(self) -> None:
         """Have the streams there. While NATS stores nothing this waits, as for NATS itself: a Relay that ended and was started
@@ -129,6 +138,7 @@ class RelayService:
         for t in self._guard_tasks + self.keeper.tasks + self.modes.tasks + self.site_keeper.tasks:
             t.cancel()
         await self.pieces.stop()
+        self.teller.close()
         await self.relay.close()
 
     async def start_guard(self) -> None:
@@ -214,7 +224,7 @@ class RelayService:
                         break
             if pager is None:
                 raise LookupError("this Relay delivers no pages: it has no notify bridge with a page route")
-            self._reach = Reach(pager, self.registry.store)
+            self._reach = Reach(pager, self.registry.store, hub=self.cfg.topology.hub_site if pager.from_hub else None)
         return self._reach
 
     # -- messages --------------------------------------------------------------------------------------------
