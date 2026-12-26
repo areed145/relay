@@ -1,0 +1,25 @@
+# The pad's alarm records.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: pump-down
+    match: {monitor: "limits:pressure", asset: "*-pump"}
+    summary: "The transfer pump at {name} stopped"
+    cause: A tripped breaker, or a closed valve
+    consequence: The oil tank fills, and the wells shut in when it is full
+    severity: major
+    response: Reset the pump, or shut in the wells before the tank is full
+    respond_within: 30min
+  - id: tank-high
+    match: {monitor: "limits:level", asset: "*-tank"}
+    summary: "{name} is filling"
+    consequence: The tank spills
+    severity: severe
+    response: Shut in the wells
+    respond_within: 30min
+  - id: fuel-low
+    match: {monitor: "limits:fuel", asset: "*-gen"}
+    summary: "{name} is low on fuel"
+    consequence: The pad loses its power
+    severity: major
+    response: Send the fuel truck
+    respond_within: 30min

@@ -1,0 +1,14 @@
+# The pad drill: a well pad (pad7) with a Relay, Sigint and Dispatch of its own, and the field's hub that shows it. The
+# drill owns the link between them and cuts it.
+site: field
+ports: {nats: 4228, lattice: 8595, relay: 8596, dispatch: 8600, sigint: 8606, seer: 8604, conn: 8610, pager: 8623}
+leaf:
+  site: pad7
+  nats: 4229                       # the pad's own NATS, with JetStream domain pad7
+  relay: 8597                      # the pad's Relay, which delivers the pad's pages
+  dispatch: 8601                   # the pad's Dispatch, which works the pad's cases
+  pager: 8624                      # what the pad's Relay reaches without the hub
+  hub_leafnodes: 7428              # the hub's leaf node port
+  link: 7429                       # the pad's uplink: the drill's proxy to 7428, which it can cut
+sigint_at: leaf
+history: {freq: 1min}              # data/historian.csv.gz: 2 h 30 min at the pad, every minute

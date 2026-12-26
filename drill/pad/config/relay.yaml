@@ -1,0 +1,30 @@
+# The field's hub, with pad7 as a leaf. It delivers the hub's own pages, and leaves the pad's to the pad's Relay.
+deployment: field
+site: field
+service: relay
+nats: {servers: ["nats://127.0.0.1:4228"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}            # empty: the drill pushes every piece's kinds when it onboards
+topology:
+  role: hub
+  sites: [field, pad7]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    agents: {max_age: 7d}
+  site_buffer: {max_age: 14d}
+state: {heartbeat: 30s}
+liveness: {interval: 5s, grace: 1}
+http: {port: 8596}
+bridges:
+  - name: pager
+    type: notify
+    target: {type: homeassistant, url: "http://127.0.0.1:8623", token_env: DRILL_PAGER_TOKEN,
+             phones: {jo: [mobile_app_jos_phone], sam: [mobile_app_sams_phone]}}
+    links:
+      case: "http://127.0.0.1:8610/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8610/m/#/"
+      reach: "http://127.0.0.1:8610/m/#/reach/{test}"
+    routes:
+      - {match: "work.field.page.*", page: true}     # only the hub's own, or the pad's would arrive twice

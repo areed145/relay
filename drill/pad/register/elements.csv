@@ -1,0 +1,4 @@
+element,kind,parent,emptied_by,description
+PUMP,pump,,,Transfer pump from the oil tank to the gathering line
+TANK,tank,,PUMP,Oil tank
+GEN,generator,,,Diesel generator that powers the pad

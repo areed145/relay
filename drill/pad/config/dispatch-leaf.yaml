@@ -1,0 +1,18 @@
+# The pad's own Dispatch: it opens, pages and works the pad's cases whether or not the hub can be reached.
+site: pad7
+service: dispatch
+store: "sqlite:///${STATE}/dispatch-leaf.db"
+nats: {servers: ["nats://127.0.0.1:4229"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 8601}
+sla: {sweep: 1s}
+on_call:
+  timezone: America/Chicago
+paging:
+  batch: 1s
+  sweep: 1s
+  settle: 1s
+hub:
+  site: field
+  roles: [on-call]                 # who the hub puts on call counts here too
+  agents: 15s                      # Seer runs at the hub: go on without it once the hub is silent this long

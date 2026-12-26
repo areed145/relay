@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The pad drill (#352): a well pad with its own Relay, Sigint and Dispatch loses its link in the middle of a fault, goes on alone, and
+  the hub has every case once when the link is back. The Drills workflow runs every drill in `drill/`, so a new one needs no change there.
+- How a site works alone (#89): decision record 17, a how-to, *copy* in the glossary, and the kinds `work.copy.read` and
+  `work.answer.pass`, which are asked over request and reply and never stored.
 - The gas lift drill has two pumpers' routes (#343): each well's alarm rings whoever has its route in Lattice, a well added to a route is
   covered with no change in Dispatch, and with Lattice stopped the alarm still rings someone. *Area* is in the glossary, and
   decision 18 says why the place comes from Lattice and the role from Dispatch.
@@ -151,6 +155,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A request from another site no longer logs a warning that its envelope claims the wrong site (#352).
 - The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as
   Dispatch does (#334).
 - The simulated days have a person who does an alarm's steps in time, since the lake's alarms now have steps with a time limit. Once,

@@ -1,0 +1,9 @@
+# What Sigint watches at the pad, read from Lattice's field namespace. It runs at the pad, so it keeps watching while
+# the pad is cut off.
+lattice: {url: "${LATTICE_URL}", namespace: field, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - {entity: element=pad7/PUMP, id: pad7-pump, limits: {pressure: {low: 20, on_delay: 2min}}}
+  - {entity: element=pad7/TANK, id: pad7-tank, limits: {level: {high: 80, on_delay: 2min}}}
+  - {entity: element=pad7/GEN,  id: pad7-gen,  limits: {fuel: {low: 15, on_delay: 2min}}}

@@ -156,6 +156,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | level | One rung of a queue's escalation: the role paged next when nobody has answered. | Dispatch | `Level` | `data.level` on `work.<site>.page.*` | tier, stage |
 | answered | Said of a page once someone claims, completes or triages what it is about. | Dispatch | | | acknowledged (of a page), seen |
 | mark | A line Dispatch puts on an open task for whoever holds it, such as a command that wasn't approved in time. | Dispatch | `Task.mark` | `work.<site>.task.marked` | note (that is a person's), flag |
+| copy | A site's case as the hub shows it. The site works the case; the hub asks for what changed, and passes on what people answer there. | Dispatch | `Copied`, `Sites`, `Hub` | `work.<site>.copy.read`, `work.<site>.answer.pass` | replica, mirror, sync, shadow case |
 | outcome | How a case ended: a word a person or a process step gave it. | Dispatch | `Case.outcome` | `work.<site>.case.closed` | resolution, result (a result is a task's) |
 | decision | What a person chose to do on a case, why, what else there was, the evidence, and whether it followed the process's own options. Never changed; a change of mind is another. | Dispatch | `Decision`, `DecisionMade`, `StepDecision` | `work.<site>.decision.made` | resolution, **verdict**, ruling; approval (that is Helm's), match decision (that is Lattice's) |
 | undecided | Said of a case that closed by itself before the person who had it said what they decided. It names them until they do. | Dispatch | `Case.decision_owed_by` | | unresolved, pending |
@@ -269,6 +270,8 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.handover.lapsed` | Dispatch | The one task it offered ended or went elsewhere first | Built |
 | `work.handover.escalated` | Dispatch | Nobody answered it in time | Built |
 | `work.update.posted` | Dispatch | A status update was posted on a case | Planned |
+| `work.copy.read` | Dispatch | A request: the cases at a site that changed since the hub last asked | Built |
+| `work.answer.pass` | Dispatch | A request: what someone at the hub answered, for the site to do | Built |
 | `work.setup.changed` | Dispatch | What a site adds was sent or changed, by name | Built |
 | `work.setup.removed` | Dispatch | What a site added was taken away | Built |
 | `work.recipient.changed` | Dispatch | A person said who hears about one alarm | Built |

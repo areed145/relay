@@ -1,7 +1,7 @@
-# Drills: one loop, five kinds of site
+# Drills: one loop, six kinds of site
 
-Each drill runs all seven pieces of Ops OS end to end on one machine, on a site of its own, from an empty state,
-and replays a recorded fault through them. Five sites, chosen so that each tests something different rather than the
+Each drill runs Ops OS end to end on one machine, on a site of its own, from an empty state,
+and replays a recorded fault through them. Six sites, chosen so that each tests something different rather than the
 same loop in a new setting:
 
 | Drill | Site | What it tests |
@@ -10,6 +10,7 @@ same loop in a new setting:
 | [`gas-lift/`](gas-lift/README.md) | A gas lift field (`northfield`) | A cascade: one compressor trip, 25 alarms, cause and symptoms, a two-person restart |
 | [`tower/`](tower/README.md) | An airport tower (`harbor`) | Positions, a relief mid-fault, time limits of a minute, no action without approval |
 | [`outage/`](outage/README.md) | Two houses (`lake` hub, `hewie` leaf) | Several faults from one cause, and the site going dark while it happens |
+| [`pad/`](pad/README.md) | A well pad (`pad7`) and its field's hub | A site that works alone while its link is down, and the hub catching up |
 | [`shift-change/`](shift-change/README.md) | An operations center (`mesa`) | A problem that builds for hours, and a case that crosses a shift handover |
 
 The lake house's own files, run over simulated hours on a fast clock, are in [`sim/lake/`](../sim/lake/README.md).
@@ -36,9 +37,10 @@ Everything a drill needs is in its folder; nothing reads another repo's files:
 
 | In `drill/<scenario>/` | What the kit does with it |
 |---|---|
-| `scenario.yaml` | The site, the ports and the history; for `outage`, the leaf site and its uplink |
+| `scenario.yaml` | The site, the ports and the history; for `outage` and `pad`, the leaf site and its uplink |
 | `site.yaml` | What [`tools/onboard.py`](../docs/how-to/onboard-a-site.md) sends to each piece, as for any real site |
 | `config/` | Starts each piece with its file (`${STATE}` and `${KINDS}` filled in), with nothing about the site but Helm's adapters |
+| `hub/` | What the hub itself is sent, when the site's cases aren't the hub's to work (`pad`) |
 | `setup/` | **Onboards** Dispatch (processes, triggers, roles, rotas, escalation, page rules) and Helm (policies, routes, roles) |
 | `lattice/`, `register/` | **Onboards** Lattice: creates the namespace with the ontology, then syncs the register (the generic `tools/register.py`, or the site's own loader) |
 | `seer/lessons.yaml` | **Onboards** Seer: posts each lesson, its entities resolved to Lattice ids |
@@ -52,7 +54,7 @@ on the same state store: it replays hours of history faster than any schedule. T
 service for the houses and the operations center, ntfy at the tower, and ntfy, Teams and a mail server at the field.
 
 `kit/drillkit.py` holds the rest: starting and stopping the processes, the stand-in pager, the leaf link the outage
-drill cuts, and the calls a drill makes. Every drill ends with its check that each task that has ended has one event saying
+and pad drills cut, and the calls a drill makes. Every drill ends with its check that each task that has ended has one event saying
 how, `work.task.completed` or `work.task.cancelled`.
 
 ## What generalizes
@@ -67,7 +69,7 @@ new drills say which of those fixes are patterns every site needs and which belo
 |---|---|---|---|---|---|
 | **Group symptoms under their cause, by what is upstream in Lattice.** The relation is the site's (`lift_gas_from`, `powered_by`, `online_via`, `serves`), never a word in code. Built: the ontology marks it with `impact`, and both drills assert one case and one page | 24 wells under one trip | | Freezer, sump and battery all on the panel | | [#98](https://github.com/areed145/relay/issues/98), [#72](https://github.com/areed145/relay/issues/72) |
 | **A case lives as long as its alerts, in any order they arrive** | Trip closed with 23 symptoms open | | The cause closed before its symptoms reached the hub; a close that beat its open left cases open forever | | [#99](https://github.com/areed145/relay/issues/99), [#108](https://github.com/areed145/relay/issues/108) |
-| **Paging is a policy: to whom, how many, how stale** Built: Dispatch pages whoever is on call, and all five drills assert it | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
+| **Paging is a policy: to whom, how many, how stale** Built: Dispatch pages whoever is on call, and all six drills assert it | 25 pages in a second | Pages to positions; a blank escalation page | 3 pages at once, hours late, for alarms already cleared | Supervisor's phone, not the supervisor on shift | [#100](https://github.com/areed145/relay/issues/100), [#113](https://github.com/areed145/relay/issues/113), [#49](https://github.com/areed145/relay/issues/49) |
 | **Who is on, and handing over.** Built: a handover moves cases, steps and commands together once the next person accepts it, and the tower and shift-change drills assert it | | Relief mid-fault: no hand-off in Conn, no briefing, the command stays with the relieved | | Escalation to the off-shift supervisor; handover one task at a time; the command doesn't move | | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50) |
 | **Time limits come from the alarm, and someone hears when one is missed** | 15 min triage for a trip and a well alike | 1 min for a 2 min and a 15 min alarm alike; an expired approval nobody hears of | | | [#112](https://github.com/areed145/relay/issues/112), [#113](https://github.com/areed145/relay/issues/113) |
 | **Only people approve, and Helm knows who** | Two-person rule rests on a name | An agent approved under a policy with no roles | | A night operator's command runs after they leave | [#111](https://github.com/areed145/relay/issues/111), [#35](https://github.com/areed145/relay/issues/35) |

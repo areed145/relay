@@ -71,7 +71,7 @@ task per Make target, such as `dispatch: test`):
 | ops-os: check the dev kit is in sync | `ops-os.sh sync --check` | Fails if any repo has drifted |
 | ops-os: run a drill | `ops-os.sh drill <name>` | Asks which of the [drills](https://github.com/areed145/relay/tree/main/drill) to run |
 | ops-os: run a drill and keep it up | `ops-os.sh drill <name> --keep` | Leaves its stack running to look at in Conn |
-| ops-os: run every drill | `ops-os.sh drill all` | All five, as the Drills workflow runs them |
+| ops-os: run every drill | `ops-os.sh drill all` | All of them, as the Drills workflow runs them |
 
 From a terminal, `ops-os.sh each` takes any Make target, and `ops-os.sh drill` passes its extra arguments to the
 drill, such as `drill shift-change --clock 14:40`.

@@ -37,7 +37,7 @@ from nats.js.errors import NoStreamResponseError, NotFoundError
 
 from .envelope import Envelope, Source, utcnow
 from .registry import Registry
-from .subjects import Kind, Subject, SubjectError, check_pattern, matches
+from .subjects import RPC_PREFIX, Kind, Subject, SubjectError, check_pattern, matches
 from .topology import dlq_subject, domain_stream, site_stream
 
 log = logging.getLogger("relay.client")
@@ -556,6 +556,7 @@ def _decode(msg: Msg) -> Envelope | None:
         subj = Subject.parse(msg.subject)
     except SubjectError:
         return env
-    if subj.kind != Kind.parse(env.kind) or subj.site != env.source.site:
+    asked = msg.subject.startswith(f"{RPC_PREFIX}.")  # a request names the site it is for, not the one it is from
+    if subj.kind != Kind.parse(env.kind) or (subj.site != env.source.site and not asked):
         log.warning("envelope %s on %s claims %s@%s", env.id, msg.subject, env.kind, env.source.site)
     return env

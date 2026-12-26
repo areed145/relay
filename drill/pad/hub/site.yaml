@@ -1,0 +1,3 @@
+# The hub itself, as tools/onboard.py sends it: what the field's own Dispatch works.
+site: field
+dispatch: dispatch.yaml
