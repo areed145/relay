@@ -143,6 +143,7 @@ nav:
           - 14. Pages to the browser: explanation/decisions/0014-pages-to-the-browser.md
           - 15. Who says that a piece stopped: explanation/decisions/0015-who-says-a-piece-stopped.md
           - 16. A browser keeps how a person arranged a console: explanation/decisions/0016-a-browser-keeps-the-layout.md
+          - 18. An alarm goes to whoever has the place it happened in: explanation/decisions/0018-an-alarm-goes-to-its-area.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

@@ -198,6 +198,11 @@ person has accepted. See [A handover is an offer](explanation/decisions/0007-a-h
    Seer drafts the timeline, the person adds what happened, follow-ups become tasks, and a proposed lesson waits for
    approval. A declined triage would instead have told Sigint the alarm was false.
 
+A field has more than one person to ring. A trigger in Dispatch can name `areas`: places in Lattice, such as a pumper's route, and the
+role that has each. Dispatch asks Lattice for the path above the thing the alarm is about (`GET /api/ns/<ns>/hierarchies/<name>/path`),
+and the case goes to the role of the nearest one. An alarm in no area, or that Lattice doesn't answer for, goes where its process says
+([decision 18](explanation/decisions/0018-an-alarm-goes-to-its-area.md)).
+
 ## One failure, one case
 
 A compressor trips and every well it feeds alarms. Lattice's ontology marks the relations a failure travels along

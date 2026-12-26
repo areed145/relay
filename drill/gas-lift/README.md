@@ -19,9 +19,9 @@ open), so one well alarm is real and must stay its own case.
 
 | File | What it is |
 |---|---|
-| `lattice/field.yaml` | The `field` namespace's ontology: the field, compression station, compressor units, wells, historian tags, and `lift_gas_from` |
+| `lattice/field.yaml` | The `field` namespace's ontology: the field, compression station, compressor units, wells, pumpers' routes, historian tags, `lift_gas_from` and `on_route` |
 | `af_register.py` | Loads a field's asset register (a PI AF-shaped export: `elements.csv`, `attributes.csv`) into Lattice |
-| `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24 and their 126 tags |
+| `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24, their 126 tags and the two pumpers' routes |
 | `sigint/assets.yaml` | Which Lattice elements Sigint watches, and their limits |
 | `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal) |
 | `seer/lessons.yaml` | The lesson about GLC trips Seer starts with |

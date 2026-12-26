@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The gas lift drill has two pumpers' routes (#343): each well's alarm rings whoever has its route in Lattice, a well added to a route is
+  covered with no change in Dispatch, and with Lattice stopped the alarm still rings someone. *Area* is in the glossary, and
+  decision 18 says why the place comes from Lattice and the role from Dispatch.
 - A terminal console in the browser can keep a line of text there, such as a screen's layout, and start with it the next time (#339).
 - [At an oilfield](docs/ops-os/oilfield.md): which concepts hold at a field, which still assume a house, and what to build next (#357).
   The gaps page has the new ones as 23 to 28, and gap 11, Helm's safety line, is closed. Decision 2 says that a knock-on more
