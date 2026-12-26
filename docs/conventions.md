@@ -361,7 +361,7 @@ the owner's API.
   scanning with push protection is on.
 - **SECURITY.md** says how to report a problem privately and which versions get fixes.
 - **Equipment.** Only Helm's adapters write to equipment, and Helm never replaces safety instrumented systems or
-  management of change ([#24](https://github.com/areed145/relay/issues/24)).
+  management of change: see [the safety line](https://areed145.github.io/helm/explanation/safety/).
 
 ## Observability
 
