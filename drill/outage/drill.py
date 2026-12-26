@@ -22,7 +22,10 @@ wrong" from "nothing can reach me".
    lake at once. Sigint named the outage in each alert, so they join its case, and nobody is paged again.
 5. The case lists what the outage set off, and for how long it was behind the dead link.
 6. The house recovers: every alert closes, and with the last one the case.
-7. Someone opens another case about the panel, and Seer puts what Adam decided this time beside it.
+7. It was a big case, so Dispatch asks Adam what he learned. He says it in Conn, with one thing left to do, and Seer
+   remembers the lesson. The quiet house's case was a small one, and asks for nothing.
+8. Someone opens another case about the panel. Conn shows Adam's lesson on it, and Seer puts that and what he decided
+   this time among its facts.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -216,15 +219,42 @@ def drill(s: Stack) -> int:
     step(f"The outage's case is {done['state']} ({done.get('outcome')}), with the last of its {len(done['alerts'])} alerts")
     report["cases_stuck_open"] = []
 
-    # -- 7. the next time ----------------------------------------------------------------------------------------------
-    section("The panel again: what was decided last time")
+    # -- 7. looking back ------------------------------------------------------------------------------------------------
+    section("It was a big case: what did Adam learn?")  # relay#59
+    owed = http.get(f"{s.url('conn')}/api/panels/retrospectives").json()["rows"]
+    assert [r["id"] for r in owed] == [pc["id"]], owed  # the case that hewie went quiet was over sooner, and held one alert
+    assert "it held 4 alerts" in done["retrospective_because"], done["retrospective_because"]
+    step(f"Dispatch asks {done['retrospective_owed_by']} about the outage, because {', '.join(done['retrospective_because'])}")
+    told = [f["text"] for f in http.get(f"{s.url('conn')}/api/case/{pc['id']}").json()["case"]["facts"]]
+    assert any("adam accepted it" in f for f in told) and any("Run the backup sump pump" in f for f in told), told
+    step("What happened is written already: " + "; ".join(told))
+    lesson = {"lesson": "Turn on the backup sump pump before the modem's battery runs out", "why": "A tree took the line down"}
+    s.act("write_retrospective", pc["id"], "adam", **lesson, follow_ups=["Put the modem on the UPS"]).raise_for_status()
+    [left] = [c for c in s.cases(state="open") if c["title"] == "Put the modem on the UPS"]
+    assert http.get(f"{s.url('conn')}/api/panels/retrospectives").json()["rows"] == []
+    step("Adam said it in Conn, and what is left to do is a case of his own")
+    known = until(
+        "Seer to remember it",
+        lambda: next((x for x in http.get(f"{s.url('seer')}/lessons").json() if x["source"] == pc["id"]), None),
+        20,
+    )
+    http.patch(f"{s.url('dispatch')}/cases/{left['id']}", json={"actor": "adam", "close": "done"}).raise_for_status()
+    step(f"Seer remembers it: '{known['body'].splitlines()[0]}'")
+
+    # -- 8. the next time ----------------------------------------------------------------------------------------------
+    section("The panel again: what was learned and decided last time")
     body = {"process": "house-alarm", "title": "The panel at hewie hums", "entities": [panel], "actor": "adam"}
     r = http.post(f"{s.url('dispatch')}/cases", json=body)
     r.raise_for_status()
     nxt = r.json()
-    past = [e for e in _looked_into(s, nxt["id"])["evidence"] if e["kind"] == "past decision"]
+    found = _looked_into(s, nxt["id"])["evidence"]
+    past = [e for e in found if e["kind"] == "past decision"]
     assert [e["ref"] for e in past] == [pc["id"]] and "Run the backup sump pump" in past[0]["text"], past
     step(f"Seer put it beside the new case: '{past[0]['text']}'")
+    assert known["id"] in [e["ref"] for e in found if e["kind"] == "lesson"], found
+    shown = http.get(f"{s.url('conn')}/api/case/{nxt['id']}").json()["lessons"]
+    [mine] = [x for x in shown if x["id"] == known["id"]]
+    step(f"Conn shows the lesson on it, because {mine['why']}: '{mine['body'].splitlines()[0]}'")
     http.patch(f"{s.url('dispatch')}/cases/{nxt['id']}", json={"actor": "adam", "close": "tightened a screw"}).raise_for_status()
     ended(s)
     kpis(s)
