@@ -6,7 +6,8 @@ import asyncio
 import contextlib
 import json
 import sys
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from starlette.applications import Starlette
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
-from relay.terminal import SignIn, mount
+from relay.terminal import People, Person, SignIn, mount
 
 TOKEN = "t0ken"
 APP = """
@@ -32,6 +33,7 @@ class Tiny(App):
     def compose(self):
         seen = [k for k in ("RELAY_TOKEN", "RELAY_NATS_PASSWORD") if k in os.environ]
         yield Static(f"args={sys.argv[1:]} secrets={seen} tz={os.environ.get('TZ')} links={os.environ.get('OPS_OS_LINKS')}")
+        yield Static(f"who={os.environ.get('WHO')}.")
         yield Static(f"kept={os.environ.get('CONSOLE_KEPT')}.")
     def action_crash(self):
         raise RuntimeError("fell over")
@@ -206,3 +208,38 @@ async def test_a_console_that_falls_over_says_so(tmp_path: Path, capfd: pytest.C
             await ws.send(json.dumps(["stdin", "x"]))
             assert await close_code(ws) == 4500
     assert "fell over" in capfd.readouterr().out  # in the server's log
+
+
+async def test_a_console_runs_as_the_person_who_signed_in_and_no_longer(tmp_path: Path) -> None:
+    ends = {"ada": time.time() + 3600, "bob": time.time() + 5, "eve": time.time() - 1}
+
+    async def who(cookies: Mapping[str, str]) -> Person | None:
+        name = cookies.get("person", "")
+        return Person({"WHO": name}, ends[name]) if name in ends else None
+
+    async with (
+        serving(tmp_path, people=People(who), env={"WHO": "the piece"}) as at,
+        httpx.AsyncClient(base_url=f"http://{at}") as c,
+    ):
+        url = f"ws://{at}/terminal/ws"
+        r = await c.get("/terminal/session")
+        assert (r.status_code, r.json()) == (401, {"ok": False, "login": "/login"})
+        # The piece's token opens nothing here: it says nothing about who is there.
+        r = await c.post("/terminal/session", json={"token": TOKEN})
+        assert r.status_code == 403 and "set-cookie" not in r.headers
+        for nobody in (
+            {},
+            {"Cookie": "person=mallory"},
+            {"Cookie": f"tiny_console={SignIn('tiny', TOKEN).value()}"},
+            {"Cookie": "person=eve"},
+        ):
+            async with connect(url, additional_headers=nobody) as ws:
+                assert await close_code(ws) == 4401
+        assert (await c.get("/terminal/session", headers={"Cookie": "person=ada"})).status_code == 200
+        async with connect(url, additional_headers={"Cookie": "person=ada"}, origin="http://elsewhere.example") as ws:  # type: ignore[arg-type]
+            assert await close_code(ws) == 4403
+        async with connect(url, additional_headers={"Cookie": "person=ada"}) as ws:
+            assert "who=ada." in await screen(ws, "who=ada.")
+        async with connect(url, additional_headers={"Cookie": "person=bob"}) as ws:
+            assert "who=bob." in await screen(ws, "who=bob.")
+            assert await close_code(ws) == 4401 and time.time() >= ends["bob"]
