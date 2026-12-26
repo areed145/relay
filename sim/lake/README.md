@@ -36,8 +36,8 @@ up for each run. Its containers and volumes are its own (`ops-os-sim`), and each
 
 `--day` lives through a list of faults in place of the one door: `TROUBLE` in `day.py`. Some should ring the phone, some should
 only leave a note, and some are near misses that should do nothing, such as a door shut just in time. A person answers two
-minutes after a page: accepts it, declines it, or ignores it. They do each step of a case they accepted, except the last, which
-waits for the alarm to clear. Once, they accept and do nothing more.
+minutes after a page: accepts it, declines it, or ignores it. They do each step of a case they accepted, choosing the first
+option when a step asks what they decided, except the last step, which waits for the alarm to clear. Once, they accept and do nothing more.
 
 The day passes when:
 

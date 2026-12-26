@@ -107,7 +107,9 @@ def do_step(case_id: str, takes: float) -> str | None:
     for task in case["tasks"]:
         opened = datetime.fromisoformat(task["created"]).timestamp()
         if task["state"] in ("ready", "claimed") and task["step"] != last and time.time() >= opened + takes:
-            body = {"action": "complete_task", "target": task["id"], "viewer": "adam", "fields": {}}
+            asks = task.get("decision")  # the step can't be done until they say which of its options they chose
+            fields = {"decision": {"decided": asks["options"][0]}} if asks else {}
+            body = {"action": "complete_task", "target": task["id"], "viewer": "adam", "fields": fields}
             HTTP.post(f"{CONN}/act", headers=SCREEN, json=body).raise_for_status()
             return str(task["title"])
     return None
