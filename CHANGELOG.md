@@ -134,6 +134,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The simulated days have a person who does an alarm's steps in time, since the lake's alarms now have steps with a time limit. Once,
+  they accept and do nothing more, and the phone must ring once that the step is overdue (#331).
 - The outage drill waits for Adam's page about his next step before it cuts the link. That page can be some seconds late when the alarm was
   slow to cross the link, and the drill took it for news from the silent house (#317).
 - The console shows whole names in its lists. Streams and Publishers could be cut to the width of their headings (#296).

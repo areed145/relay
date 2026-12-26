@@ -27,7 +27,7 @@ up for each run. Its containers and volumes are its own (`ops-os-sim`), and each
 | `house.py` | A stand-in Home Assistant: its WebSocket API, its registries, and the phone's notify service |
 | `host.py` | The lake server's ports, for the pieces that call each other through them |
 | `fastclock.c` | The clock |
-| `door.py` | The steps: the front door is left open, pages, is accepted in Conn, and is shut |
+| `door.py` | The steps: the front door is left open, pages, is accepted in Conn, has its steps done, and is shut |
 | `day.py` | The day: what goes wrong and when, what should come of each, and the check at the end |
 | `inside.py` | What `door.py` and `day.py` share: the pieces' addresses, the phone, and waiting |
 | `sim.py` | Starts it all, runs the steps, and stops it |
@@ -36,11 +36,13 @@ up for each run. Its containers and volumes are its own (`ops-os-sim`), and each
 
 `--day` lives through a list of faults in place of the one door: `TROUBLE` in `day.py`. Some should ring the phone, some should
 only leave a note, and some are near misses that should do nothing, such as a door shut just in time. A person answers two
-minutes after a page: accepts it, declines it, or ignores it.
+minutes after a page: accepts it, declines it, or ignores it. They do each step of a case they accepted, except the last, which
+waits for the alarm to clear. Once, they accept and do nothing more.
 
 The day passes when:
 
 - every alarm rang in time, and rang again only if nobody answered it, when it should
+- nothing rang after an accept while the steps were done in time, and it rang once when the first one wasn't
 - each answer reached Sigint, as true or false
 - every case closed soon after the trouble was over, and not before
 - every note came once, without a sound
