@@ -20,6 +20,22 @@ without the hub, and a route:
 Check that the bridge is on. The one in `deploy/relay.leaf.yaml` is `enabled` only when `HEWIE_WATCHES_LAKE` is `true` in `leaf.env`,
 and it goes to the phone in `HEWIE_PHONE`. The same switch has the site page when it hasn't heard the hub for 5 minutes.
 
+What people choose under **How to reach me** in the hub's Conn can count here too. Name the channels whose addresses mean the same at both:
+
+```yaml
+    from_hub: [ntfy, email]
+```
+
+- Give such a channel the same name and settings as at the hub: the same ntfy server, or the same web push key.
+- Leave out Home Assistant when the site has its own, because its phones have other names there. `people` lists those.
+- The site asks the hub every 15 seconds, and goes by the last answer while the link is down.
+- When none of the ways someone chose takes a page, it goes to their ways in the site's `people` too, or to `everyone`'s.
+- People change it at the hub only. A change made at the site is refused. What someone chose at the site before you turned this on
+  counts until they save their ways at the hub.
+- If you take `from_hub` out again, what people chose at the hub last stays, as if they had chosen it at the site.
+
+`relay reach` at the site shows what a page there would use. A test page from the hub's Conn only shows that the hub's Relay reaches them.
+
 A phone's app usually needs the internet. If the site loses that together with the link, a page only gets out by something
 at the site, such as a siren or a light in Home Assistant.
 
@@ -37,8 +53,10 @@ hub:
   roles: [on-call]       # who the hub puts on call counts here too
 ```
 
-Sigint, publishing on the site's own Relay. It reads its assets from Lattice at the hub, and the readings from a historian at
-the site, or it is blind when the link drops.
+Sigint, publishing on the site's own Relay. It reads its assets from Lattice at the hub and keeps them for when the link is down. It
+needs the readings from a historian at the site, or it is blind then. If the hub's InfluxDB is the only one, run a second one at
+the site, and give the site's Relay the hub's [`influxdb` bridge](../explanation/bridges.md) with that address. A new historian is empty, so
+an alarm that learns what is normal needs a few weeks there first. Fixed limits work at once.
 
 ## 3. Write down what the hub does for the site
 

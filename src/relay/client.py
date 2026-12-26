@@ -224,11 +224,15 @@ class Relay:
 
     # -- live subscriptions ----------------------------------------------------------------------------------
     async def subscribe(self, pattern: str, handler: Handler, *, queue: str = "") -> Subscription:
-        """Live messages on ``pattern`` while connected. Nothing is stored for you; use ``consume`` for that."""
+        """Live messages on ``pattern`` while connected. Nothing is stored for you; use ``consume`` for that. A request and
+        its answer are between two services: ``>`` leaves them out, and ``rpc.>`` has the requests."""
         check_pattern(pattern)
+        requests = pattern.startswith("rpc.")
 
         async def cb(msg: Msg) -> None:
             if msg.reply.startswith("$JS.ACK."):  # a stored copy on its way to some consumer's inbox, which ">" matches
+                return
+            if msg.subject.startswith("_INBOX.") or (msg.subject.startswith("rpc.") and not requests):
                 return
             env = _decode(msg)
             if env is not None:

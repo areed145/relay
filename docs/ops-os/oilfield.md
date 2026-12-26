@@ -33,7 +33,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
 | **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |
 | **Stopping commands** (Helm) | A hold for work on a compressor covers its valves until the mechanic says they are clear. Someone else can only override it, and a page rule tells the mechanic. It isolates nothing, so the lock on the breaker stays | Holds, since [#345](https://github.com/areed145/relay/issues/345) |
-| **Did it take effect** (Helm) | The value must be exactly what was asked. A choke asked for 40 % reads 39.8 | A house's ([#348](https://github.com/areed145/relay/issues/348)) |
+| **Did it take effect** (Helm) | A policy says how far from what was asked a number may be. A choke asked for 40 % reads 39.8, and that counts | Holds, since [#348](https://github.com/areed145/relay/issues/348) |
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
 | **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
 | **Readings** (Relay) | OPC UA and Sparkplug B, which Relay can't read yet. Sigint can read a historian | Missing ([#346](https://github.com/areed145/relay/issues/346)) |
@@ -55,4 +55,3 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
    rests on it.
 2. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
 3. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
-4. **Near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).

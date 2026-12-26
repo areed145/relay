@@ -22,6 +22,9 @@ two answers counts.
   the answer and doesn't keep it: when it arrived, someone at the site may have done something else.
 - **A site's own Relay delivers its pages,** and the hub never repeats one. The hub pages that the site went quiet, which the site
   can't say.
+- **How people chose to be reached at the hub counts at the site** ([#354](https://github.com/areed145/relay/issues/354)), on the
+  channels the site says are the same at both. The site asks for it, and keeps the answer. Its own list stays behind that, for when
+  what someone chose needs the hub or the internet. The answer is never stored as a message, and Relay's console and API don't show it, but whoever may read everything on NATS can.
 - **Who the hub puts on call counts at the site,** for the roles the site names. Cut off, it goes by the last it heard.
 - **A step for an agent at the hub is passed over** once the hub has been silent for a while.
 - **It is a choice for each site.** One without a Dispatch is worked at the hub, as before: it only needs a Relay.
@@ -35,7 +38,8 @@ two answers counts.
 - A copy is up to 2 seconds old, and can't be answered while the link is down.
 - A site's clock and the hub's have to agree to within 15 seconds, or answers from the hub aren't taken.
 - Seer's brief is missing from a case that the site worked alone.
-- How to reach each person is kept at each Relay. Until [#354](https://github.com/areed145/relay/issues/354), a site needs its own list.
+- Every site that asks gets how each person at the hub chose to be reached, not only those who work there.
+- A site still needs a list of its own for its own channels, such as the Home Assistant there.
 
 ## Not chosen
 

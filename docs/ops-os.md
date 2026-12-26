@@ -145,6 +145,9 @@ from Dispatch, tries the alarm on the past through Sigint, and forwards the two 
 Conn's terminal console charts readings too. Sigint gives the past of each with the limits its alarms have (`GET /ops/history`), and which
 ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 
+It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
+moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
+
 Everything else that can page a person or open a case shows on the same page in Conn, so nobody is told something they can't
 find. Sigint lists the alarms a site came with (`GET /ops/site-alarms`), and Dispatch its page rules and triggers
 (`GET /api/standing-rules`), such as "a door opened". Conn forwards a person's change to the owner, which keeps it beside the
@@ -266,6 +269,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given` | Built, with `hypothesis.posted`, a possible cause of a case with its evidence ([#67](https://github.com/areed145/relay/issues/67)); `proposal.*` planned ([#79](https://github.com/areed145/relay/issues/79)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
+| Relay | `rpc.relay.<hub>.reach.read` (a request, never stored): a site that delivers its own pages asks the hub how people chose to be reached | Built ([#354](https://github.com/areed145/relay/issues/354)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live); `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
 | Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |
 | Relay | `relay.<hub>.piece.stopped` and `.back` from the hub, stored there, when a piece of Ops OS stops working and works again | Built ([#37](https://github.com/areed145/relay/issues/37)). A Dispatch trigger opens a case. For Dispatch, NATS and the hub itself Relay pages without one, and Conn lists every watch and changes it through Relay's `/api/pieces`. |

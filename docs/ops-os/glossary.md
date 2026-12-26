@@ -121,6 +121,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | label | What triage learned about an alert: `true`, `false` or `consequential`. Comes back from Dispatch and tunes thresholds. | Sigint | | `work.<site>.case.triaged` | tag, **verdict**, feedback, ground truth |
 | sink | Where Sigint sends alerts: a log, a webhook, PI, Relay. | Sigint | `RelaySink` | | output, destination, exporter |
 | explanation | Why an alert fired: the top contributing tags, the matched signature, the time to a limit. | Sigint | `Explanation` | `data.details` | root cause (that is a person's or Seer's conclusion), diagnosis |
+| story | The readings that belong beside an alert, on one time axis: why each is there, when it moved, and which moved first. An order in time, not a cause. | Sigint | `story` | | timeline, context, root cause |
 | health | A score for how an asset is doing, from its monitors. | Sigint | `HealthScore`, `HealthFactor` | | condition, status (for health) |
 
 ## Dispatch: work
@@ -226,6 +227,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `lattice.review.closed` | Lattice | A person decided it | Release 1 |
 | `relay.source.online` | Relay | A source's heartbeats started | Release 1 |
 | `relay.source.offline` | Relay | A source's heartbeats stopped | Release 1 |
+| `relay.reach.read` | Relay | A request: how people chose to be reached at the hub, for a site that delivers its own pages | Built |
 | `relay.site.heartbeat` | Relay | A site's Relay is there (live, not stored) | Built |
 | `relay.site.quiet` | Relay | The hub stopped hearing a site | Built |
 | `relay.site.back` | Relay | The hub hears a quiet site again | Built |

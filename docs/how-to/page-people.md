@@ -77,6 +77,8 @@ tap goes back to the site's. The channels and their passwords stay in the config
 - **Only the person changes their own**, and no agent can. Relay has one token, so it takes the name from Conn: let people
   [sign in](https://areed145.github.io/conn/how-to/sign-in/) there before several of them use it.
 
+- **A site that delivers its own pages** can [go by it too](a-site-that-works-alone.md#1-give-the-site-its-pager).
+
 ```bash
 relay reach          # everyone who has a way, or name some people
 ```

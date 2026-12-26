@@ -31,7 +31,12 @@ STORED_SYSTEM_KINDS = frozenset(
         "relay.piece.back",
     }
 )
-SYSTEM_KINDS = STORED_SYSTEM_KINDS | {"relay.source.online", "relay.source.offline", "relay.site.heartbeat"}
+SYSTEM_KINDS = STORED_SYSTEM_KINDS | {
+    "relay.source.online",
+    "relay.source.offline",
+    "relay.site.heartbeat",
+    "relay.reach.read",  # a request, never stored
+}
 
 
 class SubjectError(ValueError):

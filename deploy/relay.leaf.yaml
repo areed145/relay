@@ -50,6 +50,8 @@ bridges:
         type: homeassistant
         url: http://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}
         token_env: HEWIE_HA_TOKEN
+      conn: {type: webpush}   # notifications from the lake's Conn, once leaf.env has the lake's WEBPUSH_KEY
+    from_hub: [conn]          # who chose those at the lake; the phone below is for when they don't get through
     people:
       adam: {homeassistant: "${HEWIE_PHONE:-mobile_app_adams_phone}"}   # notify.<service> in this house's Home Assistant
   - name: hewie-ha
