@@ -303,6 +303,61 @@ def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:
     assert day.answered(seen, case, [*got, page(2100)], person) == ["it rang 1 more times once it was answered"]
 
 
+def test_a_step_left_undone_rings_once_and_in_time(day: ModuleType) -> None:
+    t = day.door(1, 60, day.left_open(forgets=10))
+    t.began, t.ended = 1000.0, 5000.0
+    alarm = t.expect[-1]
+
+    def page(at: float, title: str) -> dict[str, Any]:
+        said = datetime.fromtimestamp(at, UTC).isoformat()
+        return {"title": title, "at": said, "data": {"url": "https://conn/case/c"}}
+
+    first, late = page(1700, alarm.title), f"Overdue: {alarm.title}"
+    person = day.Person([t])
+    person.done, person.heard = {"c": 1820.0}, {"c": "true"}
+    case = {"closed": datetime.fromtimestamp(5060, UTC).isoformat()}
+
+    def judged(*after: dict[str, Any]) -> int:
+        return len(day.answered(day.Seen(t, alarm, "c", first), case, [first, *after], person))
+
+    assert judged(page(2430, late)) == 0
+    assert judged() == 1  # nobody was reminded
+    assert judged(page(3600, late)) == 1  # half an hour late
+    assert judged(page(2430, late), page(2730, late)) == 1
+    assert judged(page(2430, f"Unanswered: {alarm.title}")) == 1
+
+
+@pytest.mark.parametrize(
+    ("open_step", "asks", "minutes", "sent"),
+    [
+        ("look", None, 4, {}),
+        ("go", {"options": ["Drive out", "Stay"]}, 4, {"decision": {"decided": "Drive out"}}),
+        ("look", None, 2, None),  # they are still at it
+        ("watch", {"options": []}, 60, None),  # the last one waits for the alarm to clear
+    ],
+)
+def test_the_person_does_each_step_but_the_last(
+    day: ModuleType, monkeypatch: pytest.MonkeyPatch, open_step: str, asks: dict[str, Any] | None, minutes: float, sent: Any
+) -> None:
+    inside = sys.modules["inside"]
+    opened = datetime.fromtimestamp(time.time() - minutes * 60, UTC).isoformat()
+    task = {"id": "t2", "step": open_step, "state": "claimed", "title": "Do it", "created": opened, "decision": asks}
+    case = {
+        "steps": [{"name": n} for n in ("triage", "look", "go", "watch")],
+        "tasks": [task | {"id": "t1", "step": "triage", "state": "done"}, task],
+    }
+    said: list[Any] = []
+
+    def post(url: str, json: dict[str, Any], **_: Any) -> httpx.Response:
+        said.append((json["action"], json["target"], json["fields"]))
+        return httpx.Response(200, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(inside, "get", lambda *a, **k: case)
+    monkeypatch.setattr(inside.HTTP, "post", post)
+    assert inside.do_step("c", 180) == (None if sent is None else "Do it")
+    assert said == ([] if sent is None else [("complete_task", "t2", sent)])
+
+
 def test_a_repeat_may_come_first_only_while_something_is_broken(day: ModuleType) -> None:
     for late, title, counts in ((0, "Unanswered: ", False), (20, "Unanswered: ", True), (20, "Cleared: ", False), (0, "", True)):
         alarm = day.left_open(late=late)

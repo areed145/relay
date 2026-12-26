@@ -2,7 +2,7 @@
 
 The [architecture](../ops-os.md) after the [lessons](lessons.md), piece by piece: what each one keeps, what it
 adds, and the issues that carry the change. The release number says when it's needed (see the
-[plan](plan.md#releases)). Every piece also closes its gaps in the conventions report (`tools/check_conventions.py`)
+[plan](plan.md#releases)), and **Built** that it is merged. Every piece also closes its gaps in the conventions report (`tools/check_conventions.py`)
 and takes the shared developer kit.
 
 ## Lattice: knowledge
@@ -12,9 +12,9 @@ nouns, not of live state.
 
 | Change | Why | Release | Issue |
 |---|---|---|---|
-| Publish mint, merge, split and retire events on Relay | Every piece hears identity changes | 1 | [#9](https://github.com/areed145/relay/issues/9) |
-| Load Home Assistant's area, device and entity registry | Start from the model the site already has | 1 | [#46](https://github.com/areed145/relay/issues/46) |
-| Hold each asset's tag map, so Sigint reads its hierarchy from Lattice | Which tag belongs to which entity is identity | 1 | [#78](https://github.com/areed145/relay/issues/78) |
+| Publish mint, merge, split and retire events on Relay | Every piece hears identity changes | Built | [#9](https://github.com/areed145/relay/issues/9) |
+| Load Home Assistant's area, device and entity registry | Start from the model the site already has | Built | [#46](https://github.com/areed145/relay/issues/46) |
+| Hold each asset's tag map, so Sigint reads its hierarchy from Lattice | Which tag belongs to which entity is identity | Built | [#78](https://github.com/areed145/relay/issues/78) |
 | Interfaces in ontologies (`lockable`, `pump`) that name signals and verbs | Foundry's interfaces: one shape, many kinds | 2 | [#76](https://github.com/areed145/relay/issues/76) |
 | An MCP server | Seer and other agents look entities up | 2 | [#26](https://github.com/areed145/relay/issues/26) |
 | Become a standard piece: service class, `/api/`, health routes, outbox | 42 conventions gaps, the most of any piece | 2 | [#83](https://github.com/areed145/relay/issues/83) |
@@ -28,13 +28,14 @@ nouns, not of live state.
 | Change | Why | Release | Issue |
 |---|---|---|---|
 | Run at both houses | Everything else talks through it | 1 | [#8](https://github.com/areed145/relay/issues/8) |
-| Source liveness and data quality; NTP and source time | Sparkplug and OPC UA: never treat stale as fresh | 1 | [#44](https://github.com/areed145/relay/issues/44) |
-| A last-value view of state, as components with provenance and expiry | "What is it now", and nothing stale that looks current | 1 | [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87) |
+| Source liveness and data quality; NTP and source time | Sparkplug and OPC UA: never treat stale as fresh | Built | [#44](https://github.com/areed145/relay/issues/44) |
+| A last-value view of state, as components with provenance and expiry | "What is it now", and nothing stale that looks current | Built | [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87) |
 | A mesh: site-to-site links, no single hub, priority under low bandwidth | Anduril's Lattice Mesh | 2 | [#88](https://github.com/areed145/relay/issues/88) |
-| Serve kind schemas; version rules | Consumers find producers' shapes | 1, 2 | [#11](https://github.com/areed145/relay/issues/11), [#14](https://github.com/areed145/relay/issues/14) |
-| A notify bridge (Home Assistant's phone app, ntfy, Teams, email or a webhook) for pages and status updates | Getting a person's attention | 1 | [#62](https://github.com/areed145/relay/issues/62), [#36](https://github.com/areed145/relay/issues/36) |
-| Readings into the home historian | Sigint reads history at home | 1 | [#38](https://github.com/areed145/relay/issues/38) |
-| A simulation site that replays history and injected faults | Drills, and the stack test | 3 | [#63](https://github.com/areed145/relay/issues/63) |
+| Serve kind schemas | Consumers find producers' shapes | Built | [#11](https://github.com/areed145/relay/issues/11) |
+| Version rules | An old shape keeps working for a known time | 2 | [#14](https://github.com/areed145/relay/issues/14) |
+| A notify bridge (Home Assistant's phone app, ntfy, Teams, email or a webhook) for pages and status updates | Getting a person's attention | Built | [#62](https://github.com/areed145/relay/issues/62), [#36](https://github.com/areed145/relay/issues/36) |
+| Readings into the home historian | Sigint reads history at home | Built | [#38](https://github.com/areed145/relay/issues/38) |
+| A simulation site that replays history and injected faults | Drills, and the stack test | Built | [#63](https://github.com/areed145/relay/issues/63) |
 | Conventions: typed verbs, agent identities | One rule for every piece | 2, 3 | [#75](https://github.com/areed145/relay/issues/75), [#80](https://github.com/areed145/relay/issues/80) |
 
 ## Sigint: understand
@@ -44,16 +45,16 @@ nothing about what anyone does.
 
 | Change | Why | Release | Issue |
 |---|---|---|---|
-| Publish alerts on Relay with Lattice ids and correlation | The loop has nothing to carry until it does | 1 | [#10](https://github.com/areed145/relay/issues/10), [#12](https://github.com/areed145/relay/issues/12) |
-| Read the hierarchy and tag map from Lattice | One model of what exists | 1 | [#78](https://github.com/areed145/relay/issues/78) |
-| An alarm record per alarm: cause, consequence, response, time to respond, priority | Every alarm demands a response | 1 | [#47](https://github.com/areed145/relay/issues/47) |
-| Mode-aware alarms, suppressed by design and recorded | The biggest single cut to nuisance alarms | 2 | [#48](https://github.com/areed145/relay/issues/48) |
-| Alarm rules: a few conditions on several things, joined by and, or and not | Most real problems show in more than one value | 2 | [#197](https://github.com/areed145/relay/issues/197) |
-| Try an alarm on past data before turning it on | A noisy alarm is caught before it pages someone | 2 | [#198](https://github.com/areed145/relay/issues/198) |
-| Add or change one alarm without resending the site's setup | A person changes one alarm, not a site | 2 | [#199](https://github.com/areed145/relay/issues/199) |
-| Take triage labels from Dispatch (declined is false, merged is consequential) | Every case teaches the alarm | 1 | [#84](https://github.com/areed145/relay/issues/84) |
+| Publish alerts on Relay with Lattice ids and correlation | The loop has nothing to carry until it does | Built | [#10](https://github.com/areed145/relay/issues/10), [#12](https://github.com/areed145/relay/issues/12) |
+| Read the hierarchy and tag map from Lattice | One model of what exists | Built | [#78](https://github.com/areed145/relay/issues/78) |
+| An alarm record per alarm: cause, consequence, response, time to respond, priority | Every alarm demands a response | Built | [#47](https://github.com/areed145/relay/issues/47) |
+| Mode-aware alarms, suppressed by design and recorded | The biggest single cut to nuisance alarms | Built | [#48](https://github.com/areed145/relay/issues/48) |
+| Alarm rules: a few conditions on several things, joined by and, or and not | Most real problems show in more than one value | Built | [#197](https://github.com/areed145/relay/issues/197) |
+| Try an alarm on past data before turning it on | A noisy alarm is caught before it pages someone | Built | [#198](https://github.com/areed145/relay/issues/198) |
+| Add or change one alarm without resending the site's setup | A person changes one alarm, not a site | Built | [#199](https://github.com/areed145/relay/issues/199) |
+| Take triage labels from Dispatch (declined is false, merged is consequential) | Every case teaches the alarm | Built | [#84](https://github.com/areed145/relay/issues/84) |
 | Mark knock-on alarms with the alert that caused them, from Lattice's `impact` relations | One failure is one cause | Built | [#98](https://github.com/areed145/relay/issues/98) |
-| Lead forecasts with time to threshold | Projection is the product | 1 | [#47](https://github.com/areed145/relay/issues/47) |
+| Lead forecasts with time to threshold | Projection is the product | Built | [#47](https://github.com/areed145/relay/issues/47) |
 | Become a standard piece: service class, `/api/`, MCP tools, health routes | 44 conventions gaps | 2 | [#83](https://github.com/areed145/relay/issues/83) |
 
 ## Dispatch: decide, and act through people
@@ -63,13 +64,14 @@ the new work lands here, because most of an operations center's work is deciding
 
 | Change | Why | Release | Issue |
 |---|---|---|---|
-| The alert-to-case flow at home | The first real cases | 1 | [#15](https://github.com/areed145/relay/issues/15) |
-| Triage: accept, decline, merge | incident.io: commit only to real problems | 1 | [#84](https://github.com/areed145/relay/issues/84) |
+| The alert-to-case flow at home | The first real cases | Built | [#15](https://github.com/areed145/relay/issues/15) |
+| Triage: accept, decline, merge | incident.io: commit only to real problems | Built | [#84](https://github.com/areed145/relay/issues/84) |
 | Case lifecycle: statuses apart from severity, timestamps, a post-incident flow | incident.io's lifecycle | 2 | [#85](https://github.com/areed145/relay/issues/85) |
 | Impact from Lattice relationships, and grouping by shared upstream cause | ServiceNow's service map | Built | [#72](https://github.com/areed145/relay/issues/72) |
 | On call and shifts; handover; handoffs on acceptance | Who is on watch, and what they were told | Built | [#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51) |
-| Add or change one rule for who hears about an alarm, without resending the site's setup | The alarm designer saves it here | 2 | [#199](https://github.com/areed145/relay/issues/199) |
-| Decision records; playbooks; DMN decision tables | Decisions made ahead, and recorded when not | 2 | [#52](https://github.com/areed145/relay/issues/52), [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
+| Add or change one rule for who hears about an alarm, without resending the site's setup | The alarm designer saves it here | Built | [#199](https://github.com/areed145/relay/issues/199) |
+| Decision records | What was decided, and why | Built | [#52](https://github.com/areed145/relay/issues/52) |
+| Playbooks; DMN decision tables | Decisions made ahead | 2 | [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
 | Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |
 | One task status vocabulary shared with Helm; capability catalogs for routing | Anduril's Tasks API | 2 | [#90](https://github.com/areed145/relay/issues/90) |
@@ -84,11 +86,12 @@ retrying on its own.
 
 | Change | Why | Release | Issue |
 |---|---|---|---|
-| Home Assistant at the lake house; targets from Lattice | The first real commands | 2 | [#19](https://github.com/areed145/relay/issues/19), [#20](https://github.com/areed145/relay/issues/20) |
+| Home Assistant at the lake house | The first real commands | 2 | [#19](https://github.com/areed145/relay/issues/19) |
+| Targets from Lattice | A command names the thing, not its address | Built | [#20](https://github.com/areed145/relay/issues/20) |
 | An action catalog per interface: typed parameters, preconditions, the effect to confirm | Foundry's action types | 2 | [#81](https://github.com/areed145/relay/issues/81) |
-| Confirm the effect from Relay's last values | Readback and hearback | 2 | [#56](https://github.com/areed145/relay/issues/56) |
+| Confirm the effect from Relay's last values | Readback and hearback | Built | [#56](https://github.com/areed145/relay/issues/56) |
 | A state interlock; respect manual and local control | Know who has control | 2 | [#21](https://github.com/areed145/relay/issues/21), [#57](https://github.com/areed145/relay/issues/57) |
-| Anyone on watch can call a hold | Stopping is cheap, going needs agreement | 2 | [#69](https://github.com/areed145/relay/issues/69) |
+| Anyone on watch can call a hold | Stopping is cheap, going needs agreement | Built | [#69](https://github.com/areed145/relay/issues/69) |
 | Report commands in the shared status vocabulary (acknowledged, executing, done) | One way to follow any work | 2 | [#90](https://github.com/areed145/relay/issues/90) |
 | Approvals as Dispatch tasks and in Conn | The decision record stays in Helm | 3 | [#23](https://github.com/areed145/relay/issues/23) |
 | The safety line, requests over Relay, OPC UA at work | Before anything writes at work | 4 | [#24](https://github.com/areed145/relay/issues/24), [#22](https://github.com/areed145/relay/issues/22), [#25](https://github.com/areed145/relay/issues/25) |
@@ -116,13 +119,14 @@ empties only its panels.
 
 | Change | Why | Release | Issue |
 |---|---|---|---|
-| Phone first at home, opened from a page | At home the console is a phone | 1 | [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
+| Phone first at home, opened from a page | At home the console is a phone | Built | [#61](https://github.com/areed145/relay/issues/61), [#34](https://github.com/areed145/relay/issues/34) |
 | The entity view: one entity assembled from every owner, with its case timeline | The federated ontology, seen whole | 2 | [#32](https://github.com/areed145/relay/issues/32) |
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
-| An alarm designer: what to watch, what it means, who hears about it, tried on the past week | Nobody in a control room edits config files | 2 | [#200](https://github.com/areed145/relay/issues/200) |
-| A proposals list; triage, shelve and hold as verbs, beside handover (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
+| An alarm designer: what to watch, what it means, who hears about it, tried on the past week | Nobody in a control room edits config files | Built | [#200](https://github.com/areed145/relay/issues/200) |
+| A proposals list; shelve as a verb, beside handover, triage and hold (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
 | The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
-| Forms; sign-in | Complete tasks and request commands as yourself | 3, 2 | [#33](https://github.com/areed145/relay/issues/33), [#35](https://github.com/areed145/relay/issues/35) |
+| Forms | Complete tasks and request commands | Built | [#33](https://github.com/areed145/relay/issues/33) |
+| Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
 
 ## Everyone
 
