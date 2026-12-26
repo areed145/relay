@@ -138,6 +138,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as
+  Dispatch does (#334).
 - The simulated days have a person who does an alarm's steps in time, since the lake's alarms now have steps with a time limit. Once,
   they accept and do nothing more, and the phone must ring once that the step is overdue (#331).
 - The outage drill waits for Adam's page about his next step before it cuts the link. That page can be some seconds late when the alarm was

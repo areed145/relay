@@ -194,7 +194,8 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
                 page(f"Unanswered: {x.title}", at + 5 * day.MINUTE, f"c{i}")
             off = {"closed while it lasts": -10, "closed late": 30}.get(spoil, 1) if i == 0 else 1
             closed = datetime.fromtimestamp(t.ended + off * day.MINUTE, UTC).isoformat()
-            cases.append({"id": f"c{i}", "title": x.title, "state": "completed", "closed": closed})
+            opened = datetime.fromtimestamp(at, UTC).isoformat()
+            cases.append({"id": f"c{i}", "title": x.title, "state": "completed", "opened": opened, "closed": closed})
             if x.answer != "ignore":
                 events.append({"id": f"e{i}", "label": "true" if x.answer == "accept" else "false", "label_note": f"case c{i}"})
     if spoil == "a page for nothing":
@@ -301,6 +302,39 @@ def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:
     case = {"closed": datetime.fromtimestamp(4060, UTC).isoformat()}
     assert day.answered(seen, case, got, person) == []
     assert day.answered(seen, case, [*got, page(2100)], person) == ["it rang 1 more times once it was answered"]
+
+
+def test_an_overdue_page_is_timed_from_when_the_case_opened(day: ModuleType) -> None:
+    """Dispatch counts the time to respond from there, so a first page held up a moment doesn't make a right one early."""
+    t = day.warm(1, 60, day.Alarm("Kitchen Fridge is warm", 20 * day.MINUTE, answer="ignore"))
+    t.began, t.ended = 1000.0, 5000.0
+    title = t.expect[0].title
+
+    def iso(at: float) -> str:
+        return datetime.fromtimestamp(at, UTC).isoformat()
+
+    def page(at: float, title: str, soft: bool = False) -> dict[str, Any]:
+        return {
+            "title": title,
+            "at": iso(at),
+            "data": {"url": "https://conn/case/c"} | ({"push": {"interruption-level": "passive"}} if soft else {}),
+        }
+
+    case = {"opened": iso(2400), "closed": iso(5060)}
+
+    def judged(overdue: float) -> list[str]:
+        first = page(2430, title)  # half a minute after the case opened
+        got = [
+            first,
+            page(2731, f"Unanswered: {title}"),
+            page(overdue, f"Overdue: {title}"),
+            page(5060, f"Cleared: {title}", True),
+        ]
+        return list(day.answered(day.Seen(t, t.expect[0], "c", first), case, got, day.Person([t])))
+
+    assert judged(3314) == []
+    assert judged(3200) == [f"nobody answered, and these rang at the wrong time: ['Overdue: {title}']"]
+    assert len(judged(4500)) == 1
 
 
 def test_a_step_left_undone_rings_once_and_in_time(day: ModuleType) -> None:
