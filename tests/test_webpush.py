@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import jwt
 import pytest
+import yaml
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -16,9 +17,12 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from relay.app import Runtime, create_app
 from relay.bridges.channels import Page, Undelivered, build
+from relay.bridges.notify import NotifyBridge
 from relay.bridges.webpush import WebPush, _point, b64, encrypt, unb64
-from relay.config import Config
+from relay.config import Config, expand_env
+from relay.reach import Reach
 from relay.service import RelayService
+from relay.store import MemoryStore
 
 SECRET = "0" * 64
 PAGE = Page("Freezer warm", "Kitchen 12 °F", "https://conn/m/#/case/7", "case-7", to="adam", priority="urgent")
@@ -197,3 +201,30 @@ async def test_the_key() -> None:
     with pytest.raises(Undelivered, match="WEBPUSH_KEY"):
         await without.send(PAGE, Browser().address)
     assert sent == []
+
+
+@pytest.mark.parametrize("key", ["", SECRET])
+async def test_the_other_house_pages_the_phone_unless_the_browser_takes_it(key: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shipped leaf's own page, that the lake is gone. An empty key in leaf.env leaves it to the phone."""
+    monkeypatch.setenv("HEWIE_WATCHES_LAKE", "true")
+    monkeypatch.setenv("WEBPUSH_KEY", key)
+    monkeypatch.setenv("HEWIE_HA_TOKEN", "t")
+    raw = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "relay.leaf.yaml").read_text())
+    [spec] = [b for b in Config.model_validate(expand_env(raw)).bridges if b.type == "notify"]
+    went: list[str] = []
+
+    def far(req: httpx.Request) -> httpx.Response:
+        went.append(req.url.host)
+        return httpx.Response(201 if req.url.host == "web.push.apple.com" else 200)
+
+    bridge = NotifyBridge(None, spec, client=httpx.AsyncClient(transport=httpx.MockTransport(far)))  # type: ignore[arg-type]
+    bridge.store = MemoryStore()
+    ways = [{"channel": "homeassistant", "address": "mobile_app_at_the_lake"}, {"channel": "conn", "address": Browser().address}]
+    Reach(bridge, bridge.store, hub="lake").adopt({"adam": {"ways": [w | {"when": "always"} for w in ways], "by": "adam"}})
+    if key:
+        await bridge.send(PAGE, set(), {})
+        assert went == ["web.push.apple.com"]
+    else:
+        with pytest.raises(Undelivered, match="WEBPUSH_KEY"):
+            await bridge.send(PAGE, set(), {})
+        assert went == ["homeassistant.local"]
