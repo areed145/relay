@@ -168,15 +168,29 @@
   "entity_category": null
  },
  {
-  "entity_id": "binary_sensor.ping_eero_office",
+  "entity_id": "binary_sensor.ping_bedroom_homepod",
   "device_id": "5e6f708192a3b4c5d6e7f8091a2b3c4d",
   "area_id": null,
   "platform": "ping",
   "original_device_class": "connectivity",
   "device_class": null,
-  "unique_id": "ping_eero_office",
+  "unique_id": "ping_bedroom_homepod",
   "name": null,
-  "original_name": "Office Router",
+  "original_name": "Bedroom Speaker",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
+  "entity_id": "binary_sensor.ping_downstairs_thermostat",
+  "device_id": "708192a3b4c5d6e7f8091a2b3c4d5e6f",
+  "area_id": null,
+  "platform": "ping",
+  "original_device_class": "connectivity",
+  "device_class": null,
+  "unique_id": "ping_downstairs_thermostat",
+  "name": null,
+  "original_name": "Downstairs Thermostat",
   "disabled_by": null,
   "hidden_by": null,
   "entity_category": null

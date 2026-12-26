@@ -102,11 +102,19 @@
   }
  },
  {
-  "entity_id": "binary_sensor.ping_eero_office",
+  "entity_id": "binary_sensor.ping_bedroom_homepod",
   "state": "on",
   "attributes": {
    "device_class": "connectivity",
-   "friendly_name": "Office Router"
+   "friendly_name": "Bedroom Speaker"
+  }
+ },
+ {
+  "entity_id": "binary_sensor.ping_downstairs_thermostat",
+  "state": "on",
+  "attributes": {
+   "device_class": "connectivity",
+   "friendly_name": "Downstairs Thermostat"
   }
  },
  {

@@ -154,16 +154,33 @@
  },
  {
   "id": "5e6f708192a3b4c5d6e7f8091a2b3c4d",
-  "name": "Office Router",
+  "name": "Bedroom Speaker",
   "name_by_user": null,
-  "area_id": "office",
+  "area_id": "bedroom",
   "manufacturer": "Sample",
-  "model": "Router",
+  "model": "Speaker",
   "connections": [],
   "identifiers": [
    [
     "ping",
-    "ping_eero_office"
+    "ping_bedroom_homepod"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "708192a3b4c5d6e7f8091a2b3c4d5e6f",
+  "name": "Downstairs Thermostat",
+  "name_by_user": null,
+  "area_id": "entrance",
+  "manufacturer": "Sample",
+  "model": "Thermostat",
+  "connections": [],
+  "identifiers": [
+   [
+    "ping",
+    "ping_downstairs_thermostat"
    ]
   ],
   "disabled_by": null,

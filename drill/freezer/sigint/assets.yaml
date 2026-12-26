@@ -28,19 +28,25 @@ assets:
     limits:
       ups_status_data: {low: 0.5, on_delay: 2min, holds: true, silent_after: 1d}     # 1 is on mains, 0 on battery
   # The UPS may be plugged into a battery power station, as at the lake, and then says nothing until that is empty. So this
-  # joins two pings: a router that is on the wall and not on the rack's batteries, and the main one, which is on them. The
-  # first down for 3 minutes while the second answers is probably a power cut. Both restart together, so it is the two
-  # at once that must last. Nothing here is certain: the first may be unplugged or updating, and the alarm says "probably".
-  - entity: ha_entity=lake/binary_sensor.ping_eero_office
+  # joins three pings: two things that nothing backs up, and the main router, which is on the rack's batteries. The two down
+  # for 5 minutes while the router answers is probably a power cut. They are of different kinds, in different rooms, because
+  # speakers of one kind update and restart together. A router's restart takes all three down, and the 5 minutes, counted
+  # from when it is back, give the two time to find its Wi-Fi. Each needs a Ping sensor in Home Assistant and a reserved address.
+  - entity: ha_entity=lake/binary_sensor.ping_bedroom_homepod
     id: lake-wall-power
     conditions:
-      on_delay: 3min
-      all:       # 1 is answering. Relay reads both again each hour (reread_every)
-        - {entity: ha_entity=lake/binary_sensor.ping_eero_office, role: connectivity, low: 0.5, holds: true, stale_after: 1d}
+      on_delay: 5min
+      all:       # 1 is answering. Relay reads all three again each hour (reread_every)
+        - {entity: ha_entity=lake/binary_sensor.ping_bedroom_homepod, role: connectivity, low: 0.5, holds: true, stale_after: 1d}
+        - {entity: ha_entity=lake/binary_sensor.ping_downstairs_thermostat, role: connectivity, low: 0.5, holds: true, stale_after: 1d}
         - {entity: ha_entity=lake/binary_sensor.ping_eero, role: connectivity, high: 0.5, holds: true, stale_after: 1d}
-  # Without either ping the alarm above can't go off, so one that is unavailable for a day is a quiet page.
-  - entity: ha_entity=lake/binary_sensor.ping_eero_office
-    id: lake-office-router
+  # Without any one of them the alarm above can't go off, so one that is unavailable for a day is a quiet page.
+  - entity: ha_entity=lake/binary_sensor.ping_bedroom_homepod
+    id: lake-bedroom-speaker
+    limits:
+      connectivity: {silent_after: 1d}
+  - entity: ha_entity=lake/binary_sensor.ping_downstairs_thermostat
+    id: lake-downstairs-thermostat
     limits:
       connectivity: {silent_after: 1d}
   - entity: ha_entity=lake/binary_sensor.ping_eero
