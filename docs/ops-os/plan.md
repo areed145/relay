@@ -44,8 +44,8 @@ tracked as a [milestone](https://github.com/areed145/relay/milestones) in Relay'
 **Shared foundations** run beside the phases: sign-in, paging, watching Ops OS itself, the home historian, systems
 of record, a simulation site for drills, and an alarm philosophy with measures of the loop itself. Shared sign-in, paging and Helm's written safety line come before Helm writes anything at work.
 
-Dispatch, Helm, Seer and Conn were built ahead of phase 2 as first cuts against stand-ins, so phase 2 is what turns
-them from tested code into a running system. See the [roadmap](roadmap.md) for where each stands.
+Dispatch, Helm, Seer and Conn were built ahead of phase 2 as first cuts against stand-ins. Since phase 2, Dispatch and Conn run at
+the lake house with Relay, Lattice and Sigint. See the [roadmap](roadmap.md#where-each-piece-stands) for where each stands.
 
 ## Releases
 

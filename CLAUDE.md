@@ -30,9 +30,9 @@ in the glossary at https://areed145.github.io/relay/ops-os/glossary/ (source: `d
 relay repo). Name classes, fields, subjects and screens from it, and add a row in the same pull request when you need
 a new word.
 
-Relay carries the other pieces' events: Dispatch's cases and tasks, Helm's commands as `control.<site>.command.*` and
-Seer's answers as `agents.<site>.*`, with Lattice's merges and Sigint's alerts planned next. Producers and consumers
-import only `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`, and Conn reads Relay's HTTP API.
+Relay carries the other pieces' events: Lattice's merges, Sigint's alerts, Dispatch's cases and tasks, Helm's commands
+as `control.<site>.command.*` and Seer's answers as `agents.<site>.*`. Producers and consumers import only
+`relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`, and Conn reads Relay's HTTP API.
 
 Keep the "Part of Ops OS" section in `README.md` and `docs/index.md` the same in all seven repos, apart from which row
 is this one.

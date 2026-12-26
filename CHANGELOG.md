@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The kind `work.decision.made`, *decision* and *undecided* in the glossary, and decisions on the architecture page (#52). Register the
   kind at the hub before Dispatch sends it. The freezer drill checks that a cold kitchen's case can't be closed without one, and the
   outage drill that Seer finds what was decided last time.
+- The gaps pages, Relay's own roadmap and the Ops OS roadmap say what is closed and what is on at the houses after the lake's update of
+  December 26 (#290).
 - The Ops OS roadmap says, for each piece, what is built, what is installed at the lake house and what is on (#324).
 - The kind `agents.hypothesis.posted`, *investigation*, *evidence* and *hypothesis* in the glossary, and Seer's look into each case on the
   architecture page (#67). Register the kind at the hub before Seer sends it. The outage drill checks that Seer looks into both of its
