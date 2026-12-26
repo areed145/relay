@@ -10,24 +10,34 @@ who is on call, and Conn puts the two together.
 
 Relay has one token, so it takes ``by`` as given: Conn says who is asking (decision 6). It checks that people change only their
 own, and that no agent does.
+
+A leaf that delivers its own pages can go by what people chose at the hub (``from_hub`` on its notify bridge). It asks the hub for
+it every 15 seconds and keeps the answer in its own store, so a page finds them while the link is down. It is a request,
+not a message, because an address is between a person and whoever pages them.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
+import json
 import logging
 import secrets
+import threading
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from .bridges.channels import Page
 from .bridges.notify import NotifyBridge, Way
 from .bridges.templating import fill
 from .store import ReachRow, Store, TryRow
+
+if TYPE_CHECKING:
+    from .client import Relay
 
 T = TypeVar("T")
 log = logging.getLogger("relay.reach")
@@ -35,6 +45,8 @@ log = logging.getLogger("relay.reach")
 MOST_WAYS = 6
 APART = timedelta(seconds=10)  # between one person's test pages, so the button can't be used to flood an address
 ANSWER_S = 5.0  # for the store
+READ = "relay.reach.read"  # what a leaf asks its hub
+EVERY_S = 15.0  # between two of those
 WAIT_S = 20.0  # for a channel to take a test page; one that is slower is still tried, and shows how it went later
 
 
@@ -54,7 +66,10 @@ REFUSED = (LookupError, PermissionError, ValueError, Changed, TooSoon)
 
 
 class Reach:
-    def __init__(self, pager: NotifyBridge, store: Store) -> None:
+    def __init__(self, pager: NotifyBridge, store: Store, hub: str | None = None) -> None:
+        self.hub = hub  # at a leaf that goes by what people chose there
+        self._adopting = threading.Lock()
+        self._turn = 0  # the hub's newest answer
         self.pager = pager
         self.store = store
         self._testing: set[asyncio.Task[Any]] = set()
@@ -119,7 +134,10 @@ class Reach:
     def _ways(self, name: str, row: ReachRow | None) -> tuple[list[Way], str]:
         """The ways a page to them takes, and who set them: ``self``, the ``site``, ``everyone``'s, or ``nobody``. A way of
         their own that the site has no channel for now is among them, so it isn't lost when they save."""
-        if row and (usable := self.pager.usable(name, row.ways)):
+        if self.hub:  # with the site's own behind them
+            if row and (chosen := self.pager.chosen(name, row.ways)):
+                return chosen, "self"
+        elif row and (usable := self.pager.usable(name, row.ways)):
             first = usable[0]  # the first that is left is for every page
             same = (first.channel, first.address)
             return [first if (w.channel, w.address) == same else w for w in _kept(row)], "self"
@@ -141,6 +159,7 @@ class Reach:
     def save(self, name: str, given: list[dict[str, str]], *, by: str, version: int) -> int:
         """Put a person's own ways in place of what they had, and return the new version."""
         _own(name, by)
+        self._here()
         if not given:
             raise ValueError("give at least one way to reach you, or go back to the site's")
         if len(given) > MOST_WAYS:
@@ -165,10 +184,15 @@ class Reach:
     def clear(self, name: str, *, by: str, version: int) -> int:
         """Go back to the site's ways."""
         _own(name, by)
+        self._here()
         row = self.store.reach(name)
         if row is None or row.ways is None:
             raise LookupError(f"{name} has no ways of their own")
         return self._put(name, None, by, version)
+
+    def _here(self) -> None:
+        if self.hub:
+            raise PermissionError(f"change it at the hub, {self.hub}: this site takes it from there")
 
     def _put(self, name: str, ways: list[dict[str, str]] | None, by: str, version: int) -> int:
         row = self.store.put_reach(name, ways, by, version)
@@ -176,6 +200,54 @@ class Reach:
             raise Changed("this changed since you opened it: look again before you save")
         self.pager.changed(row)
         return row.version
+
+    # -- from the hub ----------------------------------------------------------------------------------------------
+    async def follow(self, relay: Relay) -> None:
+        """Keep what people chose at the hub here too, as of when the hub was last there."""
+        mark, said = None, ""
+        while True:
+            problem = ""
+            try:
+                got = (await relay.request(READ, {"mark": mark}, site=self.hub)).data
+                if got["mark"] != mark:
+                    self._turn += 1
+                    mark = None  # until all of it is kept: a try that fails may have kept some
+                    await self.ask(partial(self.adopt, got["people"], self._turn))
+                    mark = got["mark"]
+            except Exception as e:  # a link that is down, a hub that is too old, a store that failed: ask again
+                problem = type(e).__name__
+            if problem != said:
+                last = f", as last heard ({problem})" if problem else ""
+                log.info("going by how people chose to be reached at %s%s", self.hub, last)
+                said = problem
+            await asyncio.sleep(EVERY_S)
+
+    def adopt(self, people: dict[str, dict[str, Any]], turn: int | None = None) -> None:
+        """Take what the hub says of each person, on the channels this site shares with it. A row's version counts the changes
+        here, because the hub's starts again when its store does. Someone the hub says nothing of keeps what they have, and a
+        person whose row can't be taken holds up nobody else."""
+        failed: Exception | None = None
+        with self._adopting:  # one that was given up on may still be running, with an older answer
+            if turn is not None and turn < self._turn:
+                return
+            for name, theirs in people.items():
+                try:
+                    self._adopt(name, theirs)
+                except Exception as e:
+                    log.warning("can't keep how %s chose to be reached (%s)", name, type(e).__name__)
+                    failed = e
+        if failed:
+            raise failed
+
+    def _adopt(self, name: str, theirs: dict[str, Any]) -> None:
+        ways = [w for w in theirs["ways"] or [] if w["channel"] in self.pager.from_hub] or None
+        row, by = self.store.reach(name), str(theirs["by"])
+        if (row.ways, row.by) == (ways, by) if row else ways is None:
+            return
+        kept = self.store.put_reach(name, ways, by, row.version if row else 0)
+        if kept is None:
+            raise Changed(f"how {name} is reached changed meanwhile")
+        self.pager.changed(kept)
 
     # -- testing ---------------------------------------------------------------------------------------------------
     async def test(self, name: str, *, by: str, channel: str, address: str) -> dict[str, Any]:
@@ -223,6 +295,31 @@ class Reach:
             at = found.confirmed
         now = next(t for t in self.store.tries(name) if (t.channel, t.address) == (found.channel, found.address))
         return {"channel": now.channel, "address": now.address, "confirmed": at, "state": _state(now)}
+
+
+class Teller:
+    """The hub's answers to its sites: how each person chose to be reached. It reads the store in a thread of its own, one read
+    for all who ask meanwhile, so a store that hangs takes no thread that looks up host names for a page."""
+
+    def __init__(self, store: Store) -> None:
+        self.store = store
+        self._thread = ThreadPoolExecutor(1, thread_name_prefix="relay-reach-told")
+        self._reading: Future[list[ReachRow]] | None = None
+
+    async def answer(self, mark: str | None) -> dict[str, Any]:
+        """Everyone's ways, or only the ``mark`` when that is what the site has."""
+        reading = self._reading
+        if reading is None or reading.done():
+            reading = self._reading = self._thread.submit(self.store.reaches)
+        await asyncio.wait({asyncio.wrap_future(reading)}, timeout=ANSWER_S - 1)  # the site waits a little longer
+        if not reading.done() or reading.exception():
+            raise NoAnswer("Relay's store doesn't answer")
+        people = {r.person: {"ways": r.ways, "by": r.by} for r in reading.result()}
+        now = hashlib.sha256(json.dumps(people, sort_keys=True).encode()).hexdigest()[:16]
+        return {"mark": now} if now == mark else {"mark": now, "people": people}
+
+    def close(self) -> None:
+        self._thread.shutdown(wait=False, cancel_futures=True)
 
 
 def _stamp(at: datetime) -> str:

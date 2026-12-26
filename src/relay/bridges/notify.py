@@ -23,6 +23,9 @@ how to reach each person. A ``page: true`` route delivers such a message as it i
       routes:
         - {match: "work.*.page.*", page: true}
 
+At a leaf, ``from_hub: [ntfy, email]`` also goes by what people chose at the hub, on the channels whose addresses mean the same
+here. This list's ways stay for when none of those took a page.
+
 A person can put their own ways in place of these (:mod:`relay.reach`), on any channel that doesn't say ``choose: false``
 (a webhook has to say ``choose: true``).
 
@@ -141,6 +144,9 @@ class NotifyBridge(Bridge):
             for r in self.options.get("routes", [])
         ]
         self.channels, self.people, self.everyone = self._ways(client)
+        self.from_hub = [str(c) for c in _list(self.options.get("from_hub") or [])]
+        if unknown := set(self.from_hub) - set(self.channels):
+            raise ValueError(f"bridge {self.name!r}: from_hub names {sorted(unknown)}, which it has no channel for")
         self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
         self._own: dict[str, ReachRow] | None = None  # what people chose, as last read: None until it was
         # a thread of its own for the store: one that hangs must not hold the shared ones, which look up host names
@@ -219,6 +225,8 @@ class NotifyBridge(Bridge):
         """The ways someone chose that the config still allows. Without the first, the next is for every page."""
         ways: list[Way] = []
         for w in kept if isinstance(kept, list) else []:
+            if self.from_hub and isinstance(w, dict) and w.get("channel") not in self.from_hub:
+                continue  # an address of the hub's own
             try:
                 way = Way(w["channel"], w["address"], w["when"] if ways else "always")
                 if not isinstance(way.address, str) or way.when not in WHENS:
@@ -231,6 +239,20 @@ class NotifyBridge(Bridge):
                     self.log.warning("%s chose a way on %r that this site doesn't have now", *gone)
                 continue
             ways.append(way)
+        return ways
+
+    def chosen(self, who: str, kept: Any) -> list[Way]:
+        """The ways a page to someone who chose their own goes. What they chose at the hub may need the hub, or the internet, and
+        the site may have neither: then the site's own ways for them are tried too, or everyone's. One they keep for when nobody
+        answered is among those, if the site has it for every page."""
+        ways = self.usable(who, kept)
+        if self.from_hub and ways:
+            had = {(w.channel, w.address) for w in ways if w.when != "unanswered"}
+            ways += [
+                Way(w.channel, w.address, "unanswered" if w.when == "unanswered" else "failed")
+                for w in self.people.get(who) or self.everyone
+                if (w.channel, w.address) not in had
+            ]
         return ways
 
     # -- what a message says ---------------------------------------------------------------------------------------
@@ -285,7 +307,7 @@ class NotifyBridge(Bridge):
                 return []
             raise Undelivered(f"can't read how {who} chose to be reached yet")  # so the page is tried again
         row = self._own.get(who)
-        return self.usable(who, row.ways) if row else []
+        return self.chosen(who, row.ways) if row else []
 
     async def _read_own(self) -> None:
         if self.store is None:
