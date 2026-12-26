@@ -9,3 +9,7 @@ provider: {type: echo}
 lessons_per_answer: 5
 dispatch: {url: "http://127.0.0.1:8400", agent: seer, poll: 1s}
 lattice: {url: "http://127.0.0.1:8395", namespace: house}
+# It looks into each case as it opens. Without a model it lists what it found and weighs nothing.
+helm: {url: "http://127.0.0.1:8402", token: "${HELM_TOKEN}"}
+relay_api: {url: "http://127.0.0.1:8396"}
+investigate: {priority: normal}

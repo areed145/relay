@@ -1,4 +1,4 @@
-# Seer's lessons and answers on Relay: agents.<site>.*. Copied from areed145/seer examples/kinds/agents.yaml.
+# Seer's lessons, answers and hypotheses on Relay: agents.<site>.*. Copied from areed145/seer examples/kinds/agents.yaml.
 kinds:
   - kind: agents.lesson.added
     description: Seer remembered a lesson
@@ -16,3 +16,7 @@ kinds:
     description: Seer answered a question
     versions:
       1: {type: object, required: [answer_id, question, model], properties: {answer_id: {type: string}, question: {type: string}, lessons: {type: array}, case_id: {type: [string, "null"]}, model: {type: string}, tools: {type: array, items: {type: string}}}}
+  - kind: agents.hypothesis.posted
+    description: Seer posted a possible cause on a case, with the evidence for or against it. Advice, not a decision
+    versions:
+      1: {type: object, required: [investigation_id, case_id, cause, verdict, evidence, model], properties: {investigation_id: {type: string}, case_id: {type: string}, summary: {type: string}, cause: {type: string}, verdict: {type: string, enum: [validated, invalidated, inconclusive]}, why: {type: string}, check: {type: string}, evidence: {type: array, items: {type: object, required: [source, text], properties: {source: {type: string}, ref: {type: [string, "null"]}, text: {type: string}}}}, model: {type: string}}}

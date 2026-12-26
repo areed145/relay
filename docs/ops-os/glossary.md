@@ -188,7 +188,10 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | recalled lesson | A lesson picked for an answer, with why it was picked and whether it applies here. | Seer | `RecalledLesson` | | match, hit |
 | provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
 | tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |
-| hypothesis, proposal | Planned: a possible cause Seer posts on a case, and a suggested change waiting for a person (a proposal for equipment becomes a Helm command request). | Seer | | `agents.<site>.hypothesis.posted`, `agents.<site>.proposal.*` (planned) | suggestion (that is Lattice's), recommendation |
+| investigation | Seer's look into one case as it opens: the evidence it gathered, the hypotheses, and what it couldn't read. | Seer | `Investigation` | | diagnosis, analysis, root cause |
+| evidence | One fact in an investigation, with the piece it was read from and the record's id there. | Seer | `Evidence` | `data.evidence` | finding, proof |
+| hypothesis | A possible cause Seer posts on a case, with its evidence and a verdict: `validated`, `invalidated` or `inconclusive`. Advice; a person decides. | Seer | `Hypothesis` | `agents.<site>.hypothesis.posted` | theory, diagnosis, suggestion (that is Lattice's) |
+| proposal | Planned: a suggested change waiting for a person (one for equipment becomes a Helm command request). | Seer | | `agents.<site>.proposal.*` (planned) | suggestion (that is Lattice's), recommendation |
 
 ## Conn: one screen
 
@@ -283,7 +286,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `agents.lesson.added` | Seer | A lesson was added | Built |
 | `agents.lesson.updated` | Seer | A lesson changed | Built |
 | `agents.lesson.removed` | Seer | A lesson was removed | Built |
-| `agents.hypothesis.posted` | Seer | Seer posted a possible cause on a case | Planned |
+| `agents.hypothesis.posted` | Seer | Seer posted a possible cause on a case | Built |
 | `agents.proposal.*` | Seer | Seer proposed a change for a person to approve | Planned |
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |

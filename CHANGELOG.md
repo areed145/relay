@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The kind `agents.hypothesis.posted`, *investigation*, *evidence* and *hypothesis* in the glossary, and Seer's look into each case on the
+  architecture page (#67). Register the kind at the hub before Seer sends it. The outage drill checks that Seer looks into both of its
+  cases by itself, and that Conn shows it.
 - Last values say when a value last `changed`, if its source says so (#320), so a reader can tell a lock that has just locked from one
   that was read again. State routes have a `changed` path, by default Home Assistant's `last_changed`.
 - Asking for a command from Conn, on the architecture page (#33), and a person's own approval on the devices a Helm policy lists, in
