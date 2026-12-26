@@ -11,8 +11,9 @@ of the pad's readings (``data/historian.csv.gz``), shifted so they end now.
    Jo accepts it in the hub's Conn, the pad does it, and Seer, at the hub, briefs it.
 2. The hub puts Sam on call, and the pad hears of it.
 3. 00:30 the link drops. The hub pages Sam that the pad is quiet, and refuses an answer to the pad's case.
-4. Cut off, the pad joins the filling tank to the pump's case, opens one for the generator's fuel, pages Sam from its own
-   Relay, and goes on without Seer. Sam answers at the pad, and both cases close as the readings recover.
+4. Cut off, the pad joins the filling tank to the pump's case and rings Jo, who has it. It opens a case for the
+   generator's fuel, pages Sam from its own Relay, and goes on without Seer. Sam answers at the pad, and both cases
+   close as the readings recover.
 5. 02:10 the link is back: the hub's copies are what the pad has, with nothing twice and no page again.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -96,6 +97,10 @@ def drill(s: Stack) -> int:
     held = until("the tank to join", lambda: (c := s.case(own["id"], PAD)) and len(c["alerts"]) == 2 and c, 20)
     assert {a["joined"] for a in held["alerts"]} == {"opened", "grouped"}, held["alerts"]
     step(f"00:46 the oil tank fills ({tank.monitor}): it joined the pump's case, as the pump empties the tank")
+    page_tank = until("the page about the tank", lambda: next((p for p in pad_pager.rings(pad_pages)), None), 15)
+    assert page_tank["service"] == "mobile_app_jos_phone", page_tank
+    pad_pages = len(pad_pager.pages)
+    step(f"It is more urgent than the pump, so the pad rang Jo, who has the case, though Sam is on call: '{page_tank['title']}'")
     [fuel] = sg.replay(data, at(50), at(65))
     alone = s.case_for(fuel.id, dispatch=PAD)
     t = time.time()
@@ -140,10 +145,11 @@ def drill(s: Stack) -> int:
     step("The hub put Jo back on call, and the pad knows")
     rung = [[(x["service"].split("_")[2], x["title"]) for x in p.rings()] for p in (hub_pager, pad_pager)]
     yours = "For you: Do what the alarm's response says"
-    want = [("jos", own["title"]), ("jos", yours), ("sams", alone["title"]), ("sams", yours)]
+    joined = ("jos", page_tank["title"])
+    want = [("jos", own["title"]), ("jos", yours), joined, ("sams", alone["title"]), ("sams", yours)]
     assert rung == [[("sams", quiet["title"])], want], rung
-    report["pages"] = 5
-    step("Five pages rang in all: each alarm once, each step that became someone's once, and the quiet pad once")
+    report["pages"] = 6
+    step("Six pages rang in all: each alarm once, each step that became someone's once, and the quiet pad once")
     ended(s)
     kpis(s)
     print("The pad drill works.")
