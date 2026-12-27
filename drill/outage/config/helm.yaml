@@ -17,3 +17,10 @@ adapters:
 
 # Asked which house a target is at, for the site_reachable interlock.
 lattice: {url: "http://127.0.0.1:8395", namespace: house, scheme: site}
+
+# What each interface of a thing in the house can be told, and the adapter's action that does it: the pump is on a plug.
+catalog:
+  switchable:
+    actions:
+      turn_on:  {label: Turn on, calls: [{action: switch.turn_on}]}
+      turn_off: {label: Turn off, calls: [{action: switch.turn_off}]}

@@ -125,6 +125,12 @@ def test_each_piece_gets_its_part_in_order(folder: Path, kinds: list[Any]) -> No
     assert p.lessons[0]["entities"][0].startswith("lt-element=harbor/") and list(done.lessons) == ["gs-rain"]
 
 
+def test_dispatch_and_helm_hear_which_project_the_site_is_part_of(folder: Path) -> None:
+    p = Pieces()
+    _at(folder, p).run()
+    assert p.sent["dispatch"]["namespace"] == p.sent["helm"]["namespace"] == "airfield"
+
+
 def test_a_second_run_adds_no_lesson_twice_and_changes_an_edited_one(folder: Path) -> None:
     p = Pieces()
     _at(folder, p).run()
@@ -181,6 +187,7 @@ def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:
     p = Pieces()
     _at(folder, p, {"relay": "http://relay", "dispatch": "http://dispatch"}).run()
     assert p.calls == [("dispatch", "PUT", "/api/setups/harbor")]
+    assert "namespace" not in p.sent["dispatch"], "it is in the node's own project"
     with pytest.raises(OnboardError, match="DISPATCH_URL"):
         _at(folder, p, {"relay": "http://relay"})
 

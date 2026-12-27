@@ -33,6 +33,8 @@ def _escape(text: str) -> str:
 def lines(site: str, units: dict[str, str], rows: Iterable[Row]) -> Iterable[str]:
     for at, readings in rows:
         for tag, value in readings.items():
+            if isinstance(value, str):
+                continue  # a word, such as a mode: Relay keeps those, and a historian of numbers doesn't
             what = _escape(tag.rpartition(".")[2])
             unit = f",unit={_escape(units[tag])}" if units.get(tag) else ""
             yield f"{what},site={_escape(site)},ref={_escape(tag)}{unit},quality=good value={float(value)!r} {int(at * 1e9)}"

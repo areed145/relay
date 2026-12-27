@@ -30,6 +30,7 @@ records:
     cause: Its overload tripped, it lost power, or the tank is full
     consequence: The well makes nothing
     severity: major
+    modes: [producing]                   # a well that is worked on is meant to stand still
     response: Reset the overload, then start it through Helm
     respond_within: 1h
   - id: toy-pressure
