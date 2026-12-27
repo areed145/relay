@@ -43,5 +43,5 @@ doesn't need a sign-in yet, so it has to be possible to leave out.
 - A sign-in is good until it expires, an hour with Pocket ID, even if the person has left the group.
 - After that hour the page goes back through the provider, which may ask for a passkey again.
 - The check is a copy in each piece, so a fix to it is made once, in `tools/devkit/shared/id_token.py`, and then needs a pull
-  request in each piece. What someone may do is written per piece.
+  request in each piece. Relay's *Dev kit* workflow is red while a copy differs. What someone may do is written per piece.
 - A person in very many groups has a token too big for a cookie. The provider then has to send fewer.
