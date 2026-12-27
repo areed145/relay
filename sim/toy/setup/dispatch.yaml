@@ -36,7 +36,7 @@ processes:
         sla: 1h
         escalate_to: supervisor
         decision: {options: ["The pump's overload", The transfer pump, The power, Something else]}
-      - {name: respond, title: Put it right, sla: 4h, escalate_to: supervisor}
+      - {name: respond, title: Put it right, sla: 1h, escalate_to: supervisor}
 triggers:
   - name: toy-alarms
     open: "sigint.*.alert.opened"
