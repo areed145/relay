@@ -341,6 +341,7 @@ the owner's API.
 | Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104. |
 | Demo | `<piece> demo` runs the piece alone, with an embedded store and sample data, so anyone can try it in one command. |
 | Neighbors | Every neighbor is optional. A missing one is logged once and retried with backoff; the rest of the piece keeps working, and `/readyz` names it. |
+| Idle connections | A client of another piece keeps an idle connection for 2 seconds (httpx's `keepalive_expiry`), since uvicorn closes its end after 5. A request sent as the other end closes is lost. |
 
 ## Security
 

@@ -170,6 +170,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay no longer loses a question to Lattice, or to a piece it watches, now and then (#389). It lets an idle connection go before the
+  other piece does, so a request can't go out just as that one hangs up. The conventions say so for every piece.
 - Closing the terminal console just as it draws or reads a tab again no longer ends with an error (#326).
 - A request from another site no longer logs a warning that its envelope claims the wrong site (#352).
 - The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as

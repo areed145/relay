@@ -21,6 +21,8 @@ from typing import Any
 
 import httpx
 
+from .config import KEPT
+
 log = logging.getLogger("relay.entities")
 
 Resolver = Callable[[str], Awaitable[list[str]]]
@@ -68,7 +70,7 @@ class LatticeResolver:
         self.retry = retry
         self._ask_after = 0.0  # Lattice did not answer: not before this, by the monotonic clock
         headers = {"Authorization": f"Bearer {token}"} if token else {}
-        self.client = client or httpx.AsyncClient(headers=headers, timeout=5.0)
+        self.client = client or httpx.AsyncClient(headers=headers, timeout=5.0, limits=KEPT)
         self._cache: dict[str, tuple[float, list[str]]] = {}
 
     async def __call__(self, ref: str) -> list[str]:

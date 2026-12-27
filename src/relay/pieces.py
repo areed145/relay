@@ -36,7 +36,7 @@ import httpx
 
 from .bridges.channels import Page
 from .client import Reject
-from .config import PieceWatch, Role, parse_duration
+from .config import KEPT, PieceWatch, Role, parse_duration
 from .envelope import Envelope, utcnow
 from .reach import Changed, NoAnswer
 from .topology import domain_stream, site_stream
@@ -394,7 +394,7 @@ class PieceKeeper:
         if w.cfg.url is None:
             return await self._nats(connected)
         if self.client is None:
-            self.client = httpx.AsyncClient(timeout=ANSWER_S)
+            self.client = httpx.AsyncClient(timeout=ANSWER_S, limits=KEPT)
         try:
             async with asyncio.timeout(ANSWER_S * 2):  # httpx times each read, and a slow drip has many
                 r = await self.client.get(w.cfg.url.rstrip("/") + w.cfg.path)
