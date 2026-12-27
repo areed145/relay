@@ -1,0 +1,23 @@
+# The people of the toy field, all made up, and what they were taught. sim/kit/crew.py says what is in it. Their shifts are Dispatch's to
+# know (setup/dispatch.yaml). To take somebody's place yourself, put your own way to be reached in Conn and `real: true` here.
+people:
+  ana: {phone: anas_phone, role: operator}      # days
+  ben: {phone: bens_phone, role: operator}      # nights
+  sam: {phone: sams_phone, role: supervisor}    # days
+  rae: {phone: raes_phone, role: supervisor}    # nights
+habits:
+  answers: [2m, 8m]
+  works: [3m, 10m]
+  late: {chance: 0.1, by: [12m, 25m]}
+  wrong: {chance: 0.04}
+knows:
+  - says: the power
+    does: [{decide: The power}, {ask: pump.start, on: [W-1, W-2, TP-1]}]
+  - says: transfer pump
+    does: [{decide: The transfer pump}, {hand: clear}, {ask: pump.start}]
+  - says: pump stopped
+    does: [{decide: The pump's overload}, {hand: reset}, {ask: pump.start}]
+  - says: pressure is low
+    unless: {reading: "{thing}.flow", above: 100}      # it flows as it should, so the gauge is wrong
+    otherwise: [{hand: calibrate}]
+    does: [{decide: Something else}]

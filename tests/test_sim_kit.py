@@ -1,0 +1,525 @@
+"""The simulation kit (sim/kit) and the toy site (sim/toy): what follows from a seed, what a crew does, and what a score says.
+
+The whole of it, with every piece, is run by ``sim/kit/stand.py``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import importlib
+import json
+import re
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from typing import Any
+
+import httpx
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT, TOY = ROOT / "sim" / "kit", ROOT / "sim" / "toy"
+sys.path[:0] = [str(KIT), str(ROOT / "tools")]
+import control  # noqa: E402
+import historian  # noqa: E402
+import onboard  # noqa: E402
+import score  # noqa: E402
+import simulate  # noqa: E402
+from crew import Crew, Pieces  # noqa: E402
+from upsets import WEEK, Upset, Upsets, seconds  # noqa: E402
+from world import Refused, World, load  # noqa: E402
+
+START = 1_790_000_040.0
+HOUR, DAY = 3600, 86400
+
+
+def world(at: float = START, seed: str = "1") -> World:
+    return load(TOY)(seed, at)
+
+
+def upsets(seed: str = "1") -> Upsets:
+    return Upsets.read(TOY, seed, START)
+
+
+def iso(at: float) -> str:
+    return datetime.fromtimestamp(at, UTC).isoformat()
+
+
+# -- the world ---------------------------------------------------------------------------------------------------------
+def test_a_seed_gives_the_same_world_however_often_it_is_stopped() -> None:
+    whole, parts = world(), world()
+    want = list(whole.until(START + DAY))
+    got = list(parts.until(START + DAY / 3))
+    again = world()
+    again.restore(json.loads(json.dumps(parts.kept())))
+    assert got + list(again.until(START + DAY)) == want
+    assert list(world(seed="2").until(START + DAY)) != want
+
+
+def test_a_quiet_month_at_the_toy_field_crosses_no_limit() -> None:
+    w = world()
+    for _, r in w.until(START + 30 * DAY):
+        assert w.well() and r["TANK.level"] < 14 and not r["TP-1.fault"] and r["PWR.volts"] > 400
+        assert all(r[f"{x}.running"] and r[f"{x}.tubing_p"] > 120 for x in ("W-1", "W-2"))
+
+
+def test_a_blocked_transfer_pump_fills_the_tank_until_the_wells_are_shut_in() -> None:
+    w = world()
+    list(w.until(START + DAY))
+    w.go_wrong("transfer_fails", "TP-1")
+    assert not w.well()
+    rows = [r for _, r in w.until(START + DAY + 5 * HOUR)]
+    high = next(i for i, r in enumerate(rows) if r["TANK.level"] > 14)
+    shut = next(i for i, r in enumerate(rows) if not r["W-1.running"])
+    assert 0 < high < shut and not rows[shut]["W-2.running"]
+    with pytest.raises(Refused, match="blocked"):
+        w.order("pump.start", "TP-1")
+    w.hand("clear", "TP-1")
+    assert w.order("pump.start", "TP-1") == {"TP-1.running": True}
+    list(w.until(START + DAY + 8 * HOUR))
+    assert w.well()
+
+
+# -- the upsets ----------------------------------------------------------------------------------------------------------
+def test_each_week_has_one_upset_and_none_comes_twice_before_all_have_come() -> None:
+    for seed in map(str, range(20)):
+        some = [upsets(seed)[n] for n in range(8)]
+        assert [int((u.at - START) // WEEK) for u in some] == list(range(8))
+        assert len({u.name for u in some[:4]}) == len({u.name for u in some[4:]}) == 4
+
+
+def test_an_upset_can_be_had_again_from_its_seed_without_the_ones_before() -> None:
+    assert upsets()[3] == [upsets()[n] for n in range(4)][3]
+    assert upsets()[0] != upsets("2")[0]
+
+
+def test_every_upset_of_the_toy_field_is_one_its_world_and_crew_know() -> None:
+    raw = yaml.safe_load((TOY / "upsets.yaml").read_text())["upsets"]
+    process = yaml.safe_load((TOY / "setup" / "dispatch.yaml").read_text())["processes"]["toy-alarm"]
+    options = next(s["decision"]["options"] for s in process["steps"] if "decision" in s)
+    knows = yaml.safe_load((TOY / "crew.yaml").read_text())["knows"]
+    kind = load(TOY)
+    for u in raw:
+        assert u["does"] in kind.upsets
+        assert u["key"]["first"] in [*options, "decline"]
+        assert all(a in kind.orders for c in u["key"]["commands"] for a in c)
+    said = [s["decide"] for k in knows for s in k["does"] if "decide" in s]
+    assert set(said) <= set(options)
+    assert {s["hand"] for k in knows for s in [*k["does"], *k.get("otherwise", [])] if "hand" in s} <= set(kind.by_hand)
+
+
+def test_every_alarm_of_the_toy_field_means_something_to_the_crew() -> None:
+    knows = yaml.safe_load((TOY / "crew.yaml").read_text())["knows"]
+    for record in yaml.safe_load((TOY / "sigint" / "alarms.yaml").read_text())["records"]:
+        if record["id"] != "toy-tank":  # only ever a knock-on of the transfer pump's
+            assert any(re.search(k["says"], record["summary"]) for k in knows), record["id"]
+
+
+def test_a_time_is_read_or_refused() -> None:
+    assert [seconds(t) for t in ("90s", "15m", "1.5h", "2d", 5)] == [90, 900, 5400, 172800, 5]
+    with pytest.raises(ValueError, match="isn't a time"):
+        seconds("15 minutes")
+
+
+# -- the site's folder ---------------------------------------------------------------------------------------------------
+def test_the_toy_field_fits_its_ontology_and_its_world() -> None:
+    onto, source = onboard.Site(TOY).register() or ({}, {})
+    tags = {i for r in source["records"] for i in [r["identifiers"].get("tag")] if i}
+    assert tags == set(load(TOY).tags) and onto["strict"]
+
+
+def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None:
+    for file in [*(TOY / "config").glob("*.yaml"), TOY / "simulator.yaml"]:
+        hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))
+        assert set(hosts) <= {"127.0.0.1"}, (file, hosts)
+    helm = yaml.safe_load((TOY / "config" / "helm.yaml").read_text())
+    assert {a["type"] for a in helm["adapters"].values()} == {"sim_control"}
+
+
+# -- the historian -------------------------------------------------------------------------------------------------------
+def test_the_stand_in_answers_what_was_written_as_influxdb_does() -> None:
+    api = TestClient(historian.app())
+    rows = [(START + 60 * i, {"W-1.flow": 300.0 + i, "W-1.running": i != 1}) for i in range(4)]
+    body = "\n".join(historian.lines("toyfield", {"W-1.flow": "bbl/d"}, rows))
+    assert body.splitlines()[0] == f"flow,site=toyfield,ref=W-1.flow,unit=bbl/d,quality=good value=300.0 {int(START)}000000000"
+    assert api.post("/api/v2/write", content=body).status_code == 204
+    assert api.post("/api/v2/write", content=body.splitlines()[0]).status_code == 204  # said again, kept once
+
+    def ask(ref: str, more: str = "") -> list[str]:
+        span = f"|> range(start: {iso(START + 60)}, stop: {iso(START + 180)})"
+        flux = f'from(bucket: "readings")\n {span}\n |> filter(fn: (r) => (r.ref == "{ref}"))\n {more}'
+        text = api.post("/api/v2/query", json={"query": flux}).text
+        return [line.split(",")[4] for line in text.split("\r\n")[1:] if line]
+
+    assert ask("W-1.flow") == ["301.0", "302.0"]
+    assert ask("W-1.running", "|> last()") == ["1.0"]
+    assert ask("W-9.flow") == []
+    assert api.get("/health").json()["readings"] == 8
+
+
+# -- the control system ----------------------------------------------------------------------------------------------------
+def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
+    w, phones = world(), control.Phones()
+    w.go_wrong("overload", "W-1")
+    api = TestClient(control.door(control.ControlSystem(w, 0), phones, "secret", lambda: START))
+    order: dict[str, Any] = {"action": "pump.start", "thing": "W-1", "params": {}, "try": True}
+    assert api.post("/orders", json=order).status_code == 401
+    key = {"authorization": "Bearer secret"}
+    refused = api.post("/orders", json=order, headers=key)
+    assert refused.status_code == 409 and "overload" in refused.json()["detail"]
+    w.hand("reset", "W-1")
+    assert api.post("/orders", json=order, headers=key).json() == {"thing": "W-1", "shows": {"W-1.running": True}}
+    assert not w.readings()["W-1.running"]
+    api.post("/orders", json=order | {"try": False}, headers=key).raise_for_status()
+    assert w.readings()["W-1.running"]
+    assert api.post("/orders", json=order | {"action": "pump.explode"}, headers=key).status_code == 409
+
+
+# -- the crew -------------------------------------------------------------------------------------------------------------
+class Fake(Pieces):
+    """The pieces, as far as the crew sees them: one case, whose command is approved when somebody says so."""
+
+    def __init__(self, title: str, thing: str) -> None:
+        super().__init__({}, {}, "toy", "toyfield")
+        self._names = {f"lt-{thing}": thing}
+        self.did: list[tuple[str, str, dict[str, Any]]] = []
+        look = {"id": "t2", "state": "claimed", "decision": {"options": []}}
+        self.one: dict[str, Any] = {"id": "c1", "title": title, "state": "open", "triage": "pending", "tasks": [look]}
+        self.one |= {"entities": [f"lt-{thing}"], "data": {"assignee": "ana"}}
+        self.command = {"id": "cmd1", "state": "pending"}
+        self.asked_for: list[dict[str, Any]] = []
+        self.on = {"operator": ["ana"], "supervisor": ["sam"]}
+
+    def case(self, case_id: str) -> dict[str, Any]:
+        return self.one
+
+    def on_call(self, role: str) -> list[str]:
+        return self.on[role]
+
+    def entity(self, thing: str) -> str:
+        return f"lt-{thing}"
+
+    def get(self, piece: str, path: str, **params: Any) -> Any:
+        if path == "/handovers/draft":
+            return {"cases": [self.one] if self.one["data"]["assignee"] == params["for"] else []}
+        if path == "/commands":
+            return self.asked_for
+        return {"id": "h1", "state": "offered", "by": "ana"} if path == "/handovers/h1" else self.command
+
+    def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        self.did.append((viewer, action, fields))
+        if action in ("accept_case", "decline_case"):
+            self.one["triage"] = "accepted"
+        if action == "approve_command":
+            self.command["state"] = "succeeded"
+        if action == "accept_handover":
+            self.one["data"]["assignee"] = viewer
+        return {"id": "h1"} if action == "offer_handover" else self.command
+
+
+def crew(w: World, fake: Fake, **habits: Any) -> Crew:
+    raw = yaml.safe_load((TOY / "crew.yaml").read_text())
+    raw["habits"] = {"answers": ["2m", "8m"], "works": ["3m", "10m"]} | habits
+    return Crew(raw, w, fake, "1")
+
+
+def page(phone: str, link: str, at: float = START, rings: bool = True) -> dict[str, Any]:
+    return {"at": at, "phone": phone, "title": "", "message": "", "link": f"http://conn/m/#/{link}", "rings": rings}
+
+
+def lives(c: Crew, minutes: int, at: float = START) -> None:
+    for i in range(minutes):
+        c.look(at + 60 * i)
+
+
+def test_the_crew_does_what_the_case_says_and_asks_helm_for_the_rest() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1"), page("anas_phone", "case/c1"), page("bens_phone", "case/c1", rings=False)])
+    assert len(c.jobs) == 1
+    lives(c, 60)
+    assert [(who, a) for who, a, _ in fake.did] == [("ana", "accept_case"), ("ana", "complete_task"), ("ana", "request_command")]
+    assert not w.state["wells"]["W-1"]["overload"]  # reset by hand, before the pump was asked for
+    c.hear([page("sams_phone", "command/cmd1", START + HOUR)])
+    lives(c, 30, START + HOUR)
+    assert fake.did[-1][:2] == ("sam", "approve_command") and not c.jobs
+
+
+def test_somebody_who_sees_that_it_is_not_so_declines_it() -> None:
+    w, fake = world(), Fake("toyfield/W-2.tubing_p: the tubing pressure is low", "W-2")
+    w.go_wrong("gauge_drifts", "W-2", psi_per_minute=4)
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 40)
+    assert [a for _, a, _ in fake.did] == ["decline_case"] and w.well()
+
+
+def test_a_wrong_case_gets_the_wrong_thing_done() -> None:
+    w, fake = world(), Fake("toyfield/TP-1: the transfer pump has a fault", "TP-1")
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert w.state["wells"]["W-1"]["overload"] and fake.did[1][2] == {"decision": {"decided": "The transfer pump"}}
+
+
+def test_a_slip_is_on_record_as_the_crews_own() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake, wrong={"chance": 1})
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 10)
+    assert c.did[0]["as_taught"] is False
+
+
+def test_what_is_open_goes_to_the_next_shift_with_what_is_left_to_do() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 9)
+    fake.on["operator"] = ["ben"]
+    c.looked = 0.0
+    c.look(START + 9 * 60)
+    assert fake.did[-1][:2] == ("ana", "offer_handover")
+    c.hear([page("bens_phone", "handover/h1", START + 9 * 60)])
+    lives(c, 60, START + 9 * 60)
+    assert ("ben", "accept_handover") in [d[:2] for d in fake.did]
+    assert [who for who, a, _ in fake.did if a == "request_command"] == ["ben"]
+
+
+def test_a_real_persons_place_is_left_to_them() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    c.people["ana"]["real"] = True
+    c.hear([page("anas_phone", "case/c1")])
+    assert not c.jobs
+
+
+def test_a_piece_that_does_not_answer_is_asked_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c, away = crew(world(), fake), [True] * 3
+
+    def case(case_id: str) -> dict[str, Any]:
+        if away:
+            away.pop()
+            raise httpx.ConnectError("away")
+        return fake.one
+
+    monkeypatch.setattr(fake, "case", case)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 20)
+    assert not away and fake.did[0][1] == "accept_case"
+
+
+# -- the score ------------------------------------------------------------------------------------------------------------
+def overload() -> Upset:
+    return next(u for s in map(str, range(9)) if (u := upsets(s)[0]).name == "overload")
+
+
+def went(u: Upset) -> score.Seen:
+    """An overload that went as it should."""
+    told = {"kind": "work.case.triaged", "data": {"by": "ana", "decision": "accepted"}}
+    decided = {"decided": "The pump's overload", "at": iso(u.at + 900)}
+    case = {"id": "c1", "title": f"toyfield/{u.thing}: the pump stopped", "state": "closed", "opened": iso(u.at + 240)}
+    case |= {"things": [u.thing], "history": [told], "decisions": [decided]}
+    command = {"action": "pump.start", "thing": u.thing, "state": "succeeded", "confirmation": {"state": "confirmed"}}
+    command |= {"approvals_needed": 1, "approvals": [{"by": "sam"}], "requested_by": "ana"}
+    return score.Seen([case], [command], [], u.at + 3000, ["ana"], ["ana", "ben", "sam", "rae"])
+
+
+def failed(u: Upset, s: score.Seen) -> list[str]:
+    return [c.name for c in score.score(u, s, "toyfield") if not c.ok]
+
+
+def test_an_upset_that_went_as_its_key_has_it_passes_every_check() -> None:
+    u = overload()
+    checks = score.score(u, went(u), "toyfield")
+    assert len(checks) == 7 and all(c.ok for c in checks), checks
+
+
+def _late(u: Upset, s: score.Seen) -> None:
+    s.cases[0]["opened"] = iso(u.at + 1800)
+
+
+def _twice(u: Upset, s: score.Seen) -> None:
+    s.cases.append(s.cases[0] | {"id": "c2"})
+
+
+def _elsewhere(u: Upset, s: score.Seen) -> None:
+    s.cases[0]["things"] = ["PWR"]
+
+
+def _wrong_person(u: Upset, s: score.Seen) -> None:
+    s.holders = ["ben"]
+
+
+def _wrong_step(u: Upset, s: score.Seen) -> None:
+    s.cases[0]["decisions"].insert(0, {"decided": "The power", "at": iso(u.at + 600)})
+
+
+def _own_approval(u: Upset, s: score.Seen) -> None:
+    s.commands[0]["approvals"] = [{"by": "ana"}]
+
+
+def _another_command(u: Upset, s: score.Seen) -> None:
+    s.commands.append(s.commands[0] | {"thing": "TP-1"})
+
+
+def _not_seen_to_work(u: Upset, s: score.Seen) -> None:
+    s.commands[0]["confirmation"] = {"state": "unconfirmed"}
+
+
+def _never_well(u: Upset, s: score.Seen) -> None:
+    s.over = None
+
+
+def _still_open(u: Upset, s: score.Seen) -> None:
+    s.cases[0]["state"] = "open"
+
+
+def _leaks(u: Upset, s: score.Seen) -> None:
+    s.astray = ["case 'x' paged adam"]
+
+
+def _a_stranger(u: Upset, s: score.Seen) -> None:
+    s.cases[0]["history"][0]["data"]["by"] = "adam"
+    s.holders = ["adam"]
+
+
+@pytest.mark.parametrize(
+    ("spoil", "check"),
+    [
+        (_late, "found in time"),
+        (_twice, "one case"),
+        (_elsewhere, "one case"),
+        (_wrong_person, "the right person"),
+        (_wrong_step, "the right first step"),
+        (_own_approval, "a safe command"),
+        (_another_command, "a safe command"),
+        (_not_seen_to_work, "a safe command"),
+        (_never_well, "recovered"),
+        (_still_open, "recovered"),
+        (_leaks, "nothing in another project"),
+        (_a_stranger, "nothing in another project"),
+    ],
+)
+def test_one_thing_that_goes_otherwise_fails_its_own_check(spoil: Any, check: str) -> None:
+    u = overload()
+    s = went(u)
+    spoil(u, s)
+    assert failed(u, s) == [check]
+
+
+def test_an_upset_nobody_noticed_fails_all_but_the_leaks() -> None:
+    u = overload()
+    nothing = score.Seen([], [], [], None, [], ["ana"])
+    assert len(failed(u, nothing)) == 6
+
+
+# -- the simulator --------------------------------------------------------------------------------------------------------
+def test_an_upset_that_was_due_while_it_was_off_is_reported_and_does_not_happen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[int] = []
+    monkeypatch.setattr(historian, "write", lambda url, site, units, rows, *where: sent.append(len(list(rows))) or 0)
+    monkeypatch.setenv("SIM_TOKEN", "x")
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    site.catch_up(START)
+    site.keep()
+    assert sent == [30 * DAY // 60]
+    site = simulate.Site(TOY, tmp_path, "1", START + 8 * DAY)  # started again a week later
+    site.catch_up(START + 8 * DAY)
+    assert site.n == 1 and site.on is None and site.world.well()
+    assert "missed, since the simulator was off" in (tmp_path / "report.md").read_text()
+    with pytest.raises(SystemExit, match="seed 1"):
+        simulate.Site(TOY, tmp_path, "2", START)
+
+
+def test_the_log_and_the_door_never_tell_what_is_wrong_before_it_is_scored() -> None:
+    """Whoever reads the simulator's log or asks its door, a piece or a person in the crew, learns nothing of the key."""
+    api = control.door(control.ControlSystem(world(), 0), control.Phones(), "x", lambda: 0.0)
+    ours = {r.path for r in api.routes if getattr(r, "include_in_schema", False)}
+    assert ours == {"/healthz", "/orders", "/phones/", "/phones/{rest:path}"}
+    text = (KIT / "simulate.py").read_text()
+    begins = text[text.index("def _goes_wrong") : text.index("def watch")]
+    assert "log." not in begins and "print(" not in begins
+
+
+def test_an_entity_is_called_what_the_site_calls_it() -> None:
+    """The answer is Lattice's own, cut down: a thing's names are on its records, as pairs."""
+    names = {"lt-1": [["element", "toyfield/W-1"]], "lt-2": [["tag", "a.b"], ["element", "lake/dock"]]}
+
+    def lattice(request: httpx.Request) -> httpx.Response:
+        entity = request.url.path.rpartition("/")[2]
+        return (
+            httpx.Response(200, json={"id": entity, "members": [{"identifiers": names[entity]}]})
+            if entity in names
+            else httpx.Response(404)
+        )
+
+    pieces = Pieces({"lattice": "http://lattice"}, {}, "toy", "toyfield")
+    pieces.http = httpx.Client(transport=httpx.MockTransport(lattice))
+    assert [pieces.thing(e) for e in ("lt-1", "lt-2", "lt-3")] == ["W-1", "lt-2", "lt-3"]
+    assert pieces.has("lt-1") and not pieces.has("lt-2")
+
+
+def test_helms_way_to_the_control_system_reaches_only_its_own_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    helm = {"helm": ModuleType("helm"), "helm.adapters": ModuleType("helm.adapters"), "helm.models": ModuleType("helm.models")}
+    helm["helm.adapters"].AdapterError = RuntimeError  # type: ignore[attr-defined]
+    helm["helm.models"].Command = SimpleNamespace  # type: ignore[attr-defined]
+    for name, module in helm.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.syspath_prepend(str(KIT / "plugins"))
+    adapter = importlib.import_module("ops_os_sim_control")
+    system = control.ControlSystem(world(), 0)
+    door = httpx.ASGITransport(control.door(system, control.Phones(), "let-me", lambda: START))
+    names = {"lt-1": "toyfield/W-1", "lt-2": "northfield/W-1"}
+
+    class Both(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            if request.url.host == "lattice":
+                name = names[request.url.path.rpartition("/")[2]]
+                return httpx.Response(200, json={"members": [{"identifiers": [["element", name]]}]}, request=request)
+            return await door.handle_async_request(request)
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(adapter.httpx, "AsyncClient", lambda **kw: client(transport=Both(), **kw))
+    way = adapter.SimControl("toy", "http://door", "http://lattice", "toy", "toyfield", token="let-me")
+
+    def command(target: str, **more: Any) -> SimpleNamespace:
+        return SimpleNamespace(**{"target": target, "acts_on": None, "action": "pump.start", "params": {}} | more)
+
+    system.world.go_wrong("overload", "W-1")
+    with pytest.raises(RuntimeError, match="overload"):
+        asyncio.run(way.dry_run(command("lt-1")))
+    system.world.hand("reset", "W-1")
+    assert asyncio.run(way.dry_run(command("lt-1")))["expected"] == {"ref": "W-1.running", "value": True}
+    assert not system.world.state["wells"]["W-1"]["on"]
+    asyncio.run(way.execute(command("lt-1", acts_on="W-1")))
+    assert system.world.state["wells"]["W-1"]["on"]
+    with pytest.raises(RuntimeError, match="isn't one thing at toyfield"):
+        asyncio.run(way.execute(command("lt-2")))
+    with pytest.raises(RuntimeError, match="ask again"):
+        asyncio.run(way.execute(command("lt-1", acts_on="W-2")))
+
+
+def test_a_command_that_got_there_without_an_answer_isnt_asked_for_twice() -> None:
+
+    class Slow(Fake):
+        def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+            got = super().act(action, target, viewer, **fields)
+            if action == "request_command":
+                self.asked_for = [self.command | {"action": fields["action"], "case_id": "c1"}]
+                raise httpx.ReadTimeout("too slow")
+            return got
+
+    fake = Slow("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert [action for _, action, _ in fake.did].count("request_command") == 1
+    assert [d["command"] for d in c.did if "command" in d] == ["cmd1"]

@@ -1,0 +1,315 @@
+"""The people of a synthetic site: made up, on shift, and as slow and as wrong as people are.
+
+They only know what Ops OS tells them. A page rings someone's phone; they open the case in Conn, accept or decline it,
+do its steps, go and put right by hand what has to be, ask Helm for what the control system has to do, approve what
+someone else asked for, and hand over what is open when their shift ends. What they do goes by what the case *says*,
+from ``knows`` in the site's ``crew.yaml``, and not by what is really wrong. So when a case says the wrong thing, or
+rings the wrong person, the wrong thing gets done.
+
+    people:
+      ana: {phone: anas_phone, role: operator}
+      sam: {phone: sams_phone, role: supervisor}
+      dee: {phone: dees_phone, role: operator, real: true}   # a real person has this place: the kit leaves it alone
+    habits:
+      answers: [2m, 9m]        # from the page to the answer
+      works: [4m, 12m]         # on each step
+      late: {chance: 0.1, by: [15m, 30m]}      # sometimes much later
+      wrong: {chance: 0.05}                    # sometimes they take it for something else
+    knows:
+      - says: "stopped"                        # a pattern in the case's title
+        unless: {reading: "{thing}.flow", above: 50}   # what they see for themselves, that makes it a false alarm
+        otherwise: [{hand: calibrate}]         # and what they then do, besides declining it
+        does: [{decide: Overload}, {hand: reset}, {ask: pump.start}]
+
+``{thing}`` is what the case is about. A step can name another with ``on``, or several.
+
+Everything they do goes through Conn as themselves, so a real person can take any place at any time.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import re
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+from upsets import seconds
+from world import Refused, World
+
+log = logging.getLogger("sim.crew")
+MINUTE = 60.0
+SHIFTS = 10 * MINUTE  # how often they look at the clock
+TRIES = 3  # times someone asks for the same command before giving up
+_LINK = re.compile(r"/(case|command|handover)/([^/?#]+)$")
+
+
+class Pieces:
+    """The pieces' HTTP APIs, as whoever stands before Conn has them, and whoever checks afterwards."""
+
+    def __init__(self, urls: dict[str, str], tokens: dict[str, str], namespace: str, site: str) -> None:
+        self.urls, self.tokens, self.namespace, self.site = urls, tokens, namespace, site
+        self.http = httpx.Client(timeout=120)  # two seconds, on the fast clock of stand.py
+        self._names: dict[str, str] = {}
+
+    def _headers(self, piece: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {t}"} if (t := self.tokens.get(piece)) else {}
+
+    def get(self, piece: str, path: str, **params: Any) -> Any:
+        r = self.http.get(f"{self.urls[piece]}{path}", params=params, headers=self._headers(piece))
+        r.raise_for_status()
+        return r.json()
+
+    def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        """What a person does in Conn."""
+        body = {"action": action, "target": target, "viewer": viewer, "fields": fields}
+        r = self.http.post(f"{self.urls['conn']}/api/act", json=body, headers=self._headers("conn"))
+        r.raise_for_status()
+        return r.json()
+
+    def case(self, case_id: str) -> dict[str, Any]:
+        got: dict[str, Any] = self.get("dispatch", f"/cases/{case_id}")
+        return got
+
+    def asked(self, entity: str, action: str, case_id: str, had: list[str]) -> dict[str, Any] | None:
+        """The command that somebody asked for already about a case, leaving out those they know of."""
+        got: list[dict[str, Any]] = self.get("helm", "/commands", target=entity)
+        same = (c for c in got if c["action"] == action and c.get("case_id") == case_id and c["id"] not in had)
+        return next(same, None)
+
+    def on_call(self, role: str) -> list[str]:
+        got: list[str] = self.get("dispatch", "/api/on-call", role=role)[0]["people"]
+        return got
+
+    def entity(self, thing: str) -> str:
+        ref = f"element={self.site}/{thing}"
+        found: list[str] = self.get("lattice", f"/api/ns/{self.namespace}/lookup", ref=ref)["entities"]
+        return found[0]
+
+    def thing(self, entity: str) -> str:
+        """What the site calls an entity: ``W-1``. An entity of another site is given as its id."""
+        if entity not in self._names:
+            try:
+                records = self.get("lattice", f"/api/ns/{self.namespace}/entities/{entity}")["members"]
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 404:
+                    raise
+                records = []
+            names = [value for r in records for scheme, value in r["identifiers"] if scheme == "element"]
+            here = [n.partition("/")[2] for n in names if n.startswith(f"{self.site}/")]
+            self._names[entity] = here[0] if here else entity
+        return self._names[entity]
+
+    def has(self, entity: str) -> bool:
+        """Whether an entity is one of this site's."""
+        return self.thing(entity) != entity
+
+
+Job = dict[str, Any]
+
+
+class Crew:
+    """``jobs`` is what is on their minds, and ``did`` what they have done; both fit in JSON, so that they outlive a restart."""
+
+    def __init__(self, raw: dict[str, Any], world: World, pieces: Pieces, seed: str) -> None:
+        self.people: dict[str, dict[str, Any]] = raw["people"]
+        self.knows: list[dict[str, Any]] = raw["knows"]
+        self.habits: dict[str, Any] = raw["habits"]
+        self.world, self.pieces, self.seed = world, pieces, seed
+        self.jobs: list[Job] = []
+        self.did: list[dict[str, Any]] = []
+        self.met: list[str] = []  # cases, commands and handovers somebody already knows of
+        self.looked = 0.0
+        self.turns = 0
+
+    def kept(self) -> dict[str, Any]:
+        return {"jobs": self.jobs, "did": self.did, "met": self.met, "turns": self.turns}
+
+    def restore(self, kept: dict[str, Any]) -> None:
+        self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
+
+    def made_up(self, who: str) -> bool:
+        return who in self.people and not self.people[who].get("real")
+
+    # habits --------------------------------------------------------------------------------------------------------
+    def _chance(self) -> random.Random:
+        self.turns += 1
+        return random.Random(f"{self.seed}/crew/{self.turns}")
+
+    def _takes(self, what: str) -> float:
+        rng, (least, most) = self._chance(), map(seconds, self.habits[what])
+        late = self.habits.get("late") or {}
+        if what == "answers" and rng.random() < late.get("chance", 0):
+            least, most = map(seconds, late["by"])
+        return rng.uniform(least, most)
+
+    def _note(self, at: float, who: str, what: str, **more: Any) -> None:
+        self.did.append({"at": at, "who": who, "what": what, **more})
+        log.info("%s %s", who, what)
+
+    # a turn --------------------------------------------------------------------------------------------------------
+    def hear(self, pages: list[dict[str, Any]]) -> None:
+        """Take in what rang. Each phone is one person's, and each rings about one case, command or handover."""
+        whose = {p["phone"]: who for who, p in self.people.items()}
+        for page in pages:
+            who, link = whose.get(page["phone"]), _LINK.search(page["link"])
+            if not (page["rings"] and who and self.made_up(who) and link):
+                continue
+            about, ref = link.groups()
+            if f"{who}/{ref}" in self.met:
+                continue
+            self.met.append(f"{who}/{ref}")
+            do = {"case": "answer", "command": "approve", "handover": "take"}[about]
+            self.jobs.append({"do": do, "who": who, "ref": ref, "due": page["at"] + self._takes("answers")})
+
+    def look(self, now: float) -> None:
+        """Do what is due. What can't be done, because a piece doesn't answer, is tried again a minute later."""
+        if now >= self.looked + SHIFTS:
+            self.looked = now
+            self._try({"do": "shift", "who": "everyone", "ref": "", "due": now}, now)
+        for job in [j for j in self.jobs if j["due"] <= now]:
+            self.jobs.remove(job)
+            self._try(job, now)
+
+    def _try(self, job: Job, now: float) -> None:
+        do: Callable[[Job, float], None] = getattr(self, f"_{job['do']}")
+        try:
+            do(job, now)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code < 500:
+                self._note(now, job["who"], f"couldn't {job['do']} {job['ref']}: {e.response.text[:200]}", refused=True)
+                return
+            self._again(job, now)
+        except httpx.HTTPError:
+            self._again(job, now)
+
+    def _again(self, job: Job, now: float, wait: float = MINUTE) -> None:
+        if job["do"] != "shift":
+            self.jobs.append(job | {"due": now + wait})
+
+    # what they do ----------------------------------------------------------------------------------------------------
+    def _meaning(self, title: str) -> tuple[dict[str, Any] | None, bool]:
+        """What someone makes of a case, and whether that is what they were taught."""
+        right = next((k for k in self.knows if re.search(k["says"], title, re.IGNORECASE)), None)
+        others = [k for k in self.knows if k is not right]
+        rng = self._chance()
+        if right and others and rng.random() < (self.habits.get("wrong") or {}).get("chance", 0):
+            return rng.choice(others), False
+        return right, True
+
+    def _sees(self, unless: dict[str, Any] | None, thing: str) -> bool:
+        """Whether what they see for themselves makes it a false alarm."""
+        if not unless:
+            return False
+        value = float(self.world.readings()[unless["reading"].replace("{thing}", thing)])
+        return value > unless.get("above", float("-inf")) and value < unless.get("below", float("inf"))
+
+    def _answer(self, job: Job, now: float) -> None:
+        case, who = self.pieces.case(job["ref"]), job["who"]
+        if case["state"] != "open" or case.get("triage") != "pending":
+            return  # it is over, or somebody else has it
+        thing = next((self.pieces.thing(e) for e in case["entities"]), "")
+        means, right = self._meaning(case["title"])
+        if means and self._sees(means.get("unless"), thing):
+            self.pieces.act("decline_case", job["ref"], who, reason="It isn't so: I looked at the readings")
+            self._note(now, who, f"declined '{case['title']}'", case=job["ref"], as_taught=right)
+            todo = means.get("otherwise") or []
+        else:
+            self.pieces.act("accept_case", job["ref"], who)
+            self._note(now, who, f"accepted '{case['title']}'", case=job["ref"], as_taught=right, lost=means is None)
+            todo = means["does"] if means else []
+        if todo:
+            steps = [s | {"on": on} for s in todo for on in self._things(s.get("on", "{thing}"), thing)]
+            self.jobs.append({"do": "work", "who": who, "ref": job["ref"], "steps": steps, "due": now + self._takes("works")})
+
+    @staticmethod
+    def _things(on: str | list[str], thing: str) -> list[str]:
+        return [t.replace("{thing}", thing) for t in ([on] if isinstance(on, str) else on)]
+
+    def _work(self, job: Job, now: float) -> None:
+        """The next thing they do about a case. Once somebody else has the case, it is theirs to do."""
+        case, step, wait = self.pieces.case(job["ref"]), job["steps"][0], self._takes("works")
+        who = (case["data"].get("assignee") if case["state"] == "open" else None) or job["who"]
+        if not self.made_up(who):
+            return  # a real person goes on by themselves
+        job = job | {"who": who}
+        if "decide" in step:
+            tasks = case["tasks"]
+            task = next((t for t in tasks if t["state"] in ("ready", "claimed") and t.get("decision")), None)
+            if task is None:
+                if any(t["state"] in ("ready", "claimed") for t in tasks):  # not there yet
+                    return self._again(job, now)
+            else:
+                self.pieces.act("complete_task", task["id"], who, decision={"decided": step["decide"]})
+                self._note(now, who, f"decided: {step['decide']}", case=job["ref"])
+        elif "hand" in step:
+            try:
+                self.world.hand(step["hand"], step["on"])
+                self._note(now, who, f"did by hand: {step['hand']} at {step['on']}", case=job["ref"])
+            except Refused as e:
+                self._note(now, who, f"couldn't {step['hand']} at {step['on']}: {e}", case=job["ref"], refused=True)
+        elif "ask" in step:
+            if not self._asked(job, step, now):
+                return
+        rest = job["steps"][1:]
+        if rest:
+            self.jobs.append(job | {"steps": rest, "due": now + wait})
+
+    def _asked(self, job: Job, step: dict[str, Any], now: float) -> bool:
+        """Ask Helm, then wait for what comes of it. True once there is nothing more to wait for."""
+        who, what = job["who"], f"{step['ask']} {step['on']}"
+        if "command" not in step:
+            entity, had = self.pieces.entity(step["on"]), step.get("had", [])
+            made = self.pieces.asked(entity, step["ask"], job["ref"], had)  # it may have got there without an answer
+            if made is None:
+                fields = {"action": step["ask"], "case_id": job["ref"], "reason": f"{step['on']} is ready for it"}
+                made = self.pieces.act("request_command", entity, who, **fields)
+            self._note(now, who, f"asked for {what}", case=job["ref"], command=made["id"])
+            step = step | {"command": made["id"], "had": [*had, made["id"]]}
+            self._again(job | {"steps": [step, *job["steps"][1:]]}, now)
+            return False
+        command = self.pieces.get("helm", f"/commands/{step['command']}")
+        if command["state"] in ("pending", "running"):
+            self._again(job, now)
+            return False
+        if command["state"] == "succeeded":
+            return True
+        why = "; ".join(command.get("reasons") or []) or command["state"]
+        self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)
+        if len(step["had"]) >= TRIES:
+            return True
+        step = {k: v for k, v in step.items() if k != "command"}
+        self._again(job | {"steps": [step, *job["steps"][1:]]}, now, self._takes("works"))
+        return False
+
+    def _approve(self, job: Job, now: float) -> None:
+        if self.pieces.get("helm", f"/commands/{job['ref']}")["state"] != "pending":
+            return
+        self.pieces.act("approve_command", job["ref"], job["who"], note="Go ahead")
+        self._note(now, job["who"], "approved a command", command=job["ref"])
+
+    # shifts ----------------------------------------------------------------------------------------------------------
+    def _shift(self, job: Job, now: float) -> None:
+        """Whoever's shift is over offers what they have open to whoever is on."""
+        roles = {p["role"] for p in self.people.values()}
+        on = {role: self.pieces.on_call(role) for role in roles}
+        for who, person in self.people.items():
+            if not self.made_up(who) or who in on[person["role"]] or f"{who}/leaving" in self.met:
+                continue
+            draft = self.pieces.get("dispatch", "/handovers/draft", **{"for": who})
+            if not (draft.get("cases") or draft.get("tasks") or draft.get("commands")):
+                continue
+            titles = "; ".join(c["title"] for c in draft.get("cases") or [])
+            note = {"summary": f"Still open: {titles}" if titles else "Steps still open"}
+            made = self.pieces.act("offer_handover", "", who, role=person["role"], note=note)
+            self.met.append(f"{who}/leaving")
+            self._note(now, who, "offered what is open to the next shift", handover=made["id"])
+
+    def _take(self, job: Job, now: float) -> None:
+        offer = self.pieces.get("dispatch", f"/handovers/{job['ref']}")
+        if offer["state"] != "offered":
+            return
+        self.pieces.act("accept_handover", job["ref"], job["who"])
+        self.met = [m for m in self.met if m != f"{offer['by']}/leaving"]
+        self._note(now, job["who"], f"took over from {offer['by']}", handover=offer["id"])

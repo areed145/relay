@@ -1,0 +1,4 @@
+Metadata-Version: 2.1
+Name: ops-os-sim-control
+Version: 0.1
+Summary: Helm's way to the control system of a synthetic site. Put this folder on PYTHONPATH for Helm to find it.

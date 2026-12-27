@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
+  a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
+  wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
 - The words for Helm's action catalog, in the glossary (#81).
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.

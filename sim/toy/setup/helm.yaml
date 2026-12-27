@@ -1,0 +1,7 @@
+# What the toy field adds to Helm: a pump starts once somebody else has said so.
+roles: {ana: [operator], ben: [operator], sam: [supervisor], rae: [supervisor]}
+routes:
+  - {match: {action: "pump.*"}, adapter: toyfield}
+policies:
+  # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
+  - {name: toy-pumps, match: {action: pump.start}, approvals: 1, approvers: [supervisor], expires: 30m, confirm: false}
