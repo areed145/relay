@@ -132,6 +132,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The conventions say that a variable is the whole value of a secret in a config file, and that `nats.password` and `nats.token` follow
+  the same rule as `http.token` (#231).
 - `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services
   (#354). `rpc.>` still shows the requests.
 - The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
