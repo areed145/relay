@@ -195,6 +195,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
+  the broker with the text `${NAME}`.
+- Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
+  file asks for. The image names `/etc/relay/relay.yaml`: to run it without a file, set `RELAY_CONFIG` to nothing.
+- What someone chose at a site before its `from_hub` was turned on counts until the hub says otherwise, also on a channel that `from_hub`
+  doesn't name (#410). They were paged the way the site's config says instead.
 - The Claude review check no longer passes when nothing was reviewed (#371). It fails then, and warns when what was pushed after the last
   review wasn't. It is in the kit, for the other pieces to take over.
 - `Relay.replay` and `GET /api/messages` no longer leave out this site's newest messages just after a stream or its server has started

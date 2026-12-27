@@ -225,8 +225,6 @@ class NotifyBridge(Bridge):
         """The ways someone chose that the config still allows. Without the first, the next is for every page."""
         ways: list[Way] = []
         for w in kept if isinstance(kept, list) else []:
-            if self.from_hub and isinstance(w, dict) and w.get("channel") not in self.from_hub:
-                continue  # an address of the hub's own
             try:
                 way = Way(w["channel"], w["address"], w["when"] if ways else "always")
                 if not isinstance(way.address, str) or way.when not in WHENS:

@@ -492,12 +492,12 @@ def _read(path: Path) -> dict[str, Any]:
     raise ConfigError(f"{path}: this isn't valid YAML{at}" if raw is None else f"{path}: this should be a mapping of settings")
 
 
-def _check_token(of: Any, at: str) -> None:
-    """A token whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
+def _check_token(of: Any, at: str, key: str = "token") -> None:
+    """A secret whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
 
-    ``${VAR:-}`` asks for no token.
+    ``${VAR:-}`` asks for no secret.
     """
-    token = of.get("token") if isinstance(of, dict) else None
+    token = of.get(key) if isinstance(of, dict) else None
     if not isinstance(token, str):
         return
     for m in _ENV_REF.finditer(token):
@@ -507,12 +507,21 @@ def _check_token(of: Any, at: str) -> None:
 
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     """Read ``path`` (or ``$RELAY_CONFIG``), expand ``${VAR}`` in it, apply ``RELAY_*`` variables, then ``overrides``."""
+    named = "--config" if path else "$RELAY_CONFIG"
     path = path or os.environ.get("RELAY_CONFIG")
     raw: dict[str, Any] = {}
-    if path and Path(path).exists():
+    if path:
+        if not Path(path).exists() or Path(path).is_dir():  # on its defaults it would run without the token the file asks for
+            raise ConfigError(
+                f"{named} names a config file that isn't there: {path}. Correct the path, or leave {named} empty "
+                "to run without a file"
+            )
         raw = _read(Path(path))
         if not os.environ.get("RELAY_TOKEN"):  # it wins over the file, whose token isn't used then
             _check_token(raw.get("http"), "http.token")
+        if "RELAY_NATS_PASSWORD" not in os.environ:  # it wins over the file too
+            _check_token(raw.get("nats"), "nats.password", "password")
+        _check_token(raw.get("nats"), "nats.token")
         bridges = raw.get("bridges")
         for b in bridges if isinstance(bridges, list) else []:
             if isinstance(b, dict) and b.get("type") == "webhook" and b.get("enabled", True):
