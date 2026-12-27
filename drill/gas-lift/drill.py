@@ -192,6 +192,8 @@ def drill(s: Stack) -> int:
     )
     per10 = pd.Series(1.0, index=sorted(pd.Timestamp(e.start) for e in opened)).rolling("10min").sum()
     trip_alert = by_asset[TRIP_UNIT]
+    # This run judges a limit that holds first; Sigint's service judges it last, so there the speed may open the case and the trip
+    # join it. Either way it is one case, which the tests of Sigint and Dispatch check in both orders.
     assert trip_alert.monitor == "limits:trip", trip_alert.monitor
     step("The trip's alert is the control system's own alarm")
     knock_on = {k: e for k, e in by_asset.items() if k != TRIP_UNIT}

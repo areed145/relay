@@ -20,7 +20,7 @@ trigger in Dispatch could open a case from one of its alarms, but only Sigint ma
 - **Sigint marks the knock-ons, whoever raised them.** A trip that the control system raises is the root of the low wells that Sigint finds, and the
   other way around.
 - **An alarm that both raise is one alarm when its record lists both.** `match: {monitor: ["limits:trip", "limits:speed"]}` is two ways to see one
-  trip. The second to alert carries `same_as`, the first one's id, and Dispatch puts it in that one's case, however old the case is, with no page. The case
+  trip. The second to alert carries `same_as`, the first one's id, and Dispatch puts it in that one's open case, however old the case is, with no page. The case
   closes when both have cleared.
 - **Acknowledging in Conn doesn't acknowledge at the source.** The two mean different things: accepting a case says who works on it, and an
   acknowledgment tells the control room's system that an operator has seen it. Relay can't write there either. Nor does an
@@ -33,6 +33,8 @@ trigger in Dispatch could open a case from one of its alarms, but only Sigint ma
 - An operator who works in both acknowledges twice.
 - Someone has to say which two are the same. A person who knows the field writes it in the record. Nothing guesses it from the names.
 - When the link to the control system is down, its alarms stay as they last were. A bad value neither raises nor clears one.
+- When the first has cleared and its case has closed before the second alerts, such as a trip that the control system holds until
+  somebody resets it, the second opens a case of its own. The alarm still stands, and nobody has it.
 - Two alarms on one well that share a record and were raised by both systems for different reasons would be taken for one.
 
 ## Alternatives
