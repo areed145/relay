@@ -32,8 +32,8 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Who hears** (Dispatch) | A trigger's `areas` say which role has which route, by where things sit in Lattice. A well added to a route is covered, and someone hears when Lattice doesn't answer | Holds, since [#343](https://github.com/areed145/relay/issues/343) |
 | **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
 | **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |
-| **Stopping commands** (Helm) | A hold on a compressor doesn't cover its valves, and someone else can lift it. Work on it needs both held until the mechanic is clear | A house's ([#345](https://github.com/areed145/relay/issues/345)) |
-| **Did it take effect** (Helm) | The value must be exactly what was asked. A choke asked for 40 % reads 39.8 | A house's ([#348](https://github.com/areed145/relay/issues/348)) |
+| **Stopping commands** (Helm) | A hold for work on a compressor covers its valves until the mechanic says they are clear. Someone else can only override it, and a page rule tells the mechanic. It isolates nothing, so the lock on the breaker stays | Holds, since [#345](https://github.com/areed145/relay/issues/345) |
+| **Did it take effect** (Helm) | A policy says how far from what was asked a number may be. A choke asked for 40 % reads 39.8, and that counts | Holds, since [#348](https://github.com/areed145/relay/issues/348) |
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
 | **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
 | **Readings** (Relay) | Relay reads a control system over OPC UA, with quality and the device's time, and catches up after a dropped link. It has read a simulated one only. Sparkplug B isn't built | Holds over OPC UA, since [#346](https://github.com/areed145/relay/issues/346). Sparkplug B is missing ([#377](https://github.com/areed145/relay/issues/377)) |
@@ -55,4 +55,3 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
    rests on it.
 2. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
 3. **Deciding about the control system's own alarms** ([#347](https://github.com/areed145/relay/issues/347)), and trying the OPC UA bridge on a real server.
-4. **Work on equipment** ([#345](https://github.com/areed145/relay/issues/345)) and **near enough** ([#348](https://github.com/areed145/relay/issues/348)), before any adapter writes at work ([#25](https://github.com/areed145/relay/issues/25)).

@@ -11,6 +11,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
   stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
   system of 126 tags through it, with a dead radio, late values and a dropped link. Register the kind in `examples/kinds/scada.yaml` first.
+- Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).
+  Register that file at the hub again.
+- *Story* in the glossary, and how Conn explains an alert with one on the architecture page (#370).
 - One thing can have an operating mode of its own, such as a well in workover (#344): `modes.<site>.things` names the readings, by one line
   for every well if they are alike. The hub says `relay.<hub>.entity_mode.changed`, `GET /api/modes/things` lists them, and `relay modes`
   and the MCP tool `modes` show them with the sites'. The gas lift drill checks that a workover holds back that well's alarm and no other.
