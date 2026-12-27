@@ -147,6 +147,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The review check on a pull request warns when the review only skimmed the change (#405).
 - The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
   a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's
   status. *Reading* is now what is measured, and its *value* what it says. The home ontology's areas are labeled *Room*, and every
