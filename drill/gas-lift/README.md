@@ -27,7 +27,7 @@ GL-08, so three alarms are raised by both ([decision 20](../../docs/explanation/
 | `af_register.py` | Loads a field's asset register (a PI AF-shaped export: `elements.csv`, `attributes.csv`) into Lattice |
 | `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24, their 153 tags, 27 of them alarms of the control system, and the two pumpers' routes |
 | `sigint/assets.yaml` | Which Lattice elements Sigint watches, and their limits |
-| `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal) |
+| `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal), and what each well makes, which is what its alarm loses |
 | `seer/lessons.yaml` | The lesson about GLC trips Seer starts with |
 | `data/historian.csv.gz` | 04:00 to 14:30 on the day of the trip: every tag as the historian polled it |
 | `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |

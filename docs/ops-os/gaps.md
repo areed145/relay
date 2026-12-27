@@ -60,7 +60,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 - **25. A mode is a whole site's.** Closed ([#344](https://github.com/areed145/relay/issues/344)): `things` under a site's `modes` in Relay, and Sigint goes by the nearest one.
 - **26. A hold isn't enough for work on equipment.** ([#345](https://github.com/areed145/relay/issues/345)) One on a compressor doesn't cover its valves, and someone else can lift it.
 - **27. A field's own control system.** ([#377](https://github.com/areed145/relay/issues/377) and [#412](https://github.com/areed145/relay/issues/412)) Relay reads it over OPC UA ([#346](https://github.com/areed145/relay/issues/346)), not yet over Sparkplug B. Its alarms are Sigint's to mark ([#347](https://github.com/areed145/relay/issues/347)), as far as they are tags.
-- **28. Nothing says how much is at stake.** ([#350](https://github.com/areed145/relay/issues/350)) Cases of one priority have no order by what they cost.
+- **28. Nothing says how much is at stake.** Closed ([#350](https://github.com/areed145/relay/issues/350)): `loss` in an alarm record, and Conn lists the case that is losing the most first.
 
 ## Closed
 

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- What a case costs orders cases of one priority (#350), in decision 21: an alarm record says what is lost while its alarm stands, the alert carries it as
+  `loss`, Dispatch adds it up and Conn lists the largest first. `loss` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift
+  drill the trip loses what its 23 wells make, and Conn lists the well that makes the most first.
 - How Ops OS takes in the alarms that a field's control system raises (#347), in decision 20: each is a tag that is true while it stands, Sigint
   makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
   false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
