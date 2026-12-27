@@ -27,6 +27,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   schedule to be late against. Eight things go wrong there, from a thunderstorm to a flight feed that freezes, and two teams answer.
 - Three teams work one case at the synthetic airport (#462): operations decide about an aircraft stuck on a runway, a tow crew gets it off, and
   tech ops inspect the runway before it opens.
+- The synthetic airport says that it is an exercise (#462), so its pages begin with "Exercise:" and its commands reach only an adapter for exercises.
 - The words for Helm's action catalog, in the glossary (#81).
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.
