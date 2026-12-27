@@ -7,7 +7,8 @@
 clients asked for, so a drill can show that nobody tried to write.
 
 Each tag is a variable named as the historian names it (``GL-07.casing_p``) in the folder of its thing, with its unit. A value set
-with ``live: false`` goes into the history alone, as when a radio sends what it had stored.
+with ``live: false`` goes into the history alone, as when a radio sends what it had stored. A tag whose ``measurement`` in the CSV
+is ``alarm`` is true or false: one of the control system's own alarms, on while it stands.
 """
 
 from __future__ import annotations
@@ -65,10 +66,12 @@ class Field:
         writable: bool = False,
         secure: tuple[Path, Path] | None = None,
         user: tuple[str, str] | None = None,
+        alarms: frozenset[str] = frozenset(),
     ) -> None:
         self.url = f"opc.tcp://127.0.0.1:{port}/field"
         self.secure, self.user = secure, user  # a key and a certificate; the one sign-in it takes
         self.tags, self.kept, self.writable = tags, kept, writable
+        self.alarms = alarms  # tags that are true or false
         self.history = History(page)
         self.asked: Counter[str] = Counter()
         self.nodes: dict[str, Any] = {}
@@ -107,7 +110,7 @@ class Field:
             self.folders[thing] = await self.folders[""].add_folder_with_id(self.id(thing), ua.QualifiedName(thing, self.space))
         rows = self.history.rows.get(self.id(tag))
         first = rows[-1] if rows else ua.DataValue(ua.Variant(), ua.StatusCode(ua.StatusCodes.BadWaitingForInitialData))
-        called, zero = ua.QualifiedName(name, self.space), ua.Variant.from_python(0.0)
+        called, zero = ua.QualifiedName(name, self.space), ua.Variant.from_python(False if tag in self.alarms else 0.0)
         var = await self.folders[thing].add_variable_with_id(self.id(tag), called, zero)
         await self.server.write_attribute_value(var.nodeid, first)
         if unit:
@@ -201,10 +204,12 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--port", type=int, default=4840)
     p.add_argument("--control", type=int, default=4841)
-    p.add_argument("--tags", type=Path, required=True, help="a CSV with the columns tag and unit")
+    p.add_argument("--tags", type=Path, required=True, help="a CSV with the columns tag, unit and measurement")
     a = p.parse_args()
     with a.tags.open(newline="") as f:
-        field = Field(a.port, {r["tag"]: r.get("unit") or "" for r in csv.DictReader(f)})
+        rows = list(csv.DictReader(f))
+    alarms = frozenset(r["tag"] for r in rows if r.get("measurement") == "alarm")
+    field = Field(a.port, {r["tag"]: r.get("unit") or "" for r in rows}, alarms=alarms)
     count(field)
     uvicorn.run(app(field), host="127.0.0.1", port=a.control, log_level="warning")
 

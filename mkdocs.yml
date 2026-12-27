@@ -147,6 +147,7 @@ nav:
           - 17. A site owns its cases: explanation/decisions/0017-a-site-owns-its-cases.md
           - 18. An alarm goes to whoever has the place it happened in: explanation/decisions/0018-an-alarm-goes-to-its-area.md
           - 19. A control system is read over OPC UA: explanation/decisions/0019-a-control-system-is-read-over-opc-ua.md
+          - 20. A control system's alarm is a reading: explanation/decisions/0020-a-control-systems-alarm-is-a-reading.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

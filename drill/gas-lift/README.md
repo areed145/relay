@@ -17,11 +17,15 @@ minutes and a three-unit compression station. Unit B trips for four hours; the i
 and every well on it loses casing pressure. Well GL-07 already has a fault of its own (an unloading valve stuck
 open), so one well alarm is real and must stay its own case.
 
+The field's control system raises alarms of its own, and the trip is one of them. Relay reads them over OPC UA, and the drill
+gives them to Sigint as the historian would. Sigint sees unit B stop too, and the control system also has low casing at GL-07 and
+GL-08, so three alarms are raised by both ([decision 20](../../docs/explanation/decisions/0020-a-control-systems-alarm-is-a-reading.md)).
+
 | File | What it is |
 |---|---|
 | `lattice/field.yaml` | The `field` namespace's ontology: the field, compression station, compressor units, wells, pumpers' routes, historian tags, `lift_gas_from` and `on_route` |
 | `af_register.py` | Loads a field's asset register (a PI AF-shaped export: `elements.csv`, `attributes.csv`) into Lattice |
-| `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24, their 126 tags and the two pumpers' routes |
+| `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24, their 153 tags, 27 of them alarms of the control system, and the two pumpers' routes |
 | `sigint/assets.yaml` | Which Lattice elements Sigint watches, and their limits |
 | `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal) |
 | `seer/lessons.yaml` | The lesson about GLC trips Seer starts with |
@@ -44,7 +48,8 @@ sigint/.venv/bin/python relay/drill/gas-lift/drill.py   # starts NATS :4223 and 
 Each run starts from a fresh state folder and onboards the field first: every piece's kinds to Relay, the field's
 ontology and register to Lattice, the GLC lesson to Seer, the assets and alarm records to Sigint. It replays the day
 shifted to end now, and checks every hop: the alerts on Relay, the 24 that name the trip as
-their cause, one case and one page for all 25, the operator accepting it in Conn, Sigint's labels, Seer's brief from
+their cause, one case and one page for all 25, the three alarms that the control system and Sigint both raise joining the case
+that has them already, the operator accepting it in Conn, Sigint's labels, Seer's brief from
 the field's lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
 the cases closing as the header recovers, an alarm held back by its own well's workover while two others ring, and an alarm on a well added to a route and one with Lattice stopped each ringing
 someone. Lines marked `!` are findings, not failures. `--report out.json`

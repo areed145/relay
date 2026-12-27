@@ -2,12 +2,12 @@
 # only alarms open cases in Dispatch and page the on-call operator. Sigint reads it from SIGINT_ALARMS.
 #
 # One compressor trip raises all three of these at once: the unit, the header it feeds, and every well on the header.
-# The records can say what an alarm means, but not that a well's alarm is a consequence of an open trip upstream:
-# that is left to whoever triages (they merge each well's case into the trip's).
+# The control system has its own alarm for a trip and for a well's low casing. A record that lists both ways to see one alarm
+# makes them one: whichever comes second joins the first one's case.
 targets: {low: 80, normal: 15, high: 5}
 records:
   - id: compressor-trip
-    match: {monitor: "limits:speed", asset: "glc-?"}
+    match: {monitor: ["limits:trip", "limits:speed"], asset: "glc-?"}   # the control system's alarm, or the readings
     summary: "{name} tripped"
     cause: A shutdown on the unit's panel (high discharge temperature, vibration, low suction), or a power loss
     consequence: The injection header loses a third of its gas; every well on it loses lift and production falls
@@ -23,7 +23,7 @@ records:
     response: Find which unit or line is short of gas; restart or isolate it
     respond_within: 1h
   - id: well-lift-low                          # a well in workover or shut in has no lift to lose
-    match: {monitor: "limits:casing_p", asset: "gl-*"}
+    match: {monitor: ["limits:casing_p", "limits:casing_low"], asset: "gl-*"}
     summary: "{name} casing pressure is low"
     cause: The header is short of gas, the injection choke has frozen (hydrate), or an unloading valve is stuck open
     consequence: The well lifts less liquid, or dies

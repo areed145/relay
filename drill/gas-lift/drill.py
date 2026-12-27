@@ -5,7 +5,8 @@
 It starts the field's stack from nothing (drill/kit), onboards it (every piece's kinds to Relay, the field's ontology
 and asset register to Lattice, the lesson about GLC trips to Seer, the assets and alarm records to Sigint), then
 replays the field's recorded history (``data/historian.csv.gz``: 24 wells polled every ~15 minutes and a three-unit
-compression station) through the real pieces, shifted so that it ends now. Compressor unit B trips for four hours;
+compression station) through the real pieces, shifted so that it ends now. The field's own control system runs beside it,
+simulated, and raises alarms of its own, which Relay reads over OPC UA. Compressor unit B trips for four hours;
 the injection header loses pressure, and every well on it loses casing pressure. GL-07 already has a fault of its own
 (an unloading valve stuck open since the day before), so one well alarm is real and must not be swept up.
 
@@ -16,8 +17,10 @@ What it checks, in order:
 2. Before the trip: GL-07's low casing pressure opens an alarm, a case, a page; kim, the pumper who has the north route
    that Lattice says GL-07 is on, accepts it in Conn and Seer briefs it, without the lesson about trips, because nothing upstream
    is wrong.
-3. The trip: unit B, the header and 23 more wells alarm. Sigint names the trip in the other 24, so Dispatch opens one
-   case, sends one page, and lists the 24 on it. GL-07's alarm is older than the trip and keeps its own case.
+3. The trip, which the control system raises: unit B, the header and 23 more wells alarm. Sigint names the trip in the other
+   24, so Dispatch opens one case, sends one page, and lists the 24 on it. GL-07's alarm is older than the trip and keeps its
+   own case. Sigint sees unit B stop too, and the control system has alarms at GL-07 and GL-08 too: each is the same alarm
+   again, in the case that has it, and rings nobody.
 4. The operator accepts the trip in Conn; nobody merges anything. Sigint labels the trip ``true`` and counts the rest
    as consequential. Conn's case page lists the 24 in one block and one line of the timeline.
 5. Seer briefs the trip from the field's lessons, on the trip's chain, and Conn shows what it answered.
@@ -26,7 +29,7 @@ What it checks, in order:
    correlation, so Conn's case page shows alert, case, answer and command as one chain.
 7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case after the last one, and GL-07's
    stays open.
-8. The field's control system comes up, simulated: Relay reads its 126 tags over OPC UA, with their unit, quality and time.
+8. Relay reads the control system's 153 tags over OPC UA, with their unit, quality and time.
    GL-20's radio fails and sends what it had stored when it is back; the link to the whole control system drops and catches up,
    each value once and at its own time. Nothing asked the control system to change anything.
 9. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
@@ -53,8 +56,12 @@ sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
 import af_register  # noqa: E402
 from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
 
+from relay.bridges.influxdb import HistorianRoute  # noqa: E402
+
 TRIP_UNIT = "glc-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
+BOTH = "GL-08"  # a well on the header at which the control system has an alarm too
+TRIP_TAG = "GLC.unit_B_trip"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -87,8 +94,31 @@ def drill(s: Stack) -> int:
     at = {k: pd.Timestamp(v) + shift for k, v in {"trip": "2026-02-10 07:00", "after": "2026-02-10 09:30"}.items()}
     log = sg.log
 
+    known = pd.read_csv(s.dir / "register" / "attributes.csv")
+    alarm_tags = sorted(known[known["measurement"] == "alarm"]["tag"])
+
+    def alarms_say(*rows: tuple[str, bool, pd.Timestamp]) -> None:
+        """The control system raises or clears its own alarms, and Relay carries them."""
+        s.tags_say(*({"tag": t, "value": on, "at": when.tz_localize("UTC").isoformat()} for t, on, when in rows))
+        want = {(t, on) for t, on, _ in rows}
+        until("Relay to carry the control system's alarms", lambda: want <= {(t, on) for t, on, _ in alarms_carried()}, 60)
+
+    def alarms_carried() -> list[tuple[str, bool, pd.Timestamp]]:
+        """What Relay carried of the control system's alarms, each at the time it changed there."""
+        q = {"subject": "scada.northfield.tag.changed", "limit": 1000}
+        rows = [m["data"] for m in http.get(f"{s.url('relay')}/api/messages", params=q).json()]
+        said = {(d["tag"], d["value"], d["changed"]) for d in rows if d["tag"] in alarm_tags and d["value"] is not None}
+        return [(t, on, pd.Timestamp(when).tz_convert("UTC").tz_localize(None)) for t, on, when in said]
+
     def replay(start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
-        return sg.replay(data, start, end)
+        """The recorded readings, and the control system's alarms as Relay's historian bridge would have written them."""
+        route = HistorianRoute("scada.*.tag.changed", value="value")
+        told = pd.DataFrame([(t, route.number(on), when) for t, on, when in alarms_carried()], columns=["tag", "value", "time"])
+        wide = told.pivot_table(index="time", columns="tag", values="value", aggfunc="last")
+        return sg.replay(data.join(wide, how="outer"), start, end)
+
+    alarms_say(*((t, False, data.index[0]) for t in alarm_tags))
+    step(f"Relay reads {len(alarm_tags)} alarms of the field's own control system, all off, and writes nothing there")
 
     # -- 2. before the trip: GL-07's own fault ------------------------------------------------------------------------
     section("Before the trip: GL-07's unloading valve is stuck open")
@@ -141,10 +171,17 @@ def drill(s: Stack) -> int:
         """What rang since, apart from kim's own step on GL-07, which opened as Seer finished and may still be on its way."""
         return [p for p in s.pager.rings(pages_before) if gl07_case["id"] not in json.dumps(p)]
 
+    speed, casing = data["GLC.unit_B_speed"].dropna(), data[f"{BOTH}.casing_p"].dropna()
+    stopped = speed[(speed.index >= at["trip"]) & (speed < 300)].index
+    low_at = casing[(casing.index >= at["trip"]) & (casing < 920)].index
+    alarms_say((TRIP_TAG, True, stopped[0]), (f"{BOTH}.casing_low", True, low_at[0]), ("GL-07.casing_low", True, low_at[0]))
+    step(f"The control system raised unit B's trip, and later low casing at {BOTH} and GL-07; Relay carried all three")
     t_flood = time.time()
     new = replay(at["trip"], at["after"])
-    opened = sorted(new, key=lambda e: pd.Timestamp(e.start))
+    again = {(e.asset, e.monitor): e for e in new if e.same_as}  # one alarm, seen a second way
+    opened = sorted((e for e in new if not e.same_as), key=lambda e: pd.Timestamp(e.start))
     by_asset = {e.asset: e for e in opened}
+    assert len(by_asset) == len(opened), [(e.asset, e.monitor) for e in opened]
     assert TRIP_UNIT in by_asset and "glc" in by_asset, sorted(by_asset)
     swept = sorted(k for k in by_asset if k.startswith("gl-"))
     assert OWN_FAULT not in by_asset, "GL-07's alert was already open: it carries on, it doesn't open again"
@@ -155,6 +192,8 @@ def drill(s: Stack) -> int:
     )
     per10 = pd.Series(1.0, index=sorted(pd.Timestamp(e.start) for e in opened)).rolling("10min").sum()
     trip_alert = by_asset[TRIP_UNIT]
+    assert trip_alert.monitor == "limits:trip", trip_alert.monitor
+    step("The trip's alert is the control system's own alarm")
     knock_on = {k: e for k, e in by_asset.items() if k != TRIP_UNIT}
     assert len(knock_on) == 24, sorted(knock_on)
     assert trip_alert.consequence_of is None, trip_alert.consequence_of
@@ -162,16 +201,25 @@ def drill(s: Stack) -> int:
     assert not astray, f"relay#98: alerts that don't name the trip: {astray}"
     assert log.get(gl07.id).consequence_of is None, "GL-07's fault is older than the trip"
     step(f"The other {len(knock_on)} name the trip in consequence_of; GL-07's doesn't")
+    twice = {a: next(e for (x, _), e in again.items() if x == a) for a in (TRIP_UNIT, BOTH.lower(), OWN_FAULT)}
+    assert len(again) == 3, sorted(again)
+    assert [e.same_as for e in twice.values()] == [trip_alert.id, by_asset[BOTH.lower()].id, gl07.id]
+    assert twice[OWN_FAULT].consequence_of == gl07.id, "GL-07's fault isn't the trip's, whoever sees it"
+    step(f"Unit B, {BOTH} and GL-07 were seen by both systems: the second alert of each says it is the same alarm")
     trip = case_for(trip_alert.id, 60)
 
     def trip_case() -> dict[str, Any]:
         return s.case(trip["id"])
 
-    held = until("the knock-ons to join the trip's case", lambda: (c := trip_case()) and len(c["alerts"]) == 25 and c, 60)
+    held = until("the knock-ons to join the trip's case", lambda: (c := trip_case()) and len(c["alerts"]) == 27 and c, 60)
     assert {a["id"] for a in held["alerts"] if a["joined"] == "grouped"} == {e.id for e in knock_on.values()}
+    assert {a["id"] for a in held["alerts"] if a["joined"] == "same"} == {twice[TRIP_UNIT].id, twice[BOTH.lower()].id}
+    own = until("GL-07's second alert to join its case", lambda: (c := s.case(gl07_case["id"])) and len(c["alerts"]) == 2 and c)
+    assert [(a["id"], a["joined"]) for a in own["alerts"]] == [(gl07.id, "opened"), (twice[OWN_FAULT].id, "same")]
     new_cases = [c for c in cases() if c["id"] != gl07_case["id"]]
     assert [c["id"] for c in new_cases] == [trip["id"]], [c["title"] for c in new_cases]
-    step(f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alerts joined it")
+    step(f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alarms joined it, "
+         "with what was seen twice; GL-07's second alert is in GL-07's own case")
     reached = [x["name"] for x in held["impact"]]
     fed_names = {e["name"] for e in fed}
     assert fed_names <= set(reached), reached
@@ -187,6 +235,7 @@ def drill(s: Stack) -> int:
     report["pages"] = len(flood_pages)
     report |= {
         "alerts": len(opened),
+        "seen_by_both_systems": len(again),
         "cases": len(new_cases),
         "worst_10min_alarms": int(per10.max()),
         "plant_minutes_first_to_last": round((last - first).total_seconds() / 60),
@@ -208,9 +257,9 @@ def drill(s: Stack) -> int:
     step(f"Sigint labelled the trip true and counts the {consequential} others as consequential; nobody merged a case")
     report["merges_by_hand"] = 0
     tc = trip_case()
-    assert tc["occurrences"] == len(knock_on) + 1, tc["occurrences"]
+    assert tc["occurrences"] == len(knock_on) + 3, tc["occurrences"]
     g7 = http.get(f"{s.url('dispatch')}/cases/{gl07_case['id']}").json()
-    assert g7["state"] == "open" and g7["triage"] == "accepted" and len(g7["alerts"]) == 1
+    assert g7["state"] == "open" and g7["triage"] == "accepted" and len(g7["alerts"]) == 2
     step(f"The trip's case counts {tc['occurrences']} occurrences; GL-07's case is still its own ({g7['state']})")
 
     # -- 5. Seer's brief ------------------------------------------------------------------------------------------------
@@ -303,23 +352,25 @@ def drill(s: Stack) -> int:
 
     # -- 7. recovery ----------------------------------------------------------------------------------------------------
     section("The header recovers")
+    runs = speed[(speed.index > stopped[-1])].index[0]
+    alarms_say((TRIP_TAG, False, runs), (f"{BOTH}.casing_low", False, casing[casing.index > low_at[-1]].index[0]))
     waiting: list[str] | None = None  # the knock-ons still open when the trip itself cleared
     t = at["after"]
     while t < data.index[-1]:  # in 15 minute polls, as Sigint would read the historian
         replay(t, t + pd.Timedelta(minutes=15))
         t += pd.Timedelta(minutes=15)
-        if waiting is None and log.get(by_asset[TRIP_UNIT].id).open is False:
-            waiting = sorted(e.asset for e in log.all() if e.open and e.asset != OWN_FAULT)
+        if waiting is None and not any(log.get(e.id).open for e in (trip_alert, twice[TRIP_UNIT])):
+            waiting = sorted({e.asset for e in log.all() if e.open and e.asset != OWN_FAULT})
             if waiting:  # relay#99: the case holds its knock-ons and waits for the last one
                 never("the trip's case to close while its wells are still low", lambda: trip_case()["state"] != "open", 3)
                 step(f"Unit B runs again; the trip's case stays open for the {len(waiting)} wells still recovering")
     replay(t, None)
-    still = sorted(e.asset for e in log.all() if e.open)
+    still = sorted({e.asset for e in log.all() if e.open})
     assert still == [OWN_FAULT], still
     step(f"Sigint closed every alert but GL-07's: open now {still}")
     closed = until("Dispatch to close the trip's case", lambda: (c := trip_case())["state"] != "open" and c)
     alerts = (closed.get("data") or {}).get("_alerts") or {}
-    assert closed["state"] == "closed" and len(alerts) == len(knock_on) + 1 and set(alerts.values()) == {"cleared"}, (
+    assert closed["state"] == "closed" and len(alerts) == len(knock_on) + 3 and set(alerts.values()) == {"cleared"}, (
         closed["state"],
         alerts,
     )
@@ -335,8 +386,7 @@ def drill(s: Stack) -> int:
     # -- 8. the control system -------------------------------------------------------------------------------------------
     section("Relay reads the field's control system")
     now = pd.Timestamp.now(tz="UTC").floor("ms")
-    known = set(pd.read_csv(s.dir / "register" / "attributes.csv")["tag"])  # the facility's rates come from its own books
-    readings = {t: float(v) for t, v in data.ffill().iloc[-1].items() if t in known}
+    readings = {t: float(v) for t, v in data.ffill().iloc[-1].items() if t in set(known["tag"])}  # not the facility's rates
     s.tags_say(*({"tag": t, "value": v, "at": (now - pd.Timedelta("5min")).isoformat()} for t, v in readings.items()))
 
     def tags() -> dict[str, dict[str, Any]]:
@@ -354,6 +404,7 @@ def drill(s: Stack) -> int:
         has = tags().get(tag) or {}
         return has if all(has.get(k) == v for k, v in want.items()) else None
 
+    readings |= {t: t == "GL-07.casing_low" for t in alarm_tags}  # as the control system left them
     until("every tag's last value", lambda: {t: c["value"] for t, c in tags().items()} == readings, 60)
     has = tags()
     assert all(c["quality"] == "good" and c["attributes"]["status"] == "Good" for c in has.values()), has

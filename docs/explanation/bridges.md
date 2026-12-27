@@ -123,6 +123,10 @@ state:
 
 `state.routes` replaces the default, so a site with Home Assistant too lists both.
 
+**The control system's own alarms** are tags too, true while the alarm stands. List them in `nodes` like the others, and Sigint makes the
+alert ([decision 20](decisions/0020-a-control-systems-alarm-is-a-reading.md)). A system that can only post them can use a [webhook](#webhooks) with
+the kind `scada.tag.changed`: a `tag`, and a `value` that is true or false.
+
 **When the link drops.** The source goes offline, and its last values read as `uncertain`. Each time the bridge connects, it reads from
 the server's own history what each tag did since the last value that went out, oldest first, back to `catch_up`. The
 source is online once every tag is caught up. After a restart, the last values say where to go on.
@@ -162,7 +166,7 @@ What it can't do:
 - A stretch of history that still waits to be read when Relay restarts isn't read any more.
 - A device whose clock is more than a minute fast loses what it measured while the link was down.
 - A tag that is bad when Relay restarts may miss the values its radio stored before that.
-- It reads values only. The control system's own alarms are undecided ([#347](https://github.com/areed145/relay/issues/347)).
+- It reads values only. An alarm that has no tag, only an OPC UA condition or a line in a journal, isn't read yet ([#412](https://github.com/areed145/relay/issues/412)).
 - A tag that is a well's [operating mode](state.md#operating-modes) needs `of` with the well's id ([#378](https://github.com/areed145/relay/issues/378)).
 
 ## Webhooks
@@ -204,7 +208,7 @@ through a durable consumer, so a historian that was down catches up, and writes 
 ```
 
 Each point is tagged with `site`, `ref`, `entity` (the first Lattice id), `unit` and `quality`, and stamped with the
-envelope's `time`. A value that isn't a number is skipped, unless the route's `values` names the number that word
+envelope's `time`. True and false are written as 1 and 0. Any other value that isn't a number is skipped, unless the route's `values` names the number that word
 stands for. Quote `"on"` and `"off"`: YAML reads them as true and false otherwise, and the bridge refuses to start.
 `words` is for a state made of several words in any order, such as a UPS's: the first word listed that the state has
 gives the number.

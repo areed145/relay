@@ -54,7 +54,7 @@ triggers:
     triage: true
     feedback: data.alert_id
     group_by: data.root_entity      # a knock-on, as Sigint marks it, joins its root's case
-    window: 4h
+    window: 4h                      # one that Sigint marks same_as another joins that one's case, however old
     areas:                          # an alarm at a well rings the pumper whose route it is on
       hierarchy: routes
       roles:
