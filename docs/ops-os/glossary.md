@@ -326,7 +326,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.task.escalated` | Dispatch | A task ran past its SLA | Built |
 | `work.task.marked` | Dispatch | Something its holder should know was put on a task | Built |
 | `work.page.requested` | Dispatch | Someone has to be told, by name and in these words | Built |
-| `work.page.updated` | Dispatch | An unanswered page says something new, without a sound | Built |
+| `work.page.updated` | Dispatch | A page says something new or is taken away, without a sound | Built |
 | `work.page.cleared` | Dispatch | The alarm cleared before anyone answered its page | Built |
 | `work.page.unrouted` | Dispatch | Nobody holds any role a page could go to | Built |
 | `work.rota.overridden` | Dispatch | Someone was put on call for a while in place of the rota | Built |

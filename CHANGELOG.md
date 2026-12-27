@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.
+- A copy of a shared file that differs from its source turns Relay's *Dev kit* workflow red (#439), each night and when a source changes: the
+  sign-in check, the terminal's files and the rest of what `tools/sync_devkit.py` writes. Before, only a check by hand noticed.
 - The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units
   `startable` (#76). Both drills check it, and the words are in the glossary. They need Lattice's main: update Lattice before loading
   `drill/freezer/lattice/home.yaml` again.
@@ -214,6 +216,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The shift-change drill lets the night shift's old page be taken off their phones (#445). It took that for a page.
 - The glossary's *priority* says whose it is: an alarm record's for its alarm, Dispatch's for a case and its steps (areed145/sigint#151).
 - The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).
 - `work.case.opened` in `examples/kinds/work.yaml` has `impact_truncated`: whether a case affects more things than the 500 that Lattice lists (#349).

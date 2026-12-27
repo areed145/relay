@@ -79,6 +79,9 @@ python tools/sync_devkit.py --siblings           # write the kit into the seven 
 python tools/sync_devkit.py --siblings --check   # exit 1 if any repo has drifted
 ```
 
+Relay's *Dev kit* workflow runs that check on the seven `main` branches every night and when a source changes. After a change to a source,
+merge the copy in each piece; the workflow is red until its next run after that, which you can also start by hand.
+
 To set up a machine with all seven, see [Work on all seven repos](how-to/workspace.md).
 
 | Part | What it gives |
