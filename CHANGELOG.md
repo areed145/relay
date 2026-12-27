@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- How Ops OS takes in the alarms that a field's control system raises (#347), in decision 20: each is a tag that is true while it stands, Sigint
+  makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
+  false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
+  control system, and three alarms that both systems raise ring once each.
 - An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
   enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`

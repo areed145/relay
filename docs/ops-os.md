@@ -233,10 +233,13 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 
 | Piece | Reads | Does |
 |---|---|---|
-| Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. It still publishes every alert. |
-| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects |
+| Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. One alarm seen two ways, by a limit and by the site's control system, is `same_as` the first. It still publishes every alert. |
+| Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects. One that is `same_as` another joins that one's case |
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too, and was by the time this case began |
 | Conn | Dispatch: the case's `alerts` and `impact`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer |
+
+A control system's own alarm takes the same path, as a tag that is true while it stands: Relay reads it, the historian keeps it, and Sigint makes the
+alert ([decision 20](explanation/decisions/0020-a-control-systems-alarm-is-a-reading.md)).
 
 Why it is split this way, and what it can't tell, is in
 [One failure is one case](explanation/decisions/0002-one-failure-one-case.md).

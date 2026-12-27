@@ -24,11 +24,13 @@ consumer, so a historian that was down catches up, and writes InfluxDB line prot
           unit: unit
 
 Each point is tagged with ``site``, ``ref``, ``entity`` (the first Lattice id), ``unit`` and ``quality``, and stamped
-with the envelope's ``time`` (when it was measured, not when it arrived). A value that isn't a number is skipped,
-unless the route's ``values`` says which number the word stands for; quote ``"on"`` and ``"off"``, or YAML reads them as
-true and false. ``words`` does the same for a state made of several words in any order, by the first of its own that is
-one of them: with ``words: {OB: 0, OL: 1}`` a UPS that says ``ALARM OB DISCHRG RB`` is 0. A state that neither names, such
-as ``unavailable``, is still skipped.
+with the envelope's ``time`` (when it was measured, not when it arrived). True and false, such as an alarm of a
+control system, are written as 1 and 0. Any other value that isn't a number is skipped, unless the route's ``values``
+says which number the word stands for; quote ``"on"`` and ``"off"``, or YAML reads them as true and false. ``words``
+does the same for a state made of several words in any order, by the first of its own that is one of them: with
+``words: {OB: 0, OL: 1}`` a UPS that says ``ALARM OB DISCHRG RB`` is 0. A state that neither names, such as
+``unavailable``, is still skipped.
+
 TimescaleDB and others are other bridges of the same shape.
 """
 
@@ -81,6 +83,8 @@ class HistorianRoute:
 
     def number(self, raw: Any) -> float | None:
         """The number ``raw`` is, or stands for."""
+        if isinstance(raw, bool):
+            return float(raw)
         if isinstance(raw, str):
             if raw in self.values:
                 return self.values[raw]

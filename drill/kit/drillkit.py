@@ -793,9 +793,9 @@ def measured(s: Stack) -> None:
     book = s.sigint.sink.book
 
     def went_off() -> int:
-        """The alarms so far: a drill may replay hours that are still to come."""
+        """The alarms so far, one that two systems raise once: a drill may replay hours that are still to come."""
         now = pd.Timestamp.now(tz="UTC")
-        told = [e for e in s.sigint.log.all() if e.sent and told_at(e) <= now]
+        told = [e for e in s.sigint.log.all() if e.sent and not e.same_as and told_at(e) <= now]
         return sum(
             book.classify(asset=e.asset, monitor=e.monitor, entity=e.entity, name=e.name)["class"] == "alarm" for e in told
         )

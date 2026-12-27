@@ -16,8 +16,10 @@ assets:
   - select: {kind: compressor, part_of: af_element=northfield/GLC}
     id: "{name}"
     limits:
-      speed: {low: 300, on_delay: 2min}             # stopped: a trip
+      trip: {high: 0.5, holds: true}                # the control system's own alarm: on until it clears
+      speed: {low: 300, on_delay: 2min}             # and Sigint's, from the readings: stopped is a trip too
   - select: {kind: well, lift_gas_from: af_element=northfield/GLC}
     id: "{name}"
     limits:
+      casing_low: {high: 0.5, holds: true}          # the control system's alarm
       casing_p: {low: 920, on_delay: 30min}         # lift gas pressure at the casing
