@@ -1,0 +1,14 @@
+# Dispatch for the side-by-side drill on one machine: the home's node, with a throwaway store.
+site: lake
+service: dispatch
+store: "sqlite:///${STATE}/dispatch.db"
+nats: {servers: ["nats://127.0.0.1:4230"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 9100}
+on_call:
+  timezone: America/Chicago
+paging:
+  batch: 1s
+  sweep: 1s
+  settle: 1s
+lattice: {url: "http://127.0.0.1:9095", namespace: home}

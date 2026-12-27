@@ -1,0 +1,205 @@
+"""The side-by-side drill: a house, an oilfield and an airport on one set of pieces, and nothing of one reaches another.
+
+    sigint/.venv/bin/python relay/drill/side-by-side/drill.py        # starts the stack, onboards all three, runs, stops
+
+The house is real. The oilfield and the airport are exercises, onboarded from the gas lift and tower drills' own folders, and ana
+at the tower is a real person taking part. Every other drill has the pieces to itself, so none sees what one project does to
+another.
+
+1. An exercise in the house's own project is refused before anything is sent.
+2. An alarm in each project opens one case, under its own project's process.
+3. Adam's phone rings for the house and nothing else. The airport's page rings ana and says "Exercise:". The oilfield's people
+   are made up, so their page rings nobody: not the phone for everyone either.
+4. ana's command at the airport is pending under the airport's policy, and nobody of the oilfield's or the house's may approve it.
+   jo's at the oilfield is pending under the oilfield's.
+5. The oilfield's alarm clears and it is taken away. The house and the airport are as they were, and the house's next
+   alarm rings Adam.
+
+Exit 0 when every step passed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+from drillkit import ONBOARD, TOKEN, Sigint, Stack, args, ended, onboard, section, step, until  # noqa: E402
+
+FIELD, TOWER = HERE.parent / "gas-lift", HERE.parent / "tower"
+
+
+class Exercise(onboard.Site):
+    """Another drill's site, said to be an exercise as its ``site.yaml`` would say it."""
+
+    def __init__(self, folder: Path, taking_part: list[str]) -> None:
+        super().__init__(folder)
+        self.spec |= {"exercise": True, "taking_part": taking_part}
+        self._exercise()
+
+    def setup(self, piece: str) -> dict[str, Any]:
+        """Its names, made the node's only ones: two projects can't yet use the same one (relay#454)."""
+        body = super().setup(piece)
+        if piece != "dispatch":
+            return body
+        for rule in [*body["triggers"], *body["paging"]["events"]]:
+            rule["name"] = f"{self.site}-{rule['name']}"
+        renamed: dict[str, Any] = _rename(body, "on-call", f"{self.site}-on-call")
+        return renamed
+
+
+def _rename(value: Any, old: str, new: str) -> Any:
+    if isinstance(value, dict):
+        return {_rename(k, old, new): _rename(v, old, new) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_rename(v, old, new) for v in value]
+    return new if value == old else value
+
+
+def main(argv: list[str] | None = None) -> int:
+    with Stack(HERE, args(__doc__, argv)) as s:
+        s.onboard()
+        return drill(s)
+
+
+def _send(s: Stack, site: onboard.Site) -> None:
+    urls = {p: s.url(p) for p in ("relay", "lattice", "dispatch", "helm", "sigint", "seer")}
+    done = onboard.Onboarding(site, urls, {"helm": ONBOARD, "sigint": TOKEN}, lambda line: None).run()
+    assert not done.warnings, done.warnings
+    step(f"{site.site} is onboarded as an exercise, in the project {site.ns}")
+
+
+def _one(found: list[Any], asset: str) -> Any:
+    assert [e.asset for e in found] == [asset], [(e.asset, e.monitor) for e in found]
+    return found[0]
+
+
+def _setups(s: Stack, piece: str) -> dict[str, Any]:
+    return {x["site"]: x for x in s.http.get(f"{s.url(piece)}/api/setups").json()}
+
+
+def drill(s: Stack) -> int:
+    http, pager, report = s.http, s.pager, s.report
+    assert s.sigint
+    s.sigint.close()  # it is opened again below, once Sigint knows all three sites' things
+
+    # -- 1. three projects ---------------------------------------------------------------------------------------------
+    section("An oilfield and an airport beside the house")
+    field, tower = Exercise(FIELD, []), Exercise(TOWER, ["ana"])
+    tokens = {"helm": ONBOARD, "sigint": TOKEN}
+    shares = Exercise(TOWER, [])
+    shares.ns = s.ns
+    try:
+        onboard.Onboarding(shares, {p: s.url(p) for p in onboard.PIECES}, tokens, lambda line: None).run()
+    except onboard.OnboardError as e:
+        step(f"An exercise in the house's own project is refused: {e}")
+    else:
+        raise AssertionError("an exercise was let into the house's project")
+    _send(s, field)
+    _send(s, tower)
+    assert set(http.get(f"{s.url('dispatch')}/api/info").json()["setups"]) == {"lake", "northfield", "harbor"}
+    sg = s.sigint = Sigint(s)
+
+    # -- 2. an alarm in each -------------------------------------------------------------------------------------------
+    section("One alarm in each project")
+    now = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=2)  # the last alarm comes after it
+    kitchen = sg.registry.get("lake-kitchen")
+    assert kitchen is not None
+
+    def cold(start: pd.Timestamp) -> Any:
+        """The house's kitchen, warm and then below 60 °F for longer than the alarm waits."""
+        times = pd.date_range(start, periods=95, freq="1min")
+        frame = pd.DataFrame({kitchen.tags["temperature"]: [68.0] * 70 + [57.0] * 25}, index=times)
+        sg.replay(frame.iloc[:70], None, None)  # more than an hour warm, or Sigint takes it for the same alarm
+        return _one(sg.replay(frame.iloc[70:], None, None), "lake-kitchen")
+
+    lake = cold(now - pd.Timedelta(hours=6))
+    span = pd.date_range(now - pd.Timedelta(minutes=50), periods=45, freq="1min")
+    well = _one(sg.replay(pd.DataFrame({"GL-16.casing_p": 700.0}, index=span), None, None), "gl-16")
+    airport = Stack(TOWER, argparse.Namespace(state=str(s.state / "tower"), clock=None, keep=False, report=None)).history(now)[0]
+    slope = _one(sg.replay(airport, None, airport.index[0] + pd.Timedelta(minutes=7)), "gs-28r")
+    cases = {e.id: s.case_for(e.id) for e in (lake, well, slope)}
+    time.sleep(5)  # anything another project's rules made of these would be here by now
+    everything = s.cases()
+    assert len(everything) == 3, [(c["title"], c["process"]) for c in everything]
+    assert cases[well.id]["process"] == "lift-gas-alarm" and cases[slope.id]["process"] == "facility-alarm", cases
+    assert cases[lake.id]["process"] in ("alarm", "kitchen-cold"), cases[lake.id]["process"]
+    step("Three alarms, three cases, each under its own project's process: " + "; ".join(c["title"] for c in cases.values()))
+    marked = {eid: bool(s.case(c["id"])["exercise"]) for eid, c in cases.items()}
+    assert marked == {lake.id: False, well.id: True, slope.id: True}, marked
+    step("The oilfield's and the airport's say they are exercises, and the house's doesn't")
+
+    # -- 3. who heard --------------------------------------------------------------------------------------------------
+    section("Whose phone rang")
+    until("Adam's page", lambda: pager.about(cases[lake.id]["id"]), 15)
+    until("ana's page", lambda: pager.about(cases[slope.id]["id"]), 15)
+    heard = {p["service"]: p for p in pager.pages}
+    assert set(heard) == {"adams_phone", "anas_phone"}, [(p["service"], p["title"]) for p in pager.pages]
+    assert all(cases[lake.id]["id"] in str(p) for p in pager.pages if p["service"] == "adams_phone"), pager.pages
+    assert not heard["adams_phone"]["title"].startswith("Exercise"), heard["adams_phone"]
+    assert heard["anas_phone"]["title"].startswith("Exercise: ") and not heard["anas_phone"]["quiet"], heard["anas_phone"]
+    step(f"Adam's, for '{heard['adams_phone']['title']}'; ana's, for '{heard['anas_phone']['title']}'")
+    step("The oilfield's page went to nobody: its people are made up, and the phone for everyone stayed quiet")
+
+    # -- 4. a command at the airport -----------------------------------------------------------------------------------
+    section("A command at the airport")
+    r = http.get(f"{s.url('lattice')}/api/ns/airfield/lookup", params={"ref": "element=harbor/GS-28R"})
+    cmd = s.request(r.json()["entities"][0], "navaid.transfer", "ana", "the glide slope walked", cases[slope.id], to="standby")
+    assert cmd["state"] == "pending" and cmd["policy"] == "navaid-transfer" and cmd["site"] == "harbor", cmd
+    step(f"ana's transfer waits for the airport's tech ops, under '{cmd['policy']}'")
+    for outsider in ("sam", "adam"):  # the oilfield's control room supervisor, and who has every role at the house
+        r = s.act("approve_command", cmd["id"], outsider)
+        assert r.status_code >= 400 and s.command(cmd["id"])["state"] == "pending", (outsider, r.status_code, r.text)
+    step("Neither the oilfield's supervisor nor Adam may approve it")
+    s.act("approve_command", cmd["id"], "dee").raise_for_status()
+    assert (done := s.settled(cmd["id"]))["state"] == "succeeded", done
+    step("dee, the airport's tech ops, approves it, and it runs on the exercise's own adapter")
+
+    section("A command at the oilfield")
+    r = http.get(f"{s.url('lattice')}/api/ns/field/lookup", params={"ref": "af_element=northfield/GLC-C"})
+    cmd = s.request(r.json()["entities"][0], "compressor.start", "jo", "tripped", cases[well.id])
+    assert cmd["state"] == "pending" and cmd["policy"] == "compressor-start" and cmd["site"] == "northfield", cmd
+    step("jo's start of a compressor waits for the oilfield's control room, though its equipment is on routes as well")
+    s.act("reject_command", cmd["id"], "sam", note="only a drill").raise_for_status()
+
+    # -- 5. one is taken away ------------------------------------------------------------------------------------------
+    section("The oilfield is taken away")
+    r = httpx.delete(f"{s.url('dispatch')}/api/setups/northfield", timeout=30)
+    assert r.status_code == 409, r.text
+    step("Dispatch won't let go of it while its case is open")
+    fine = pd.date_range(span[-1] + pd.Timedelta(minutes=1), now, freq="1min")
+    sg.replay(pd.DataFrame({"GL-16.casing_p": 1150.0}, index=fine), None, None)
+    until("the well's case to close", lambda: s.case(cases[well.id]["id"])["state"] == "closed", 20)
+    step("GL-16's pressure comes back, and its case closes")
+    before = {p: _setups(s, p) for p in ("dispatch", "helm")}
+    for piece, path, headers in (
+        ("sigint", "/ops", {"X-API-Key": TOKEN}),
+        ("dispatch", "/api", {}),
+        ("helm", "/api", {"Authorization": f"Bearer {ONBOARD}"}),
+    ):  # as the onboarding tool's caller, which may
+        httpx.delete(f"{s.url(piece)}{path}/setups/northfield", headers=headers, timeout=30).raise_for_status()
+    for piece, had in before.items():
+        assert _setups(s, piece) == {k: v for k, v in had.items() if k != "northfield"}, piece
+    n = len(pager.pages)
+    sg.reread()
+    again = cold(now + pd.Timedelta(minutes=10))
+    case = s.case_for(again.id)
+    until("Adam's page", lambda: pager.about(case["id"], n), 15)
+    assert {p["service"] for p in pager.pages[n:]} == {"adams_phone"}, pager.pages[n:]
+    step("The house and the airport kept their setups as they were, and the house's next alarm rang Adam and nobody else")
+
+    report["cases"] = len(s.cases())
+    ended(s)
+    print("The side-by-side drill works.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,4 +1,7 @@
 # What northfield adds to Helm, sent over its API: PUT /api/setups/northfield.
+# Where its things are in Lattice, for a node whose own project is another: what the field itself is there, and what leads up to it
+place: af_site=northfield
+hierarchy: equipment
 roles:
   jo:  [operator]
   sam: [control-room]

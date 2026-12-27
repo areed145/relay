@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
   pump has is refused by name (#81).
+- The side-by-side drill (#458): a house, an oilfield and an airport on one set of pieces, with an alarm in each. It checks that every alarm opens one
+  case and pages only its own project, that an exercise rings nobody who isn't taking part, and that one project can be taken away.
 - A site can say it isn't real (#455): `exercise: true` and `taking_part` in `site.yaml`, which `tools/onboard.py` passes on to Dispatch and Helm.
   The notify bridge sends a page marked `exercise` only to the people it names, never to `everyone`.
 - A synthetic site's crew can share a case (#472): a step waits for the role it is for, and whoever is paged about a late step looks at the case

@@ -1,0 +1,9 @@
+# The lake house, whose node it is: the freezer drill's own files.
+site: lake
+lattice:
+  namespace: home
+  ontology: ../freezer/lattice/home.yaml
+  loader: ../freezer/ha_registry.py
+  register: ../freezer/sample/ha-lake
+dispatch: ../freezer/setup/dispatch.yaml
+sigint: {assets: ../freezer/sigint/assets.yaml, alarms: ../freezer/sigint/alarms.yaml}

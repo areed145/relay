@@ -1,4 +1,4 @@
-# Drills: one loop, six kinds of site
+# Drills: one loop, six kinds of site, and three at once
 
 Each drill runs Ops OS end to end on one machine, on a site of its own, from an empty state,
 and replays a recorded fault through them. Six sites, chosen so that each tests something different rather than the
@@ -12,6 +12,7 @@ same loop in a new setting:
 | [`outage/`](outage/README.md) | Two houses (`lake` hub, `hewie` leaf) | Several faults from one cause, and the site going dark while it happens |
 | [`pad/`](pad/README.md) | A well pad (`pad7`) and its field's hub | A site that works alone while its link is down, and the hub catching up |
 | [`shift-change/`](shift-change/README.md) | An operations center (`mesa`) | A problem that builds for hours, and a case that crosses a shift handover |
+| [`side-by-side/`](side-by-side/README.md) | A house, an oilfield and an airport on one set of pieces | That nothing of one project reaches another, and that a made-up one rings nobody who isn't taking part |
 
 The lake house's own files, run over simulated hours on a fast clock, are in [`sim/lake/`](../sim/lake/README.md).
 
