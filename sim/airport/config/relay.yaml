@@ -36,6 +36,8 @@ bridges:
       joe: [{crew: joes_phone}]
       kai: [{crew: kais_phone}]
       lea: [{crew: leas_phone}]
+      pat: [{crew: pats_phone}]
+      ray: [{crew: rays_phone}]
       max: [{crew: maxs_phone}]
       nia: [{crew: nias_phone}]
     everyone: [{others: somebodys_phone}]
