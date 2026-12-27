@@ -113,6 +113,10 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |
 | match decision | A person's ruling on a suggestion: join, keep apart. Survives every sync. | Lattice | | | approval, **verdict** |
 | mint, merge, split, retire | What can happen to an entity's id: created, joined with another, separated, ended. | Lattice | | `lattice.<site>.entity.*` | create, dedupe, delete |
+| edit | One or more changes a person made by hand in Lattice, with who and why: a value, a relation, a new entity, a retirement. It holds over every source through every load, and is taken back whole. | Lattice | `Edits` | | patch, override (that is one value set by hand; Dispatch has its own, on a rota), correction (that is about a relation) |
+| correction | An edit to a relation that a source sends: its dates or details changed, or the relation taken away. | Lattice | | | fix, amendment |
+| set aside | What happens to the records of an entity a person retires: kept, and held back from every load, so that none brings it back. An undo returns them. | Lattice | | | ignored, blocked, deleted |
+| part | An entity that is retired with the one it belongs to when a person retires that, such as the status light of a network device. The ontology says which relations mean it, with `part`. One that also belongs to something that stays is left alone. | Lattice | | | child, component |
 
 ## Relay: messages
 
