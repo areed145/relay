@@ -507,9 +507,15 @@ def _check_token(of: Any, at: str) -> None:
 
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     """Read ``path`` (or ``$RELAY_CONFIG``), expand ``${VAR}`` in it, apply ``RELAY_*`` variables, then ``overrides``."""
+    named = "--config" if path else "$RELAY_CONFIG"
     path = path or os.environ.get("RELAY_CONFIG")
     raw: dict[str, Any] = {}
-    if path and Path(path).exists():
+    if path:
+        if not Path(path).exists() or Path(path).is_dir():  # on its defaults it would run without the token the file asks for
+            raise ConfigError(
+                f"{named} names a config file that isn't there: {path}. Correct the path, or leave {named} empty "
+                "to run without a file"
+            )
         raw = _read(Path(path))
         if not os.environ.get("RELAY_TOKEN"):  # it wins over the file, whose token isn't used then
             _check_token(raw.get("http"), "http.token")
