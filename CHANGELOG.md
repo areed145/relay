@@ -7,8 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
-  sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
+- The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
+  pump has is refused by name (#81).
 - A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
   a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
@@ -172,6 +172,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `reread_every` on the `homeassistant` bridge publishes the `reread` states again at that pace, so a door that nobody uses can be told from one whose sensor has died. At the lake it is 1 hour, and a door or the UPS that has been unavailable for a day is a quiet page (`silent_after: 1d`). Install this before that limit. The lake house drill checks it (#216).
 - An alarm can start steps of its own (#53, areed145/dispatch#72): the freezer drill's cold kitchen does, and the drill checks that Conn
   shows them all on its case and says which alarm starts them.
+- `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
+  sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
 
 ### Changed
 

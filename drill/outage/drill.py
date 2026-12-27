@@ -107,9 +107,15 @@ def drill(s: Stack) -> int:
     assert not found["hypotheses"] and found["note"], found  # no model in the drill: the facts, and that nobody weighed them
     step(f"Seer looked into the case by itself: {len(found['evidence'])} facts on its page in Conn, and no command before it")
     pump = s.entity("element=hewie/BACKUP-PUMP")
-    cmd = s.request(pump, "switch.turn_on", "adam", "power out at hewie: backup sump pump on", s.case(pc["id"]))
+    cmd = s.request(pump, "switchable.turn_on", "adam", "power out at hewie: backup sump pump on", s.case(pc["id"]))
     cmd = s.settled(cmd["id"])
-    step(f"Adam turned on the backup sump pump through Helm: {cmd['state']} on '{cmd['adapter']}'")
+    # relay#81: he asks for what a pump can do, and Helm's catalog knows that it is a plug
+    assert (cmd["state"], cmd["policy"], cmd["call"]) == ("succeeded", "house-switches", "switch.turn_on"), cmd
+    wrong = s.settled(s.request(pump, "switchable.toggle", "adam", "a verb no pump has")["id"])
+    assert wrong["state"] == "blocked" and wrong["reasons"] == [
+        "switchable has no action 'toggle': it has turn_on and turn_off"
+    ], wrong
+    step(f"Adam turned on the backup sump pump through Helm: {cmd['state']} on '{cmd['adapter']}', as {cmd['call']}")
     # relay#52: what he chose is kept, with what he had to go by
     said = {"decided": "Run the backup sump pump", "why": "The main pump is on the panel", "options": ["Wait for the power"]}
     s.act("decide_case", pc["id"], "adam", **said).raise_for_status()
@@ -148,7 +154,7 @@ def drill(s: Stack) -> int:
     no_news = http.get(f"{s.url('conn')}/api/case/{pc['id']}").json()["no_news"]
     assert no_news == {"site": "hewie", "since": hewie["last_seen"]}, no_news
     step("Conn marks the power-out case: no news from hewie since it was last heard")
-    cmd2 = s.request(pump, "switch.turn_on", "adam", "check the backup sump pump is still on", s.case(pc["id"]))
+    cmd2 = s.request(pump, "switchable.turn_on", "adam", "check the backup sump pump is still on", s.case(pc["id"]))
     cmd2 = s.settled(cmd2["id"])
     # relay#102: Helm finds the target's house in Lattice and asks Relay whether it is being heard
     assert cmd2["state"] == "blocked" and "site hewie is not reachable" in cmd2["reasons"][0], cmd2
@@ -182,7 +188,7 @@ def drill(s: Stack) -> int:
     held = until("hewie's alerts to join the power-out case", lambda: (c := s.case(pc["id"])) and len(c["alerts"]) == 4 and c, 90)
     t_catch = time.time() - t_up
     until("the quiet case to close", lambda: s.case(qc["id"])["state"] != "open", 30)
-    cmd3 = s.settled(s.request(pump, "switch.turn_on", "adam", "backup sump pump on, now hewie is back")["id"])
+    cmd3 = s.settled(s.request(pump, "switchable.turn_on", "adam", "backup sump pump on, now hewie is back")["id"])
     assert cmd3["state"] == "succeeded", cmd3
     report["catch_up_s"] = round(t_catch, 1)
     assert {a["id"] for a in held["alerts"] if a["joined"] == "grouped"} == {e.id for e in offline}, held["alerts"]

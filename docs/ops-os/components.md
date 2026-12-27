@@ -88,7 +88,7 @@ retrying on its own.
 |---|---|---|---|
 | Home Assistant at the lake house | The first real commands | 2 | [#19](https://github.com/areed145/relay/issues/19) |
 | Targets from Lattice | A command names the thing, not its address | Built | [#20](https://github.com/areed145/relay/issues/20) |
-| An action catalog per interface: typed parameters, preconditions, the effect to confirm | Foundry's action types | 2 | [#81](https://github.com/areed145/relay/issues/81) |
+| An action catalog per interface: typed parameters, preconditions, the effect to confirm | Foundry's action types | Built | [#81](https://github.com/areed145/relay/issues/81) |
 | Confirm the effect from Relay's last values | Readback and hearback | Built | [#56](https://github.com/areed145/relay/issues/56) |
 | A state interlock; respect manual and local control | Know who has control | 2 | [#21](https://github.com/areed145/relay/issues/21), [#57](https://github.com/areed145/relay/issues/57) |
 | Anyone on watch can call a hold | Stopping is cheap, going needs agreement | Built | [#69](https://github.com/areed145/relay/issues/69) |

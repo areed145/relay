@@ -89,7 +89,7 @@ An interface is how a piece works with a kind of thing it has never seen. A name
 signals a thing has and the verbs it takes. Its kinds say which they have, and which reading gives each signal. At the houses
 everything with the domain `lock` is `lockable`; in the field a well is `gas_lifted`, and its casing pressure is the tag that is part
 of it. `GET /api/ns/<ns>/entities?interface=lockable` lists them, and `GET /api/ns/<ns>/interfaces` says what lacks a signal.
-Helm, Sigint and Conn don't go by interfaces yet.
+Helm's action catalog goes by them, where a site's config has one; Sigint and Conn don't yet.
 
 A place in the process and the equipment that fills it are two entities: a position, such as P-101, and the pump installed there now.
 Alarms, readings and commands should be about the position, so they go on when the pump is swapped. An ontology says with `history: true` that
