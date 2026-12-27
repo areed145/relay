@@ -1,0 +1,83 @@
+# What goes wrong at the field, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
+upsets:
+  - name: unit-trips
+    says: "{thing} trips at full load, and every well on its header loses lift"
+    does: unit_trips
+    thing: [NCS-A, NCS-B, NCS-C, SCS-A, SCS-B]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: field-operator
+      first: A unit's shutdown
+      commands: [{compressor.start: "{thing}"}]
+      recovered: 5h
+  - name: cold-front
+    says: A cold front freezes the exposed wells
+    does: cold_front
+    thing: WX
+    how: {low: [5, 12], hours: [5, 7]}
+    key:
+      about: [WX]
+      within: 3h                     # the cold takes about an hour to come
+      who: field-operator
+      first: "Frost: methanol"
+      commands: []
+      recovered: 14h
+  - name: disposal-fails
+    says: The disposal pump blocks, and the tank fills until every well is shut in
+    does: disposal_fails
+    thing: SWD-P
+    key:
+      about: [SWD-P]
+      within: 15m
+      who: field-operator
+      first: The disposal pump
+      commands: [{pump.start: SWD-P}]
+      recovered: 6h
+  - name: power-dip
+    says: "The power dips over {thing}, and its wells stay shut"
+    does: power_dip
+    thing: [PAD-1, PAD-2, PAD-3]      # the north route's
+    how: {minutes: [4, 15]}
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: field-north
+      first: The pad's power
+      commands: [{pad.open: "{thing}"}]
+      recovered: 5h
+  - name: tower-down
+    says: The south radio tower goes down, and nobody hears two pads that are fine
+    does: tower_down
+    thing: TWR-S
+    key:
+      about: [TWR-S]
+      within: 15m
+      who: field-south
+      first: The radio
+      commands: []
+      recovered: 4h
+  - name: gas-leak
+    says: Gas leaks in the south station's building, and the safety system stops the station
+    does: gas_leak
+    thing: SCS-GD
+    how: {per_minute: [2, 5]}
+    key:
+      about: [SCS-GD]
+      within: 15m
+      who: field-operator
+      first: "Gas: keep everyone out"
+      commands: [{compressor.start: SCS-A}, {compressor.start: SCS-B}]
+      recovered: 6h
+  - name: gauge-drifts
+    says: "{thing}'s casing gauge drifts, and nothing is wrong with the well"
+    does: gauge_drifts
+    thing: [W-402, W-405, W-501, W-503, W-507]       # the south route's
+    how: {psi_per_minute: [2, 5]}
+    key:
+      about: ["{thing}"]
+      within: 2h
+      who: field-south
+      first: decline                 # a false alarm
+      commands: []
+      recovered: 6h

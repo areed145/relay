@@ -1,0 +1,29 @@
+# What Seer knows about the field before anything goes wrong, as its people would have written it down.
+lessons:
+  - key: field-trip
+    title: When a unit trips, every well on its header alarms within half an hour
+    body: >-
+      Neither station has a unit to spare. A trip drops the header by 90 to 140 psi, and each well on it then reads low casing pressure.
+      Those wells are not separate problems. Reset the shutdown on the panel, start the unit, and they come back within the hour.
+    tags: [compressor, trip]
+    entities: [element=northfield/NCS, element=northfield/SCS]
+  - key: field-gas
+    title: The station stops itself at 40 % LEL, and must not be started into gas
+    body: >-
+      Keep everyone out and shut the gas off from outside. The air takes about fifteen minutes to clear after that. Start the units one
+      by one when the detector reads below 5 %.
+    tags: [gas, compressor]
+    entities: [element=northfield/NCS-GD, element=northfield/SCS-GD]
+  - key: field-disposal
+    title: The water tank holds about an hour and a half
+    body: >-
+      When the disposal pump stops, the tank fills in 60 to 100 minutes, and then every well in the field is shut in. Clear the pump before
+      anything else. The wells open by themselves once the tank is below 70 %.
+    tags: [water, pump]
+    entities: [element=northfield/SWD, element=northfield/SWD-P]
+  - key: field-frost
+    title: Below 20 °F the exposed wells freeze within the hour
+    body: >-
+      Treat both routes with methanol as soon as the frost is called. A well that has frozen comes back after the same treatment.
+    tags: [frost, methanol]
+    entities: [element=northfield/WX]

@@ -1,0 +1,11 @@
+site: ops
+viewer: omar
+http: {port: 8810}
+neighbors:
+  lattice:  {url: "http://127.0.0.1:8795"}
+  relay:    {url: "http://127.0.0.1:8796"}
+  dispatch: {url: "http://127.0.0.1:8800"}
+  sigint:   {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}"}
+  seer:     {url: "http://127.0.0.1:8804"}
+  helm:     {url: "http://127.0.0.1:8802", token: "${HELM_TOKEN}"}
+panels: [triage, health, sites, sources, state, work, cases, alerts, commands, answers]

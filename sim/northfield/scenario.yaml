@@ -1,0 +1,10 @@
+# The field's test setup: what sim/kit/stand.py starts. The pieces are at a hub of their own, and the field has a small Relay, as Hewie has.
+site: ops
+ports: {nats: 4242, lattice: 8795, relay: 8796, dispatch: 8800, helm: 8802, sigint: 8806, seer: 8804, conn: 8810, pager: 8823}
+historian: 8886
+leaf:
+  site: northfield
+  nats: 4243
+  relay: 8797
+  hub_leafnodes: 7442
+  link: 7443
