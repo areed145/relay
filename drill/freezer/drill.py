@@ -781,6 +781,47 @@ def drill(s: Stack) -> int:
     back = alarm_process()
     assert back["steps"] == was["steps"] and back["changed"] is None
 
+    section("The fridge is taken away while its alarm is on")  # relay#381
+    fridge = sg.registry.get("lake-kitchen-fridge")
+    warm = pd.date_range(end=pd.Timestamp.now("UTC").floor("min"), periods=60, freq="1min")
+    before = {e.id for e in log.all()}
+    s.sigint_watches(pd.DataFrame({fridge.tags["temperature"]: [4.0] * 25 + [12.0] * 35}, index=warm))
+
+    def alerts() -> list[dict[str, Any]]:
+        got = http.get(f"{s.url('relay')}/api/messages", params={"subject": "sigint.*.alert.*", "limit": 100}).json()
+        return [m for m in got if fridge.entity in m["entities"] and m["data"]["alert_id"] not in before]
+
+    ev = until("the warm fridge's alert", lambda: next((m for m in alerts() if m["kind"] == "sigint.alert.opened"), None))
+    case = s.case_for(ev["data"]["alert_id"])
+    s.act("accept_case", case["id"], "adam").raise_for_status()
+    step(f"Sigint, reading the historian on its own schedule, opened '{case['title']}', and adam accepted the case")
+    began = time.time()
+    r = http.post(
+        f"{s.url('lattice')}/api/ns/{s.ns}/edits",
+        json={"changes": [{"do": "retire", "thing": fridge.entity}], "by": "adam", "why": "Sold it"},
+    )
+    r.raise_for_status()
+    over = until("the alert to close", lambda: next((m for m in alerts() if m["kind"] == "sigint.alert.closed"), None))
+    took = time.time() - began
+    assert over["data"]["reason"] == "retired" and took < 30, (over, took)
+    watched = {a["id"]: a["status"] for a in http.get(f"{s.url('sigint')}/ops/assets").json()}
+    assert watched["lake-kitchen-fridge"] == "paused" and watched["lake-kitchen"] == "active", watched
+    step(f"adam retired it in Lattice: {took:.0f} s later Sigint no longer watched it, and closed the alert as retired")
+    until("its alert to be over", lambda: [a["state"] for a in s.case(case["id"])["alerts"]] == ["cleared"])
+
+    def shown() -> dict[str, Any]:
+        return dict(http.get(f"{s.url('conn')}/api/case/{case['id']}").json()["case"])
+
+    until("Conn to say that it is gone", lambda: shown()["retired"])  # Lattice's word and Sigint's come each on their own
+    seen = shown()
+    [gone] = seen["retired"]
+    assert seen["state"] == "open" and (gone["id"], gone["by"], gone["why"]) == (fridge.entity, "adam", "Sold it"), seen
+    step(f"the case stays open for a person, and Conn says on it that {gone['name']} was retired by adam: '{gone['why']}'")
+    while task := next((t for t in s.case(case["id"])["tasks"] if t["state"] in ("ready", "claimed")), None):
+        s.act("complete_task", task["id"], "adam").raise_for_status()
+    until("the case to close", lambda: s.case(case["id"])["state"] == "closed")
+    step("adam closed it")
+
     ended(s)
     measured(s)
     print("The thin loop works.")

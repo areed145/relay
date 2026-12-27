@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The freezer drill sells the fridge while its alarm is on (#381): retired in Lattice, Sigint stops watching it within seconds and closes the
+  alert as `retired`, and the case stays open for a person and says who did it and why. In every drill Lattice publishes on Relay now.
 - What a case costs orders cases of one priority (#350), in decision 21: an alarm record says what is lost while its alarm stands, the alert carries it as
   `loss`, Dispatch adds it up and Conn lists the largest first. `loss` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift
   drill the trip loses what its 23 wells make, and Conn lists the well that makes the most first.
