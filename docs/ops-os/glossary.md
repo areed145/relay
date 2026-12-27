@@ -76,7 +76,7 @@ What a relation means follows from the class at each end, whatever a namespace c
 | equipment | equipment | part of | a fridge's compressor | a unit of the compression station |
 | anything | group | in the group | | a well on a route |
 
-One relation is an exception: `installed_at` joins equipment to a position, which is equipment too, and means *fills*, not *part of*.
+A relation can also say something of its own: `installed_at` joins equipment to a position, which is equipment too, and means *fills*, not *part of*.
 
 Lattice's *part* is wider than *part of* here: it is whatever is retired along with a thing, and at the houses that is the readings of a device.
 
