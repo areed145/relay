@@ -52,7 +52,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | outbox | The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay. | All | `Outbox` | | event queue, publish queue |
 | event | A past-tense fact one piece published about something it owns. The fourth token of a subject. | All | | | notification, signal |
 | severity | How bad a behavior is, from how far past normal it went. | Sigint | `Alert.severity` | `sigint.<site>.alert.*` | level, criticality |
-| priority | How soon someone must act. | Dispatch | `Priority` | `work.<site>.case.*` | urgency, importance |
+| priority | How soon someone must act. An alarm record says it for its alarm, from how bad the consequence is and how long there is to respond; Dispatch keeps it for each case and step, and works by it. | Sigint for an alarm, Dispatch for work | `AlarmRecord.priority`, `Priority` | `data.priority` on `sigint.<site>.alert.opened` and `.updated`, `work.<site>.case.*` | urgency, importance |
 
 ## What there is, at any site
 
