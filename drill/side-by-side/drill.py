@@ -135,6 +135,10 @@ def drill(s: Stack) -> int:
     marked = {eid: bool(s.case(c["id"])["exercise"]) for eid, c in cases.items()}
     assert marked == {lake.id: False, well.id: True, slope.id: True}, marked
     step("The oilfield's and the airport's say they are exercises, and the house's doesn't")
+    shown = {r["id"]: r["title"] for r in http.get(f"{s.url('conn')}/api/panels/cases", params={"viewer": "adam"}).json()["rows"]}
+    says = {eid: shown[c["id"]].startswith("Exercise: ") for eid, c in cases.items()}
+    assert says == marked, shown
+    step("Conn shows it: " + "; ".join(shown[c["id"]] for c in cases.values()))
 
     # -- 3. who heard --------------------------------------------------------------------------------------------------
     section("Whose phone rang")
