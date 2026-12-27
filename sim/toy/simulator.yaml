@@ -1,0 +1,13 @@
+# Where the simulator finds things, on the test setup of sim/kit/stand.py.
+site: toyfield
+namespace: toy
+history: 30d
+ports: {opcua: 8731, door: 8730}
+token: "${SIM_TOKEN}"
+historian: {url: "http://127.0.0.1:8786", org: home, bucket: readings}
+pieces:
+  conn: http://127.0.0.1:8710
+  dispatch: http://127.0.0.1:8700
+  helm: http://127.0.0.1:8702
+  lattice: http://127.0.0.1:8695
+tokens: {helm: "${HELM_TOKEN}"}

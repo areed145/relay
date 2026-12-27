@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
   sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
+- A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
+  a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
+  wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
 - The plan for a synthetic oilfield and airport beside the homes on the same pieces (#450): [Three projects, one Ops OS](docs/ops-os/projects.md), with its
   phase in the backlog tool, the gaps it found (29 to 33), and *project*, *exercise* and *upset* in the glossary.
 - The words for Helm's action catalog, in the glossary (#81).
@@ -221,6 +224,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The automatic review of a pull request waits for the agents it starts (#427). It could start them in the background, end before they
+  answered, and leave a red check with nothing reviewed. Run `tools/sync_devkit.py` in each repo.
 - The outage drill finds the case for a house gone quiet by Relay's own word, not by any open case that names the house (#453): once
   Sigint says which site an alert is about, the power's case names it too.
 - The shift-change drill lets the night shift's old page be taken off their phones (#445). It took that for a page.

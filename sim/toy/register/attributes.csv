@@ -1,0 +1,11 @@
+element,attribute,tag,unit
+PWR,volts,PWR.volts,V
+TP-1,running,TP-1.running,
+TP-1,fault,TP-1.fault,
+TANK,level,TANK.level,ft
+W-1,flow,W-1.flow,bbl/d
+W-1,tubing_p,W-1.tubing_p,psi
+W-1,running,W-1.running,
+W-2,flow,W-2.flow,bbl/d
+W-2,tubing_p,W-2.tubing_p,psi
+W-2,running,W-2.running,

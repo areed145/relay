@@ -1,0 +1,6 @@
+element,kind,parent,powered_by,emptied_by,flows_to,description
+PWR,supply,,,,,The feeder from the utility
+TP-1,pump,,PWR,,,Transfer pump
+TANK,tank,,,TP-1,,The tank both wells fill
+W-1,well,,PWR,,TANK,Pumped well
+W-2,well,,PWR,,TANK,Pumped well
