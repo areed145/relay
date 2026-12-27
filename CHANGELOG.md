@@ -224,6 +224,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- One week of a synthetic site, run again alone, has the crew's delays and slips from its whole month (#473). They came from a count that began at
+  the month's start, and come from the upset's own seed now.
 - The automatic review of a pull request waits for the agents it starts (#427). It could start them in the background, end before they
   answered, and leave a red check with nothing reviewed. Run `tools/sync_devkit.py` in each repo.
 - The outage drill finds the case for a house gone quiet by Relay's own word, not by any open case that names the house (#453): once
