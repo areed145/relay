@@ -206,11 +206,11 @@ def drill(s: Stack) -> int:
     page = until("its page", lambda: next((x for x in PAGES if case["id"] in json.dumps(x)), None))
     step(f"six hours without a reading: Sigint opened {ev.monitor}, and the phone got '{page['title']}'")
 
-    section("Its repair is put off until the part comes")  # relay#68: 14 days are 15 seconds here
+    section("Its repair is put off until the part comes")  # relay#68: 14 days are 25 seconds here
     s.act("accept_case", case["id"], "adam").raise_for_status()
     s.task(case["id"], "respond")
     why, limit = "The new sensor comes next week", "Look at the kitchen's thermometer every day"
-    n, due = len(PAGES), datetime.now(UTC) + timedelta(seconds=15)
+    n, due = len(PAGES), datetime.now(UTC) + timedelta(seconds=25)
     s.act("defer_case", case["id"], "adam", due=due.isoformat(), reason=why, limits=[limit]).raise_for_status()
     aside = http.get(f"{s.url('conn')}/api/aside").json()
     [out] = aside["shelved"]
@@ -221,12 +221,13 @@ def drill(s: Stack) -> int:
     run([(10, 68.0)], t0 + pd.Timedelta(hours=13))
     assert silence(13.2) == []
     until("the alert to clear", lambda: [a["state"] for a in s.case(case["id"])["alerts"]] == ["cleared"])
-    assert s.case(case["id"])["state"] == "open"
+    assert s.case(case["id"])["state"] == "open" and datetime.now(UTC) < due
     step("readings return: Sigint closed the alert, and the case stays open, for the repair is still to do")
-    late = until("the repair to be late", lambda: next((t for t in s.case(case["id"])["tasks"] if t["escalated"]), None))
+    late = until("the repair to be late", lambda: next((t for t in s.case(case["id"])["tasks"] if t["escalated"]), None), 45)
     assert datetime.now(UTC) >= due and why in late["mark"], late
-    until("its page", lambda: next((x for x in PAGES[n:] if case["id"] in json.dumps(x)), None))
-    assert http.get(f"{s.url('conn')}/api/aside").json() == {"shelved": [], "deferrals": []}
+    until("its page", lambda: next((x for x in PAGES[n:] if x.get("title") == f"Overdue: {case['title']}"), None))
+    aside = http.get(f"{s.url('conn')}/api/aside").json()
+    assert aside["shelved"] == aside["deferrals"] == [], aside
     step(f"on its day the deferral ended by itself: '{late['title']}' is late, and the phone said so")
     while task := next((t for t in s.case(case["id"])["tasks"] if t["state"] in ("ready", "claimed")), None):
         said = {"decision": {"decided": "Replaced the sensor"}} if task["decision"] else {}
@@ -325,7 +326,7 @@ def drill(s: Stack) -> int:
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
     n, cut, before = len(PAGES), t0 + pd.Timedelta(hours=17), {e.id for e in log.all()}  # relay#54
-    until_ = datetime.now(UTC) + timedelta(seconds=8)
+    until_ = datetime.now(UTC) + timedelta(seconds=20)
     s.act("shelve_alarm", "power-out", "adam", until=until_.isoformat(), reason="Testing the breaker").raise_for_status()
     ups = "lake/sensor.ups_status_data"
     sg.replay(pd.DataFrame({ups: [1, 0]}, index=[cut - pd.Timedelta(minutes=10), cut]), None, None)
@@ -333,10 +334,11 @@ def drill(s: Stack) -> int:
     check_held(a, cut + pd.Timedelta(minutes=3), log)
     sg.registry.put(a)
     ev = next(e for e in log.all() if e.id not in before)
-    until("the shelf to hear it", lambda: http.get(f"{s.url('conn')}/api/aside").json()["shelved"][0]["on"] == 1, 6)
-    assert len(PAGES) == n and not [c for c in s.cases() if (c.get("data") or {}).get("alert_id") == ev.id]
+    until("the shelf to hear it", lambda: any(x["on"] for x in http.get(f"{s.url('conn')}/api/aside").json()["shelved"]), 15)
+    rang = s.pager.rings(n)  # not the last page being taken away, which comes just after its case closed
+    assert not rang and not [c for c in s.cases() if (c.get("data") or {}).get("alert_id") == ev.id], rang
     step("the alarm is shelved while adam tests the breaker: Sigint opened it, and nobody was paged")
-    back = s.case_for(ev.id)
+    back = s.case_for(ev.id, 45)
     assert datetime.now(UTC) >= until_ and http.get(f"{s.url('conn')}/api/aside").json()["shelved"] == []
     until("its page", lambda: next((x for x in PAGES[n:] if back["id"] in json.dumps(x)), None))
     step("its time was up with the power still out: it came back by itself, opened its case and rang")

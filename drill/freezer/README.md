@@ -42,7 +42,7 @@ link, the chain on Conn's case page, the label back in Sigint, and the case clos
 the two, the kitchen gets cold again within the hour, which must open a second case and page again.
 
 Then the sensor goes silent for six hours, which pages too. Its repair is put off with a limit to keep until then: the
-alarm is out of service with that reason, a handover lists it, and on its day (15 seconds here) the repair is late and
+alarm is out of service with that reason, a handover lists it, and on its day (25 seconds here) the repair is late and
 pages ([#68](https://github.com/areed145/relay/issues/68)). Last, the drill swaps the kitchen's sensor in the registry,
 and the alarm follows with no change to Sigint's files.
 
