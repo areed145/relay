@@ -76,6 +76,9 @@ def test_every_relation_type_is_in_the_ontology() -> None:
     assert {r["type"] for r in src["relations"]} <= set(onto["relations"])
     schemes = {s for r in src["records"] for s in r.get("identifiers", {})}
     assert schemes <= set(onto["identifiers"])
+    kind = {f"{src['source']}:{r['key']}": r["kind"] for r in src["records"]}
+    part_of = {kind[r["from"]] for r in src["relations"] if r["type"] == "part_of"}
+    assert onto["relations"]["part_of"]["part"] == ["entity"] and {"entity", "area"} <= part_of  # rooms don't go with a floor
 
 
 def _entity_loader():  # type: ignore[no-untyped-def]
