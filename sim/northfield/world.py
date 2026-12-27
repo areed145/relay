@@ -180,14 +180,14 @@ class Northfield(World):
         t["shut_in"] = t["level"] >= HIGH or (t["shut_in"] and t["level"] > ROOM)
 
     # what the instruments say -----------------------------------------------------------------------------------------------
-    def _polled(self) -> dict[str, Reading]:
-        """What came by radio this minute: each pad's power, and one well in ten of those whose tower is up."""
+    def _polled(self, every: bool = False) -> dict[str, Reading]:
+        """What came by radio this minute: each pad's power, and one well in ten of those whose tower is up, or ``every`` one."""
         s, out = self.state, dict[str, Reading]()
         for pad in filter(self._heard, PADS):
             out[f"{pad}.volts"] = 0.0 if s["dark"][pad] else round(VOLTS + self.noise(f"{pad}.volts", 3), 1)
             out[f"{pad}.shut"] = s["shut"][pad]
         for i, name in enumerate(WELLS):
-            if (self.at // STEP + i) % POLL or not self._heard(REGISTER[name]["parent"]):
+            if (not every and (self.at // STEP + i) % POLL) or not self._heard(REGISTER[name]["parent"]):
                 continue
             w = s["wells"][name]
             out[f"{name}.casing_p"] = round(w["casing"] - w["drift"] + self.noise(f"{name}.casing_p", 4), 1)
@@ -218,7 +218,8 @@ class Northfield(World):
         return out
 
     def readings(self) -> dict[str, Reading]:
-        return self.state["said"] | self._wired()
+        """All of it, also what a field that has just begun hasn't heard by radio yet."""
+        return self._polled(every=True) | self.state["said"] | self._wired()
 
     def until(self, at: float) -> Iterator[tuple[float, dict[str, Reading]]]:
         """As the kit's, but with only what was heard in that minute, or a month would be ten million readings."""
