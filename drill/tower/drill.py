@@ -115,6 +115,7 @@ def drill(s: Stack) -> int:
     )
     assert cmd["state"] == "pending", cmd
     pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
+    assert "GS-28R" in pg["message"] and gs.entity not in pg["message"], pg  # by its name (dispatch#120)
     step(f"Helm holds {cmd['id']} for tech ops, until {cmd['expires'][11:19]}; paged {pg['service']}")
     r = http.post(f"{helm}/commands/{cmd['id']}/approve", json={"by": "agent:seer"})
     assert r.status_code == 409, r.text

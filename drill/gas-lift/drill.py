@@ -311,11 +311,12 @@ def drill(s: Stack) -> int:
     assert cmd["state"] == "pending", cmd
     step(f"Helm holds {cmd['id']} ({cmd['action']} on {cmd['target']}) for the control room's approval")
     pg = until("the approval page", lambda: next((x for x in PAGES[pages_before:] if cmd["id"] in json.dumps(x)), None))
+    assert "GLC-B" in pg["message"] and unit.entity not in pg["message"], pg  # what to start, by its name (dispatch#120)
     both = {"control_room", "control_room_teams"}
     until(
         "it on the phone and in Teams", lambda: {x["service"] for x in PAGES[pages_before:] if cmd["id"] in json.dumps(x)} == both
     )
-    step(f"Paged the control room, on its phone and in Teams: '{pg['title']}' -> {pg['data']['url']}")
+    step(f"Paged the control room, on its phone and in Teams: '{pg['title']}', '{pg['message']}' -> {pg['data']['url']}")
     own = conn_act("approve_command", cmd["id"], "jo")
     assert own.status_code >= 400 and "own command" in own.text, own.text
     step(f"jo can't approve their own command: Conn passes on Helm's refusal, as a {own.status_code}")

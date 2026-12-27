@@ -16,3 +16,5 @@ paging:
   batch: 5s
   sweep: 1s
   settle: 5s
+
+lattice: {url: "http://127.0.0.1:8295", namespace: airfield}

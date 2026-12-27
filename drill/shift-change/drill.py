@@ -113,6 +113,7 @@ def drill(s: Stack) -> int:
     assert cmd["state"] == "pending", cmd
     pg = until("the approval page", lambda: pager.about(cmd["id"], n), 15)
     assert pg["service"] == "neds_phone", pg
+    assert "MW-04" in pg["message"] and mw04.entity not in pg["message"], pg  # by its name (dispatch#120)
     step(f"Helm holds {cmd['id']} for a supervisor; paged {pg['service']}")
 
     # -- the limit, foretold -------------------------------------------------------------------------------------------

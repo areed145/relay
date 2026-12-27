@@ -153,6 +153,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- In the gas lift, tower and shift change drills the page to whoever approves a command names the equipment (areed145/dispatch#120), "well.shut_in
+  on mesa/MW-04", where it had a Lattice id. Dispatch asks Lattice in all three now.
 - A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
   any kind as any service. If a system sends you Relay CloudEvents through a webhook, name their kinds before you update.
 - Relay doesn't start when a webhook's token variable isn't set (#413). Such a webhook was open to anyone.
@@ -198,6 +200,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The glossary says that anybody's decision takes a case off the undecided ones, not only that of the person it names (#404).
 - Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
   the broker with the text `${NAME}`.
 - Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
