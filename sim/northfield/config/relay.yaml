@@ -18,6 +18,8 @@ topology:
   site_buffer: {max_age: 14d}
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+modes:                             # each well's own
+  northfield: {things: [{ref: "*.mode", names: [producing, workover]}]}
 http: {port: 8796}
 bridges:
   - name: historian
