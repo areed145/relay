@@ -181,6 +181,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `Relay.replay` and `GET /api/messages` no longer leave out this site's newest messages just after a stream or its server has started
   (#295). They wait for the domain's stream to have what the site's own stream has, and say so (a 503) when that, or the reading,
   takes over 5 seconds, where a slow server gave a part of it before.
+- A read of the last values (`Relay.state`, `GET /api/state`, modes and liveness) no longer misses a value that is being replaced at that
+  moment (#384), and one that is given up leaves no subscription behind (#305).
 - Relay no longer loses a question to Lattice, or to a piece it watches, now and then (#389). It lets an idle connection go before the
   other piece does, so a request can't go out just as that one hangs up. The conventions say so for every piece.
 - Closing the terminal console just as it draws or reads a tab again no longer ends with an error (#326).

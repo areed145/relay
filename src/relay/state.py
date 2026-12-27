@@ -36,7 +36,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from nats.js import api as js_api
-from nats.js.errors import BucketNotFoundError, KeyNotFoundError, NoKeysError
+from nats.js.errors import BucketNotFoundError, KeyNotFoundError
 from nats.js.kv import KeyValue
 
 from .durables import follow
@@ -367,14 +367,26 @@ async def bucket(relay: Relay, name: str, description: str) -> KeyValue:
         )
 
 
+async def _keys(kv: KeyValue, pattern: str) -> list[str]:
+    """The keys of a bucket that match, as they are at one moment.
+
+    nats-py's ``KeyValue.keys`` watches the bucket instead. A key that is replaced while it does can be in neither what it
+    lists nor what it hears of, and a caller that gives up leaves the watcher behind."""
+    js, prefix = kv._js, kv._pre
+    keys: list[str] = []
+    while True:  # the server gives 100,000 at a time
+        ask = json.dumps({"subjects_filter": prefix + pattern, "offset": len(keys)}).encode()
+        info = await js._api_request(f"{js._prefix}.STREAM.INFO.{kv._stream}", ask, timeout=js._timeout)
+        got = info["state"].get("subjects") or {}
+        keys += (subject[len(prefix) :] for subject in got)
+        if not got or len(keys) >= info.get("total", 0):
+            return keys
+
+
 async def get_all(kv: KeyValue, pattern: str) -> list[bytes]:
     """The values of a bucket's keys that match."""
-    try:
-        keys = [k for k in await kv.keys() if matches(pattern, k)]
-    except NoKeysError:
-        return []
     out = []
-    for k in keys:
+    for k in await _keys(kv, pattern):
         with contextlib.suppress(KeyNotFoundError):
             e = await kv.get(k)
             if e.value:
