@@ -170,6 +170,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Closing the terminal console just as it draws or reads a tab again no longer ends with an error (#326).
 - A request from another site no longer logs a warning that its envelope claims the wrong site (#352).
 - The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as
   Dispatch does (#334).
