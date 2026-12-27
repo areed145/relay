@@ -162,7 +162,9 @@ def test_behind_a_tower_that_is_down_nothing_is_heard_or_reached_and_all_goes_on
     w.go_wrong("tower_down", "TWR-S")
     south = {n for n, e in REGISTER.items() if e["radio_by"] == "TWR-S"}
     for _, readings in w.until(w.at + HOUR):
-        assert not {t.partition(".")[0] for t in readings} & (south | {n for n in WELLS if REGISTER[n]["parent"] in south})
+        assert not {t.partition(".")[0] for t in readings if not t.endswith(".mode")} & (
+            south | {n for n in WELLS if REGISTER[n]["parent"] in south}
+        )
         assert crossed(readings) <= {"TWR-S.link"} and readings["OIL.of_plan"] > 95
     with pytest.raises(Refused, match="TWR-S is down"):
         w.order("pad.open", "PAD-5")
@@ -298,3 +300,12 @@ def test_a_quiet_fortnight_crosses_no_limit_but_at_the_one_well_a_week_that_is_w
             low += 1
         worked |= {t.partition(".")[0] for t, v in readings.items() if v == "workover"}
     assert len(worked) == 2 and low > 50
+
+
+def test_a_wells_mode_is_said_while_its_tower_is_down() -> None:
+    w = KIND("1", START)
+    list(w.until(START + DAY))
+    w.go_wrong("tower_down", "TWR-S")
+    said = [r for _, r in w.until(START + 2 * DAY)]
+    assert not any("W-408.flow" in r for r in said[1:])
+    assert {r["W-408.mode"] for r in said} >= {"producing"} and all(r.keys() >= {f"{n}.mode" for n in WELLS} for r in said)

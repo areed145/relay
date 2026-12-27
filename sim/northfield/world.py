@@ -194,7 +194,6 @@ class Northfield(World):
             out[f"{name}.tubing_p"] = round(w["tubing"] + self.noise(f"{name}.tubing_p", 4), 1)
             out[f"{name}.flow"] = max(0.0, round(w["flow"] + self.noise(f"{name}.flow", 2), 1))
             out[f"{name}.open"] = bool(w["open"] and not s["water"]["shut_in"] and not self._worked_on(name))
-            out[f"{name}.mode"] = "workover" if self._worked_on(name, BEFORE, AFTER) else "producing"
         return out
 
     def _wired(self) -> dict[str, Reading]:
@@ -211,6 +210,8 @@ class Northfield(World):
         for name, u in s["units"].items():
             out[f"{name}.speed"] = max(0.0, round(u["rpm"] + (self.noise(f"{name}.speed", 6) if u["on"] else 0.0)))
             out[f"{name}.tripped"] = not u["on"]
+        for name in WELLS:  # the control room says so, not the well
+            out[f"{name}.mode"] = "workover" if self._worked_on(name, BEFORE, AFTER) else "producing"
         out[f"{TANK}.level"] = round(s["water"]["level"] + self.noise("level", 0.3), 1)
         out[f"{PUMP}.running"] = bool(s["water"]["on"])
         out[f"{PUMP}.fault"] = bool(s["water"]["blocked"] or s["water"]["stopped"])
