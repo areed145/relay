@@ -71,7 +71,7 @@ use, **a site topology** that keeps each house or field site working when its li
 
     ---
 
-    Home Assistant, MQTT and webhooks ship with Relay. A new protocol is a package with an entry point, not a fork.
+    Home Assistant, OPC UA, MQTT and webhooks ship with Relay. A new protocol is a package with an entry point, not a fork.
 
     [Bridges](explanation/bridges.md)
 
