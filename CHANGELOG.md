@@ -202,6 +202,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `work.case.opened` in `examples/kinds/work.yaml` has `impact_truncated`: whether a case affects more things than the 500 that Lattice lists (#349).
+  The hub takes the event without it too, so register the file whenever it suits.
 - A case's chain is given whole or not at all (#400). `GET /api/messages?correlation=` could leave out the newest steps just after NATS
   started, or give what it had when NATS was slow, and say nothing. It now waits for them as a plain read does, or answers `503`. So does any
   read of messages when NATS answers with an error, where it was a `500`.

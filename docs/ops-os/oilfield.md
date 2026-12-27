@@ -41,8 +41,9 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
 | **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
 
-Scale is not what stands in the way of one field. What broke at 600 wells was two lists: Conn showed only the newest 50 cases ([#341](https://github.com/areed145/relay/issues/341)), and
-a case that affects more than 500 things says 500 ([#349](https://github.com/areed145/relay/issues/349)).
+Scale is not what stands in the way of one field. What broke at 600 wells was two lists, and both are fixed: Conn showed only the newest 50
+cases ([#341](https://github.com/areed145/relay/issues/341)), and a case that affects more than 500 things said 500, where it now says that
+there are more ([#349](https://github.com/areed145/relay/issues/349)).
 
 ## The safety line
 
