@@ -217,6 +217,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The automatic review of a pull request waits for the agents it starts (#427). It could start them in the background, end before they
+  answered, and leave a red check with nothing reviewed. Run `tools/sync_devkit.py` in each repo.
 - The shift-change drill lets the night shift's old page be taken off their phones (#445). It took that for a page.
 - The glossary's *priority* says whose it is: an alarm record's for its alarm, Dispatch's for a case and its steps (areed145/sigint#151).
 - The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).

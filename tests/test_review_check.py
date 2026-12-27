@@ -23,6 +23,11 @@ exec jq -r "$5" "$HERE/$f.json"
 """
 
 
+def test_the_review_waits_for_the_agents_it_starts() -> None:
+    """One in the background answers after the review has ended its turn, and nothing wakes it again in a job (#427)."""
+    assert yaml.safe_load(FLOW.read_text())["jobs"]["review"]["env"]["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1"
+
+
 def by(login: str, at: str, body: str = "## Code review\n\nNo issues found.") -> dict[str, Any]:
     return {"user": {"login": login}, "created_at": at, "body": body}
 
