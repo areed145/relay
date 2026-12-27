@@ -138,6 +138,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
+  a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's
+  status. *Reading* is now what is measured, and its *value* what it says. The home ontology's areas are labeled *Room*, and every
+  drill's readings *Reading*; no kind is renamed.
 - The conventions say that a variable is the whole value of a secret in a config file, and that `nats.password` and `nats.token` follow
   the same rule as `http.token` (#231).
 - `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services

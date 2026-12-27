@@ -8,7 +8,7 @@ kinds:
   site:     {label: Field, color: "#8e7cc3"}
   pipeline: {label: Pipeline, color: "#e0a35b"}
   well:     {label: Well, color: "#5b8fe0"}
-  tag:      {label: SCADA reading, color: "#3fb6a8"}
+  tag:      {label: Reading, color: "#3fb6a8"}
 
 relations:
   part_of:  {label: Part of, from: [tag, well, pipeline], to: [well, pipeline, site]}
