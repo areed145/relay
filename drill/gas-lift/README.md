@@ -29,7 +29,7 @@ open), so one well alarm is real and must stay its own case.
 | `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |
 | `site.yaml`, `setup/` | What `tools/onboard.py` sends to each piece: Dispatch's processes, people and rotas, Helm's policies, and where the rest is |
 | `config/` | Relay (the operator and the two pumpers on ntfy, with email for kim when it is down; the control room on ntfy and Teams), Dispatch, Helm, Seer and Conn for the drill on one machine |
-| `kinds/scada.yaml` | What the drill's stand-in for the field's control system says: a tag that changed, such as a well's mode |
+| `../kit/scada_sim.py` | The field's control system, simulated: an OPC UA server with the register's tags, their quality and their history |
 | `drill.py` | The drill |
 
 ## Run the drill on one machine

@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An OPC UA bridge (#346): Relay reads the tags of a field's control system as `scada.tag.changed`, with quality, unit and the device's own
+  time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
+  stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
+  system of 126 tags through it, with a dead radio, late values and a dropped link. Register the kind in `examples/kinds/scada.yaml` first.
 - How Conn reads a thing's readings from Sigint, and what watches each, on the architecture page (#387).
 - The glossary has Lattice's words for edits by hand: edit, correction, set aside and part (#380).
 - Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).

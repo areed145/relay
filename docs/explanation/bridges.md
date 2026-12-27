@@ -72,6 +72,99 @@ messages in envelopes, and can copy chosen envelopes back out:
 
 Outbound copies are CloudEvents JSON, for displays and notifiers.
 
+## OPC UA
+
+Takes in the readings of a field's control system: a SCADA platform, a gateway, or a controller with an OPC UA server. It never writes
+to one ([decision 19](decisions/0019-a-control-system-is-read-over-opc-ua.md)). It needs the `opcua` extra.
+
+```yaml
+- name: northfield-scada
+  type: opcua
+  service: scada                                   # the source these values come from; also who last said them, after a restart
+  url: opc.tcp://scada.field.example:4840
+  nodes:
+    - under: "nsu=urn:field:northfield;s=Wells"    # every variable below this folder
+      match: ["*.casing_p", "*.tubing_p"]          # of those tags, only these; default all
+    - node: "nsu=urn:field:northfield;s=GLC.header_p"
+      deadband: 0.5                                # leave out changes smaller than this
+  security: {policy: Basic256Sha256, certificate: /etc/relay/opcua.pem, key: /etc/relay/opcua.key,
+             server_certificate: /etc/relay/scada.pem}
+  application_uri: "urn:field:relay"               # as the certificate has it
+  user: relay-read
+  password_env: SCADA_PASSWORD
+  entities: {lattice: "http://lattice:8095", namespace: field, scheme: scada_tag}
+```
+
+Each value becomes `scada.tag.changed`, a kind in `examples/kinds/scada.yaml`:
+
+| In the message | Is |
+|---|---|
+| `tag` | The control system's own name for the reading, such as `GL-07.casing_p` |
+| `value` | Null when the quality is bad, so nobody takes a dead transmitter's last number for a reading |
+| `quality` | `good`, `uncertain` or `bad`, from OPC UA's status. The status itself, such as `BadNoCommunication`, is in `attributes` |
+| `component` | The last part of the tag, `casing_p`, unless the config says |
+| `changed` | When it became this. The envelope's `time` is later when a value is only said again |
+| `attributes.unit_of_measurement` | The unit the server gives, or `unit` in the config |
+
+The envelope's `time` is the device's. If that is later than now, the bridge uses the server's time and keeps the
+device's in `attributes.source_time`.
+
+**Set up around it.** Add `scada` to `topology.domains`, and tell [last values](state.md) and the historian where the parts are:
+
+```yaml
+state:
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+```
+
+```yaml
+    - {match: "scada.*.tag.changed", measurement: "{component}", ref: tag, value: value,
+       unit: attributes.unit_of_measurement, quality: quality}       # a route of the influxdb bridge
+```
+
+`state.routes` replaces the default, so a site with Home Assistant too lists both.
+
+**When the link drops.** The source goes offline, and its last values read as `uncertain`. Each time the bridge connects, it reads from
+the server's own history what each tag did since the last value that went out, oldest first, back to `catch_up`. The
+source is online once every tag is caught up. After a restart, the last values say where to go on.
+
+If the server can't give a tag's history after three tries, the tag goes on live, the source goes online, and the bridge logs it. It
+tries that stretch again until it is older than `catch_up`, and sends what it finds at its own times. While the server has none of the tags, the source is offline. A tag that is gone reads as bad, and goes on from where it was when it is back.
+
+**Late data.** A radio that comes back sends what it had stored, and the server puts that in its history without telling anyone. When
+a tag is good again, the bridge reads its gap after `settle`, and once more after ten times that.
+
+**A value that stays the same** isn't sent by OPC UA. `reread_every` says it again, as of when the server vouched for it. It must be
+shorter than the last values' `stale_after`.
+
+| Option | Default | Means |
+|---|---|---|
+| `nodes` | needed | Each has `node`, or `under` with `match`; and may have `component`, `unit` and `deadband`, and with `node`, `tag` |
+| `catch_up` | `1d` | How far back it reads history |
+| `settle` | `1m` | How long after a tag is good again its gap is read |
+| `reread_every` | `30m` | How often a value that stays the same is said again. `null` is never |
+| `rescan` | `1h` | How often it looks for tags that were added or removed. For tags that should be there and aren't, it looks after a minute, then less and less often |
+| `sample`, `queue` | `1s`, `100` | How often the server looks at a tag, and how many values it keeps for the bridge |
+
+**Where to run it.** On the site's own Relay, beside the control system. What it reads then waits there when the site's link to
+the hub drops ([decision 17](decisions/0017-a-site-owns-its-cases.md)), and the site's own alarms go on.
+
+**Its sign-in.** Give it one that can only read. The bridge has no code that writes, and it warns when its sign-in could. It also
+warns when the connection has no security, or when `server_certificate` isn't set and any server that answers is believed.
+
+History is read over a second connection, so a slow answer holds up nothing live. The server must allow Relay two sessions; with one, history is read over the same
+connection, and a slow answer can end it.
+
+**A large value.** One that doesn't fit in a NATS message, such as a file, goes out as bad with no value. `match` can leave it out.
+
+What it can't do:
+
+- A server that keeps no history loses what happened while the link was down. The bridge goes on from the present value.
+- A stretch of history that still waits to be read when Relay restarts isn't read any more.
+- A device whose clock is more than a minute fast loses what it measured while the link was down.
+- A tag that is bad when Relay restarts may miss the values its radio stored before that.
+- It reads values only. The control system's own alarms are undecided ([#347](https://github.com/areed145/relay/issues/347)).
+- A tag that is a well's [operating mode](state.md#operating-modes) needs `of` with the well's id ([#378](https://github.com/areed145/relay/issues/378)).
+
 ## Webhooks
 
 Each webhook is served at `POST /hooks/<name>` and turns a body into one envelope:
@@ -193,5 +286,5 @@ a bridge tries it again every `retry` seconds (30 by default), so messages don't
 A bridge type is a plug-in under the `relay.bridges` entry-point group; see [Write a bridge](../how-to/write-a-bridge.md).
 A bridge translates; it never writes to equipment.
 
-Planned for work: MQTT Sparkplug B, OPC UA, Kafka, and Azure Event Hubs into ADX and Fabric. Planned from the
+Planned for work: MQTT Sparkplug B ([#377](https://github.com/areed145/relay/issues/377)), Kafka, and Azure Event Hubs into ADX and Fabric. Planned from the
 existing pieces: Sigint's webhook, Kafka and MQTT outputs, and Lattice's event stream.

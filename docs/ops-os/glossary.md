@@ -89,6 +89,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | schema | One version of a kind's JSON Schema. A version never changes once something consumes it. | Relay | | | contract, format |
 | registry | Where kinds and their schema versions are kept and checked. | Relay | `Registry` | | catalog |
 | bridge | A plug-in that translates another protocol (Home Assistant, MQTT, a webhook, a pager) to and from Relay. It never writes to equipment. | Relay | `Bridge` | the source's own domain | connector (that is Sigint's word), adapter (that is Helm's word), integration |
+| control system | What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change. | Relay | `OpcUaBridge`, `HomeAssistantBridge` | `scada.<site>.tag.changed`, `ha.<site>.>` | SCADA (for any of them), PLC, DCS |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
 | last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
@@ -312,6 +313,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `agents.proposal.*` | Seer | Seer proposed a change for a person to approve | Planned |
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
+| `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 
 ## Names any piece may use
