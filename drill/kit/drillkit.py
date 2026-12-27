@@ -382,13 +382,15 @@ class Stack:
                 leaf["site"],
                 f'leafnodes {{ reconnect: "1s", remotes: [{{ url: "nats-leaf://127.0.0.1:{leaf["link"]}" }}] }}',
             )
+        known = self.state / "lattice.yaml"
+        known.write_text(yaml.safe_dump({"relay": {"url": self.url("relay"), "every": 1}}))  # it says there what is new or gone
         self._run(
             "lattice",
             [
                 _bin("lattice"),
                 "serve",
                 "--config",
-                "/dev/null",
+                str(known),
                 "--port",
                 str(self.ports["lattice"]),
                 "--data-dir",
@@ -412,11 +414,7 @@ class Stack:
             if piece in self.ports:
                 self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"], tokens)
                 self._wait(piece, f"{self.url(piece)}/healthz")
-        env = {k: v for k, v in os.environ.items() if not k.startswith("SIGINT_")}
-        env |= {"LATTICE_URL": self.url("lattice"), "SIGINT_STATE_URL": self.sigint_state, "SIGINT_CONSOLE": "off"}
-        env["SIGINT_API_KEY"] = TOKEN  # as at the lake, where a Conn without it could make no alarm
-        self._run("sigint", [_bin("sigint"), "serve", "--port", str(self.ports["sigint"])], env)
-        self._wait("sigint", f"{self.url('sigint')}/health")
+        self._serve_sigint()
         self.pager.start()
         if self.leaf_pager:
             self.leaf_pager.start()
@@ -433,6 +431,26 @@ class Stack:
                 else ""
             )
         )
+
+    def _serve_sigint(self, *more: str) -> None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SIGINT_")}
+        env |= {"LATTICE_URL": self.url("lattice"), "SIGINT_STATE_URL": self.sigint_state, "SIGINT_CONSOLE": "off"}
+        env["SIGINT_API_KEY"] = TOKEN  # as at the lake, where a Conn without it could make no alarm
+        self._run("sigint", [_bin("sigint"), "serve", "--port", str(self.ports["sigint"]), *more], env)
+        self._wait("sigint", f"{self.url('sigint')}/health")
+
+    def sigint_watches(self, historian: pd.DataFrame) -> None:
+        """From here on ``sigint serve`` reads this historian itself on its own schedule, as it does at a site, in place of the
+        drill's runner. For what only the service does. It takes the place of the one that is running, on the same state."""
+        assert self.sigint
+        self.sigint.close()
+        was = self.procs["sigint"]
+        os.killpg(was.pid, signal.SIGTERM)
+        was.wait(15)
+        kept = self.state / "historian.csv"
+        historian.to_csv(kept, index_label="time")
+        relay = f"relay+nats://127.0.0.1:{self.sigint.port}?site={self.sigint.site}"
+        self._serve_sigint("--source", str(kept), "--every", "1min", "--sink", relay)
 
     def kill(self, name: str) -> Callable[[], None]:
         """Stop one piece as a crash would, and give what starts it again as it was."""
