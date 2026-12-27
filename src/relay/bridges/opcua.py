@@ -849,8 +849,8 @@ class OpcUaBridge(Bridge):
             return False
         key = key_of(dv)
         for gap in self.gaps:
-            if gap.tag is tag:
-                gap.done.add(key)  # it may be stamped within a stretch that is still to be read
+            if gap.tag is tag and gap.start <= (dv.SourceTimestamp or at) <= gap.end:
+                gap.done.add(key)  # it is stamped within a stretch that is still to be read
         # Where to go on from is never ahead of the server's clock, or nothing would be read until then
         source = min(dv.SourceTimestamp or at, self._end())
         if not live and tag.until and source < tag.until:
@@ -920,6 +920,7 @@ class OpcUaBridge(Bridge):
         if await self._send(self._envelope(tag, None, "bad", {"status": status}, now, now, await self.resolve(tag.name))):
             self.unsaid.pop(tag.name, None)
             tag.said, tag.key, tag.last, tag.refused = now, None, None, status  # whatever it is next is news,
+            tag.read.clear()
             tag.recent.clear()  # though it went out before
         else:
             self.unsaid[tag.name] = (tag, status)
