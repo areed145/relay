@@ -36,3 +36,14 @@ def test_an_empty_http_section_and_an_empty_token_still_run_open(tmp_path: Path,
     f.write_text("http:\n  # token: from RELAY_TOKEN\n")
     monkeypatch.setenv("RELAY_TOKEN", "")
     assert not load_config(f).http.token
+
+
+def test_a_named_file_that_isnt_there_stops_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    gone = tmp_path / "relay.yaml"
+    with pytest.raises(ConfigError, match="--config names a config file that isn't there: .*relay.yaml"):
+        load_config(gone)
+    monkeypatch.setenv("RELAY_CONFIG", str(gone))
+    with pytest.raises(ConfigError, match=r"\$RELAY_CONFIG names a config file that isn't there"):
+        load_config()
+    monkeypatch.setenv("RELAY_CONFIG", "")
+    assert load_config()
