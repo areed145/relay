@@ -1,0 +1,20 @@
+# Kinds the OPC UA bridge publishes: what a control system says, whatever its protocol.
+kinds:
+  - kind: scada.tag.changed
+    description: A tag of a control system has another value or quality, or is said again
+    versions:
+      1:
+        type: object
+        required: [tag, value]
+        properties:
+          tag: {type: string, description: "The control system's own name for it"}
+          value: {description: "Null when the quality is bad"}
+          quality: {enum: [good, uncertain, bad]}
+          component: {type: string, description: "The kind of fact it is about its thing, such as casing_p"}
+          changed: {type: string, description: "The source's time for when it became this; the envelope's time is later when it is only said again"}
+          attributes:
+            type: object
+            properties:
+              unit_of_measurement: {type: string}
+              status: {type: string, description: "The protocol's own word for the quality, such as BadNoCommunication"}
+              source_time: {type: string, description: "The time the source gave, when that couldn't be right and wasn't used"}

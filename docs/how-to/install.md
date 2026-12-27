@@ -6,7 +6,7 @@ Relay needs Python 3.11 or newer and a NATS server with JetStream (2.10 or newer
 pip install "relay-bus[all] @ git+https://github.com/areed145/relay"
 ```
 
-The extras: `mcp` (the MCP server), `homeassistant` (the Home Assistant bridge), `postgres` (the registry in
+The extras: `mcp` (the MCP server), `homeassistant` (the Home Assistant bridge), `opcua` (the OPC UA bridge), `postgres` (the registry in
 Postgres), `all` for every one.
 
 To try it on a laptop first, follow [Getting started](../tutorials/index.md).

@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An OPC UA bridge (#346): Relay reads the tags of a field's control system as `scada.tag.changed`, with quality, unit and the device's own
+  time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
+  stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
+  system of 126 tags through it, with a dead radio, late values and a dropped link. Register the kind in `examples/kinds/scada.yaml` first.
+- How Conn reads a thing's readings from Sigint, and what watches each, on the architecture page (#387).
 - The glossary has Lattice's words for edits by hand: edit, correction, set aside and part (#380).
 - Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).
   Register that file at the hub again.
@@ -173,6 +178,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay no longer loses a question to Lattice, or to a piece it watches, now and then (#389). It lets an idle connection go before the
+  other piece does, so a request can't go out just as that one hangs up. The conventions say so for every piece.
+- Closing the terminal console just as it draws or reads a tab again no longer ends with an error (#326).
 - A request from another site no longer logs a warning that its envelope claims the wrong site (#352).
 - The simulated day no longer fails a right overdue page when the first page came a moment late: it times it from when the case opened, as
   Dispatch does (#334).

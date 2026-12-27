@@ -22,6 +22,7 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 - [x] Readings into the home historian ([#38](https://github.com/areed145/relay/issues/38))
 - [x] Pages to people, through several channels ([#36](https://github.com/areed145/relay/issues/36), [#62](https://github.com/areed145/relay/issues/62), [#262](https://github.com/areed145/relay/issues/262))
 - [x] A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37))
+- [x] A control system read over OPC UA ([#346](https://github.com/areed145/relay/issues/346)), against a simulated one
 
 ## Next steps
 
@@ -30,4 +31,4 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 2. **Phase 2:** [version rules](https://github.com/areed145/relay/issues/14).
 3. **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35).
 4. **No single hub:** [Relay as a mesh](https://github.com/areed145/relay/issues/88).
-5. **Later:** Sparkplug B, OPC UA, Kafka and Event Hubs bridges.
+5. **Later:** [Sparkplug B](https://github.com/areed145/relay/issues/377), Kafka and Event Hubs bridges.

@@ -207,6 +207,19 @@ async def test_names_are_whole_when_a_tab_is_painted_as_soon_as_it_is_drawn(tab:
         assert t.row_count
 
 
+async def test_a_draw_or_a_reading_due_while_the_console_closes_does_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The widgets go before the timers do, and both looked for them once more."""
+    app = RelayConsole(node([]), tab="messages", splash=False)
+    async with app.run_test(size=(120, 40)) as p:
+        await p.pause(1.3)
+        with monkeypatch.context() as closing:
+            closing.setattr(app, "_running", False)
+            await app.query_one("#tabs").remove()
+            app.fresh = True
+            app._draw_live()  # both raised NoMatches
+            await app.poll().wait()
+
+
 async def test_messages_follow_hold_the_selection_and_filter() -> None:
     asked: list[httpx.Request] = []
     app = RelayConsole(node(asked), tab="messages", splash=False)

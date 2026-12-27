@@ -144,6 +144,8 @@ from Dispatch, tries the alarm on the past through Sigint, and forwards the two 
 
 Conn's terminal console charts readings too. Sigint gives the past of each with the limits its alarms have (`GET /ops/history`), and which
 ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
+A panel can be about a thing in Lattice, such as a room or a well. Sigint walks Lattice for what is in it and answers with each reading,
+what watches it, the alert open about it and whether it stands out (`GET /ops/things`). Conn lists them and charts one.
 
 It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
 moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
@@ -276,7 +278,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
 | Relay | `relay.<hub>.entity_mode.changed` from the hub, stored there, when the operating mode of one thing changes, such as a well's. Sigint goes by it before the site's | Built ([#344](https://github.com/areed145/relay/issues/344)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

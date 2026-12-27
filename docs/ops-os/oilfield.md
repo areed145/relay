@@ -36,7 +36,7 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Did it take effect** (Helm) | A policy says how far from what was asked a number may be. A choke asked for 40 % reads 39.8, and that counts | Holds, since [#348](https://github.com/areed145/relay/issues/348) |
 | **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
 | **Alarms from elsewhere** (Sigint, Dispatch) | A field's control system raises its own. Nothing says who marks their knock-ons | Undecided ([#347](https://github.com/areed145/relay/issues/347)) |
-| **Readings** (Relay) | OPC UA and Sparkplug B, which Relay can't read yet. Sigint can read a historian | Missing ([#346](https://github.com/areed145/relay/issues/346)) |
+| **Readings** (Relay) | Relay reads a control system over OPC UA, with quality and the device's time, and catches up after a dropped link. It has read a simulated one only. Sparkplug B isn't built | Holds over OPC UA, since [#346](https://github.com/areed145/relay/issues/346). Sparkplug B is missing ([#377](https://github.com/areed145/relay/issues/377)) |
 | **Sites that work alone** (all) | Relay buffers through a link drop. A site with its own Dispatch goes on with its cases and pages ([decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md)). A cut-off field has no commands of its own yet | Built in part, and proven in the pad drill ([#89](https://github.com/areed145/relay/issues/89)) |
 | **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
 | **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
@@ -54,4 +54,4 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
 1. **Rules and roles per site** ([#342](https://github.com/areed145/relay/issues/342)), together with shared sign-in ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands
    rests on it.
 2. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
-3. **Reading a field's control system** ([#346](https://github.com/areed145/relay/issues/346)) and deciding about its alarms ([#347](https://github.com/areed145/relay/issues/347)).
+3. **Deciding about the control system's own alarms** ([#347](https://github.com/areed145/relay/issues/347)), and trying the OPC UA bridge on a real server.
