@@ -194,6 +194,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The glossary says that anybody's decision takes a case off the undecided ones, not only that of the person it names (#404).
 - Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
   the broker with the text `${NAME}`.
 - Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
