@@ -124,5 +124,19 @@
    "device_class": "connectivity",
    "friendly_name": "Main Router"
   }
+ },
+ {
+  "entity_id": "lock.front_door",
+  "state": "locked",
+  "attributes": {
+   "friendly_name": "Front Door Lock"
+  }
+ },
+ {
+  "entity_id": "light.kitchen",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Kitchen Light"
+  }
  }
 ]

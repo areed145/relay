@@ -202,5 +202,39 @@
   ],
   "disabled_by": null,
   "entry_type": null
+ },
+ {
+  "id": "3c4d5e6f708192a3b4c5d6e7f8091a2c",
+  "name": "Front Door Lock",
+  "name_by_user": null,
+  "area_id": "entrance",
+  "manufacturer": "Sample",
+  "model": "Front Door Lock",
+  "connections": [],
+  "identifiers": [
+   [
+    "sample",
+    "front_door_lock"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
+ },
+ {
+  "id": "4d5e6f708192a3b4c5d6e7f8091a2b3d",
+  "name": "Kitchen Light",
+  "name_by_user": null,
+  "area_id": "kitchen",
+  "manufacturer": "Sample",
+  "model": "Kitchen Light",
+  "connections": [],
+  "identifiers": [
+   [
+    "sample",
+    "kitchen_light"
+   ]
+  ],
+  "disabled_by": null,
+  "entry_type": null
  }
 ]

@@ -89,6 +89,14 @@ def drill(s: Stack) -> int:
     fed = s.neighbors(glc, "lift_gas_from")
     step(f"Lattice: {len(fed)} wells take their lift gas from GLC ({glc})")
     report["wells_on_header"] = len(fed)
+    has = {i["name"]: i for i in s.lattice("interfaces")["interfaces"]}
+    lifted = has["gas_lifted"]
+    assert lifted["entities"] == len(wells) and has["startable"]["entities"] == 3, has
+    assert not lifted["missing"] and not has["startable"]["missing"], has
+    gl03 = s.lattice(f"entities/{s.entity('af_element=northfield/GL-03')}")
+    casing = gl03["signals"]["gas_lifted"]["casing_pressure"]
+    assert [t["name"] for t in casing] == ["northfield/GL-03.casing_p"], casing
+    step(f"Lattice: {lifted['entities']} wells are gas lifted, each with its casing pressure, tubing pressure and injection rate")
     lesson_id = s.lessons["glc-trip"]
 
     # -- the replay ----------------------------------------------------------------------------------------------------

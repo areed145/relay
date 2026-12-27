@@ -208,5 +208,33 @@
   "disabled_by": null,
   "hidden_by": null,
   "entity_category": null
+ },
+ {
+  "entity_id": "lock.front_door",
+  "device_id": "3c4d5e6f708192a3b4c5d6e7f8091a2c",
+  "area_id": null,
+  "platform": "sample",
+  "original_device_class": null,
+  "device_class": null,
+  "unique_id": "front_door",
+  "name": null,
+  "original_name": "Front Door Lock",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
+ },
+ {
+  "entity_id": "light.kitchen",
+  "device_id": "4d5e6f708192a3b4c5d6e7f8091a2b3d",
+  "area_id": null,
+  "platform": "sample",
+  "original_device_class": null,
+  "device_class": null,
+  "unique_id": "kitchen",
+  "name": null,
+  "original_name": "Kitchen Light",
+  "disabled_by": null,
+  "hidden_by": null,
+  "entity_category": null
  }
 ]

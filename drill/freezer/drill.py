@@ -78,6 +78,12 @@ def drill(s: Stack) -> int:
     assert room is not None and room.status == "active"
     tag = room.tags["temperature"]
     step(f"lake-kitchen is the area {room.entity} ({room.name}); its temperature is {tag}")
+    has = {
+        i["name"]: {e["name"] for e in s.lattice("entities", interface=i["name"])["entities"]}
+        for i in s.lattice("interfaces")["interfaces"]
+    }
+    assert has == {"lockable": {"lake/Front Door Lock"}, "switchable": {"lake/Kitchen Light", "lake/Sump Pump"}}, has
+    step(f"Lattice: {', '.join(sorted(has['lockable']))} can be locked; {', '.join(sorted(has['switchable']))} can be switched")
     log = sg.log
     t0 = pd.Timestamp.now().floor("min") - pd.Timedelta(hours=18)
 

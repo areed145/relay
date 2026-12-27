@@ -15,7 +15,7 @@ nouns, not of live state.
 | Publish mint, merge, split and retire events on Relay | Every piece hears identity changes | Built | [#9](https://github.com/areed145/relay/issues/9) |
 | Load Home Assistant's area, device and entity registry | Start from the model the site already has | Built | [#46](https://github.com/areed145/relay/issues/46) |
 | Hold each asset's tag map, so Sigint reads its hierarchy from Lattice | Which tag belongs to which entity is identity | Built | [#78](https://github.com/areed145/relay/issues/78) |
-| Interfaces in ontologies (`lockable`, `pump`) that name signals and verbs | Foundry's interfaces: one shape, many kinds | 2 | [#76](https://github.com/areed145/relay/issues/76) |
+| Interfaces in ontologies (`lockable`, `pump`) that name signals and verbs | Foundry's interfaces: one shape, many kinds | Built | [#76](https://github.com/areed145/relay/issues/76) |
 | An MCP server | Seer and other agents look entities up | 2 | [#26](https://github.com/areed145/relay/issues/26) |
 | Become a standard piece: service class, `/api/`, health routes, outbox | 42 conventions gaps, the most of any piece | 2 | [#83](https://github.com/areed145/relay/issues/83) |
 | Functional locations and installed equipment, with history; an ISA-95 and ISO 14224 pack | Cognite's core model and how plants keep assets | 4 | [#77](https://github.com/areed145/relay/issues/77) |
