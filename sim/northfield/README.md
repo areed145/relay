@@ -29,6 +29,9 @@ flowchart LR
 
 A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
 
+Each Tuesday one well is worked on from 14:00 to 21:00 UTC, as planned. It makes nothing and has no pressure, and its mode says `workover`, so nobody
+is to hear of it. The control room sets the mode, so it is known even while the well's tower is down.
+
 ## Run it
 
 It needs what the kit's [toy site](../kit/README.md#live-through-a-month) needs.
@@ -55,7 +58,7 @@ Measured at real speed on a 4-core machine, on a quiet day, for about three minu
 
 | | 40 wells | 200 wells |
 |---|---|---|
-| Instruments | 193 | 937 |
+| Instruments, without the wells' modes | 193 | 937 |
 | Readings a minute at the hub | 33 | 308 |
 | The simulator, the field's Relay and its NATS | 270 MB, 1 % of a core | 300 MB, 2 % of a core |
 | Sigint: memory | 263 MB | 290 MB |
@@ -67,8 +70,8 @@ On the stand's fast clock a field of 200 is too much at 60 or 30 times real time
 
 ## What it leaves out
 
-- **Work orders and planned work.** A well in workover should be quiet. That waits for text readings in the kit
-  ([#467](https://github.com/areed145/relay/issues/467)) and for a record that starts and ends ([#470](https://github.com/areed145/relay/issues/470)).
+- **Work orders.** The planned work is a mode with no order behind it, until there is a record that starts and ends
+  ([#470](https://github.com/areed145/relay/issues/470)).
 - **A plan that changes.** The day's plan is one number, and the field says what share of it is made.
 - **Whether a command took effect.** Its policies have `confirm: false` until Helm finds a reading that is part of its target
   ([helm#87](https://github.com/areed145/helm/issues/87)).
@@ -85,3 +88,5 @@ On the stand's fast clock a field of 200 is too much at 60 or 30 times real time
 | A power dip opened six cases: the pad's alarm cleared with the power, its case closed, and five wells that were still shut each rang | A setting: the alarm was on the power, and the trouble is a pad that is shut | The alarm stands until the pad is opened. The same week passed when it was run again |
 | The disposal pump opened two cases: it was cleared and running, and a foreman who took over a late step cleared it again, which stopped it | A fault in this field's world: clearing stopped a pump whether it was blocked or not | A pump that isn't blocked can't be cleared. The same week passed when it was run again |
 | Setting up the field stopped once with an error from Lattice | A fault in Lattice: two reads at once can fail or get each other's answer | [lattice#137](https://github.com/areed145/lattice/issues/137) |
+| Two wells opened cases about planned work of two and four weeks before, on the first day that anyone watched the field | A fault in Sigint: old trouble is sent when a read of the past ends in the middle of it | [sigint#187](https://github.com/areed145/sigint/issues/187) |
+| The site stopped at its start, because a well's mode came by radio, only every ten minutes | A setting here, since the control room says the mode, and a gap in the kit | [#489](https://github.com/areed145/relay/issues/489) |
