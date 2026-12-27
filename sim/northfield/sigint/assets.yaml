@@ -1,0 +1,40 @@
+# What Sigint watches at the field, by kind, so that a well added to the register needs no change here. What a cause sets off waits
+# longer than the cause does, so that the cause is found first. holds: true is for what can stay at one value: OPC UA says nothing more until it changes.
+lattice: {url: "${LATTICE_URL}", namespace: field, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - select: {kind: detector}
+    id: "nf-{name}"
+    limits: {gas: {high: 10, holds: true}}
+  - select: {kind: compressor}
+    id: "nf-{name}"
+    limits:
+      tripped: {high: 0.5, holds: true, on_delay: 1min}        # the control system's own alarm
+      speed: {low: 300, holds: true, on_delay: 3min}           # and what the readings say: one alarm, seen two ways
+  - select: {kind: station}
+    id: "nf-{name}"
+    limits: {header_p: {low: 1130, on_delay: 10min}}
+  - select: {kind: pad}
+    id: "nf-{name}"
+    limits: {shut: {high: 0.5, holds: true}}                   # not the power: the wells stay shut long after it is back
+  - select: {kind: tower}
+    id: "nf-{name}"
+    limits: {link: {low: 0.5, holds: true, on_delay: 2min}}
+  - select: {kind: pump}
+    id: "nf-{name}"
+    limits: {fault: {high: 0.5, holds: true, on_delay: 2min}}
+  - select: {kind: tank}
+    id: "nf-{name}"
+    limits: {level: {high: 75, on_delay: 5min}}
+  - select: {kind: weather}
+    id: "nf-{name}"
+    limits: {temp: {low: 20, on_delay: 10min}}
+  - select: {kind: production}
+    id: "nf-{name}"
+    limits: {of_plan: {low: 90, on_delay: 30min}}
+  - select: {kind: well}
+    id: "nf-{name}"
+    limits:
+      casing_p: {low: 910, on_delay: 20min}                    # too little lift gas
+      tubing_p: {high: 350, holds: true, on_delay: 10min}      # it is shut in, or its line is frozen

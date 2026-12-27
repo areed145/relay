@@ -1,0 +1,57 @@
+# The field's things, from the gas lift and pad drills' ontologies. impact: upstream says that a failure of what the relation points
+# at reaches the thing that points. radio_by has none: a pad that can't be heard makes as much as before.
+label: Oilfield
+description: Gas lift wells on their pads, the stations that lift them, where their water goes, and the readings on each.
+strict: true
+kinds:
+  site:       {label: Field, color: "#8e7cc3"}
+  route:      {label: Route, description: What one pumper looks after, color: "#c9b458"}
+  pad:        {label: Well pad, color: "#7cc35b"}
+  well:       {label: Well, description: A gas lift well, color: "#5b8fe0"}
+  station:    {label: Compression station, description: Compresses lift gas into its header, color: "#e0a35b"}
+  compressor: {label: Compressor unit, color: "#e07b5b"}
+  detector:   {label: Gas detector, color: "#d65c5c"}
+  pump:       {label: Pump, color: "#3f8fb6"}
+  tank:       {label: Tank, color: "#5bc3b0"}
+  tower:      {label: Radio tower, color: "#9aa0a6"}
+  weather:    {label: Weather station, color: "#7fb2d9"}
+  production: {label: Production, description: What the field makes, against its plan, color: "#b08bd0"}
+  tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
+relations:
+  part_of:       {label: Part of, from: [tag, route, pad, well, station, compressor, detector, pump, tank, tower, weather, production],
+                  to: [site, route, pad, well, station, compressor, detector, pump, tank, tower, weather, production]}
+  compressed_by: {label: Compressed by, from: [station], to: [compressor], impact: upstream}
+  lift_gas_from: {label: Lift gas from, from: [well], to: [station], impact: upstream}
+  powered_by:    {label: Powered by, description: The pad whose power holds this well open, from: [well], to: [pad], impact: upstream}
+  emptied_by:    {label: Emptied by, from: [tank], to: [pump], impact: upstream}
+  water_to:      {label: Water to, description: The tank this well is shut in for when it is full, from: [well], to: [tank], impact: upstream}
+  tripped_by:    {label: Tripped by, description: The detector whose alarm stops this unit, from: [compressor], to: [detector], impact: upstream}
+  exposed_to:    {label: Exposed to, description: This well's line freezes in a hard frost, from: [well], to: [weather], impact: upstream}
+  radio_by:      {label: Heard by, description: The tower this pad's readings come over, from: [pad], to: [tower]}
+  on_route:      {label: On route, from: [pad, well, tower], to: [route]}
+identifiers:
+  element: {match: exact, unique: true}       # northfield/W-101
+  site:    {match: exact, unique: true}       # northfield
+  tag:     {match: exact, unique: true}       # W-101.casing_p
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:        {parents: [well, pad, station, compressor, detector, pump, tank, tower, weather, production], required: true}
+      well:       {parents: [pad], required: true}
+      compressor: {parents: [station], required: true}
+      detector:   {parents: [station], required: true}
+      pad:        {parents: [site], required: true}
+      station:    {parents: [site], required: true}
+      pump:       {parents: [site], required: true}
+      tank:       {parents: [site], required: true}
+      tower:      {parents: [site], required: true}
+      weather:    {parents: [site], required: true}
+      production: {parents: [site], required: true}
+      route:      {parents: [site], required: true}
+  routes:
+    label: Routes
+    description: What is on each pumper's route, and what is on none under the field
+    relations: [on_route, part_of]
+    single_parent: false

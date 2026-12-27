@@ -1,0 +1,16 @@
+# The only way out of this Helm is the simulator's control system.
+site: ops
+service: helm
+store: "sqlite:///${STATE}/helm.db"
+nats: {servers: ["nats://127.0.0.1:4242"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http:
+  port: 8802
+  token: "${HELM_TOKEN}"
+  callers:
+    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
+    - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
+adapters:
+  northfield: {type: sim_control, url: "http://127.0.0.1:8830", token: "${SIM_TOKEN}", lattice: "http://127.0.0.1:8795", namespace: field,
+             site: northfield}
+lattice: {url: "http://127.0.0.1:8795", namespace: field, scheme: site, hierarchy: equipment}   # routes is the other one

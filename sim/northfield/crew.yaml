@@ -1,0 +1,37 @@
+# The people of the field, all made up, and what they were taught. sim/kit/crew.py says what is in it. Their shifts are Dispatch's to know
+# (setup/dispatch.yaml). To take somebody's place yourself, put your own way to be reached in Relay's pager and `real: true` here.
+people:
+  nia:  {phone: nias_phone, role: field-north}            # days
+  ned:  {phone: neds_phone, role: field-north}            # nights
+  sol:  {phone: sols_phone, role: field-south}
+  sue:  {phone: sues_phone, role: field-south}
+  omar: {phone: omars_phone, role: field-operator}
+  opal: {phone: opals_phone, role: field-operator}
+  cam:  {phone: cams_phone, role: field-control-room}
+  cleo: {phone: cleos_phone, role: field-control-room}
+habits:
+  answers: [2m, 8m]
+  works: [4m, 12m]
+  late: {chance: 0.1, by: [12m, 25m]}
+  wrong: {chance: 0.04}
+knows:
+  - says: gas in the compressor building
+    does: [{decide: "Gas: keep everyone out"}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
+  - says: tripped
+    does: [{decide: A unit's shutdown}, {hand: reset}, {ask: compressor.start}]
+  - says: disposal pump
+    does: [{decide: The disposal pump}, {hand: clear}, {ask: pump.start}]
+  - says: pad lost its power
+    does: [{decide: The pad's power}, {ask: pad.open}]
+  - says: radio tower
+    does: [{decide: The radio}, {hand: repair_radio}]
+  - says: hard frost
+    does: [{decide: "Frost: methanol"}, {hand: methanol, at: [NORTH, SOUTH]}]
+  - says: isn't flowing
+    does: [{decide: "Frost: methanol"}, {hand: methanol}]
+  - says: casing pressure is low
+    unless: {reading: "{thing}.flow", above: 25}          # it makes what it should, so the gauge is wrong
+    otherwise: [{hand: calibrate}]
+    does: [{decide: Something else}]
+  - says: header pressure is low|filling up
+    does: [{decide: Something else}]

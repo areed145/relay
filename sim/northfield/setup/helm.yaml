@@ -1,0 +1,19 @@
+# What the field adds to Helm: whoever has the case asks, and the control room approves.
+roles:
+  nia: [field-north]
+  ned: [field-north]
+  sol: [field-south]
+  sue: [field-south]
+  omar: [field-operator]
+  opal: [field-operator]
+  cam: [field-control-room]
+  cleo: [field-control-room]
+routes:
+  - {match: {action: "compressor.*"}, adapter: northfield}
+  - {match: {action: "pump.*"}, adapter: northfield}
+  - {match: {action: "pad.*"}, adapter: northfield}
+policies:
+  # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
+  - {name: field-units, match: {action: compressor.start}, approvals: 1, approvers: [field-control-room], expires: 30m, confirm: false}
+  - {name: field-pumps, match: {action: pump.start}, approvals: 1, approvers: [field-control-room], expires: 30m, confirm: false}
+  - {name: field-pads, match: {action: pad.open}, approvals: 1, approvers: [field-control-room], expires: 30m, confirm: false}

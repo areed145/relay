@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A synthetic oilfield on the simulation kit, `sim/northfield` (#461): gas lift wells on pads, compressor stations, water disposal, power, radio and weather,
+  with seven upsets and their answer keys. `grow.py` writes it at any size from 40 wells up.
 - A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
   a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
