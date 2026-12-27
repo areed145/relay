@@ -33,6 +33,7 @@ from upsets import WEEK, Upset, Upsets, seconds  # noqa: E402
 from world import Refused, World, load  # noqa: E402
 
 START = 1_790_000_040.0
+LATER = "2036-01-01T00:00:00+00:00"
 HOUR, DAY = 3600, 86400
 
 
@@ -519,7 +520,9 @@ def test_a_command_that_got_there_without_an_answer_isnt_asked_for_twice() -> No
         def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
             got = super().act(action, target, viewer, **fields)
             if action == "request_command":
-                self.asked_for = [self.command | {"action": fields["action"], "case_id": "c1"}]
+                self.asked_for = [
+                    self.command | {"action": fields["action"], "case_id": "c1", "requested_by": viewer, "created": LATER}
+                ]
                 raise httpx.ReadTimeout("too slow")
             return got
 
@@ -642,6 +645,8 @@ def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_
     c = crew(w, fake)
     fake.one |= {"triage": "accepted", "decisions": [{"decided": "The power", "at": "2026-12-01T00:00:00+00:00"}]}
     fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+    anas = {"id": "cmd0", "state": "failed", "action": "pump.start", "case_id": "c1", "requested_by": "ana", "created": LATER}
+    fake.asked_for = [anas]  # what she asked for in vain isn't his
     c.jobs = [{"do": "work", "who": "ana", "ref": "c1", "steps": [{"ask": "pump.start", "at": "W-2"}], "due": START + 9 * HOUR}]
     c.hear([page("sams_phone", "case/c1")])
     lives(c, 60)

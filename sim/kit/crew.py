@@ -37,6 +37,7 @@ import logging
 import random
 import re
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -77,11 +78,12 @@ class Pieces:
         got: dict[str, Any] = self.get("dispatch", f"/cases/{case_id}")
         return got
 
-    def asked(self, entity: str, action: str, case_id: str, had: list[str]) -> dict[str, Any] | None:
-        """The command that somebody asked for already about a case, leaving out those they know of."""
+    def asked(self, who: str, entity: str, action: str, case_id: str, since: float) -> dict[str, Any] | None:
+        """The command that someone asked for already about a case, since a time. Somebody else's is another matter."""
         got: list[dict[str, Any]] = self.get("helm", "/commands", target=entity)
-        same = (c for c in got if c["action"] == action and c.get("case_id") == case_id and c["id"] not in had)
-        return next(same, None)
+        want = (who, action, case_id)
+        same = (c for c in got if (c["requested_by"], c["action"], c.get("case_id")) == want)
+        return next((c for c in same if datetime.fromisoformat(c["created"]).timestamp() >= since), None)
 
     def on_call(self, role: str) -> list[str]:
         got: list[str] = self.get("dispatch", "/api/on-call", role=role)[0]["people"]
@@ -314,13 +316,16 @@ class Crew:
         """Ask Helm, then wait for what comes of it. True once there is nothing more to wait for."""
         who, what = job["who"], f"{step['ask']} {step['at']}"
         if "command" not in step:
-            entity, had = self.pieces.entity(step["at"]), step.get("had", [])
-            made = self.pieces.asked(entity, step["ask"], job["ref"], had)  # it may have got there without an answer
+            step.setdefault("since", now)
+            entity = self.pieces.entity(step["at"])
+            made = self.pieces.asked(
+                who, entity, step["ask"], job["ref"], step["since"]
+            )  # it may have got there without an answer
             if made is None:
                 fields = {"action": step["ask"], "case_id": job["ref"], "reason": f"{step['at']} is ready for it"}
                 made = self.pieces.act("request_command", entity, who, **fields)
             self._note(now, who, f"asked for {what}", case=job["ref"], command=made["id"])
-            step = step | {"command": made["id"], "had": [*had, made["id"]]}
+            step = step | {"command": made["id"], "tries": step.get("tries", 0) + 1}
             self._again(job | {"steps": [step, *job["steps"][1:]]}, now)
             return False
         command = self.pieces.get("helm", f"/commands/{step['command']}")
@@ -331,9 +336,9 @@ class Crew:
             return True
         why = "; ".join(command.get("reasons") or []) or command["state"]
         self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)
-        if len(step["had"]) >= TRIES:
+        if step["tries"] >= TRIES:
             return True
-        step = {k: v for k, v in step.items() if k != "command"}
+        step = {k: v for k, v in step.items() if k not in ("command", "since")}
         self._again(job | {"steps": [step, *job["steps"][1:]]}, now, self._takes("works"))
         return False
 
