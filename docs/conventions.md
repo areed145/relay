@@ -351,7 +351,7 @@ the owner's API.
   ([decision 6](explanation/decisions/0006-who-is-asking.md)):
     - **People** sign in through OpenID Connect (Microsoft at work, [Pocket ID](https://pocket-id.org) at home) with
       `sign_in`, which is optional. Conn passes the person's own token on, and the owner checks it itself. Roles come
-      from their groups. What checks the token is one file, `src/<piece>/id_token.py`, the same in every piece: its source is
+      from their groups. What checks the token is one file, `src/<piece>/id_token.py`, the same in every piece they sign in to: its source is
       `tools/devkit/shared/` in Relay's repo, and `tools/sync_devkit.py` copies it. Change it there. What someone may do is
       each piece's own, in its `signin.py` (Sigint's `service/callers.py`).
     - **Agents and services** each have their own token under `http.callers`, named `agent:<name>` or `service:<name>`.
