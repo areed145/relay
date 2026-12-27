@@ -219,6 +219,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The automatic review of a pull request waits for the agents it starts (#427). It could start them in the background, end before they
+  answered, and leave a red check with nothing reviewed. Run `tools/sync_devkit.py` in each repo.
 - The outage drill finds the case for a house gone quiet by Relay's own word, not by any open case that names the house (#453): once
   Sigint says which site an alert is about, the power's case names it too.
 - The shift-change drill lets the night shift's old page be taken off their phones (#445). It took that for a page.
