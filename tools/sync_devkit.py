@@ -17,6 +17,9 @@ about a domain.
 A piece whose terminal console is served in the browser also gets Relay's ``terminal.py`` and ``static/terminal.html``,
 which serve it, and ``switcher.py`` and ``links.py``, which go from it to another piece's, as they are. A new one starts with an
 empty ``src/<piece>/terminal.py``.
+
+A piece that people sign in to gets ``id_token.py``, which checks a person's token, in the same way: a new one starts with an
+empty ``src/<piece>/id_token.py``.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ SECTION_HEADING = "## Working here"
 WORKSPACE = "ops-os.code-workspace"
 GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/", ".nats/", ".claude/settings.local.json"]
 TERMINAL = ("terminal.py", "links.py", "switcher.py", "static/terminal.html")
+SIGN_IN = "id_token.py"  # in tools/devkit/shared, not in the relay package: who someone is isn't Relay's to say
 EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
 
 
@@ -218,6 +222,8 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
     if p.name != "relay" and (repo / "src" / p.name / TERMINAL[0]).exists():
         out |= {f"src/{p.name}/{f}": (HERE.parent / "src" / "relay" / f).read_text() for f in TERMINAL}
+    if (repo / "src" / p.name / SIGN_IN).exists():
+        out[f"src/{p.name}/{SIGN_IN}"] = (KIT / "shared" / SIGN_IN).read_text()
     out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
     return out
 

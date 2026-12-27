@@ -160,6 +160,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- What checks a person's sign-in is one file, `tools/devkit/shared/id_token.py`, that `tools/sync_devkit.py` copies into each piece people sign
+  in to (#416). It had been written four times. The conventions page and decision 6 say so.
 - In the gas lift, tower and shift change drills the page to whoever approves a command names the equipment (areed145/dispatch#120), "well.shut_in
   on mesa/MW-04", where it had a Lattice id. Dispatch asks Lattice in all three now.
 - A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
