@@ -16,11 +16,12 @@ the only test, and it is asked before the alarm exists:
 2. What should the person do? That is its *response*. "Look at it" is a response only when what they then decide is written down too.
 3. How long do they have? That is its *time to respond*.
 
-One that can't answer all three becomes something quieter:
+One that can't answer all three should be something quieter. Sigint insists on the response, and takes a missing time as a long one, so
+the rest is up to whoever writes the record:
 
 | It is | When | What happens |
 |---|---|---|
-| **alarm** | Somebody must act | A case opens, and a phone rings if the priority says so |
+| **alarm** | Somebody must act | A case opens, and the phone of whoever is on call for it rings |
 | **notice** | Worth seeing, nothing to do | It shows on a screen, and may send a page without a sound |
 | **log entry** | Worth keeping | It is on record |
 
@@ -55,7 +56,7 @@ If everything is urgent, nothing is. Of a site's alarms, about 80 % should be lo
 2. Someone **accepts** it, **declines** it as false or **merges** it with another. Sigint hears which.
 3. If nobody does in time, the next person is asked.
 4. The person does the response, or decides otherwise and says why.
-5. It closes when the reading is back to normal, not when someone has seen it.
+5. The alarm clears when the reading is back to normal, not when someone has seen it. Its case ends then, or once its steps are done.
 
 ## What is good enough
 
@@ -68,8 +69,8 @@ Dispatch what people did about them, and Helm the commands. A site that works it
 | Most in 10 minutes | 10 or fewer | More is a flood by ISA-18.2: nobody can read them, let alone act |
 | Time in a flood | 1 % or less | ISA-18.2 |
 | On for more than a day | none | One that is always on hides the next one. Fix it, or fix the alarm |
-| Coming and going (3 times or more within a day) | none | Its limit or its delay is wrong, or the equipment is |
-| Time to accept: urgent, high, normal, low | 5 minutes, 15 minutes, 2 hours, 1 day | Accepting has to leave time for the response |
+| Coming and going (3 times or more within a day) | none | Its limit or its delay is wrong, or the equipment is. Sigint counts one that comes back within the hour as the same alarm, so one that flaps faster than that shows as one long alarm |
+| Time to accept: urgent, high, normal, low | 5 minutes, 15 minutes, 2 hours, 1 day | Accepting has to leave time for the response. Half of them should be this quick, and none should still be waiting after it |
 | Cases closed with no decision | none | Nobody can learn from it |
 | Steps that ran late | none | |
 | Pages that reached nobody | none | |
@@ -88,7 +89,7 @@ target:
 - One that was accepted too late to matter gets an earlier warning, or another person.
 - A target that turned out wrong is changed here or in the site's config, with the reason.
 
-**After a big case**, its retrospective asks whether an alarm was missing, late or misunderstood.
+**After a big case**, whoever writes its retrospective asks whether an alarm was missing, late or misunderstood.
 
 **Every year**, each alarm's record is read again by whoever answers it: is the consequence still true, and is the response still what
 you'd do?
