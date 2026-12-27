@@ -227,7 +227,7 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
     if p.terminal:
         out |= {f"src/{p.name}/{f}": (HERE.parent / "src" / "relay" / f).read_text() for f in TERMINAL}
-    if p.sign_in:
+    if p.sign_in or (repo / "src" / p.name / SIGN_IN).exists():  # a copy made by hand is held to the source too
         out[f"src/{p.name}/{SIGN_IN}"] = (KIT / "shared" / SIGN_IN).read_text()
     out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
     return out
