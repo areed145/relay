@@ -21,7 +21,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -46,6 +46,7 @@ Handler = Callable[[Envelope], Awaitable[None]]
 Responder = Callable[[Envelope], Awaitable[Any]]
 
 MOVES = "relay-moves"  # a durable's metadata: [[the pattern it had, the stream's last sequence when it changed], ...]
+GATHER_S = 5.0  # a domain's stream gets this long to take in what this site's own stream has
 GRACE_S = 2.0  # what is in hand when a consumer with ``apart`` is stopped gets this long to finish
 
 
@@ -59,6 +60,16 @@ class Reject(Exception):
 
 class RemoteError(RelayError):
     """The responder to a request raised an error."""
+
+
+def _copied_from(stream: str, msg: js_api.RawStreamMsg) -> int:
+    """Which message of ``stream`` this one is a copy of. NATS writes ``<stream>[:<hash>] <sequence> ...`` on each copy."""
+    name, _, rest = (msg.headers or {}).get("Nats-Stream-Source", "").partition(" ")
+    return int(rest.split(" ", 1)[0]) if name.split(":")[0] == stream else 0
+
+
+def _old(msg: js_api.RawStreamMsg) -> bool:
+    return msg.time is not None and utcnow() - msg.time > timedelta(seconds=GATHER_S / 2)
 
 
 def shown(servers: list[str]) -> list[str]:
@@ -446,9 +457,14 @@ class Relay:
         stream: str | None = None,
         last: bool = False,
     ) -> list[Envelope]:
-        """Read stored messages on ``pattern``: from ``since``, from the start, or (``last=True``) the newest ``limit``."""
+        """Read stored messages on ``pattern``: from ``since``, from the start, or (``last=True``) the newest ``limit``.
+
+        It has everything this site's stream had when it was asked, or it raises. Messages of other sites are those that
+        have reached this node."""
         check_pattern(pattern)
-        stream = stream or await self.stream_for(pattern)
+        if stream is None:
+            stream = await self.stream_for(pattern)
+            await self._gathered(stream, pattern)
         if last:
             info = await self.js.stream_info(stream, subjects_filter=None)
             start = max(1, info.state.last_seq - limit * 4 + 1) if info.state.last_seq else 1
@@ -471,18 +487,44 @@ class Relay:
         out: list[Envelope] = []
         try:
             want = limit * 4 if last else limit
-            while len(out) < want:
-                try:
-                    msgs = await sub.fetch(min(256, want - len(out)), timeout=0.5)
-                except NatsTimeout:
-                    break
+            left = (await sub.consumer_info()).num_pending or 0
+            while left and len(out) < want:
+                msgs = await sub.fetch(min(256, left, want - len(out)), timeout=GATHER_S)
+                left = msgs[-1].metadata.num_pending
                 out.extend(e for e in map(_decode, msgs) if e is not None)
-                if msgs and msgs[-1].metadata.num_pending == 0:
-                    break
+        except NatsTimeout as e:
+            raise RelayError(f"{stream} took too long to answer: ask again in a moment") from e
         finally:
             with contextlib.suppress(Exception):
                 await sub.unsubscribe()
         return out[-limit:] if last else out
+
+    async def _gathered(self, stream: str, pattern: str) -> None:
+        """Wait until a domain's stream has this site's messages up to now. It copies them from the site's own stream, which is
+        what acknowledged them: at once as a rule, and a moment or more later when the stream or its server has just started."""
+        domain, own = pattern.split(".", 1)[0], site_stream(self.source.site)
+        if stream != domain_stream(domain):
+            return
+        mine = f"{domain}.{self.source.site}.>"
+        try:
+            newest = await self.js.get_last_msg(own, mine)
+        except NotFoundError:
+            return  # nothing from here, or another site's node
+        copied, until = 0, asyncio.get_running_loop().time() + GATHER_S
+        while newest.seq and copied < newest.seq:
+            try:
+                copied = _copied_from(own, await self.js.get_last_msg(stream, mine))
+            except NotFoundError:
+                # Not copied yet, or no longer kept there, which a site that has been quiet for long looks like. NATS tells
+                # them apart: ``active`` is negative until it has begun to copy, and then ``lag`` is what is left.
+                link = next((s for s in (await self.js.stream_info(stream)).sources or [] if s.name == own), None)
+                if link is None or (_old(newest) and (link.active or 0) >= 0 and not link.lag):
+                    return
+            if copied >= newest.seq:
+                return
+            if asyncio.get_running_loop().time() > until:
+                raise RelayError(f"{stream} doesn't have the newest messages of {own} yet: ask again in a moment")
+            await asyncio.sleep(0.02)
 
     # -- last values ----------------------------------------------------------------------------------------
     async def state(self, entity: str | None = None, *, site: str | None = None) -> list[dict[str, Any]]:

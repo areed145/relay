@@ -312,6 +312,8 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             return await svc.messages(subject, since=since, limit=limit, correlation=correlation)
         except SubjectError as e:
             raise HTTPException(422, str(e)) from e
+        except RelayError as e:
+            raise HTTPException(503, str(e)) from e
 
     @app.get("/api/tail", dependencies=guarded)
     async def tail(request: Request, subject: str = ">") -> StreamingResponse:
