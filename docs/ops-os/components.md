@@ -124,7 +124,7 @@ empties only its panels.
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
 | An alarm designer: what to watch, what it means, who hears about it, tried on the past week | Nobody in a control room edits config files | Built | [#200](https://github.com/areed145/relay/issues/200) |
 | A proposals list, beside shelve, defer, handover, triage and hold (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
-| The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
+| The loop's measures | Learn on purpose | Built | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms | Complete tasks and request commands | Built | [#33](https://github.com/areed145/relay/issues/33) |
 | Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
 

@@ -54,7 +54,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
 import af_register  # noqa: E402
-from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, kpis, measured, never, section, step, until  # noqa: E402
 
 from relay.bridges.influxdb import HistorianRoute  # noqa: E402
 
@@ -509,6 +509,7 @@ def drill(s: Stack) -> int:
     report["areas"] = {"route_page": "south_pumper", "lattice_down_page": page["service"]}
 
     ended(s)
+    measured(s)
     kpis(s)
     print("The cascade drill works.")
     return 0

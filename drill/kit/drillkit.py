@@ -781,3 +781,45 @@ def ended(s: Stack) -> None:
     assert counts["cancelled"], counts  # every drill leaves at least one step undone, or this checks nothing
     step(f"{counts['done']} steps done and {counts['cancelled']} cancelled, each with its own event")
     s.report["steps_ended"] = counts
+
+
+def measured(s: Stack) -> None:
+    """The numbers Conn shows about how the alarms were handled are what this drill just did (relay#64)."""
+    from sigint.measures import told_at
+
+    assert s.sigint
+    section("How the alarms were handled, in Conn")
+    s.sigint.reread()  # an alarm that the drill removed is none now, to Sigint either
+    book = s.sigint.sink.book
+
+    def went_off() -> int:
+        """The alarms so far, one that two systems raise once: a drill may replay hours that are still to come."""
+        now = pd.Timestamp.now(tz="UTC")
+        told = [e for e in s.sigint.log.all() if e.sent and not e.same_as and told_at(e) <= now]
+        return sum(
+            book.classify(asset=e.asset, monitor=e.monitor, entity=e.entity, name=e.name)["class"] == "alarm" for e in told
+        )
+
+    before = went_off()
+    r = s.http.get(f"{s.url('conn')}/api/measures", params={"days": 90}, timeout=30)
+    r.raise_for_status()
+    after = went_off()
+    parts = {p["owner"]: p for p in r.json()["parts"]}
+    assert not [p["error"] for o, p in parts.items() if o in s.ports and p["error"]], parts
+    rows = {row["measure"]: row for p in parts.values() for row in p["rows"]}
+    alarms = int(rows["Alarms a day"]["note"].split(" in all")[0])
+    assert 0 < before <= alarms <= after, (before, alarms, after)
+    own = [c for c in s.cases() if not c.get("copied")]  # a site that works its own cases counts them itself
+    opened = [c for c in own if c["triage"]]
+    passed = [c for c in opened if c["triage"] == "pending" and c["state"] != "open"]
+    row = rows.get("Over before anyone accepted")
+    assert (row and row["value"]) == (f"{len(passed)} of {len(opened)}" if opened else None), (row, len(passed), len(opened))
+    late = sum(t["escalated"] for c in own for t in s.case(c["id"])["tasks"])
+    assert int(rows["Steps that ran late"]["value"]) >= late, (rows["Steps that ran late"], late)
+    if "helm" in s.ports:
+        asked = s.http.get(f"{s.url('helm')}/commands", params={"limit": 1000}).json()
+        assert int(rows["Commands asked for"]["value"]) == len(asked), rows
+    for name in ("Alarms a day", "Most in 10 minutes", "Over before anyone accepted", "Closed with no decision"):
+        if name in rows:
+            step(f"{name}: {rows[name]['value']}" + (f" ({rows[name]['note']})" if rows[name]["note"] else ""))
+    s.report["measures"] = {k: v["value"] for k, v in rows.items()}

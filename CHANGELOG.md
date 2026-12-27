@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
   false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
   control system, and three alarms that both systems raise ring once each.
+- An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
+  enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
   and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
   house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.
@@ -200,6 +202,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The newest messages of a rare subject are found however many others came after them (#401). `replay(last=True)`, `GET /api/messages` and
+  the console looked a fixed way back from the end of the stream, and answered with nothing when they were older than that.
 - The glossary says that anybody's decision takes a case off the undecided ones, not only that of the person it names (#404).
 - Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
   the broker with the text `${NAME}`.

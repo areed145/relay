@@ -30,7 +30,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, kpis, measured, never, section, step, until  # noqa: E402
 
 LINK_DOWN, LINK_UP = 30, 130  # minutes into the history
 PAD = "dispatch-leaf"
@@ -155,6 +155,7 @@ def drill(s: Stack) -> int:
     report["pages"] = 6
     step("Six pages rang in all: each alarm once, each step that became someone's once, and the quiet pad once")
     ended(s)
+    measured(s)
     kpis(s)
     print("The pad drill works.")
     return 0

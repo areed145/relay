@@ -92,6 +92,34 @@ async def test_a_replay_waits_for_the_domains_stream_to_have_what_the_sites_own_
         assert await relay.replay("demo.>") == []
 
 
+async def test_the_newest_of_a_rare_subject_are_found_however_much_came_after(nats_server: Server, registry: Registry) -> None:
+    async with await node(nats_server, registry) as relay:
+
+        async def fill(kind: str, n: int) -> list[str]:
+            envs = [relay.envelope(kind, {"n": i}) for i in range(n)]
+            for e in envs:
+                await relay.js.publish(str(e.subject), e.encode(), headers=e.headers())
+            return [e.id for e in envs]
+
+        async def newest(pattern: str, limit: int) -> list[str]:
+            return [e.id for e in await relay.replay(pattern, limit=limit, last=True)]
+
+        assert await newest("demo.*.lock.changed", 5) == []
+        rare = await fill("demo.lock.changed", 3)
+        await fill("demo.other.said", 900)
+        assert sorted(await newest("demo.*.lock.changed", 5)) == sorted(rare), "all there are"
+        assert len(await newest("demo.*.lock.changed", 2)) == 2 and await newest("demo.*.never.said", 5) == []
+
+        await fill("demo.lock.changed", 1500)
+        last = await fill("demo.lock.changed", 5)
+        await fill("demo.other.said", 300)
+        assert await newest("demo.*.lock.changed", 5) == last
+        start = await relay._before_newest("RELAY_DEMO", "demo.*.lock.changed", 5)
+        assert await relay._count_from("RELAY_DEMO", "demo.*.lock.changed", start) <= 20, "it doesn't read the 1,500 for them"
+        consumers = await relay.js.consumers_info("RELAY_DEMO")
+        assert len(consumers) < 12, "counting leaves none behind"
+
+
 async def _holds(relay: Relay, n: int) -> bool:
     return (await relay.js.stream_info("RELAY_DEMO")).state.messages == n
 

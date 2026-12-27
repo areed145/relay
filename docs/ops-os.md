@@ -159,6 +159,10 @@ site's setup and lays it over: sending the setup again leaves the change, and re
 Dispatch says so on Relay (`work.<site>.rule.*`). A monitor that Sigint finds by itself, and what another system sends without Ops OS, aren't
 listed.
 
+Whether the alarms are any good is counted by each owner: how many there are and whether they come in floods by Sigint
+(`GET /ops/measures`), what people did about them by Dispatch and how the commands went by Helm (both `GET /api/measures`). Conn puts them
+beside the targets in its own config, which come from the [alarm philosophy](ops-os/alarm-philosophy.md).
+
 A sentence can become such an alarm too. Conn sends it to Seer (`POST /drafts/alarm`), Seer looks up what it is about in Lattice and
 Sigint and, when it finds a reading to watch, keeps a draft in Sigint as `agent:seer`. Conn opens it in its form. Sigint refuses an agent anything but a
 draft, so a person turns it on.

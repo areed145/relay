@@ -466,11 +466,9 @@ class Relay:
             stream = await self.stream_for(pattern)
             await self._gathered(stream, pattern)
         if last:
-            info = await self.js.stream_info(stream, subjects_filter=None)
-            start = max(1, info.state.last_seq - limit * 4 + 1) if info.state.last_seq else 1
             cfg = js_api.ConsumerConfig(
                 deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
-                opt_start_seq=start,
+                opt_start_seq=await self._before_newest(stream, pattern, limit),
                 filter_subject=pattern,
                 ack_policy=js_api.AckPolicy.NONE,
                 inactive_threshold=30.0,
@@ -486,11 +484,11 @@ class Relay:
         sub = await self.js.pull_subscribe(pattern, stream=stream, config=cfg)
         out: list[Envelope] = []
         try:
-            want = limit * 4 if last else limit
             left = (await sub.consumer_info()).num_pending or 0
-            while left and len(out) < want:
-                msgs = await sub.fetch(min(256, left, want - len(out)), timeout=GATHER_S)
-                left = msgs[-1].metadata.num_pending
+            want, read = left if last else limit, 0
+            while left and (read if last else len(out)) < want:
+                msgs = await sub.fetch(min(256, left, want - (read if last else len(out))), timeout=GATHER_S)
+                read, left = read + len(msgs), msgs[-1].metadata.num_pending
                 out.extend(e for e in map(_decode, msgs) if e is not None)
         except NatsTimeout as e:
             raise RelayError(f"{stream} took too long to answer: ask again in a moment") from e
@@ -498,6 +496,42 @@ class Relay:
             with contextlib.suppress(Exception):
                 await sub.unsubscribe()
         return out[-limit:] if last else out
+
+    async def _before_newest(self, stream: str, pattern: str, limit: int) -> int:
+        """Where in a stream to start reading for the newest ``limit`` on ``pattern``, and not many more. A subject can be rare,
+        so NATS counts what matches from further and further back, and the place is then narrowed down."""
+        state = (await self.js.stream_info(stream)).state
+        few, back = state.last_seq + 1, limit * 4  # from ``few`` on there are fewer than ``limit``
+        while True:
+            start = max(state.first_seq, state.last_seq - back + 1, 1)
+            count = await self._count_from(stream, pattern, start)
+            if count >= limit:
+                break
+            if start <= max(state.first_seq, 1):
+                return start
+            few, back = start, back * 8
+        while count > limit * 4 and few - start > 1:
+            middle = (start + few) // 2
+            if (n := await self._count_from(stream, pattern, middle)) >= limit:
+                start, count = middle, n
+            else:
+                few = middle
+        return start
+
+    async def _count_from(self, stream: str, pattern: str, start: int) -> int:
+        info = await self.js.add_consumer(
+            stream,
+            js_api.ConsumerConfig(
+                deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
+                opt_start_seq=start,
+                filter_subject=pattern,
+                ack_policy=js_api.AckPolicy.NONE,
+                inactive_threshold=30.0,
+            ),
+        )
+        with contextlib.suppress(Exception):  # else it goes by itself
+            await self.js.delete_consumer(stream, info.name)
+        return info.num_pending or 0
 
     async def _gathered(self, stream: str, pattern: str) -> None:
         """Wait until a domain's stream has this site's messages up to now. It copies them from the site's own stream, which is
