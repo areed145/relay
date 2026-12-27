@@ -37,13 +37,14 @@ class Radio:
         self.target, self.port, self.up, self.heard = target, free_port(), True, asyncio.Event()
         self.heard.set()
         self.ends: list[asyncio.StreamWriter] = []
+        self.most = 100  # how many may use it at once
 
     async def start(self) -> Radio:
         self.server = await asyncio.start_server(self._join, "127.0.0.1", self.port)
         return self
 
     async def _join(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        if not self.up:
+        if not self.up or sum(not w.is_closing() for w in self.ends) >= 2 * self.most:
             writer.close()
             return
         try:
@@ -793,6 +794,55 @@ async def test_nats_goes_as_a_tag_goes_on_live(make: Make, monkeypatch: pytest.M
     await site.has(CASING, 2.0)
     await asyncio.sleep(1)
     assert sorted(await site.values(CASING)) == [1.0, 2.0, 3.0, *live]
+
+
+@pytest.mark.parametrize("refuses", ["the link", "the server"])
+async def test_only_one_connection_is_allowed(make: Make, monkeypatch: pytest.MonkeyPatch, refuses: str) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    if refuses == "the link":
+        site.radio.most = 1
+    else:
+        monkeypatch.setattr(opcua, "HISTORY_S", 1.4)
+        real = site.bridge._client
+
+        async def refuse() -> None:
+            raise ua.UaStatusCodeError(ua.StatusCodes.BadTooManySessions)
+
+        async def client(answer: float) -> Any:
+            made = await real(answer)
+            if answer == opcua.HISTORY_S:
+                made.connect = refuse
+            return made
+
+        monkeypatch.setattr(site.bridge, "_client", client)
+    site.radio.cut()
+    await site.online(False)
+    for i in range(3):
+        await site.field.set(CASING, 2.0 + i, at=ago(10 - i))
+    site.radio.join()
+    await site.online()
+    assert await site.values(CASING) == [1.0, 2.0, 3.0, 4.0]
+
+
+async def test_many_changes_while_nats_is_away(make: Make, nats_server: Server) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    nats_server.stop()
+    values = [100.0 + i for i in range(300)]
+    for value in values:
+        await site.field.set(CASING, value)
+        await asyncio.sleep(0.01)
+    nats_server.start()
+    await site.has(CASING, values[-1])
+    await asyncio.sleep(1)
+    said = await site.values(CASING)
+    assert list(dict.fromkeys(said)) == [1.0, *values]
+    assert len(said) <= 303  # one that NATS took as it died may come twice
 
 
 async def test_a_tag_that_was_never_there_is_said_once(make: Make) -> None:

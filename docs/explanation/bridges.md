@@ -152,7 +152,7 @@ the hub drops ([decision 17](decisions/0017-a-site-owns-its-cases.md)), and the 
 warns when the connection has no security, or when `server_certificate` isn't set and any server that answers is believed.
 
 History is read over a second connection, so a slow answer holds up nothing live. The server must allow Relay two sessions; with one, history is read over the same
-connection.
+connection, and a slow answer can end it.
 
 **A large value.** One that doesn't fit in a NATS message, such as a file, goes out as bad with no value. `match` can leave it out.
 

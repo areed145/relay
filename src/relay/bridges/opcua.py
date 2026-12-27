@@ -168,6 +168,7 @@ class Tag:
     refused: str = ""  # said to be bad because of this, and nothing since
     held: deque[ua.DataValue] = field(default_factory=lambda: deque(maxlen=HELD))
     recent: deque[Key] = field(default_factory=lambda: deque(maxlen=100))
+    read: deque[Key] = field(default_factory=lambda: deque(maxlen=2 * HELD))  # went out from its history, and may wait here too
     spell: deque[Key] = field(default_factory=lambda: deque(maxlen=HELD))  # what went out since the newest good one
 
 
@@ -410,9 +411,13 @@ class OpcUaBridge(Bridge):
                 try:
                     await own.connect()
                     self.past = own
-                except ua.UaError as e:
-                    self._once("second", "no second connection to read history (%s): it is read over the first", e)
-                    self.past = main
+                except (ua.UaError, OSError, TimeoutError) as e:  # some answer that there are too many, and some just close it
+                    self._once("second", "no second connection to read history (%s): it is read over the first", _reason(e))
+                    self._drop(own)
+                    self.past = main  # until it is dropped or not used for a while
+                except BaseException:
+                    self._drop(own)
+                    raise
             self.past_used = time.monotonic()
             return self.past
 
@@ -528,6 +533,7 @@ class OpcUaBridge(Bridge):
                 "tries",
                 "due",
                 "later",
+                "read",
                 "refused",
                 "page",
             ):
@@ -657,7 +663,7 @@ class OpcUaBridge(Bridge):
         while True:
             overflowed, tag.lost = tag.lost, False
             if tag.until and tag.history:
-                start = max(tag.until, utcnow() - self.reach)
+                start = max(tag.until, min(utcnow(), utcnow() + self.skew) - self.reach)
                 try:
                     async for dv in self._history(client, tag, start, max(self._end(), start) + CLOCK_AHEAD):
                         if self._known(tag, dv) or (tag.floor and dv.SourceTimestamp and dv.SourceTimestamp <= tag.floor):
@@ -665,6 +671,7 @@ class OpcUaBridge(Bridge):
                         if not await self._say(tag, dv):
                             tag.lost |= overflowed
                             return False
+                        tag.read.append(key_of(dv))
                 except Unread:
                     tag.lost |= overflowed
                     raise
@@ -684,16 +691,16 @@ class OpcUaBridge(Bridge):
 
     async def _flush(self, tag: Tag) -> bool:
         """Send what came while the history was read. False when NATS is away."""
+        read = set(tag.read)
         while tag.held:
             dv = tag.held[0]
-            if not self._known(tag, dv):
+            if not self._known(tag, dv) and key_of(dv) not in read:
                 if not await self._say(tag, dv):
                     return False
-                if tag.later:
-                    tag.later.done.add(key_of(dv))
             elif len(tag.held) == 1 and _said(dv) != tag.last:
                 tag.check = True  # the history was ahead of it, or it went back to what it was
             tag.held.popleft()
+        tag.read.clear()
         return True
 
     async def _later(self, tag: Tag) -> None:
@@ -841,6 +848,9 @@ class OpcUaBridge(Bridge):
         if not await self._publish(tag, dv, at):
             return False
         key = key_of(dv)
+        for gap in self.gaps:
+            if gap.tag is tag:
+                gap.done.add(key)  # it may be stamped within a stretch that is still to be read
         # Where to go on from is never ahead of the server's clock, or nothing would be read until then
         source = min(dv.SourceTimestamp or at, self._end())
         if not live and tag.until and source < tag.until:
