@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The home ontology says that a device's Home Assistant entities are parts of it (#382), so retiring the device in Lattice retires them too.
+  A Lattice older than areed145/lattice#113 refuses `part: [entity]`: update Lattice before you load this ontology.
 - An OPC UA bridge (#346): Relay reads the tags of a field's control system as `scada.tag.changed`, with quality, unit and the device's own
   time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
   stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
