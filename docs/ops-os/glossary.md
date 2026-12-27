@@ -138,7 +138,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | subject | The name a message is published on: `<domain>.<site>.<kind>.<event>`. | Relay | `Subject` | | **topic**, channel, routing key |
 | domain | The first token of a subject: who publishes the kind. | Relay | | | namespace, prefix |
 | schema | One version of a kind's JSON Schema. A version never changes once something consumes it. | Relay | | | contract, format |
-| registry | Where kinds and their schema versions are kept and checked. | Relay | `Registry` | | catalog |
+| registry | Where kinds and their schema versions are kept and checked. | Relay | `Registry` | | catalog (that is Helm's: *action catalog*) |
 | bridge | A plug-in that translates another protocol (Home Assistant, MQTT, a webhook, a pager) to and from Relay. It never writes to equipment. | Relay | `Bridge` | the source's own domain | connector (that is Sigint's word), adapter (that is Helm's word), integration |
 | control system | What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change. | Relay | `OpcUaBridge`, `HomeAssistantBridge` | `scada.<site>.tag.changed`, `ha.<site>.>` | SCADA (for any of them), PLC, DCS |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
