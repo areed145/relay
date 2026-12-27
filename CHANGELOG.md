@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
+  histories on the architecture page (#77). Lattice does it.
 - A copy of a shared file that differs from its source turns Relay's *Dev kit* workflow red (#439), each night and when a source changes: the
   sign-in check, the terminal's files and the rest of what `tools/sync_devkit.py` writes. Before, only a check by hand noticed.
 - The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units

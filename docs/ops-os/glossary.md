@@ -76,6 +76,8 @@ What a relation means follows from the class at each end, whatever a namespace c
 | equipment | equipment | part of | a fridge's compressor | a unit of the compression station |
 | anything | group | in the group | | a well on a route |
 
+A relation can also say something of its own: `installed_at` joins equipment to a position, which is equipment too, and means *fills*, not *part of*.
+
 Lattice's *part* is wider than *part of* here: it is whatever is retired along with a thing, and at the houses that is the readings of a device.
 
 A relation with `impact` says besides which one's failure reaches the other: `powered_by`, `lift_gas_from`. In a new ontology give each
@@ -113,6 +115,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | identifier | A value in a scheme that names what a record describes: a serial number, a tag key. | Lattice | | | key, code |
 | relation | A typed, directed link between two entities, optionally dated: `installed_at`, `part_of`. | Lattice | | | edge, link, association |
 | impact | Which way a failure travels along a relation: `upstream` (what it points at can bring this down) or `downstream` (it points at what this can bring down). Also what a case affects, as Lattice answers it. | Lattice | | `impact` on `work.<site>.case.opened` | dependency, blast radius, severity (for impact) |
+| position | A place in the process that equipment fills, such as P-101 on the drawing. Alarms, readings and commands are about it, and it stays when the equipment is swapped. Its entity class is `equipment`, because it does a job and can fail. Standards call it a functional location. | Lattice | | | functional location, tag (that is a series), slot |
+| installation | One period in which a piece of equipment is at a position: `installed_at`, with a start and an end when they are known. The position's and the equipment's histories are read from it. | Lattice | | | assignment, placement |
 | hierarchy | A tree made of relation types, such as `physical` (part of, located in). | Lattice | | | tree, taxonomy |
 | suggestion | A possible match between records that the scoring proposed and a person hasn't decided yet. | Lattice | | `lattice.<site>.review.added` | candidate, proposal (taken by Seer) |
 | review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |

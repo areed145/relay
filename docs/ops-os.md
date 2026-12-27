@@ -75,7 +75,7 @@ Lattice ids join them.
 
 | | What | Owner |
 |---|---|---|
-| **Nouns** | Entities, their kinds, interfaces (`lockable`, `pump`) and relationships; functional locations and installed equipment | Lattice |
+| **Nouns** | Entities, their kinds, interfaces (`lockable`, `pump`) and relationships; positions and installed equipment | Lattice |
 | **Live properties** | Latest state as components, each with its source, time, quality and expiry; liveness of each source; the operating mode | Relay, from the control layer |
 | **History** | Readings | The historian |
 | **Judgments** | Alerts, each tied to an alarm record (cause, consequence, response, time to respond, priority) | Sigint |
@@ -90,6 +90,12 @@ signals a thing has and the verbs it takes. Its kinds say which they have, and w
 everything with the domain `lock` is `lockable`; in the field a well is `gas_lifted`, and its casing pressure is the tag that is part
 of it. `GET /api/ns/<ns>/entities?interface=lockable` lists them, and `GET /api/ns/<ns>/interfaces` says what lacks a signal.
 Helm, Sigint and Conn don't go by interfaces yet.
+
+A place in the process and the equipment that fills it are two entities: a position, such as P-101, and the pump installed there now.
+Alarms, readings and commands should be about the position, so they go on when the pump is swapped. An ontology says with `history: true` that
+installations are kept. When a source's next full load has another pump there and no longer has the first, Lattice ends the first installation and keeps it, so both
+the position and each pump can say what was where, and when. Lattice's example for an industrial site has ISA-95's levels and ISO
+14224's equipment. The pieces don't follow equipment to its next position by themselves yet: a lesson or a case names what it is about.
 
 Conn shows where things are with what they last said: it reads each hierarchy from Lattice (`GET
 /api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no

@@ -18,7 +18,7 @@ nouns, not of live state.
 | Interfaces in ontologies (`lockable`, `pump`) that name signals and verbs | Foundry's interfaces: one shape, many kinds | Built | [#76](https://github.com/areed145/relay/issues/76) |
 | An MCP server | Seer and other agents look entities up | 2 | [#26](https://github.com/areed145/relay/issues/26) |
 | Become a standard piece: service class, `/api/`, health routes, outbox | 42 conventions gaps, the most of any piece | 2 | [#83](https://github.com/areed145/relay/issues/83) |
-| Functional locations and installed equipment, with history; an ISA-95 and ISO 14224 pack | Cognite's core model and how plants keep assets | 4 | [#77](https://github.com/areed145/relay/issues/77) |
+| Positions and installed equipment, with history; an ISA-95 and ISO 14224 pack | Cognite's core model and how plants keep assets | Built | [#77](https://github.com/areed145/relay/issues/77) |
 | Accept document links proposed by Seer in the review queue | Cognite's diagram annotations | 3 | [#82](https://github.com/areed145/relay/issues/82) |
 
 ## Relay: sense
