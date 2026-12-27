@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - How Conn reads a thing's readings from Sigint, and what watches each, on the architecture page (#387).
+- The glossary has Lattice's words for edits by hand: edit, correction, set aside and part (#380).
 - Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).
   Register that file at the hub again.
 - *Story* in the glossary, and how Conn explains an alert with one on the architecture page (#370).
