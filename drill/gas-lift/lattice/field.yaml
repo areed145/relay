@@ -12,10 +12,42 @@ strict: true
 kinds:
   site:       {label: Field, color: "#8e7cc3"}
   station:    {label: Compression station, description: Compresses lift gas into the injection header, color: "#e0a35b"}
-  compressor: {label: Compressor unit, description: One unit of a compression station, color: "#e07b5b"}
+  compressor:
+    label: Compressor unit
+    description: One unit of a compression station
+    color: "#e07b5b"
+    implements:
+      startable:
+        signals:
+          speed: {relation: part_of, where: {attribute: [speed]}}
   route:      {label: Route, description: The wells one pumper looks after, color: "#c9b458"}
-  well:       {label: Well, description: A gas lift well, color: "#5b8fe0"}
+  well:
+    label: Well
+    description: A gas lift well
+    color: "#5b8fe0"
+    implements:
+      gas_lifted:                            # each signal is the tag of that attribute that is part of the well
+        signals:
+          casing_pressure: {relation: part_of, where: {attribute: [casing_p]}}
+          tubing_pressure: {relation: part_of, where: {attribute: [tubing_p]}}
+          injection_rate:  {relation: part_of, where: {attribute: [inj_rate]}}
   tag:        {label: Reading, description: One measured series in the historian (a PI point), color: "#3fb6a8"}
+
+# What a thing says and can be told to do, whatever its kind.
+interfaces:
+  startable:
+    label: Can be started
+    signals:
+      speed: {label: Speed}
+    verbs:
+      start: {label: Start}
+  gas_lifted:
+    label: Gas lifted
+    description: Gas injected down the casing lifts what the well makes up the tubing
+    signals:
+      casing_pressure: {label: Casing pressure}
+      tubing_pressure: {label: Tubing pressure}
+      injection_rate:  {label: Injection rate}
 
 relations:
   part_of:       {label: Part of, from: [tag, compressor, station, well, route], to: [compressor, station, well, site],

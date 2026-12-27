@@ -85,6 +85,12 @@ Lattice ids join them.
 | **Advice** | Hypotheses, answers and proposed actions, with evidence | Seer |
 | **Memory** | Lessons, linked documents | Seer, with links in Lattice |
 
+An interface is how a piece works with a kind of thing it has never seen. A namespace's ontology in Lattice declares it: the
+signals a thing has and the verbs it takes. Its kinds say which they have, and which reading gives each signal. At the houses
+everything with the domain `lock` is `lockable`; in the field a well is `gas_lifted`, and its casing pressure is the tag that is part
+of it. `GET /api/ns/<ns>/entities?interface=lockable` lists them, and `GET /api/ns/<ns>/interfaces` says what lacks a signal.
+Helm, Sigint and Conn don't go by interfaces yet.
+
 Conn shows where things are with what they last said: it reads each hierarchy from Lattice (`GET
 /api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
 readings, Relay still doesn't know what is in which room, and Conn keeps neither.

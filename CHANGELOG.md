@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units
+  `startable` (#76). Both drills check it, and the words are in the glossary. They need Lattice's main: update Lattice before loading
+  `drill/freezer/lattice/home.yaml` again.
 - How Ops OS takes in the alarms that a field's control system raises (#347), in decision 20: each is a tag that is true while it stands, Sigint
   makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
   false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the

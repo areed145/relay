@@ -81,6 +81,20 @@ def test_every_relation_type_is_in_the_ontology() -> None:
     assert onto["relations"]["part_of"]["part"] == ["entity"] and {"entity", "area"} <= part_of  # rooms don't go with a floor
 
 
+def test_both_houses_locks_and_lights_have_their_interface() -> None:
+    ha = _loader()
+    onto = yaml.safe_load((DRILL / "freezer" / "lattice" / "home.yaml").read_text())
+    terms = onto["kinds"]["entity"]["implements"]
+    assert set(terms) == set(onto["interfaces"])
+    for house in ("lake", "hewie"):
+        recs = {r["key"]: r for r in ha.records(house, ha.read_dir(DRILL / "freezer" / "sample" / "ha-lake"))["records"]}
+        has = {
+            name: {k for k, r in recs.items() if r["kind"] == "entity" and r["attributes"]["domain"] in t["where"]["domain"]}
+            for name, t in terms.items()
+        }
+        assert has == {"lockable": {"entity/lock.front_door"}, "switchable": {"entity/light.kitchen", "entity/switch.sump_pump"}}
+
+
 def _entity_loader():  # type: ignore[no-untyped-def]
     _loader()  # it sends with the registry loader's client
     spec = importlib.util.spec_from_file_location("entity_service", DRILL / "freezer" / "entity_service.py")

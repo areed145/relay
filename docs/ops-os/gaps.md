@@ -38,8 +38,8 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   ([#73](https://github.com/areed145/relay/issues/73)).
 - **16. Manual control isn't respected.** ([#57](https://github.com/areed145/relay/issues/57)) Helm confirms that a command took effect ([#56](https://github.com/areed145/relay/issues/56)), and anyone can put one on
   hold ([#69](https://github.com/areed145/relay/issues/69)). It doesn't know when a person has just switched the same thing by hand.
-- **18. Verbs aren't typed, and no screen shows one thing whole.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32)) Nothing
-  declares the pieces' operations as typed verbs per interface. Conn's page for a thing has its last value and what Helm
+- **18. Verbs aren't typed, and no screen shows one thing whole.** ([#75](https://github.com/areed145/relay/issues/75), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32)) Nothing
+  declares the pieces' operations as typed verbs. An ontology now names each interface's verbs, and Helm doesn't use them yet. Conn's page for a thing has its last value and what Helm
   lets a person ask of it, not its cases, alerts and lessons.
 - **19. Agents' scopes.** ([#80](https://github.com/areed145/relay/issues/80) and [#79](https://github.com/areed145/relay/issues/79)) Seer can have a token of its own in Lattice, Sigint,
   Dispatch and Helm. In Helm it never approves. In Sigint it saves only drafts. In Dispatch it works its own

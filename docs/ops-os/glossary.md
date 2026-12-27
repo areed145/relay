@@ -61,7 +61,7 @@ house and at an oilfield, so nothing outside a namespace has to know its kinds.
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
-| entity class | Which of the four an entity kind is: place, equipment, reading or group. Always *entity class*, because an alert has a class too. Lattice doesn't keep it yet ([lattice#109](https://github.com/areed145/lattice/issues/109)). | Lattice | | | category, base type, supertype |
+| entity class | Which of the four an entity kind is: place, equipment, reading or group. Always *entity class*, because an alert has a class too. An entity kind's `class` in the ontology. | Lattice | | | category, base type, supertype |
 | place | Where things are: a house, a floor, a room, a field, a pad. Places sit inside places, to any depth. The top one is a site. | Lattice | | | location (for the entity), zone; area (that is one with a role) |
 | equipment | Something that does a job and can fail, hardware or software: a freezer, a server, a well, a compressor. | Lattice | | | machine, unit (as a class); asset or device in anything shared between pieces |
 | reading | One thing measured or set, about a place or equipment: the kitchen's temperature, whether a door is open, a well's casing pressure. What it says at one time is its *value*. Sigint calls one it reads a *tag*, and Relay calls the newest value of one a *component*; people read *reading* for both. On a limit's alert, `data.reading` has the newest value past the limit, with its unit, the limit and since when, so a page can say "57 °F, below 60". | Lattice, Sigint | | `data.reading` on `sigint.<site>.alert.*` | measurement, sample, sensor (for what it measures), point, signal, score |
@@ -105,6 +105,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | namespace | One independent set of entities with its own ontology: `home`, `plant`, `crm`. | Lattice | | `data.namespace` on Lattice's kinds | **tenant**, site (for a namespace) |
 | ontology | A namespace's words: the entity kinds, relations, identifier schemes and source priorities its clients declare. | Lattice | `Ontology` | | schema (for an ontology) |
 | entity kind | What an entity is in its namespace's ontology: `equipment`, `room`, `person`. Always say *entity kind* outside Lattice, because *kind* alone is a message kind. | Lattice | | | type, class, category |
+| interface | What an entity reports and can be told to do, whatever its kind: `lockable`, `switchable`, `gas_lifted`. An ontology declares it, and entity kinds implement it, for all their entities or for those whose attributes fit. | Lattice | | | capability, trait, feature |
+| interface signal | One thing an interface says an entity reports, such as `locked` or `casing_pressure`. The entity gives it itself, or a reading related to it does. | Lattice | | | property, tag (that is the series itself) |
+| interface verb | One thing an interface says an entity can be told to do, such as `lock` or `turn_on`. Lattice only names it; carrying it out is a Helm command. | Lattice | | | capability, command (that is Helm's) |
 | record | One source system's description of an entity. Records are matched into entities. | Lattice | `Record` | | row, document |
 | record source | The system a record came from: `sap`, `maximo`, `homeassistant`. Outside Lattice say *record source*, because *source* alone is a message's publisher. | Lattice | | | origin, feed |
 | identifier | A value in a scheme that names what a record describes: a serial number, a tag key. | Lattice | | | key, code |
@@ -233,7 +236,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | command | A request to change equipment, aimed at one entity, from requested to succeeded, failed or refused. | Helm | `Command`, `CommandState` | `control.<site>.command.*` | action (for the whole command), operation, **job**, setpoint change |
 | target | The Lattice id a command acts on. | Helm | `Command.target` | `entities` | device, asset |
 | acts on | What a command's target was found to be in the adapter's own system when it was asked for, such as `lock.front_door`. | Helm | `Command.acts_on` | `data.acts_on` | resolved entity |
-| command action | What a command does to its target, in the adapter's words: `light.turn_on`, `valve.set_position`. Outside Helm say *command action*. | Helm | `Command.action` | | verb, service |
+| command action | What a command does to its target, in the adapter's words: `light.turn_on`, `valve.set_position`. Outside Helm say *command action*. | Helm | `Command.action` | | verb (that is an interface's), service |
 | policy | Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked. | Helm | `Policy`, `Match` | `data.policy` | rule (for a policy), permission |
 | limit | A bound on a command's parameters or rate. | Helm | `Limit` | | threshold (that is Sigint's), constraint |
 | interlock | A plug-in check that refuses a command when the world is in the wrong state. | Helm | `Interlock`, `Lockout`, `Window` | | guard, safety check, permissive |

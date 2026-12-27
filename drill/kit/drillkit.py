@@ -537,6 +537,12 @@ class Stack:
         got = until(f"Lattice to know {ref}", lambda: self.http.get(url, params={"ref": ref}).json()["entities"], 10)
         return str(got[0])
 
+    def lattice(self, path: str, **params: str) -> Any:
+        """What Lattice answers for a path in this site's namespace."""
+        r = self.http.get(f"{self.url('lattice')}/api/ns/{self.ns}/{path}", params=params)
+        r.raise_for_status()
+        return r.json()
+
     def neighbors(self, eid: str, rtype: str, direction: str = "in") -> list[dict[str, Any]]:
         got = self.http.get(
             f"{self.url('lattice')}/api/ns/{self.ns}/entities/{eid}/neighbors", params={"type": rtype, "direction": direction}

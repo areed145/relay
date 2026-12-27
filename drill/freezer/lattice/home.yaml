@@ -13,7 +13,30 @@ kinds:
   floor:  {label: Floor}
   area:   {label: Room, description: A room or zone; Home Assistant calls it an area}
   device: {label: Device, description: "A device or service: in Home Assistant, on Proxmox, or entered by hand", color: "#5b8fe0"}
-  entity: {label: Reading, description: One Home Assistant entity (a sensor, switch, ...), color: "#3fb6a8"}
+  entity:
+    label: Reading
+    description: One Home Assistant entity (a sensor, switch, ...)
+    color: "#3fb6a8"
+    implements:                              # everything in Home Assistant is this kind, so its domain says which it has
+      lockable: {where: {domain: [lock]}}
+      switchable: {where: {domain: [light, switch, fan]}}
+
+# What a thing says and can be told to do, whatever its kind. Values are Home Assistant's states, verbs its services.
+interfaces:
+  lockable:
+    label: Can be locked
+    signals:
+      locked: {label: Lock, values: {locked: Locked, unlocked: Unlocked, jammed: Jammed}}
+    verbs:
+      lock:   {label: Lock}
+      unlock: {label: Unlock}
+  switchable:
+    label: Can be switched on and off
+    signals:
+      power: {label: Power, values: {"on": "On", "off": "Off"}}
+    verbs:
+      turn_on:  {label: Turn on}
+      turn_off: {label: Turn off}
 
 relations:
   # part: retiring a device in Lattice retires its Home Assistant entities, but a floor or a house leaves its rooms.
