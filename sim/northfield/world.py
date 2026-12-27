@@ -5,6 +5,8 @@ Each well is lifted by gas from its station's header, held open by its pad's pow
 trips lowers the header, so every well on it makes less. A pad that loses power shuts its wells, and they stay shut until they are
 opened again. All the wells' water goes through one tank and one pump. A pad's readings come by radio, every few minutes, and
 not at all while its tower is down.
+
+Each week one well is worked on for a day shift, as planned, and its mode says so.
 """
 
 from __future__ import annotations
@@ -63,6 +65,8 @@ WELLS_OF = {s: [w for w in WELLS if REGISTER[w]["lift_gas_from"] == s] for s in 
 TRIPS_AT, CLEAR = 40.0, 5.0  # %LEL at which the safety system stops the station, and at which it can start again
 FROST, THAW = 20.0, 36.0  # °F
 POLL = 10  # minutes between two readings of a well
+WEEK, WORK = 7 * 1440, (5 * 1440 + 14 * 60, 5 * 1440 + 21 * 60)  # planned work, in minutes of a week that begins on Thursday, UTC
+BEFORE, AFTER = 30, 120  # minutes that a well's mode says so before the work, and after it, until the gas is back in the casing
 
 
 class Northfield(World):
@@ -97,8 +101,16 @@ class Northfield(World):
             "said": {},  # what the control system last heard by radio
         }
 
+    def _worked_on(self, well: str, before: int = 0, after: int = 0) -> bool:
+        week, minute = divmod(int(self.at) // STEP, WEEK)
+        if not WORK[0] - before <= minute < WORK[1] + after:
+            return False
+        return well == WELLS[zlib.crc32(f"{self.seed}/work/{week}".encode()) % len(WELLS)]
+
     def _flows(self, well: str) -> bool:
         w = self.state["wells"][well]
+        if self._worked_on(well):
+            return False
         return bool(w["open"] and not w["frozen"] and not self.state["water"]["shut_in"])
 
     def _heard(self, pad: str) -> bool:
@@ -147,11 +159,12 @@ class Northfield(World):
                 w["frozen"] = True
             if cold > THAW:
                 w["frozen"] = w["treated"] = False
-        w["casing"] = toward(w["casing"], self.state["headers"][e["lift_gas_from"]] * CASING, 10)
+        worked_on = self._worked_on(name)  # no gas goes to it, and no pressure is left on it
+        w["casing"] = toward(w["casing"], 0.0 if worked_on else self.state["headers"][e["lift_gas_from"]] * CASING, 10)
         lift = max(0.0, 1 - 6 * max(0.0, 1 - w["casing"] / (HEADER * CASING)))
         flows = self._flows(name)
         w["flow"] = toward(w["flow"], OIL[name] * lift * (1 + self.daily(0.02)) if flows else 0.0, 12)
-        w["tubing"] = toward(w["tubing"], FLOWING[name] if flows else SHUT_IN, 10)
+        w["tubing"] = toward(w["tubing"], 0.0 if worked_on else FLOWING[name] if flows else SHUT_IN, 10)
         w["drift"] = min(w["drift"] + w["drifting"], 300.0)
 
     def _water(self) -> None:
@@ -180,7 +193,8 @@ class Northfield(World):
             out[f"{name}.casing_p"] = round(w["casing"] - w["drift"] + self.noise(f"{name}.casing_p", 4), 1)
             out[f"{name}.tubing_p"] = round(w["tubing"] + self.noise(f"{name}.tubing_p", 4), 1)
             out[f"{name}.flow"] = max(0.0, round(w["flow"] + self.noise(f"{name}.flow", 2), 1))
-            out[f"{name}.open"] = bool(w["open"] and not s["water"]["shut_in"])
+            out[f"{name}.open"] = bool(w["open"] and not s["water"]["shut_in"] and not self._worked_on(name))
+            out[f"{name}.mode"] = "workover" if self._worked_on(name, BEFORE, AFTER) else "producing"
         return out
 
     def _wired(self) -> dict[str, Reading]:
@@ -212,7 +226,10 @@ class Northfield(World):
 
     def well(self) -> bool:
         s, water = self.state, self.state["water"]
-        wells = all(self._flows(n) and w["flow"] > 0.85 * OIL[n] and not w["drifting"] for n, w in s["wells"].items())
+        wells = all(
+            self._worked_on(n, after=AFTER) or (self._flows(n) and w["flow"] > 0.85 * OIL[n] and not w["drifting"])
+            for n, w in s["wells"].items()
+        )
         gas = all(g["at"] < CLEAR and not g["leaks"] for g in s["gas"].values())
         plant = all(u["on"] and not u["fault"] for u in s["units"].values()) and not (water["blocked"] or water["stopped"])
         return wells and gas and plant and all(s["links"].values()) and not any(s["dark"].values()) and water["level"] < START + 5

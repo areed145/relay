@@ -72,6 +72,7 @@ records:
     severity: major
     response: See whether its valve is open, and treat the line with methanol if it is frozen
     respond_within: 2h
+    modes: [producing]                         # a well that is worked on is meant to stand still
     loss: {value: 160, unit: bbl/d}
   - id: nf-well-lift
     match: {monitor: "limits:casing_p", asset: "nf-w-*"}
@@ -81,6 +82,7 @@ records:
     severity: major
     response: Compare it with what the well makes, and with the header
     respond_within: 2h
+    modes: [producing]
     loss: {value: 80, unit: bbl/d}
   - id: nf-plan                                # no response, so it is seen in Conn and pages nobody
     match: {monitor: "limits:of_plan", asset: "nf-oil"}

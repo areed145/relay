@@ -33,7 +33,10 @@ def register(wells: int) -> tuple[Rows, Rows]:
 
     def add(name: str, kind: str, says: str, tags: dict[str, str] | None = None, **more: str) -> None:
         things.append({"element": name, "kind": kind, "description": says, **more})
-        readings.extend({"element": name, "attribute": t, "tag": f"{name}.{t}", "unit": u} for t, u in (tags or {}).items())
+        readings.extend(
+            {"element": name, "attribute": t, "tag": f"{name}.{t}", "unit": u, "own": "yes" if t == "mode" else ""}
+            for t, u in (tags or {}).items()
+        )
 
     add("NORTH", "route", "The north pumper's round")
     add("SOUTH", "route", "The south pumper's round")
@@ -71,7 +74,7 @@ def _side(add: Callable[..., None], route: str, station: str, tower: str, units:
         for w in range(1, PAD + 1):
             name = f"W-{p}{w:02}"
             cold = {"exposed_to": "WX"} if zlib.crc32(f"cold/{name}".encode()) % 4 == 0 else {}
-            tags = {"casing_p": "psi", "tubing_p": "psi", "flow": "bbl/d", "open": ""}
+            tags = {"casing_p": "psi", "tubing_p": "psi", "flow": "bbl/d", "open": "", "mode": ""}
             where = {"parent": pad, "powered_by": pad, "lift_gas_from": station, "water_to": "SWD", "on_route": route}
             add(name, "well", "Gas lift well", tags, **where, **cold)
 
@@ -80,7 +83,7 @@ def write(folder: Path, wells: int) -> None:
     things, readings = register(wells)
     for name, columns, rows in (
         ("elements", [*COLUMNS.split(), "description"], things),
-        ("attributes", ["element", "attribute", "tag", "unit"], readings),
+        ("attributes", ["element", "attribute", "tag", "unit", "own"], readings),
     ):
         with (folder / f"{name}.csv").open("w", newline="") as f:
             out = csv.DictWriter(f, columns, restval="", lineterminator="\n")

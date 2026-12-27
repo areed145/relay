@@ -30,6 +30,12 @@ REGISTER = {e["element"]: e for e in csv.DictReader((FIELD / "register" / "eleme
 WELLS = [n for n, e in REGISTER.items() if e["kind"] == "well"]
 
 
+def tags_of(source: dict[str, Any]) -> set[str]:
+    """Every tag in a register. A well has its mode's as another name of its own, in a list."""
+    found = [r["identifiers"].get("tag") or [] for r in source["records"]]
+    return {t for tag in found for t in ([tag] if isinstance(tag, str) else tag)}
+
+
 def read(name: str) -> Any:
     return yaml.safe_load((FIELD / name).read_text())
 
@@ -41,6 +47,8 @@ LIMITS = {(a["select"]["kind"], role): x for a in read("sigint/assets.yaml")["as
 def crossed(readings: dict[str, Reading]) -> set[str]:
     out = set()
     for tag, value in readings.items():
+        if isinstance(value, str):
+            continue
         thing, _, role = tag.rpartition(".")
         limit = LIMITS.get((REGISTER[thing]["kind"], role), {})
         if value < limit.get("low", float("-inf")) or value > limit.get("high", float("inf")):
@@ -48,7 +56,7 @@ def crossed(readings: dict[str, Reading]) -> set[str]:
     return out
 
 
-def world(days: float = 1) -> World:
+def world(days: float = 2) -> World:  # by default after the week's planned work, which is on a Tuesday
     w = KIND("1", START)
     list(w.until(START + days * DAY))
     return w
@@ -65,12 +73,6 @@ def after(w: World, hours: float) -> dict[str, int]:
 
 
 # -- the world ---------------------------------------------------------------------------------------------------------
-def test_quiet_days_cross_no_limit() -> None:
-    w = KIND("1", START)
-    for _, readings in w.until(START + 5 * DAY):
-        assert not crossed(readings) and w.well()
-
-
 def test_a_field_that_was_stopped_goes_on_as_it_would_have() -> None:
     whole, part, again = KIND("1", START), KIND("1", START), KIND("1", START)
     want = list(whole.until(START + DAY))
@@ -80,7 +82,7 @@ def test_a_field_that_was_stopped_goes_on_as_it_would_have() -> None:
 
 
 def test_a_well_is_heard_every_ten_minutes_and_a_plant_every_minute() -> None:
-    said = [r for _, r in world().until(START + DAY + 20 * 60)]
+    said = [r for _, r in world().until(START + 2 * DAY + 20 * 60)]
     assert sum("W-101.flow" in r for r in said) == 2 and all("NCS.header_p" in r for r in said)
     assert set().union(*said) == set(KIND.tags)
 
@@ -195,7 +197,7 @@ def test_a_gauge_that_drifts_says_what_is_not_so() -> None:
 # -- the folder ----------------------------------------------------------------------------------------------------------
 def test_the_field_fits_its_ontology_and_its_world() -> None:
     onto, source = onboard.Site(FIELD).register() or ({}, {})
-    assert {i for r in source["records"] if (i := r["identifiers"].get("tag"))} == set(KIND.tags) and onto["strict"]
+    assert tags_of(source) == set(KIND.tags) and onto["strict"]
 
 
 def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -> None:
@@ -257,9 +259,9 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
     things = {e["element"]: e for e in csv.DictReader((big / "register" / "elements.csv").open(newline=""))}
     assert sum(e["kind"] == "well" for e in things.values()) == 120 and REGISTER.items() <= things.items()
     onto, source = onboard.Site(big).register() or ({}, {})
-    assert {i for r in source["records"] if (i := r["identifiers"].get("tag"))} == set(kind.tags) and onto["strict"]
+    assert tags_of(source) == set(kind.tags) and onto["strict"]
     w = kind("1", START)
-    list(w.until(START + DAY))
+    list(w.until(START + 2 * DAY))
     assert w.well()
     w.go_wrong("unit_trips", "NCS2-A")
     readings = [r for _, r in w.until(w.at + HOUR)][-30:]
@@ -282,3 +284,17 @@ def test_what_is_late_never_goes_to_the_only_role_that_approves() -> None:
         assert all(set(policy["approvers"]) - {role} for role in later), policy["name"]
     pages = {e["to"] for e in dispatch["paging"]["events"]}
     assert not pages & later  # who is asked to approve isn't who took it over
+
+
+# -- planned work --------------------------------------------------------------------------------------------------------
+def test_a_quiet_fortnight_crosses_no_limit_but_at_the_one_well_a_week_that_is_worked_on() -> None:
+    w = KIND("1", START)
+    worked, low = set(), 0
+    for _, readings in w.until(START + 14 * DAY):
+        assert w.well()
+        for tag in crossed(readings):
+            thing = tag.partition(".")[0]
+            assert readings[f"{thing}.mode"] == "workover", tag
+            low += 1
+        worked |= {t.partition(".")[0] for t, v in readings.items() if v == "workover"}
+    assert len(worked) == 2 and low > 50

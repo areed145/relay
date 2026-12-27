@@ -27,4 +27,5 @@ bridges:
     url: opc.tcp://127.0.0.1:8831/field
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
+    catch_up: 40d                  # so that a mode that changed while the simulator was off is heard of
     entities: {lattice: "http://127.0.0.1:8795", namespace: field, scheme: tag}
