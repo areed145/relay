@@ -1,7 +1,7 @@
 name: Simulated day
 
 # Lives through sim/lake's days on the lake's own files, with every piece at its main branch (#63). It takes too long for
-# every change, so it runs each Monday, and by hand.
+# every change, so it runs each Monday, and by hand. So does the toy site's month on the simulation kit (#460), from another seed each week.
 on:
   schedule:
     - cron: "17 7 * * 1"
@@ -41,3 +41,41 @@ jobs:
           name: log-${{ matrix.day }}
           path: relay/sim/lake/.run/log.txt
           include-hidden-files: true
+
+  month:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      NATS_VERSION: v2.12.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: relay
+      - name: Check out the other pieces at main
+        run: |
+          for p in lattice sigint dispatch helm seer conn; do git clone --depth 1 "https://github.com/areed145/$p.git" "$p"; done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install nats-server and uv
+        run: |
+          curl -sSL -o /tmp/nats.tgz "https://github.com/nats-io/nats-server/releases/download/${NATS_VERSION}/nats-server-${NATS_VERSION}-linux-amd64.tar.gz"
+          tar -xzf /tmp/nats.tgz -C /tmp
+          sudo install /tmp/nats-server-${NATS_VERSION}-linux-amd64/nats-server /usr/local/bin/
+          pip install uv
+      - name: Install the pieces
+        run: |
+          for p in lattice relay sigint dispatch helm seer conn; do make -C "$p" install; done
+          uv pip install -p sigint/.venv/bin/python -e "relay[opcua]"
+      - name: Live through the toy site's month
+        run: sigint/.venv/bin/python relay/sim/kit/stand.py relay/sim/toy --seed "${GITHUB_RUN_NUMBER}" --state "$PWD/month" --report month.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: month
+          path: |
+            month.json
+            month/*.log
+            month/sim/

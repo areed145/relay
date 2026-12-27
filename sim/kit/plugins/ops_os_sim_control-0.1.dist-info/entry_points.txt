@@ -1,0 +1,2 @@
+[helm.adapters]
+sim_control = ops_os_sim_control:SimControl

@@ -1,0 +1,221 @@
+"""Run a synthetic site: its world, its control system, its upsets and its crew. It goes on until it is stopped.
+
+    python sim/kit/simulate.py sim/toy --state /var/lib/sim-toy --seed 7
+
+The first time, it writes a month of history to the historian, up to now. Then it steps the world as time passes,
+tells the control system, which the site's own Relay reads, and once a week something goes wrong. When that is over it
+is scored, and the score is in ``scores/`` in the state folder, with ``report.md`` for a person to read.
+
+It can be stopped at any time. When it starts again, the world catches up, and what the instruments said meanwhile
+goes to the historian. An upset that was due while it was off doesn't happen, and the report says so.
+
+It knows nothing about speed: on a test setup, ``stand.py`` runs it and every piece on a clock that is faster.
+
+``simulator.yaml`` in the site's folder says where things are. ``${NAME}`` there is read from the environment::
+
+    site: toyfield
+    namespace: toy
+    history: 30d
+    ports: {opcua: 8731, door: 8730}
+    token: "${SIM_TOKEN}"                  # what Helm's adapter has to have to give an order
+    historian: {url: "http://127.0.0.1:8786", org: home, bucket: readings, token: "${INFLUX_TOKEN}"}
+    pieces: {conn: "http://127.0.0.1:8710", dispatch: ..., helm: ..., lattice: ...}
+    tokens: {helm: "${HELM_TOKEN}"}
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import re
+import sys
+import time
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+import httpx
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import historian  # noqa: E402
+from control import ControlSystem, Phones, door  # noqa: E402
+from crew import Crew, Pieces  # noqa: E402
+from score import Score, Seen, score, seen, told, when  # noqa: E402
+from upsets import Upset, Upsets, seconds  # noqa: E402
+from world import STEP, clock, load  # noqa: E402
+
+log = logging.getLogger("sim")
+LOOK = 5.0  # seconds between two looks at the phones and the clock
+BEHIND = 5 * STEP  # further behind than this, the world catches up through the historian
+SETTLES = 15 * 60  # how long after all is well an upset is still watched
+
+
+def settings(folder: Path) -> dict[str, Any]:
+    text = (folder / "simulator.yaml").read_text()
+    got: dict[str, Any] = yaml.safe_load(re.sub(r"\$\{(\w+)\}", lambda m: os.environ.get(m[1], ""), text))
+    return got
+
+
+class Site:
+    """One synthetic site. ``self.kept`` is what it writes down after every step, and starts again from."""
+
+    def __init__(self, folder: Path, state: Path, seed: str, now: float) -> None:
+        self.cfg, self.dir = settings(folder), state
+        self.name: str = self.cfg["site"]
+        (state / "scores").mkdir(parents=True, exist_ok=True)
+        self.file = state / "state.json"
+        old = json.loads(self.file.read_text()) if self.file.exists() else None
+        if old and old["seed"] != seed:
+            raise SystemExit(f"{state} is a site with seed {old['seed']}, not {seed}: use another folder, or that seed")
+        self.start: float = old["start"] if old else now - now % STEP  # when the site began, and its history ends
+        self.world = load(folder)(seed, self.start - seconds(self.cfg.get("history", "30d")))
+        self.upsets = Upsets.read(folder, seed, self.start)
+        self.pieces = Pieces(self.cfg["pieces"], self.cfg.get("tokens") or {}, self.cfg["namespace"], self.name)
+        self.crew = Crew(yaml.safe_load((folder / "crew.yaml").read_text()), self.world, self.pieces, seed)
+        self.phones = Phones()
+        self.n = 0  # the next upset, or the one that is on
+        self.on: dict[str, Any] | None = None  # what is known about the one that is on
+        self.read = 0  # pages the crew has heard
+        self.seed = seed
+        if old:
+            self.world.restore(old["world"])
+            self.crew.restore(old["crew"])
+            self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
+            self.read = len(self.phones.pages)
+        self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
+
+    def keep(self) -> None:
+        recent = [p for p in self.phones.pages if p["at"] >= self.world.at - 7 * 86400]
+        body = {"seed": self.seed, "start": self.start, "world": self.world.kept(), "crew": self.crew.kept()}
+        fresh = self.file.with_suffix(".new")
+        fresh.write_text(json.dumps(body | {"pages": recent, "n": self.n, "on": self.on}))
+        fresh.replace(self.file)
+
+    # the world -------------------------------------------------------------------------------------------------------
+    def catch_up(self, now: float) -> int:
+        """What the instruments said while nobody was listening goes straight to the historian."""
+        h = self.cfg["historian"]
+        rows, where = self.world.until(now), (h["org"], h["bucket"], h.get("token", ""))
+        n = historian.write(h["url"], self.name, self.world.tags, rows, *where)
+        log.info("caught up to %s: %d readings", clock(self.world.at), n)
+        while self.on is None and self.upsets[self.n].at < self.world.at:
+            u = self.upsets[self.n]
+            self._write(Score(u.n, u.seed, u.name, f"missed, since the simulator was off: {u.says}", u.at, []))
+            self.n += 1
+        return n
+
+    async def step(self, now: float) -> None:
+        for at, readings in self.world.until(now):
+            await self.system.tell(at, readings)
+            self._goes_wrong(at)
+
+    # the upset ---------------------------------------------------------------------------------------------------------
+    def _goes_wrong(self, at: float) -> None:
+        u = self.upsets[self.n]
+        if self.on is None and at >= u.at:
+            self.world.go_wrong(u.does, u.thing, **u.how)
+            self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0}
+        elif self.on is not None:
+            if not self.world.well():
+                self.on["over"] = None
+            elif self.on["over"] is None:
+                self.on["over"] = at
+
+    def watch(self, now: float) -> Score | None:
+        """While an upset is on: who had the role when it was found, and whether it is over. Its score, once it is."""
+        if self.on is None:
+            return None
+        u, s = self.upsets[self.n], None
+        if self.on["holders"] is None:
+            cases = self.pieces.get("dispatch", "/cases", limit=50)
+            if any(when(c["opened"]) >= u.at for c in cases):
+                self.on["holders"] = self.pieces.on_call(u.key.who)
+        over = self.on["over"]
+        if (over and now >= over + SETTLES) or now >= u.deadline:
+            s = seen(u, self.pieces, self.phones.pages, over, self.on["holders"] or [], list(self.crew.people))
+            if now < u.deadline and (not s.cases or any(c["state"] == "open" for c in s.cases)):
+                return None  # there is still time for the pieces to notice, or to close it
+            return self._scored(u, s)
+        return None
+
+    def _scored(self, u: Upset, s: Seen) -> Score:
+        assert self.on
+        out = Score(
+            u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name), self.crew.did[self.on["did"] :], [c["id"] for c in s.cases]
+        )
+        self._write(out)
+        (self.dir / "scores" / f"{u.n:03d}-{u.name}.seen.json").write_text(json.dumps(asdict(s), indent=1))
+        self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]
+        self.on, self.n = None, self.n + 1
+        return out
+
+    def _write(self, s: Score) -> None:
+        (self.dir / "scores" / f"{s.n:03d}-{s.name}.json").write_text(json.dumps(s.kept(), indent=1))
+        with (self.dir / "report.md").open("a") as f:
+            f.write(told(s) + "\n\n")
+
+    # a turn --------------------------------------------------------------------------------------------------------------
+    async def turn(self, now: float) -> Score | None:
+        await self.step(now)
+        heard, self.read = self.phones.pages[self.read :], len(self.phones.pages)
+        self.crew.hear(heard)
+        await asyncio.to_thread(self.crew.look, now)
+        try:
+            out = await asyncio.to_thread(self.watch, now)
+        except httpx.HTTPError as e:  # a piece is away, and the next look asks again
+            log.warning("can't look at how it goes: %s", type(e).__name__)
+            out = None
+        self.keep()
+        return out
+
+
+async def run(site: Site, scores: int | None) -> None:
+    import uvicorn
+
+    site.catch_up(time.time())
+    site.keep()
+    await site.system.start()
+    ports, token = site.cfg["ports"], site.cfg.get("token") or ""
+    if not token:
+        raise SystemExit("simulator.yaml needs a token, so that only Helm can give the control system an order")
+    api = door(site.system, site.phones, token, time.time)
+    server = uvicorn.Server(uvicorn.Config(api, host=site.cfg.get("host", "127.0.0.1"), port=ports["door"], log_level="warning"))
+    serving = asyncio.create_task(server.serve())
+    done = 0
+    try:
+        while not serving.done() and (scores is None or done < scores):
+            if (out := await site.turn(time.time())) is not None:
+                print(told(out), flush=True)
+                done += 1
+            await asyncio.sleep(LOOK)
+    finally:
+        server.should_exit = True
+        await serving
+        await site.system.field.stop()
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    p.add_argument("folder", type=Path, help="the site's folder, with its simulator.yaml")
+    p.add_argument("--state", type=Path, required=True, help="where it keeps the world, the crew and the scores")
+    p.add_argument("--seed", required=True, help="what the whole exercise follows from")
+    p.add_argument("--history-only", action="store_true", help="write the history up to now, and stop")
+    p.add_argument("--scores", type=int, help="stop after this many upsets were scored")
+    a = p.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    for loud in ("httpx", "asyncua"):
+        logging.getLogger(loud).setLevel(logging.WARNING)
+    site = Site(a.folder, a.state, a.seed, time.time())
+    if a.history_only:
+        site.catch_up(time.time())
+        site.keep()
+        return
+    asyncio.run(run(site, a.scores))
+
+
+if __name__ == "__main__":
+    main()
