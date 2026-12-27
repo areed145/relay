@@ -51,7 +51,8 @@ class World:
         raise NotImplementedError
 
     def readings(self) -> dict[str, Reading]:
-        """What the instruments say now, which isn't always how it is."""
+        """What the instruments say now, which isn't always how it is. Every tag is in it, also before the first step: what a
+        value is here, a number, a switch or a word, is what the control system takes its tag for."""
         raise NotImplementedError
 
     def well(self) -> bool:

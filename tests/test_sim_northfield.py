@@ -5,6 +5,7 @@ The whole of it, with every piece, is run by ``sim/kit/stand.py``. The kit itsel
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import json
 import re
@@ -15,12 +16,14 @@ from typing import Any
 
 import pytest
 import yaml
+from conftest import free_port
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT, FIELD = ROOT / "sim" / "kit", ROOT / "sim" / "northfield"
 sys.path[:0] = [str(KIT), str(FIELD), str(ROOT / "tools")]
 import grow  # noqa: E402
 import onboard  # noqa: E402
+from control import ControlSystem  # noqa: E402
 from world import Reading, Refused, World, load  # noqa: E402
 
 START = 1_790_000_040.0
@@ -309,3 +312,19 @@ def test_a_wells_mode_is_said_while_its_tower_is_down() -> None:
     said = [r for _, r in w.until(START + 2 * DAY)]
     assert not any("W-408.flow" in r for r in said[1:])
     assert {r["W-408.mode"] for r in said} >= {"producing"} and all(r.keys() >= {f"{n}.mode" for n in WELLS} for r in said)
+
+
+def test_the_control_system_knows_a_switch_before_anything_was_heard_by_radio() -> None:
+    async def first_start() -> Any:
+        w = KIND("1", START)
+        system = ControlSystem(w, free_port())
+        await system.start()
+        try:
+            for at, readings in w.until(START + 10 * 60):
+                await system.tell(at, readings)
+            return [await system.field.nodes[thing].read_value() for thing in ("PAD-1.shut", "W-101.open", "W-101.mode")]
+        finally:
+            await system.field.stop()
+
+    assert set(KIND("1", START).readings()) == set(KIND.tags)
+    assert asyncio.run(first_start()) == [False, True, "producing"]
