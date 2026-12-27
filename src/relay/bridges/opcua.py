@@ -24,8 +24,8 @@ to look at the quality can't.
 
 **A link that drops.** While the server can't be reached the source is offline. On each connection the bridge reads, from the
 server's own history, what each tag did since the last value that went out, oldest first, and then goes on live. A tag that
-the server keeps no history of starts again from its present value. Relay's last values say where to go on after a restart. When a tag's history can't be
-read after a few tries, the tag goes on live and that stretch is read when the server can.
+the server keeps no history of starts again from its present value. Relay's last values say where to go on after a restart.
+When a tag's history can't be read after a few tries, the tag goes on live and that stretch is read when the server can.
 
 **Late data.** A radio that comes back sends what it had stored, and the server puts it in its history without telling anyone.
 When a tag is good again the bridge reads the gap, after ``settle`` and once more after ten times that.
