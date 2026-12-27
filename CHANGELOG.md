@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A site can say which historian its readings are in (#471): `historian` under `sigint` in `site.yaml`, a name from Sigint's own file. The synthetic
+  airport has one of its own, written by its own Relay, and its test run fails if a reading of it is written to the node's.
 - The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
   pump has is refused by name (#81).
 - The side-by-side drill (#458): a house, an oilfield and an airport on one set of pieces, with an alarm in each. It checks that every alarm opens one

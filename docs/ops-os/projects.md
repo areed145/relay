@@ -113,7 +113,7 @@ things. An upset costs more than a quiet day, and that, the airport and the hist
 |---|---|
 | Uses all its memory, processor or disk | Don't notice. All three are capped, which is why it is a virtual machine: Proxmox can cap [how fast one writes](https://pve.proxmox.com/pve-docs/qm.1.html), and a container has no such setting of its own |
 | Floods Relay with readings | Could wait. Each project needs a limit on what it may store and send ([#459](https://github.com/areed145/relay/issues/459)) |
-| Fills the historian | Don't notice, once its readings are in one of its own. Today Sigint reads a single historian, the homes' ([#471](https://github.com/areed145/relay/issues/471)) |
+| Fills the historian | Don't notice. The simulators have a historian of their own, written by their own Relays, and Sigint reads each historian on its own ([#471](https://github.com/areed145/relay/issues/471)) |
 | Reaches for a house | Can't. Its network is closed but for the Relay hub's port for sites, and it holds no key to a house |
 | Has to go | One command stops the machine. The homes' pieces see two sites go quiet, which rings nobody who isn't taking part |
 

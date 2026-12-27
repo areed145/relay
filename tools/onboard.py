@@ -11,7 +11,7 @@ leaves that piece alone::
     lattice: {namespace: house, ontology: lattice/house.yaml, register: register}   # loader: my_register.py
     dispatch: setup/dispatch.yaml        # processes, triggers, roles, rotas, escalation and page rules
     helm: setup/helm.yaml                # policies, routes and roles
-    sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+    sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}   # historian: the name of its own, in Sigint's file
     seer: seer/lessons.yaml
     exercise: true                       # the site isn't real: Dispatch and Helm are told so
     taking_part: [ana]                   # who hears its pages as they would real ones; nobody else's phone makes a sound
@@ -52,7 +52,7 @@ PARTS = {  # what site.yaml may hold: a file, or the keys of a mapping, the firs
     "lattice": (("namespace",), ("ontology", "register", "loader")),
     "dispatch": None,
     "helm": None,
-    "sigint": (("assets",), ("alarms",)),
+    "sigint": (("assets",), ("alarms", "historian")),  # historian is a name, not a file
     "seer": None,
 }
 SIGINT_ASSETS = ("tag_scheme", "role_attribute", "refresh", "assets")  # of the assets file, what a setup takes
@@ -183,7 +183,8 @@ class Site:
             return self._yaml(part) | said
         assets = self._yaml(part["assets"])
         records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
-        return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records}
+        own = {"historian": part["historian"]} if part.get("historian") else {}
+        return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records} | own
 
     def lessons(self) -> list[dict[str, Any]]:
         got: list[dict[str, Any]] = self._yaml(self.spec["seer"]).get("lessons") or []
