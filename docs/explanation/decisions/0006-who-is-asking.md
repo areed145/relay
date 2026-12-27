@@ -35,11 +35,13 @@ doesn't need a sign-in yet, so it has to be possible to leave out.
 - **Client credentials from Pocket ID for services.** Version 3 has them, which #35 didn't expect. A token per caller
   needs nothing running to be checked. Worth another look when there are more callers than a person can keep track of.
 - **A shared sign-in module in `relay`.** Identity is not Relay's to own, and pieces import only its four client modules.
-  Each piece carries its own small check.
+  Each piece carries its own check, copied from one source since December 27
+  ([#416](https://github.com/areed145/relay/issues/416)): the source is with the developer kit, not in the `relay` package.
 
 ## What it costs
 
 - A sign-in is good until it expires, an hour with Pocket ID, even if the person has left the group.
 - After that hour the page goes back through the provider, which may ask for a passkey again.
-- The check exists once per piece, so a fix to it is made in each.
+- The check is a copy in each piece, so a fix to it is made once, in `tools/devkit/shared/id_token.py`, and then needs a pull
+  request in each piece. What someone may do is written per piece.
 - A person in very many groups has a token too big for a cookie. The provider then has to send fewer.
