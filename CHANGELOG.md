@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).
+  Register that file at the hub again.
 - *Story* in the glossary, and how Conn explains an alert with one on the architecture page (#370).
 - One thing can have an operating mode of its own, such as a well in workover (#344): `modes.<site>.things` names the readings, by one line
   for every well if they are alike. The hub says `relay.<hub>.entity_mode.changed`, `GET /api/modes/things` lists them, and `relay modes`
@@ -134,6 +136,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's
   status. *Reading* is now what is measured, and its *value* what it says. The home ontology's areas are labeled *Room*, and every
   drill's readings *Reading*; no kind is renamed.
+- The conventions say that a variable is the whole value of a secret in a config file, and that `nats.password` and `nats.token` follow
+  the same rule as `http.token` (#231).
 - `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services
   (#354). `rpc.>` still shows the requests.
 - The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
