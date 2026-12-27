@@ -33,8 +33,8 @@ trigger in Dispatch could open a case from one of its alarms, but only Sigint ma
 - An operator who works in both acknowledges twice.
 - Someone has to say which two are the same. A person who knows the field writes it in the record. Nothing guesses it from the names.
 - When the link to the control system is down, its alarms stay as they last were. A bad value neither raises nor clears one.
-- When the first has cleared and its case has closed before the second alerts, such as a trip that the control system holds until
-  somebody resets it, the second opens a case of its own. The alarm still stands, and nobody has it.
+- When the first has cleared before the second alerts, such as a trip that the control system holds until
+  somebody resets it, the second can open a case of its own. The alarm still stands, and nobody may be looking at it.
 - Two alarms on one well that share a record and were raised by both systems for different reasons would be taken for one.
 
 ## Alternatives
