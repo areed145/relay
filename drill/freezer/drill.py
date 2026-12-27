@@ -58,7 +58,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, ended, load_module, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, load_module, measured, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -735,6 +735,7 @@ def drill(s: Stack) -> int:
     assert back["steps"] == was["steps"] and back["changed"] is None
 
     ended(s)
+    measured(s)
     print("The thin loop works.")
     return 0
 

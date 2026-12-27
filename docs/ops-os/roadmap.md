@@ -98,7 +98,7 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 2 of 15 |
 | [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 7 of 9 |
 | [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 9 of 19 |
-| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 9 of 29 |
+| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 10 of 29 |
 
 ## Issues by phase
 
@@ -219,7 +219,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | bug | [#210](https://github.com/areed145/relay/issues/210) Pager: a service that takes the connection and then goes silent | relay |
 | P2 | bug | [#227](https://github.com/areed145/relay/issues/227) ${NAME} in nats.password and nats.token is sent to NATS as that text | - |
 | P2 | bug | [#231](https://github.com/areed145/relay/issues/231) ${NAME} with anything around it becomes the literal token in Helm, Dispatch, Conn and Seer | - |
-| P2 | feature | [#64](https://github.com/areed145/relay/issues/64) An alarm philosophy and the loop's own measures | stack |
 | P3 | bug | [#204](https://github.com/areed145/relay/issues/204) A push to any branch cancels the docs publish for main | relay |
 | P3 | feature | [#39](https://github.com/areed145/relay/issues/39) Connectors to systems of record | dispatch |
 | P3 | feature | [#75](https://github.com/areed145/relay/issues/75) Person actions as typed verbs | conn, relay |
@@ -320,7 +319,7 @@ mode and every reflex that must work with the network down; Ops OS supervises an
    ([#44](https://github.com/areed145/relay/issues/44)), last values ([#45](https://github.com/areed145/relay/issues/45))
    and the home historian ([#38](https://github.com/areed145/relay/issues/38)).
 2. **Know what exists:** both houses' Home Assistant registries in Lattice ([#46](https://github.com/areed145/relay/issues/46)).
-3. **Write the alarm philosophy and the first ten alarms** ([#64](https://github.com/areed145/relay/issues/64),
+3. **Write the [alarm philosophy](alarm-philosophy.md) and the first ten alarms** ([#64](https://github.com/areed145/relay/issues/64),
    [#65](https://github.com/areed145/relay/issues/65)), each with a response and a playbook.
 4. **Understand:** Sigint's alerts on Relay ([#10](https://github.com/areed145/relay/issues/10)), rationalized
    ([#47](https://github.com/areed145/relay/issues/47)) and mode-aware ([#48](https://github.com/areed145/relay/issues/48)),

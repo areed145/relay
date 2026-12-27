@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
+  enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
   answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
   a piece as a crash would and start it again. How a step asks Helm is on the architecture page.

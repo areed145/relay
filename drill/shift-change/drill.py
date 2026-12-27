@@ -34,7 +34,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, kpis, measured, never, section, step, until  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -244,6 +244,7 @@ def drill(s: Stack) -> int:
     step(f"Conn's case page holds both shifts: {', '.join(actors)} on one chain")
     report |= {"case_hours": round((closed_at - opened).total_seconds() / 3600, 1), "actors": actors}
     ended(s)
+    measured(s)
     kpis(s)
     print("The shift-change drill works.")
     return 0

@@ -43,7 +43,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
-from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
+from drillkit import Stack, args, ended, kpis, measured, never, section, step, until  # noqa: E402
 
 LINK_DOWN, POWER_BACK, LINK_UP = 40, 220, 232  # minutes into the history
 
@@ -290,6 +290,7 @@ def drill(s: Stack) -> int:
     step("A case that ended before anyone answered took its command back")
     s.act("complete_task", go["id"], "adam").raise_for_status()
     ended(s)
+    measured(s)
     kpis(s)
     print("The outage drill works.")
     return 0

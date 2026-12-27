@@ -781,3 +781,39 @@ def ended(s: Stack) -> None:
     assert counts["cancelled"], counts  # every drill leaves at least one step undone, or this checks nothing
     step(f"{counts['done']} steps done and {counts['cancelled']} cancelled, each with its own event")
     s.report["steps_ended"] = counts
+
+
+def measured(s: Stack) -> None:
+    """The numbers Conn shows about how the alarms were handled are what this drill just did (relay#64)."""
+    from sigint.measures import told_at
+
+    assert s.sigint
+    section("How the alarms were handled, in Conn")
+    now = pd.Timestamp.now(tz="UTC")  # a drill may replay hours that are still to come
+    s.sigint.reread()  # an alarm that the drill removed is none now, to Sigint either
+    r = s.http.get(f"{s.url('conn')}/api/measures", params={"days": 90}, timeout=30)
+    r.raise_for_status()
+    parts = {p["owner"]: p for p in r.json()["parts"]}
+    assert not [p["error"] for o, p in parts.items() if o in s.ports and p["error"]], parts
+    rows = {row["measure"]: row for p in parts.values() for row in p["rows"]}
+    book = s.sigint.sink.book
+    went_off = [
+        e
+        for e in s.sigint.log.all()
+        if e.sent
+        and told_at(e) <= now
+        and book.classify(asset=e.asset, monitor=e.monitor, entity=e.entity, name=e.name)["class"] == "alarm"
+    ]
+    assert rows["Alarms a day"]["note"].split(" in all")[0] == str(len(went_off)), (rows["Alarms a day"], len(went_off))
+    cases = s.http.get(f"{s.url('dispatch')}/api/measures", params={"days": 90}).json()
+    own = [c for c in s.cases() if not c.get("copied")]  # a site that works its own cases counts them itself
+    assert cases["cases"] == len(own), (cases, len(own))
+    opened = cases["alarms"]
+    ended_as = opened["accepted"]["count"] + opened["declined"] + opened["merged"] + opened["passed"] + opened["waiting"]
+    assert ended_as == opened["opened"], opened  # each case that an alarm opened is counted once
+    if "helm" in s.ports:
+        assert int(rows["Commands asked for"]["value"]) == len(s.http.get(f"{s.url('helm')}/commands").json()), rows
+    for name in ("Alarms a day", "Most in 10 minutes", "Over before anyone accepted", "Closed with no decision"):
+        if name in rows:
+            step(f"{name}: {rows[name]['value']}" + (f" ({rows[name]['note']})" if rows[name]["note"] else ""))
+    s.report["measures"] = {k: v["value"] for k, v in rows.items()}
