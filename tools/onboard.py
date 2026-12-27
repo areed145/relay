@@ -160,8 +160,8 @@ class Site:
     def setup(self, piece: str) -> dict[str, Any]:
         """What Dispatch, Helm or Sigint is sent."""
         part = self.spec[piece]
-        if piece != "sigint":
-            return self._yaml(part)
+        if piece != "sigint":  # which project the site is part of: its rules are for things of that one
+            return ({"namespace": self.ns} if self.ns else {}) | self._yaml(part)
         assets = self._yaml(part["assets"])
         records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
         return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records}
