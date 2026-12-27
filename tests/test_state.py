@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+import nats
 import pytest
 from conftest import Server, eventually, standalone_config
 
@@ -21,7 +23,7 @@ from relay.bridges.templating import fields, fill, wanted
 from relay.config import BridgeConfig, StateRoute
 from relay.registry import push_kinds
 from relay.service import RelayService
-from relay.state import Component, SourceStatus, components_from, key_token
+from relay.state import Component, SourceStatus, components_from, get_all, key_token
 from relay.subjects import Kind
 
 NOW = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
@@ -459,3 +461,45 @@ async def test_lattice_out_of_reach_holds_up_one_message_not_every_one(monkeypat
     assert await resolve("sensor.new") == []
     up = True
     assert await resolve("sensor.new") == ["ent_DOOR"]
+
+
+async def test_a_value_that_is_being_replaced_is_never_missing(nats_server: Server) -> None:
+    """One in three reads or so came back empty while a key was written without a pause (#384)."""
+    nc = await nats.connect(nats_server.url)
+    writer = await nats.connect(nats_server.url)
+    kv = await nc.jetstream().create_key_value(bucket="B")
+    busy = await writer.jetstream().key_value("B")
+    await kv.put("lake.a.x", b"0")
+    await kv.put("hewie.a.x", b"other")
+
+    async def write() -> None:
+        for i in itertools.count(1):
+            await busy.put("lake.a.x", str(i).encode())
+
+    writing = asyncio.create_task(write())
+    try:
+        for _ in range(300):
+            assert len(await get_all(kv, "lake.*.*")) == 1
+        await kv.delete("hewie.a.x")
+        assert await get_all(kv, "hewie.*.*") == await get_all(kv, "nowhere.>") == []
+    finally:
+        writing.cancel()
+        await writer.close()
+        await nc.close()
+
+
+async def test_a_read_that_is_given_up_leaves_no_subscription(nats_server: Server) -> None:
+    """Helm asks every second whether a command took effect, and gives up after a few (#305)."""
+    nc = await nats.connect(nats_server.url)
+    kv = await nc.jetstream().create_key_value(bucket="B")
+    await kv.put("lake.a.x", b"0")
+    await get_all(kv, ">")
+    before = len(nc._subs)
+    for turns in range(1, 40):  # given up a little later each time
+        reading = asyncio.create_task(get_all(kv, ">"))
+        for _ in range(turns):
+            await asyncio.sleep(0.0002)
+        reading.cancel()
+        await asyncio.gather(reading, return_exceptions=True)
+    assert len(nc._subs) == before
+    await nc.close()
