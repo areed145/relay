@@ -151,6 +151,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
   any kind as any service. If a system sends you Relay CloudEvents through a webhook, name their kinds before you update.
 - Relay doesn't start when a webhook's token variable isn't set (#413). Such a webhook was open to anyone.
+- The review check on a pull request repeats how the review ended, so that one which quits says why (#419).
 - The review check on a pull request warns when the review only skimmed the change (#405).
 - The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
   a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's
@@ -192,6 +193,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
+  file asks for. The image names `/etc/relay/relay.yaml`: to run it without a file, set `RELAY_CONFIG` to nothing.
+- What someone chose at a site before its `from_hub` was turned on counts until the hub says otherwise, also on a channel that `from_hub`
+  doesn't name (#410). They were paged the way the site's config says instead.
 - The Claude review check no longer passes when nothing was reviewed (#371). It fails then, and warns when what was pushed after the last
   review wasn't. It is in the kit, for the other pieces to take over.
 - `Relay.replay` and `GET /api/messages` no longer leave out this site's newest messages just after a stream or its server has started

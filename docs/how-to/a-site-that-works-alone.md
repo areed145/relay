@@ -32,6 +32,7 @@ What people choose under **How to reach me** in the hub's Conn can count here to
 - When none of the ways someone chose takes a page, it goes to their ways in the site's `people` too, or to `everyone`'s.
 - People change it at the hub only. A change made at the site is refused. What someone chose at the site before you turned this on
   counts until they save their ways at the hub.
+- If you take a channel out of `from_hub`, what people chose on it at the hub counts until the site next hears from the hub.
 - If you take `from_hub` out again, what people chose at the hub last stays, as if they had chosen it at the site.
 
 `relay reach` at the site shows what a page there would use. A test page from the hub's Conn only shows that the hub's Relay reaches them.

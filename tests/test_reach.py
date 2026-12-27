@@ -521,6 +521,17 @@ async def test_a_site_pages_people_as_they_chose_at_the_hub() -> None:
     assert sorted(far.went()) == ["ntfy/site-jo", "sms/+15550100"]
 
 
+async def test_what_someone_chose_at_the_site_before_counts_until_the_hub_says() -> None:
+    far, store = Far(), MemoryStore()
+    pager(far, store).save("jo", [way("home", "mobile_app_jos_phone")], by="jo", version=0)
+    r = at_a_site(far, store, "ntfy")
+    await r.pager.handle(page("jo"))
+    assert far.went() == ["ha/mobile_app_jos_phone"]
+    r.adopt({"jo": {"ways": [way("ntfy", "jos-own")], "by": "jo"}})
+    await r.pager.handle(page("jo", tag="case_2"))
+    assert far.went() == ["ntfy/jos-own"]
+
+
 async def test_the_sites_own_way_is_tried_when_what_someone_chose_fails() -> None:
     far = Far()
     r = at_a_site(far, None, "ntfy")
