@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
+  histories on the architecture page (#77). Lattice does it.
 - The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units
   `startable` (#76). Both drills check it, and the words are in the glossary. They need Lattice's main: update Lattice before loading
   `drill/freezer/lattice/home.yaml` again.

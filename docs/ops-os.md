@@ -91,6 +91,12 @@ everything with the domain `lock` is `lockable`; in the field a well is `gas_lif
 of it. `GET /api/ns/<ns>/entities?interface=lockable` lists them, and `GET /api/ns/<ns>/interfaces` says what lacks a signal.
 Helm, Sigint and Conn don't go by interfaces yet.
 
+A place in the process and the machine that fills it are two entities: a position, such as P-101, and the pump installed there now.
+Alarms, readings and commands name the position, so they go on when the pump is swapped. An ontology says with `history: true` that
+installations are kept. When a source's next load has another pump there, Lattice ends the first installation and keeps it, so both
+the position and each pump can say what was where, and when. Lattice's example for an industrial site has ISA-95's levels and ISO
+14224's equipment. The pieces don't follow a machine to its next position by themselves yet: a lesson or a case names what it is about.
+
 Conn shows where things are with what they last said: it reads each hierarchy from Lattice (`GET
 /api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
 readings, Relay still doesn't know what is in which room, and Conn keeps neither.

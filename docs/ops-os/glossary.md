@@ -113,6 +113,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | identifier | A value in a scheme that names what a record describes: a serial number, a tag key. | Lattice | | | key, code |
 | relation | A typed, directed link between two entities, optionally dated: `installed_at`, `part_of`. | Lattice | | | edge, link, association |
 | impact | Which way a failure travels along a relation: `upstream` (what it points at can bring this down) or `downstream` (it points at what this can bring down). Also what a case affects, as Lattice answers it. | Lattice | | `impact` on `work.<site>.case.opened` | dependency, blast radius, severity (for impact) |
+| position | A place in the process that equipment fills, such as P-101 on the drawing. Alarms, readings and commands are about it, and it stays when the machine is swapped. Standards call it a functional location. | Lattice | | | functional location, tag (that is a series), slot |
+| installation | One period in which a piece of equipment is at a position: `installed_at`, with a start and an end. The position's and the equipment's histories are read from it. | Lattice | | | assignment, placement |
 | hierarchy | A tree made of relation types, such as `physical` (part of, located in). | Lattice | | | tree, taxonomy |
 | suggestion | A possible match between records that the scoring proposed and a person hasn't decided yet. | Lattice | | `lattice.<site>.review.added` | candidate, proposal (taken by Seer) |
 | review | A suggestion, issue or conflict waiting for a person in Lattice. | Lattice | | `lattice.<site>.review.*` | triage (taken by Dispatch), approval (taken by Helm) |
