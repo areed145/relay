@@ -269,3 +269,14 @@ def test_a_field_is_made_of_whole_pads() -> None:
     for wells in (0, 32, 41):
         with pytest.raises(ValueError, match="in pads of 8"):
             grow.register(wells)
+
+
+def test_what_is_late_never_goes_to_the_only_role_that_approves() -> None:
+    """Whoever takes a case over asks Helm for the command, and nobody approves what they asked for."""
+    dispatch = read("setup/dispatch.yaml")
+    later = {s["escalate_to"] for s in dispatch["processes"]["field-alarm"]["steps"] if "escalate_to" in s}
+    later |= {to["to"] for rungs in dispatch["paging"]["escalation"].values() for to in rungs}
+    for policy in read("setup/helm.yaml")["policies"]:
+        assert all(set(policy["approvers"]) - {role} for role in later), policy["name"]
+    pages = {e["to"] for e in dispatch["paging"]["events"]}
+    assert not pages & later  # who is asked to approve isn't who took it over

@@ -80,4 +80,5 @@ It must not run beside the homes until projects are kept apart (#451, #452, #453
 | What happened | What it was | What came of it |
 |---|---|---|
 | Every start was blocked, because the field's things are in two hierarchies and nothing told Helm which leads to the site | A setting here, and a fault for a second project on one node | `hierarchy` in `config/helm.yaml`, and [helm#92](https://github.com/areed145/helm/issues/92) |
+| After gas, a step ran late and went to the control room, who asked for the start and then couldn't approve it, since nobody approves their own. The station stayed down | A setting: what was late went to the only role that approves | It goes to a foreman, who may approve too |
 | A power dip opened six cases: the pad's alarm cleared with the power, its case closed, and five wells that were still shut each rang | A setting: the alarm was on the power, and the trouble is a pad that is shut | The alarm stands until the pad is opened. The same week passed when it was run again |

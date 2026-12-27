@@ -9,6 +9,8 @@ people:
   opal: {phone: opals_phone, role: field-operator}
   cam:  {phone: cams_phone, role: field-control-room}
   cleo: {phone: cleos_phone, role: field-control-room}
+  fay:  {phone: fays_phone, role: field-foreman}
+  finn: {phone: finns_phone, role: field-foreman}
 habits:
   answers: [2m, 8m]
   works: [4m, 12m]

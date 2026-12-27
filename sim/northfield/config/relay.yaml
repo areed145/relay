@@ -41,6 +41,8 @@ bridges:
       opal: [{crew: opals_phone}]
       cam: [{crew: cams_phone}]
       cleo: [{crew: cleos_phone}]
+      fay: [{crew: fays_phone}]
+      finn: [{crew: finns_phone}]
     everyone: [{others: somebodys_phone}]
     links:
       case: "http://127.0.0.1:8810/m/#/case/{case_id}"

@@ -8,6 +8,8 @@ roles:
   opal: [field-operator]
   cam: [field-control-room]
   cleo: [field-control-room]
+  fay: [field-foreman]
+  finn: [field-foreman]
 on_call:
   rotas:
     field-north:
@@ -22,11 +24,14 @@ on_call:
     field-control-room:
       - {people: [cam], starts: "06:00", ends: "18:00"}
       - {people: [cleo], starts: "18:00", ends: "06:00"}
+    field-foreman:
+      - {people: [fay], starts: "06:00", ends: "18:00"}
+      - {people: [finn], starts: "18:00", ends: "06:00"}
 paging:
   escalation:
     field-north: [{to: field-north}, {to: field-operator, after: 15m}]
     field-south: [{to: field-south}, {to: field-operator, after: 15m}]
-    field-operator: [{to: field-operator}, {to: field-control-room, after: 15m}]
+    field-operator: [{to: field-operator}, {to: field-foreman, after: 15m}]
   events:
     - name: field-approvals
       match: control.*.command.requested
@@ -37,20 +42,21 @@ paging:
       about: command
       title: "Approve a command at {site}"
       message: "{data[action]} on {thing}"
+# What is late goes to the foreman, not to the control room: whoever takes it over asks Helm, and nobody approves what they asked for.
 processes:
   field-alarm:
     description: Triage a field alarm, brief it from past lessons, say what is wrong, put it right, and close when it clears
     close_on: [cleared]
     steps:
-      - {name: triage, title: "Accept, decline or merge this alarm", role: field-operator, sla: 30m, escalate_to: field-control-room}
+      - {name: triage, title: "Accept, decline or merge this alarm", role: field-operator, sla: 30m, escalate_to: field-foreman}
       - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
       - name: look
         title: What is wrong?
         sla: 1h
-        escalate_to: field-control-room
+        escalate_to: field-foreman
         decision:
           options: ["Gas: keep everyone out", A unit's shutdown, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
-      - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-control-room}
+      - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-foreman}
 triggers:
   - name: field-alarms
     open: "sigint.*.alert.opened"
