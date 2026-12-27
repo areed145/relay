@@ -32,10 +32,13 @@ Everything is in `deploy/`:
 
 ```bash
 cd deploy
-cp hub.env.example hub.env            # fill in: openssl rand -hex 24 for each password
+cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password
 docker compose -f docker-compose.hub.yml --env-file hub.env up -d
 docker compose -f docker-compose.hub.yml exec relay relay check
 ```
+
+Start each password with a letter, as the `p` above does. NATS can take one that starts with a digit for a number, and then it
+doesn't start.
 
 Open `http://<lake NUC>:8096` for the [terminal console](../reference/console.md), on a computer or a phone. It asks for no
 sign-in on the home network unless `LAKE_CONSOLE_SIGN_IN=true` is in `hub.env`. The web page is at `/web`. Ports 4222 (NATS), 1883 (MQTT), 7422 (the leaf link) and, if you turn it on, 8111 (ntfy) should

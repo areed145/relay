@@ -205,6 +205,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The way to make a hub's passwords gives ones that NATS always takes (#251). A bare `openssl rand -hex 24` could start with a digit,
+  which NATS can take for a number, and then it didn't start.
 - A case's chain is given whole or not at all (#400). `GET /api/messages?correlation=` could leave out the newest steps just after NATS
   started, or give what it had when NATS was slow, and say nothing. It now waits for them as a plain read does, or answers `503`. So does any
   read of messages when NATS answers with an error, where it was a `500`.
