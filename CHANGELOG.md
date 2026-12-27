@@ -196,6 +196,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A case's chain is given whole or not at all (#400). `GET /api/messages?correlation=` could leave out the newest steps just after NATS
+  started, or give what it had when NATS was slow, and say nothing. It now waits for them as a plain read does, or answers `503`. So does any
+  read of messages when NATS answers with an error, where it was a `500`.
 - The newest messages of a rare subject are found however many others came after them (#401). `replay(last=True)`, `GET /api/messages` and
   the console looked a fixed way back from the end of the stream, and answered with nothing when they were older than that.
 - The glossary says that anybody's decision takes a case off the undecided ones, not only that of the person it names (#404).

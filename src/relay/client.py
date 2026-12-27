@@ -464,7 +464,7 @@ class Relay:
         check_pattern(pattern)
         if stream is None:
             stream = await self.stream_for(pattern)
-            await self._gathered(stream, pattern)
+            await self.gathered(stream, pattern)
         if last:
             cfg = js_api.ConsumerConfig(
                 deliver_policy=js_api.DeliverPolicy.BY_START_SEQUENCE,
@@ -533,7 +533,7 @@ class Relay:
             await self.js.delete_consumer(stream, info.name)
         return info.num_pending or 0
 
-    async def _gathered(self, stream: str, pattern: str) -> None:
+    async def gathered(self, stream: str, pattern: str) -> None:
         """Wait until a domain's stream has this site's messages up to now. It copies them from the site's own stream, which is
         what acknowledged them: at once as a rule, and a moment or more later when the stream or its server has just started."""
         domain, own = pattern.split(".", 1)[0], site_stream(self.source.site)

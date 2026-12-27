@@ -9,8 +9,9 @@ import yaml
 from conftest import KINDS, ROOT, Server, eventually
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js import JetStreamContext
+from nats.js.errors import ServiceUnavailableError
 
-from relay import service, topology
+from relay import RelayError, service, topology
 from relay.config import Config, parse_duration
 from relay.envelope import made_at, new_id
 from relay.service import RelayService
@@ -99,7 +100,40 @@ async def test_a_chain_is_found_behind_newer_messages(nats_server: Server, monke
             raise NatsTimeout
 
         monkeypatch.setattr(JetStreamContext.PullSubscription, "consumer_info", slow)
-        assert await svc.messages(">", correlation=first) == []  # NATS didn't answer in time: no crash, and it is logged
+        with pytest.raises(RelayError, match="ask again"):  # NATS didn't answer in time: a part isn't given as the whole
+            await svc.messages(">", correlation=first)
+    finally:
+        await svc.stop()
+
+
+async def test_a_chain_waits_for_its_newest_messages(nats_server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
+    """NATS starts to copy from the site's stream a tenth of a second or more after the streams are made."""
+    svc = RelayService(config(nats_server.url, {d: {"max_age": "30d"} for d in ("work", "control")}))
+    await svc.start()
+    try:
+        first = await tell(svc, "work.case.opened", None)
+        for _ in range(3):
+            await tell(svc, "control.command.requested", first)
+
+        async def fresh() -> None:
+            made = (await svc.relay.js.stream_info("RELAY_CONTROL")).config
+            await svc.relay.js.delete_stream("RELAY_CONTROL")
+            await svc.relay.js.add_stream(made)
+
+        await fresh()
+        assert len(await svc.messages(">", correlation=first)) == 4
+        await fresh()
+        monkeypatch.setattr("relay.client.GATHER_S", 0)
+        with pytest.raises(RelayError, match="ask again"):
+            await svc.messages(">", correlation=first)
+
+        async def broken(*_: object, **__: object) -> None:
+            raise ServiceUnavailableError
+
+        monkeypatch.setattr(svc.relay.js, "stream_info", broken)
+        for correlation in (first, None):
+            with pytest.raises(RelayError, match="ServiceUnavailableError"):
+                await svc.messages("work.>", correlation=correlation)
     finally:
         await svc.stop()
 
