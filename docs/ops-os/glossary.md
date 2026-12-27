@@ -282,7 +282,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `lattice.entity.minted` | Lattice | An entity got a new Lattice id | Release 1 |
 | `lattice.entity.merged` | Lattice | Two entities became one | Release 1 |
 | `lattice.entity.split` | Lattice | One entity became two | Release 1 |
-| `lattice.entity.retired` | Lattice | An entity's id ended | Release 1 |
+| `lattice.entity.retired` | Lattice | An entity's id ended. Sigint stops watching it, and Dispatch says so on the cases about it | Release 1 |
 | `lattice.review.added` | Lattice | A suggestion, issue or conflict is waiting for a person | Release 1 |
 | `lattice.review.closed` | Lattice | A person decided it | Release 1 |
 | `relay.source.online` | Relay | A source's heartbeats started | Release 1 |

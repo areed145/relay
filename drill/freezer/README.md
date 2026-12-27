@@ -64,8 +64,12 @@ and freezing outside, unless the house is on battery. It opens one alert once bo
 it when the door shuts, and with the thermometer silent it opens nothing and says why. Then the house goes from home to away:
 an alarm for each mode watches the same door, only the one that applies pages, and the other pages when everyone leaves with
 the door still open. One that opened while they were away is told though somebody is home before Sigint looks, and an alarm
-for no mode in particular pages every time. Then come the alarm KPIs: one true and one false alarm. Last, a cold
+for no mode in particular pages every time. Then come the alarm KPIs: one true and one false alarm. Then a cold
 kitchen starts steps of its own instead of the usual ones, Conn shows them all on its case, and a person adds one: the case that is open keeps its steps, and the next one follows the new ones.
+
+At the end the fridge is sold while its alarm is on ([#381](https://github.com/areed145/relay/issues/381)). Here `sigint serve` reads the
+historian on its own schedule, as at the lake. Once the fridge is retired in Lattice, Sigint stops watching it within seconds and closes the
+alert as `retired`. The case stays open for a person, and Conn says on it who retired the fridge and why.
 
 ## Run it at the lake house
 

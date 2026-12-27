@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The freezer drill sells the fridge while its alarm is on (#381): retired in Lattice, Sigint stops watching it within seconds and closes the
+  alert as `retired`, and the case stays open for a person and says who did it and why. In every drill Lattice publishes on Relay now.
 - An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
   enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
