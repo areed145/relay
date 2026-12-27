@@ -4,6 +4,7 @@ kinds:
     description: Seer remembered a lesson
     versions:
       1: {type: object, required: [lesson_id, title], properties: {lesson_id: {type: string}, title: {type: string}, tags: {type: array}, source: {type: [string, "null"]}}}
+      2: {type: object, required: [lesson_id, title], properties: {lesson_id: {type: string}, title: {type: string}, tags: {type: array}, origin: {type: [string, "null"], description: "Where it came from, such as a case's id. Version 1 calls it source"}}}
   - kind: agents.lesson.updated
     description: A lesson changed
     versions:
