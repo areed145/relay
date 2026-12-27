@@ -58,6 +58,10 @@ If everything is urgent, nothing is. Of a site's alarms, about 80 % should be lo
 4. The person does the response, or decides otherwise and says why.
 5. The alarm clears when the reading is back to normal, not when someone has seen it. Its case ends then, or once its steps are done.
 
+**A known fault is shelved, not ignored.** A person shelves the alarm for a while, with a reason, or puts the
+repair off to a date and says what must hold until then. It comes back by itself when the time is up. Nobody turns an alarm off because it is in the way: shelving
+the same one again and again says that its repair, or its record, is overdue.
+
 ## What is good enough
 
 Conn shows each number beside its target at **How alarms are handled**, for the last day, week or month. Sigint counts the alarms,

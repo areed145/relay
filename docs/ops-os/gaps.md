@@ -76,8 +76,9 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 | 14. No one is on watch | Rotas, and handovers that the next person accepts ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51); [decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)) |
 | 17. No one measures the loop | The [alarm philosophy](alarm-philosophy.md), and its measures in Conn beside their targets ([#64](https://github.com/areed145/relay/issues/64)) |
 
-Open question: who owns an alarm's acknowledged and shelved state? The proposal is Dispatch, since acknowledging is
-claiming the work, with Sigint unchanged ([#54](https://github.com/areed145/relay/issues/54)).
+Settled: Dispatch owns an alarm's acknowledged and shelved state, since acknowledging is claiming the work, with Sigint
+unchanged ([#54](https://github.com/areed145/relay/issues/54), [Dispatch's
+decision 4](https://areed145.github.io/dispatch/explanation/decisions/0004-what-is-set-aside-comes-back/)).
 
 Each piece's own gaps, the ones inside its scope, are on its Project pages:
 [Lattice](https://areed145.github.io/lattice/project/gaps/), [Relay](../project/gaps.md),

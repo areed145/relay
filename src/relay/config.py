@@ -492,12 +492,12 @@ def _read(path: Path) -> dict[str, Any]:
     raise ConfigError(f"{path}: this isn't valid YAML{at}" if raw is None else f"{path}: this should be a mapping of settings")
 
 
-def _check_token(of: Any, at: str) -> None:
-    """A token whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
+def _check_token(of: Any, at: str, key: str = "token") -> None:
+    """A secret whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
 
-    ``${VAR:-}`` asks for no token.
+    ``${VAR:-}`` asks for no secret.
     """
-    token = of.get("token") if isinstance(of, dict) else None
+    token = of.get(key) if isinstance(of, dict) else None
     if not isinstance(token, str):
         return
     for m in _ENV_REF.finditer(token):
@@ -519,6 +519,9 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
         raw = _read(Path(path))
         if not os.environ.get("RELAY_TOKEN"):  # it wins over the file, whose token isn't used then
             _check_token(raw.get("http"), "http.token")
+        if "RELAY_NATS_PASSWORD" not in os.environ:  # it wins over the file too
+            _check_token(raw.get("nats"), "nats.password", "password")
+        _check_token(raw.get("nats"), "nats.token")
         bridges = raw.get("bridges")
         for b in bridges if isinstance(bridges, list) else []:
             if isinstance(b, dict) and b.get("type") == "webhook" and b.get("enabled", True):

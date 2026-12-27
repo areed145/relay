@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
   enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
+- Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
+  and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
+  house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.
 - The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
   answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
   a piece as a crash would and start it again. How a step asks Helm is on the architecture page.
@@ -193,6 +196,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
+  the broker with the text `${NAME}`.
 - Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
   file asks for. The image names `/etc/relay/relay.yaml`: to run it without a file, set `RELAY_CONFIG` to nothing.
 - What someone chose at a site before its `from_hub` was turned on counts until the hub says otherwise, also on a channel that `from_hub`
