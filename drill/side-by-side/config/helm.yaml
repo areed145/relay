@@ -1,0 +1,15 @@
+# Helm for the side-by-side drill on one machine. Both adapters only write down what they are told, and both are marked for
+# exercises, or Helm would refuse the oilfield's and the airport's setups.
+site: lake
+service: helm
+store: "sqlite:///${STATE}/helm.db"
+nats: {servers: ["nats://127.0.0.1:4230"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http:
+  port: 9102
+  token: "${HELM_TOKEN}"                # Conn, Dispatch and the drill, on a person's behalf
+  callers: [{name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}]
+adapters:
+  scada: {type: log, exercise: true}
+  rcsu: {type: log, exercise: true}
+lattice: {url: "http://127.0.0.1:9095", namespace: home, scheme: site}

@@ -536,7 +536,8 @@ class Stack:
             if piece in self.ports:
                 info = self.http.get(f"{self.url(piece)}/api/info").json()
                 whose = hub if hub and piece == "dispatch" else self.onboarding
-                assert info["setups"] == [whose.site] and not info.get("refused_events"), info
+                want = [whose.site] if whose.has(piece.removesuffix("-leaf")) else []
+                assert info["setups"] == want and not info.get("refused_events"), info
         step("sent a second time, it changes nothing: no asset, no lesson twice")
         self.sigint = Sigint(self)
 
@@ -718,7 +719,7 @@ class Sigint:
         from sigint.setups import alarm_book
 
         new, book = alarm_book(self.state_url), self.sink.book  # the event log has the same book, so it is changed in place
-        book.records, book.owner, book.words = new.records, new.owner, new.words
+        book.records, book.owner, book.words, book.site = new.records, new.owner, new.words, new.site
 
     def replay(self, data: pd.DataFrame, start: pd.Timestamp | None, end: pd.Timestamp | None) -> list[Any]:
         """Feed every asset the historian's rows in [start, end); returns the events that opened."""

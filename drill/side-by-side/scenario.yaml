@@ -1,0 +1,4 @@
+# The side-by-side drill: a real house, an oilfield and an airport on one set of pieces. What drill/kit starts; site.yaml is the
+# house, and drill.py onboards the other two from their own drills' folders.
+site: lake
+ports: {nats: 4230, lattice: 9095, relay: 9096, dispatch: 9100, helm: 9102, sigint: 9106, seer: 9104, conn: 9110, pager: 9123}
