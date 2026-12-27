@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
@@ -21,6 +21,7 @@ from textual import on, work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.theme import Theme
 from textual.widget import Widget
@@ -344,11 +345,12 @@ class RelayConsole(Switching[None]):
     @work(exclusive=True, group="poll")
     async def poll(self) -> None:
         """Read the current tab now and then every few seconds. Messages arrive on their own."""
-        while True:
-            if not self.sub_title:
-                await self._read_name()
-            await self._read(self.tab)
-            await asyncio.sleep(self.every)
+        with self._until_closed():
+            while True:
+                if not self.sub_title:
+                    await self._read_name()
+                await self._read(self.tab)
+                await asyncio.sleep(self.every)
 
     async def _read(self, tid: str) -> None:
         try:
@@ -417,8 +419,18 @@ class RelayConsole(Switching[None]):
                 return
             self.fresh = False
             self.rows["messages"] = newest
-            if self.tab == "messages":
-                self._draw("messages")
+            with self._until_closed():
+                if self.tab == "messages":
+                    self._draw("messages")
+
+    @contextlib.contextmanager
+    def _until_closed(self) -> Iterator[None]:
+        """For what comes due by itself. When the console closes, its widgets go before its timers and readings do."""
+        try:
+            yield
+        except NoMatches:
+            if self.is_running:
+                raise
 
     # -- drawing --
     def _visible(self, tid: str) -> list[Row]:
