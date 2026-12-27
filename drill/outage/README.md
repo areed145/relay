@@ -32,6 +32,10 @@ uplink (a TCP proxy between the leaf and the hub's leaf node port) and cuts it.
 sigint/.venv/bin/python relay/drill/outage/drill.py     # about a minute
 ```
 
+Its last part is a leak: the case itself asks Helm to shut the water off, and waits for Adam's yes
+([#225](https://github.com/areed145/relay/issues/225)). Dispatch is killed before he answers, and it finds the command again when it is back. A no sends
+the case the other way, and a case that ends first takes its command back.
+
 ## What it found
 
 The mesh keeps what it promises: hewie kept every alert in its own stream while cut off, and the hub caught up in

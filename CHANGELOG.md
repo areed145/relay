@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
   and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
   house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.
+- The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
+  answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
+  a piece as a crash would and start it again. How a step asks Helm is on the architecture page.
 - Version 3 of `sigint.alert.*`, whose classes are `alarm`, `notice` and `log`, and version 2 of `agents.lesson.added`, whose lesson has an
   `origin` (#402). Versions 1 and 2 stay. Register `examples/kinds/sigint.yaml` and `agents.yaml` at every Relay, the sites' too, before
   updating Sigint or Seer: until then the guard puts a copy of each alert in the dead letters. The glossary has the words as they are now.
@@ -146,6 +149,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
+  any kind as any service. If a system sends you Relay CloudEvents through a webhook, name their kinds before you update.
+- Relay doesn't start when a webhook's token variable isn't set (#413). Such a webhook was open to anyone.
 - The review check on a pull request warns when the review only skimmed the change (#405).
 - The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
   a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's

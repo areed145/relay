@@ -25,7 +25,8 @@ it further when needed.
   to anyone who can reach the node. The console only reads, but it shows every message, and a web site opened
   on the same network could reach it by pointing its own name at the node (DNS rebinding). The lake hub runs this way for
   now; the HTTP API there still needs the token.
-- Each webhook has its own token, so a leaked webhook token can only publish that webhook's kind.
+- Each webhook has its own token, so a leaked webhook token can only publish that
+  webhook's kind, and those its `cloudevents` names. Relay doesn't start when a webhook's `token_env` isn't set.
 - Secrets come from the environment (`hub.env`, `leaf.env`, or `/etc/relay/relay.env`), never from config files in
   git.
 
