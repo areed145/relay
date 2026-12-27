@@ -14,12 +14,9 @@ Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`
 ``PIECES`` below. That table is the only per-piece knowledge here, and it is about how each repo is built, never
 about a domain.
 
-A piece whose terminal console is served in the browser also gets Relay's ``terminal.py`` and ``static/terminal.html``,
-which serve it, and ``switcher.py`` and ``links.py``, which go from it to another piece's, as they are. A new one starts with an
-empty ``src/<piece>/terminal.py``.
-
-A piece that people sign in to gets ``id_token.py``, which checks a person's token, in the same way: a new one starts with an
-empty ``src/<piece>/id_token.py``.
+A piece whose terminal console is served in the browser (``terminal`` in the table) also gets Relay's ``terminal.py`` and
+``static/terminal.html``, which serve it, and ``switcher.py`` and ``links.py``, which go from it to another piece's, as they are.
+A piece that people sign in to (``sign_in``) gets ``id_token.py``, which checks a person's token, in the same way.
 """
 
 from __future__ import annotations
@@ -52,6 +49,8 @@ class Piece:
     demo: bool = True
     tui: bool = False
     mcp: bool = True
+    terminal: bool = True
+    sign_in: bool = False
 
     @property
     def title(self) -> str:
@@ -66,14 +65,20 @@ PIECES = {
     p.name: p
     for p in [
         Piece("lattice", 8095, demo=False, tui=True, mcp=False),
-        Piece("relay", 8096, extras="dev,docs,mcp"),
+        Piece("relay", 8096, extras="dev,docs,mcp", terminal=False),  # it has the sources
         Piece(
-            "sigint", 8098, extras="service,mcp,tui,dev,docs", mypy_paths="src/sigint src/sigint_domains", demo=False, tui=True
+            "sigint",
+            8098,
+            extras="service,mcp,tui,dev,docs",
+            mypy_paths="src/sigint src/sigint_domains",
+            demo=False,
+            tui=True,
+            sign_in=True,
         ),
-        Piece("dispatch", 8100),
-        Piece("helm", 8102),
+        Piece("dispatch", 8100, sign_in=True),
+        Piece("helm", 8102, sign_in=True),
         Piece("seer", 8104),
-        Piece("conn", 8090, demo=False),
+        Piece("conn", 8090, demo=False, sign_in=True),
     ]
 }
 
@@ -220,9 +225,9 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
     out[".vscode/launch.json"] = launch_json(p)
     out[".mcp.json"] = mcp_json(p)
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")
-    if p.name != "relay" and (repo / "src" / p.name / TERMINAL[0]).exists():
+    if p.terminal:
         out |= {f"src/{p.name}/{f}": (HERE.parent / "src" / "relay" / f).read_text() for f in TERMINAL}
-    if (repo / "src" / p.name / SIGN_IN).exists():
+    if p.sign_in or (repo / "src" / p.name / SIGN_IN).exists():  # a copy made by hand is held to the source too
         out[f"src/{p.name}/{SIGN_IN}"] = (KIT / "shared" / SIGN_IN).read_text()
     out[".gitignore"] = gitignore((repo / ".gitignore").read_text() if (repo / ".gitignore").exists() else "")
     return out
@@ -282,7 +287,10 @@ def main(argv: list[str] | None = None) -> int:
         drift |= bool(changed)
         verb = "differs" if a.check else "wrote"
         print(f"{repo.name}: " + (f"{verb} {', '.join(changed)}" if changed else "up to date"))
-    return 1 if a.check and drift else 0
+    if a.check and drift:
+        print("Change the sources in Relay's repo, and write the copies with: python tools/sync_devkit.py --siblings")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

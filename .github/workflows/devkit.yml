@@ -1,0 +1,45 @@
+name: Dev kit
+
+# Fails when a file that tools/sync_devkit.py copies into the pieces differs from its source here, among them the check of a
+# person's sign-in. A pull request is held to Relay's own copies only: the other pieces can't have a change before it is merged.
+# After the merge it stays red until each piece has the change.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - tools/sync_devkit.py
+      - tools/devkit/**
+      - src/relay/terminal.py
+      - src/relay/links.py
+      - src/relay/switcher.py
+      - src/relay/static/terminal.html
+      - .github/workflows/devkit.yml
+  schedule:
+    - cron: "29 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: relay
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check Relay's own copies
+        run: python relay/tools/sync_devkit.py --check relay
+      - name: Check every piece's copies, at main
+        if: github.event_name != 'pull_request'
+        run: |
+          pieces="lattice relay sigint dispatch helm seer conn"
+          for p in $pieces; do
+            [ "$p" = relay ] || git clone -q --depth 1 "https://github.com/areed145/$p.git" "$p"
+          done
+          python relay/tools/sync_devkit.py --check $pieces

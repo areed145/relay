@@ -28,9 +28,7 @@ def load() -> ModuleType:
 
 def test_a_piece_that_serves_its_console_gets_relays_copy(tmp_path: Path) -> None:
     kit = load()
-    assert not [f for f in kit.wanted(tmp_path, kit.PIECES["helm"]) if "terminal" in f]
-    (tmp_path / "src/helm").mkdir(parents=True)
-    (tmp_path / "src/helm/terminal.py").touch()
+    assert not [f for f in kit.wanted(tmp_path, kit.PIECES["relay"]) if f.startswith("src/")], "Relay has the sources"
     wanted = kit.wanted(tmp_path, kit.PIECES["helm"])
     for f in ("terminal.py", "static/terminal.html"):
         assert wanted[f"src/helm/{f}"] == (ROOT / "src/relay" / f).read_text()

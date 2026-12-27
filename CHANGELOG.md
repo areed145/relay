@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A copy of a shared file that differs from its source turns Relay's *Dev kit* workflow red (#439), each night and when a source changes: the
+  sign-in check, the terminal's files and the rest of what `tools/sync_devkit.py` writes. Before, only a check by hand noticed.
 - The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units
   `startable` (#76). Both drills check it, and the words are in the glossary. They need Lattice's main: update Lattice before loading
   `drill/freezer/lattice/home.yaml` again.
