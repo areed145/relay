@@ -153,6 +153,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
   any kind as any service. If a system sends you Relay CloudEvents through a webhook, name their kinds before you update.
 - Relay doesn't start when a webhook's token variable isn't set (#413). Such a webhook was open to anyone.
+- The review check on a pull request repeats how the review ended, so that one which quits says why (#419).
 - The review check on a pull request warns when the review only skimmed the change (#405).
 - The glossary says what kinds of things there are at any site (#375): four entity classes (place, equipment, reading and group), what
   a relation means between them, the words people read where code has another, such as *notice* and *no news*, and the order of a place's

@@ -96,14 +96,18 @@ def shown(app: RelayConsole, selector: str) -> str:
 async def test_home_says_what_needs_a_person() -> None:
     app = RelayConsole(node(), splash=False)
     async with app.run_test(size=(120, 50)) as p:
-        await p.pause(0.3)
+        await eventually(lambda: app.home is not None and "5 things to look at" in shown(app, "#status"))
         home = shown(app, "#home-view")
         for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
                       "dispatch is 500 messages behind", "up 2 h", "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
             assert words in home, words
-        assert "5 things to look at" in shown(app, "#status")
-        lines = ["".join(s.text for s in strip) for strip in app.screen._compositor.render_strips()]
-        assert "2 messages" not in lines[-1] and "keys" in lines[-1]  # the number is on the tab
+
+        def painted() -> list[str]:
+            return ["".join(s.text for s in strip) for strip in app.screen._compositor.render_strips()]
+
+        await eventually(lambda: "keys" in painted()[-1])  # the footer is drawn a moment after the rest
+        lines = painted()
+        assert "2 messages" not in lines[-1]  # the number is on the tab
         row = next(i for i, line in enumerate(lines) if "1 dead letter in" in line)
         assert row < 10  # the news is at the top, with no banner over it
         app.filters["delivery"] = "no such stream"

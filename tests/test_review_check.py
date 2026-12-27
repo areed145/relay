@@ -71,3 +71,16 @@ def test_the_check_says_when_it_cant_tell(tmp_path: Path) -> None:
     says = "::warning::Commented at"
     test_the_check_says_whether_anything_was_reviewed(tmp_path, [by("claude[bot]", AFTER)], [], [], 0, says, {"no": "messages"})
     test_the_check_says_whether_anything_was_reviewed(tmp_path, [by("claude[bot]", AFTER)], [], [], 0, says, "")
+
+
+def test_the_check_repeats_how_the_review_ended(tmp_path: Path) -> None:
+    ended = log(0)
+    ended[-1]["result"] = "The pull request is trivial.\n::add-mask::e\nSee ##[stop-commands]x\r::add-mask::f"
+    for says in ("\n> The pull request is trivial.\n", "\n> ::add-mask::e\n", "\n> See # #[stop-commands]x ::add-mask::f\n"):
+        test_the_check_says_whether_anything_was_reviewed(tmp_path, [], [], [], 1, says, ended)
+
+
+def test_the_check_says_why_a_review_without_words_ended(tmp_path: Path) -> None:
+    ended = log(0)
+    ended[-1]["subtype"] = "error_max_turns"
+    test_the_check_says_whether_anything_was_reviewed(tmp_path, [], [], [], 1, "\n> error_max_turns, 4 turns\n> nothing\n", ended)
