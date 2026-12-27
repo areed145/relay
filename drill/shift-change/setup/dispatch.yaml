@@ -27,7 +27,7 @@ paging:
       to: supervisor
       about: command
       title: "Approve a command at {site}"
-      message: "{data[action]} on {data[target]}"
+      message: "{data[action]} on {thing}"
     - name: expired                              # nobody approved it in time: whoever has the step hears of it
       match: control.*.command.expired
       ref: data.command_id

@@ -134,6 +134,8 @@ it was asked for.
 Conn asks Helm what a person can ask of one thing, `GET /actions`, and forwards what they ask for as `POST /commands`
 ([#33](https://github.com/areed145/relay/issues/33)). Helm decides whether it runs, waits or is refused. On a device its policy lists,
 the person's own approval is enough ([Helm's decision 1](https://areed145.github.io/helm/explanation/decisions/0001-own-approval/)).
+While a command waits, Helm says what it is checked for and why whoever looks couldn't approve it, and Conn shows that beside the
+equipment's latest readings from Sigint and the title of its case from Dispatch.
 
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
@@ -216,6 +218,9 @@ role that has each. Dispatch asks Lattice for the path above the thing the alarm
 and the case goes to the role of the nearest one. An alarm in no area, or that Lattice doesn't answer for, goes where its process says
 ([decision 18](explanation/decisions/0018-an-alarm-goes-to-its-area.md)).
 
+A page about an event can name the thing it is about: `{thing}` in Dispatch's page rules is what Lattice calls it, so the control room reads
+"compressor.start on northfield/GLC-B".
+
 ## One failure, one case
 
 A compressor trips and every well it feeds alarms. Lattice's ontology marks the relations a failure travels along
@@ -226,7 +231,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 |---|---|---|
 | Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. It still publishes every alert. |
 | Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects |
-| Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too |
+| Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too, and was by the time this case began |
 | Conn | Dispatch: the case's `alerts` and `impact`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer |
 
 Why it is split this way, and what it can't tell, is in
