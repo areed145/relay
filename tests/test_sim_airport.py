@@ -232,6 +232,14 @@ def test_every_name_says_that_it_is_the_airports() -> None:
     assert [n for n in names if not n.startswith("airport-")] == []
 
 
+def test_it_says_that_it_is_not_real_and_only_its_crew_is_rung() -> None:
+    site = read("site.yaml")
+    assert site["exercise"] is True and set(site["taking_part"]) == set(read("crew.yaml")["people"])
+    assert all(a["exercise"] is True for a in read("config/helm.yaml")["adapters"].values())
+    nodes = {read(f"config/{piece}.yaml")["lattice"]["namespace"] for piece in ("dispatch", "helm")}
+    assert site["lattice"]["namespace"] not in nodes  # an exercise has a namespace of its own
+
+
 def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None:
     for file in [*(AIRPORT / "config").glob("*.yaml"), AIRPORT / "simulator.yaml"]:
         hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))

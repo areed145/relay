@@ -4,8 +4,9 @@ Two runways, two concourses with four gates each, and a day's flights that need 
 on, deicing fluid when there is ice, and an open runway. It runs on the [simulation kit](../kit/README.md), and about once a week
 something goes wrong. It began as the navigation aids and lights of the [tower drill](../../drill/tower/README.md).
 
-**It stands in for no certified system, and never commands an aircraft.** It isn't real: run it only on a setup of its own until
-projects are kept apart (#451, #452, #453 and #455).
+**It stands in for no certified system, and never commands an aircraft.** It isn't real, and `site.yaml` says so: its pages begin with
+"Exercise:", and Helm runs its commands only on an adapter that is marked for exercises. Run it on a setup of its own until it is agreed that
+it may run beside the homes (#464).
 
 ```sh
 P=sigint/.venv/bin/python
