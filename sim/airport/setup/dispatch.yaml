@@ -4,6 +4,8 @@ roles:
   joe: [airport-ops]
   kai: [airport-techops]
   lea: [airport-techops]
+  pat: [airport-tow]
+  ray: [airport-tow]
   max: [airport-manager]
   nia: [airport-manager]
 on_call:
@@ -14,6 +16,9 @@ on_call:
     airport-techops:
       - {people: [kai], starts: "06:00", ends: "18:00"}
       - {people: [lea], starts: "18:00", ends: "06:00"}
+    airport-tow:
+      - {people: [pat], starts: "05:00", ends: "17:00"}
+      - {people: [ray], starts: "17:00", ends: "05:00"}
     airport-manager:
       - {people: [max], starts: "05:30", ends: "17:30"}
       - {people: [nia], starts: "17:30", ends: "05:30"}
@@ -21,6 +26,7 @@ paging:
   escalation:
     airport-ops: [{to: airport-ops}, {to: airport-manager, after: 15m}]
     airport-techops: [{to: airport-techops}, {to: airport-manager, after: 15m}]
+    airport-tow: [{to: airport-tow}, {to: airport-manager, after: 15m}]
   events:
     - name: airport-approvals
       match: control.*.command.requested
@@ -41,7 +47,7 @@ processes:
         title: What do we do?
         sla: 30m
         escalate_to: airport-manager
-        decision: {options: [Hold the ramp, Send the ramp out again, Tow it clear, Order fluid, Something else]}
+        decision: {options: [Hold the ramp, Send the ramp out again, Order fluid, Something else]}
       - {name: respond, title: Get flights moving again, sla: 4h, escalate_to: airport-manager}
   airport-facility:
     description: Find what is wrong with a facility, and put it right
@@ -53,7 +59,18 @@ processes:
         sla: 30m
         escalate_to: airport-manager
         decision: {options: [The transmitter, The power, The bag line, The flight feed, Something else]}
-      - {name: respond, title: Put it right, sla: 4h, escalate_to: airport-manager}
+      - {name: respond, title: Put it right, sla: 1h, escalate_to: airport-manager}
+  airport-runway:
+    description: Get an aircraft off a runway, and open the runway again. No instrument says that it was inspected, so the case ends with its last step
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: airport-ops, sla: 15m, escalate_to: airport-manager}
+      - name: look
+        title: What do we do?
+        sla: 30m
+        escalate_to: airport-manager
+        decision: {options: [Tow it clear, Something else]}
+      - {name: tow, title: Tow the aircraft clear, role: airport-tow, sla: 45m, escalate_to: airport-manager}
+      - {name: inspect, title: "Inspect the runway, and open it", role: airport-techops, sla: 30m, escalate_to: airport-manager}
 triggers:
   - name: airport-alarms
     open: "sigint.*.alert.opened"
@@ -61,6 +78,7 @@ triggers:
     when: {data.class: alarm}
     process: airport-operation
     processes:
+      airport-runway-blocked: airport-runway
       airport-navaid: airport-facility
       airport-edge-lights: airport-facility
       airport-power: airport-facility

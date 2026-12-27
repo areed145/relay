@@ -11,6 +11,6 @@ http:
     - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
     - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
 adapters:
-  harbor: {type: sim_control, url: "http://127.0.0.1:8930", token: "${SIM_TOKEN}", lattice: "http://127.0.0.1:8895", namespace: airfield,
+  harbor: {type: sim_control, exercise: true, url: "http://127.0.0.1:8930", token: "${SIM_TOKEN}", lattice: "http://127.0.0.1:8895", namespace: airfield,
              site: harbor}
-lattice: {url: "http://127.0.0.1:8895", namespace: airfield, scheme: site}
+lattice: {url: "http://127.0.0.1:8895", namespace: ops, scheme: site}      # the node's own; the airport says its own

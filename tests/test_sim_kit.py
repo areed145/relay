@@ -655,3 +655,16 @@ def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_
     assert [who for who, what, _ in fake.did if what == "request_command"] == ["sam"]
     assert not any(j["who"] == "ana" for j in c.jobs)
     assert Crew.kept(c)["came"] == {}
+
+
+def test_a_step_that_is_due_as_somebody_takes_over_is_dropped() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    fake.one["triage"] = "accepted"
+    fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+    c.jobs = [
+        {"do": "answer", "who": "sam", "ref": "c1", "due": START},
+        {"do": "work", "who": "ana", "ref": "c1", "steps": [{"ask": "pump.start", "at": "W-2"}], "due": START},
+    ]
+    c.look(START)
+    assert not fake.did and [j["who"] for j in c.jobs if j["do"] == "work"] == ["sam"]

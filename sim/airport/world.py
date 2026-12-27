@@ -60,6 +60,7 @@ class Airport(World):
         "hold_ramp": "hold_ramp",
         "resume": "resume",
         "tow": "tow",
+        "inspect": "inspect",
         "order_fluid": "order_fluid",
         "clear": "clear",
         "clean": "clean",
@@ -76,7 +77,7 @@ class Airport(World):
             "canceled": 0,
             "slots": 0.0,  # departures the runways have room for now
             "blocked": {r: 0 for r in RUNWAYS},  # minutes that an aircraft has been stuck there
-            "tow": {r: 0 for r in RUNWAYS},  # minutes until it is off
+            "unseen": {r: False for r in RUNWAYS},  # it is off, and nobody has looked at the runway yet
             "navaids": {n: {"standby": False, "bad": False, "off": 0.0, "wanders": 0.0, "repair": 0} for n in navaids},
             "power": {c: {"standby": False, "out": 0} for c in GATES},  # out: minutes until the main feeder is mended
             "bags": {b: {"on": True, "jam": False, "dirty": False} for b in LINE.values()},
@@ -121,7 +122,7 @@ class Airport(World):
 
     def _flights(self) -> None:
         s = self.state
-        open_runways = sum(not s["blocked"][r] for r in RUNWAYS) if not s["storm"] else 0
+        open_runways = sum(not s["blocked"][r] and not s["unseen"][r] for r in RUNWAYS) if not s["storm"] else 0
         s["slots"] = min(1.0, s["slots"] + open_runways / SLOT)
         ready = []
         for c, gates in GATES.items():
@@ -157,9 +158,6 @@ class Airport(World):
         for r in RUNWAYS:
             if s["blocked"][r]:
                 s["blocked"][r] += 1
-                if s["tow"][r]:
-                    s["tow"][r] -= 1
-                    s["blocked"][r] = s["blocked"][r] if s["tow"][r] else 0
         for n in s["navaids"].values():
             n["off"] = min(OUT, n["off"] + n["wanders"])
             if n["repair"]:
@@ -212,7 +210,9 @@ class Airport(World):
 
     def well(self) -> bool:
         s = self.state
-        works = not any(s["blocked"].values()) and all(map(self._lit, GATES)) and not s["frozen"]
+        works = (
+            not any(s["blocked"].values()) and not any(s["unseen"].values()) and all(map(self._lit, GATES)) and not s["frozen"]
+        )
         works = works and all(b["on"] and not b["jam"] and not b["dirty"] for b in s["bags"].values())
         works = works and not any(n["bad"] and not n["standby"] for n in s["navaids"].values())
         weather = not s["storm"] and not s["stopped"] and not s["short"] and s["fluid"] > LOW
@@ -271,7 +271,14 @@ class Airport(World):
         r = thing.removeprefix("RWY-")
         if not self._one(self.state["blocked"], r, "aircraft to tow"):
             raise Refused(f"nothing is stuck on {thing}")
-        self.state["tow"][r] = 25
+        self.state["blocked"][r], self.state["unseen"][r] = 0, True
+
+    def inspect(self, thing: str) -> None:
+        """Look for what it left behind. The runway opens again only after that, though no instrument says so."""
+        r = thing.removeprefix("RWY-")
+        if self._one(self.state["blocked"], r, "runway to inspect"):
+            raise Refused(f"the aircraft is still on {thing}")
+        self.state["unseen"][r] = False
 
     def order_fluid(self, thing: str) -> None:
         self.state["short"] = False

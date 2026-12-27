@@ -109,7 +109,7 @@ def test_what_is_left_alone_makes_the_flights_that_need_it_late(what: str, thing
 @pytest.mark.parametrize(
     ("what", "thing", "how", "hands", "order"),
     [
-        ("disabled_aircraft", "RWY-28R", {}, ["tow"], None),
+        ("disabled_aircraft", "RWY-28R", {}, ["tow", "inspect"], None),
         ("bag_jam", "BAG-2", {}, ["clear"], "conveyor.start"),
         ("dirty_eye", "BAG-1", {}, ["clean"], None),
         ("power_cut", "PWR-A", {"minutes": 300}, [], "power.transfer"),
@@ -131,6 +131,18 @@ def test_the_right_answer_puts_it_right(what: str, thing: str, how: Any, hands: 
     assert w.well() and not past_a_limit(w.readings())
 
 
+def test_a_runway_nobody_inspected_stays_closed_though_no_reading_says_so() -> None:
+    w = world(9)
+    w.go_wrong("disabled_aircraft", "RWY-28R")
+    late(w, 0.5)
+    w.hand("tow", "RWY-28R")
+    late(w, 1)
+    assert not past_a_limit(w.readings()) and not w.well()
+    w.hand("inspect", "RWY-28R")
+    late(w, 2)
+    assert w.well()
+
+
 def test_the_board_shows_old_times_while_the_feed_is_frozen() -> None:
     w = world(9)
     w.go_wrong("feed_freezes", "FEED")
@@ -146,6 +158,9 @@ def test_an_order_that_makes_no_sense_is_refused() -> None:
         w.order("power.transfer", "PWR-A")
     with pytest.raises(Refused, match="nothing is stuck"):
         w.hand("tow", "RWY-28R")
+    w.go_wrong("disabled_aircraft", "RWY-28R")
+    with pytest.raises(Refused, match="still on"):
+        w.hand("inspect", "RWY-28R")
     w.go_wrong("bag_jam", "BAG-1")
     with pytest.raises(Refused, match="jammed"):
         w.order("conveyor.start", "BAG-1")
@@ -175,12 +190,26 @@ def test_every_alarm_reaches_a_team_that_knows_what_to_do() -> None:
     assert done == {*kind.by_hand, *kind.orders}
 
 
+def test_a_step_of_another_team_is_one_its_process_pages_that_team_for() -> None:
+    setup, crew = read("setup/dispatch.yaml"), read("crew.yaml")
+    [trigger], shared = setup["triggers"], 0
+    for record in read("sigint/alarms.yaml")["records"]:
+        process = setup["processes"][trigger["processes"].get(record["id"], trigger["process"])]
+        roles = {s["name"]: s.get("role") for s in process["steps"]}
+        known = next(k for k in crew["knows"] if re.search(k["says"], record["summary"]))
+        for step in (s for s in known["does"] if "by" in s):
+            shared += 1
+            assert step["by"] in roles.values() and step["by"] in setup["paging"]["escalation"]
+            assert "finish" not in step or roles[step["finish"]] == step["by"]
+    assert shared
+
+
 def test_every_answer_in_the_key_is_one_the_site_can_give() -> None:
     kind, processes = load(AIRPORT), read("setup/dispatch.yaml")["processes"]
-    by_role = {
-        p["steps"][0]["role"]: {o for s in p["steps"] for o in s.get("decision", {}).get("options", [])}
-        for p in processes.values()
-    }
+    by_role: dict[str, set[str]] = {}
+    for p in processes.values():
+        asked = {o for s in p["steps"] for o in s.get("decision", {}).get("options", [])}
+        by_role[p["steps"][0]["role"]] = by_role.get(p["steps"][0]["role"], set()) | asked
     raw = read("upsets.yaml")["upsets"]
     assert {u["does"] for u in raw} == set(kind.upsets)
     policies = {p["match"]["action"]: p for p in read("setup/helm.yaml")["policies"]}
@@ -201,6 +230,14 @@ def test_every_name_says_that_it_is_the_airports() -> None:
     names += [r for roles in setup["roles"].values() for r in roles] + [p["name"] for p in helm["policies"]]
     names += [r["id"] for r in read("sigint/alarms.yaml")["records"]] + [a["id"] for a in read("sigint/assets.yaml")["assets"]]
     assert [n for n in names if not n.startswith("airport-")] == []
+
+
+def test_it_says_that_it_is_not_real_and_only_its_crew_is_rung() -> None:
+    site = read("site.yaml")
+    assert site["exercise"] is True and set(site["taking_part"]) == set(read("crew.yaml")["people"])
+    assert all(a["exercise"] is True for a in read("config/helm.yaml")["adapters"].values())
+    nodes = {read(f"config/{piece}.yaml")["lattice"]["namespace"] for piece in ("dispatch", "helm")}
+    assert site["lattice"]["namespace"] not in nodes  # an exercise has a namespace of its own
 
 
 def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None:
