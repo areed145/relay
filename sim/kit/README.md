@@ -86,7 +86,14 @@ A site is a folder. Copy `sim/toy`, and change these:
 - **What looks random comes from `noise()` and `daily()`**, which work from the seed and the time. Use nothing else, or a week can't be run again.
 - **The state has to fit in JSON.** That is how a site survives a restart.
 - **A reading that stays the same is said once**, as OPC UA does. So a limit on something that can sit at one value, such as a supply at 0 V, needs `holds: true`.
+- **A reading can be a word**, such as a well's `mode`. It goes out over OPC UA and not to the historian. The simulator keeps 40 days of changes, and says those that Relay
+  missed before it writes the readings, so planned work between two upsets is known to be planned. The site's Relay needs `catch_up: 40d` on its bridge, the hub `modes`, and an
+  alarm record the modes it applies in. Change the mode a few minutes before the work and after it. With `own` in `attributes.csv` the mode is said of the well.
 - **The crew knows only what a case says.** Teach it by the case's words, never by the upset.
+- **Several teams can work one case.** A step in `crew.yaml` with `by: tow_crew` waits until Dispatch has paged that role about the case and they have come, so its
+  process needs a step for them. `finish: tow` completes the process's step `tow`.
+- **Somebody can look again.** Whoever is paged because a step is late reads the case afresh and does what they make of it, instead of the one who
+  had it. For that a step needs an `sla` and `escalate_to`.
 - **Orders come only from Helm.** `plugins/` has the adapter; Helm finds it when that folder is on its `PYTHONPATH`. It refuses anything that isn't at its site.
 
 To take somebody's place yourself, write `real: true` beside them in `crew.yaml` and give Dispatch your own way to be reached. The

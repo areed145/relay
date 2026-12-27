@@ -33,6 +33,7 @@ from upsets import WEEK, Upset, Upsets, seconds  # noqa: E402
 from world import Refused, World, load  # noqa: E402
 
 START = 1_790_000_040.0
+LATER = "2036-01-01T00:00:00+00:00"
 HOUR, DAY = 3600, 86400
 
 
@@ -60,10 +61,16 @@ def test_a_seed_gives_the_same_world_however_often_it_is_stopped() -> None:
 
 
 def test_a_quiet_month_at_the_toy_field_crosses_no_limit() -> None:
-    w = world()
-    for _, r in w.until(START + 30 * DAY):
-        assert w.well() and r["TANK.level"] < 14 and not r["TP-1.fault"] and r["PWR.volts"] > 400
-        assert all(r[f"{x}.running"] and r[f"{x}.tubing_p"] > 120 for x in ("W-1", "W-2"))
+    w, worked, weeks = world(), 0.0, 0
+    for at, r in w.until(START + 30 * DAY):
+        assert r["TANK.level"] < 14 and not r["TP-1.fault"] and r["PWR.volts"] > 400
+        if r["W-2.mode"] == "workover":  # planned work: it stands still, and so for a while afterwards
+            weeks += at - worked > DAY
+            worked = at
+        assert r["W-2.running"] or r["W-2.mode"] == "workover"
+        assert r["W-1.running"] and r["W-1.tubing_p"] > 120
+        assert at - worked < HOUR or (w.well() and r["W-2.running"] and r["W-2.tubing_p"] > 120)
+    assert weeks in (4, 5)
 
 
 def test_a_blocked_transfer_pump_fills_the_tank_until_the_wells_are_shut_in() -> None:
@@ -127,7 +134,7 @@ def test_a_time_is_read_or_refused() -> None:
 # -- the site's folder ---------------------------------------------------------------------------------------------------
 def test_the_toy_field_fits_its_ontology_and_its_world() -> None:
     onto, source = onboard.Site(TOY).register() or ({}, {})
-    tags = {i for r in source["records"] for i in [r["identifiers"].get("tag")] if i}
+    tags = {i for r in source["records"] for t in [r["identifiers"].get("tag") or []] for i in ([t] if isinstance(t, str) else t)}
     assert tags == set(load(TOY).tags) and onto["strict"]
 
 
@@ -513,7 +520,9 @@ def test_a_command_that_got_there_without_an_answer_isnt_asked_for_twice() -> No
         def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
             got = super().act(action, target, viewer, **fields)
             if action == "request_command":
-                self.asked_for = [self.command | {"action": fields["action"], "case_id": "c1"}]
+                self.asked_for = [
+                    self.command | {"action": fields["action"], "case_id": "c1", "requested_by": viewer, "created": LATER}
+                ]
                 raise httpx.ReadTimeout("too slow")
             return got
 
@@ -544,7 +553,7 @@ def test_a_step_can_be_at_other_things_than_the_case_is_about() -> None:
 
 def test_a_step_with_a_word_it_doesnt_know_is_refused() -> None:
     raw = {"people": {}, "habits": {}, "knows": yaml.safe_load("[{says: x, does: [{ask: pump.start, on: W-1}]}]")}
-    with pytest.raises(ValueError, match="takes decide, hand or ask"):
+    with pytest.raises(ValueError, match="takes decide, hand, ask or finish"):
         Crew(raw, world(), Fake("x", "W-1"), "1")
 
 
@@ -564,3 +573,85 @@ def test_the_crew_is_as_slow_and_as_wrong_in_a_week_alone_as_in_its_month(
         return [site.crew._takes(what) for what in ("answers", "works", "answers", "works")]
 
     assert third_week(tmp_path / "alone", 0) == third_week(tmp_path / "month", 7)
+
+
+def test_a_reading_can_be_a_word_and_the_historian_is_spared_it() -> None:
+    assert list(historian.lines("toyfield", {}, [(START, {"W-1.mode": "workover", "W-1.running": False})])) == [
+        f"running,site=toyfield,ref=W-1.running,quality=good value=0.0 {int(START * 1e9)}"
+    ]
+
+
+def test_planned_work_while_the_simulator_was_off_is_known_when_it_starts_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(historian, "write", lambda *a: len(list(a[3])))
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    site.catch_up(START)
+    site.keep()
+    begun = len(site.system.words["W-2.mode"])
+    later = START + 7 * DAY
+    site = simulate.Site(TOY, tmp_path, "1", later)
+    was = site.world.at
+    assert site.words_missed(later) and site.world.at == was  # it only looked
+    said = site.system.words["W-2.mode"]
+    assert [word for _, word in said[begun:]] == ["workover", "producing"]
+    assert [at - START // 60 * 60 for at, _ in said[begun:]] == [3 * HOUR - 600, 6 * HOUR + 600]
+    site.catch_up(later)
+    assert site.system.words["W-2.mode"] == said  # and none of it twice
+    assert not site.words_missed(later + HOUR)
+
+
+async def test_the_control_system_says_every_word_it_said_before_and_no_number_until_it_is_told() -> None:
+    system = control.ControlSystem(world(), 0)
+    system.words["W-2.mode"] = [(START, "producing"), (START + HOUR, "workover"), (START + 2 * HOUR, "producing")]
+    await system.start()
+    try:
+        rows = system.field.history.rows
+        assert [d.Value.Value for d in rows[system.field.nodes["W-2.mode"].nodeid]] == ["producing", "workover", "producing"]
+        assert system.field.nodes["W-2.flow"].nodeid not in rows
+        await system.tell(START + 9 * DAY, system.world.readings())
+        assert len(rows[system.field.nodes["W-2.mode"].nodeid]) == 3  # kept, and not said again
+        assert len(rows[system.field.nodes["W-2.flow"].nodeid]) == 1
+    finally:
+        await system.field.stop()
+
+
+def test_a_tag_that_is_the_elements_own_names_the_element() -> None:
+    _, source = onboard.Site(TOY).register() or ({}, {})
+    records = {r["key"]: r for r in source["records"]}
+    assert records["element/W-2"]["identifiers"] == {"element": "toyfield/W-2", "tag": ["W-2.mode"]}
+    assert "tag/W-2.mode" not in records and "tag/W-2.flow" in records
+
+
+def test_a_step_of_another_role_waits_until_they_were_paged_and_have_come() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    fake.on["tow_crew"] = ["tow"]
+    c.people["tow"] = {"phone": "tows_phone", "role": "tow_crew"}
+    c.knows = [{"says": "stopped", "does": [{"decide": "Tow it"}, {"finish": "tow", "by": "tow_crew"}, {"ask": "pump.start"}]}]
+    tow = {"id": "t3", "step": "tow", "state": "ready", "queue": "tow_crew"}
+    fake.one["tasks"] = [{"id": "t2", "step": "look", "state": "claimed", "decision": {"options": []}}, tow]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert [(who, what) for who, what, _ in fake.did] == [("ana", "accept_case"), ("ana", "complete_task")]
+    c.hear([page("tows_phone", "case/c1", START + HOUR)])
+    lives(c, 60, START + HOUR)
+    assert [(who, what) for who, what, _ in fake.did][2:4] == [("tow", "complete_task"), ("ana", "request_command")]
+
+
+def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_of_it() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    fake.one |= {"triage": "accepted", "decisions": [{"decided": "The power", "at": "2026-12-01T00:00:00+00:00"}]}
+    fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+    anas = {"id": "cmd0", "state": "failed", "action": "pump.start", "case_id": "c1", "requested_by": "ana", "created": LATER}
+    fake.asked_for = [anas]  # what she asked for in vain isn't his
+    c.jobs = [{"do": "work", "who": "ana", "ref": "c1", "steps": [{"ask": "pump.start", "at": "W-2"}], "due": START + 9 * HOUR}]
+    c.hear([page("sams_phone", "case/c1")])
+    lives(c, 60)
+    assert ("sam", "decide_case", {"decided": "The pump's overload", "why": "I looked at it again"}) in fake.did
+    assert not w.state["wells"]["W-1"]["overload"]
+    assert [who for who, what, _ in fake.did if what == "request_command"] == ["sam"]
+    assert not any(j["who"] == "ana" for j in c.jobs)
+    assert Crew.kept(c)["came"] == {}
