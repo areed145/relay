@@ -200,7 +200,9 @@ def drill(s: Stack) -> int:
     )
     pg = until("the supervisor's page", lambda: pager.about("Overdue: ", n), 15)
     assert pg["service"] == "sues_phone" and pg["title"] == f"Overdue: {case['title']}", pg  # relay#49, relay#113
-    assert not [p for p in pager.since(n) if p["service"] in ("kims_phone", "neds_phone")], pager.since(n)
+    # what they can get is the old page taken away, since the step isn't kim's any more (dispatch#82)
+    nights = [p for p in pager.since(n) if p["service"] in ("kims_phone", "neds_phone")]
+    assert all(p.get("message") == "clear_notification" for p in nights), pager.since(n)
     step(f"Paged {pg['service']}: '{pg['title']}'; the night shift's phones stayed quiet")
     who = [p for p in ("ned", "sue", "lee") if any(t["id"] == respond["id"] for t in s.work(p))]
     assert who == ["sue"], who
