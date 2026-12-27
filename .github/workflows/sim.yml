@@ -1,7 +1,7 @@
 name: Simulated day
 
 # Lives through sim/lake's days on the lake's own files, with every piece at its main branch (#63). It takes too long for
-# every change, so it runs each Monday, and by hand. So does the toy site's month on the simulation kit (#460), from another seed each week.
+# every change, so it runs each Monday, and by hand. So does a month of each synthetic site (#460, #462), from another seed each week.
 on:
   schedule:
     - cron: "17 7 * * 1"
@@ -45,6 +45,10 @@ jobs:
   month:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [toy, airport]
     permissions:
       contents: read
     env:
@@ -69,12 +73,12 @@ jobs:
         run: |
           for p in lattice relay sigint dispatch helm seer conn; do make -C "$p" install; done
           uv pip install -p sigint/.venv/bin/python -e "relay[opcua]"
-      - name: Live through the toy site's month
-        run: sigint/.venv/bin/python relay/sim/kit/stand.py relay/sim/toy --seed "${GITHUB_RUN_NUMBER}" --state "$PWD/month" --report month.json
+      - name: Live through the site's month
+        run: sigint/.venv/bin/python relay/sim/kit/stand.py relay/sim/${{ matrix.site }} --seed "${GITHUB_RUN_NUMBER}" --state "$PWD/month" --report month.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: month
+          name: month-${{ matrix.site }}
           path: |
             month.json
             month/*.log

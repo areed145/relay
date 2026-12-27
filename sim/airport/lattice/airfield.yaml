@@ -1,0 +1,48 @@
+# Harbor's things. impact: upstream says that a failure of what the relation points at reaches the thing that points.
+label: Airfield
+description: Runways and what guides aircraft to them, concourses and their gates, and what a flight needs before it can leave.
+strict: true
+kinds:
+  site:      {label: Airport}
+  runway:    {label: Runway}
+  navaid:    {label: Navaid, description: An ILS localizer or glide slope}
+  lighting:  {label: Lighting circuit}
+  concourse: {label: Concourse}
+  gate:      {label: Gate}
+  supply:    {label: Power supply}
+  bag_line:  {label: Bag line}
+  tank:      {label: Tank}
+  ramp:      {label: Ramp, description: Where aircraft are loaded and fueled}
+  weather:   {label: Weather station}
+  feed:      {label: Data feed}
+  tag:       {label: Reading}
+relations:
+  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, site]}
+  serves:       {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
+  powered_by:   {label: Powered by, from: [concourse], to: [supply], impact: upstream}
+  loaded_by:    {label: Loaded by, description: The line that brings its bags, from: [concourse], to: [bag_line], impact: upstream}
+  departs_from: {label: Departs from, from: [concourse], to: [runway], impact: upstream}
+  deiced_from:  {label: Deiced from, from: [concourse], to: [tank], impact: upstream}
+  worked_on:    {label: Worked on, description: The ramp its aircraft are loaded on, from: [concourse], to: [ramp], impact: upstream}
+  weather_at:   {label: Weather at, description: The station whose weather it works in, from: [concourse, ramp], to: [weather], impact: upstream}
+identifiers:
+  element: {match: exact, unique: true}       # harbor/GS-28R
+  site:    {match: exact, unique: true}       # harbor
+  tag:     {match: exact, unique: true}       # GS-28R.ddm
+hierarchies:
+  equipment:
+    label: Facilities
+    relations: [part_of]
+    kinds:
+      tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed], required: true}
+      runway:    {parents: [site], required: true}
+      navaid:    {parents: [site], required: true}
+      lighting:  {parents: [site], required: true}
+      concourse: {parents: [site], required: true}
+      gate:      {parents: [concourse], required: true}
+      supply:    {parents: [site], required: true}
+      bag_line:  {parents: [site], required: true}
+      tank:      {parents: [site], required: true}
+      ramp:      {parents: [site], required: true}
+      weather:   {parents: [site], required: true}
+      feed:      {parents: [site], required: true}

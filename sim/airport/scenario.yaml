@@ -1,0 +1,10 @@
+# The airport's test setup: what sim/kit/stand.py starts. The pieces are at a hub of their own, and the site has a small Relay, as Hewie has.
+site: ops
+ports: {nats: 4252, lattice: 8895, relay: 8896, dispatch: 8900, helm: 8902, sigint: 8906, conn: 8910, pager: 8923}
+historian: 8986
+leaf:
+  site: harbor
+  nats: 4253
+  relay: 8897
+  hub_leafnodes: 7452
+  link: 7453
