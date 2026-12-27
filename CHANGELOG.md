@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
   stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
   system of 126 tags through it, with a dead radio, late values and a dropped link. Register the kind in `examples/kinds/scada.yaml` first.
+- How Conn reads a thing's readings from Sigint, and what watches each, on the architecture page (#387).
+- The glossary has Lattice's words for edits by hand: edit, correction, set aside and part (#380).
 - Helm's hold for work on equipment, and its kind `control.hold.overridden`, in the glossary and in `examples/kinds/control.yaml` (#373).
   Register that file at the hub again.
 - *Story* in the glossary, and how Conn explains an alert with one on the architecture page (#370).
@@ -136,6 +138,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The conventions say that a variable is the whole value of a secret in a config file, and that `nats.password` and `nats.token` follow
+  the same rule as `http.token` (#231).
 - `subscribe` on `>`, and so `GET /api/tail` and `relay tail`, no longer show requests and their answers, which are between two services
   (#354). `rpc.>` still shows the requests.
 - The terminal console's Home starts with what needs a look, without the banner, and a click or tap on a line opens its tab. The status
