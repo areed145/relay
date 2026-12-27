@@ -50,7 +50,7 @@ class History(HistoryStorageInterface):
     ) -> tuple[list[ua.DataValue], datetime | None]:
         assert start and end and start <= end, "the bridge asks forwards, with both ends"
         rows = [d for d in self.rows.get(node_id, []) if start <= d.SourceTimestamp <= end]
-        page = self.max_history_data_response_size
+        page = min(self.max_history_data_response_size, nb_values or self.max_history_data_response_size)
         return rows[:page], rows[page].SourceTimestamp if len(rows) > page else None
 
 

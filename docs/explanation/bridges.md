@@ -127,6 +127,9 @@ state:
 the server's own history what each tag did since the last value that went out, oldest first, back to `catch_up`. The
 source is online once every tag is caught up. After a restart, the last values say where to go on.
 
+If the server can't give a tag's history after four tries, the tag goes on live, the source goes online, and the bridge logs it. It
+tries that stretch again until it is older than `catch_up`, and sends what it finds at its own times. While the server has none of the tags, the source is offline. A tag that is gone reads as bad, and goes on from where it was when it is back.
+
 **Late data.** A radio that comes back sends what it had stored, and the server puts that in its history without telling anyone. When
 a tag is good again, the bridge reads its gap after `settle`, and once more after ten times that.
 
@@ -139,7 +142,7 @@ shorter than the last values' `stale_after`.
 | `catch_up` | `1d` | How far back it reads history |
 | `settle` | `1m` | How long after a tag is good again its gap is read |
 | `reread_every` | `30m` | How often a value that stays the same is said again. `null` is never |
-| `rescan` | `1h` | How often it looks for tags that were added or removed |
+| `rescan` | `1h` | How often it looks for tags that were added or removed. For tags that should be there and aren't, it looks after a minute, then less and less often |
 | `sample`, `queue` | `1s`, `100` | How often the server looks at a tag, and how many values it keeps for the bridge |
 
 **Where to run it.** On the site's own Relay, beside the control system. What it reads then waits there when the site's link to
@@ -147,6 +150,8 @@ the hub drops ([decision 17](decisions/0017-a-site-owns-its-cases.md)), and the 
 
 **Its sign-in.** Give it one that can only read. The bridge has no code that writes, and it warns when its sign-in could. It also
 warns when the connection has no security, or when `server_certificate` isn't set and any server that answers is believed.
+
+**A large value.** One that doesn't fit in a NATS message, such as a file, goes out as bad with no value. `match` can leave it out.
 
 What it can't do:
 

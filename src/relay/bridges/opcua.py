@@ -24,12 +24,14 @@ to look at the quality can't.
 
 **A link that drops.** While the server can't be reached the source is offline. On each connection the bridge reads, from the
 server's own history, what each tag did since the last value that went out, oldest first, and then goes on live. A tag that
-the server keeps no history of starts again from its present value. Relay's last values say where to go on after a restart.
+the server keeps no history of starts again from its present value. Relay's last values say where to go on after a restart. When a tag's history can't be
+read after a few tries, the tag goes on live and that stretch is read when the server can.
 
 **Late data.** A radio that comes back sends what it had stored, and the server puts it in its history without telling anyone.
 When a tag is good again the bridge reads the gap, after ``settle`` and once more after ten times that.
 
 **A value that doesn't change** isn't sent by OPC UA. ``reread_every`` says it again, as of when the server last vouched for it.
+A last value that isn't what the server says, such as one that moved within its deadband, is put right then.
 
 **Read only.** The bridge browses, reads, subscribes and reads history. Writing to a controller is control, and belongs to Helm.
 Give it a sign-in that can't write: it warns when the one it has could.
@@ -52,6 +54,8 @@ from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING, Any, TypeVar
 from urllib.parse import urlsplit
 
+from nats.errors import MaxPayloadError
+
 from ..config import parse_duration
 from ..envelope import Envelope, Source, utcnow
 from ..registry import Mode
@@ -69,9 +73,20 @@ ANSWER_S = 10.0  # how long an answer may take, over a slow radio too
 AT_ONCE = 8  # tags whose history is read side by side
 CHUNK = 200  # nodes in one request: many servers have a limit
 HELD = 1000  # values of one tag that wait while its history is read, or while NATS is away
+PAGE = 500  # values in one answer from the server's history; fewer once a tag's answer took too long
+TRIES = 4  # at a tag's history before the tag goes on live, and the history is read later
+AGAIN_S = 1.0  # until the second of those tries; each next one waits twice as long
+LATER_S = 30.0  # until a stretch of history that couldn't be read is tried again; twice as long each time, up to LATEST_S
+LATEST_S = 600.0
+LOOK_S = 60.0  # until the first look for tags that should be there and aren't; twice as long each time, up to ``rescan``
 CLOCK_AHEAD = timedelta(minutes=1)
 RUNNING = 0  # OPC UA's ServerState
 OVERFLOW = 0x480  # a status's bits that say the server had more values than it could keep for us
+
+NO_HISTORY = {  # a server that says one of these won't say anything else later
+    "BadHistoryOperationUnsupported", "BadHistoryOperationInvalid", "BadServiceUnsupported", "BadNotSupported",
+    "BadNotImplemented", "BadUserAccessDenied", "BadNotReadable", "BadNodeIdUnknown", "BadNodeIdInvalid", "BadAttributeIdInvalid",
+}  # fmt: skip
 
 Key = tuple[datetime | None, int, str]
 T = TypeVar("T")
@@ -130,13 +145,21 @@ class Tag:
     floor: datetime | None = None  # after a restart: what went out before it, known by its time alone
     said: datetime | None = None  # the newest time that went out, of a value that was only said again too
     again: bool = False  # to be said again soon
+    check: bool = False  # to be compared soon with what the server says it is
+    looks: int = 0  # how often in a row the server said something else
+    told: float = 0.0  # when anything of it went out, by the monotonic clock
+    key: Key | None = None  # the newest value that went out
     last: tuple[int, str] | None = None  # the newest value's status and value
     good: datetime | None = None  # the newest good one, while the tag isn't good
     poor: bool = False
     behind: bool = True  # something may be missing: live values wait until it is read
     lost: bool = False  # more came than could wait
+    tries: int = 0  # at its history, in vain
+    due: float = 0.0  # not before this is it tried again, by the monotonic clock
+    page: int = PAGE
     held: deque[ua.DataValue] = field(default_factory=lambda: deque(maxlen=HELD))
     recent: deque[Key] = field(default_factory=lambda: deque(maxlen=100))
+    spell: deque[Key] = field(default_factory=lambda: deque(maxlen=HELD))  # what went out since the newest good one
 
 
 @dataclass(slots=True)
@@ -148,6 +171,9 @@ class Gap:
     end: datetime
     due: float
     done: set[Key] = field(default_factory=set)
+    made: float = field(default_factory=time.monotonic)
+    wait: float = 0.0
+    tries: int = 0
 
 
 def plain(value: Any) -> Any:
@@ -232,6 +258,11 @@ class OpcUaBridge(Bridge):
         self.tags: dict[str, Tag] = {}
         self.missing: dict[str, str] = {}  # what is configured and the server won't give, and why
         self.gaps: list[Gap] = []
+        self.parted: dict[str, Tag] = {}  # tags the server no longer has, and how far each had been said
+        self.unseen: dict[str, str] = {}  # nodes that couldn't be browsed, and why
+        self.unsaid: dict[str, tuple[Tag, str]] = {}  # tags to say as bad, which NATS hasn't taken yet
+        self.trouble: set[str] = set()
+        self.pace = self.rescan
         self.wake = asyncio.Event()
         self.skew = timedelta(0)  # how far the server's clock is ahead of ours
         self.blocked = 0.0  # NATS took nothing: not before this, by the monotonic clock
@@ -239,7 +270,7 @@ class OpcUaBridge(Bridge):
 
     def describe(self) -> dict[str, Any]:
         behind = sum(t.behind for t in self.tags.values())
-        return super().describe() | {"tags": len(self.tags), "behind": behind, "missing": dict(self.missing)}
+        return super().describe() | {"tags": len(self.tags), "behind": behind, "missing": self.missing | self.unseen}
 
     def _once(self, key: str, text: str, *args: Any) -> None:
         if key not in self.warned:
@@ -361,6 +392,7 @@ class OpcUaBridge(Bridge):
         spaces = await client.get_namespace_array()
         found: dict[str, tuple[Rule, Node, str]] = {}
         properties: dict[Node, Node] = {}  # a variable's EngineeringUnits
+        self.unseen = {}
         for rule in self.rules:
             node = client.get_node(node_id(rule.node, spaces))
             if not rule.under:
@@ -390,6 +422,8 @@ class OpcUaBridge(Bridge):
                         if not rule.match or any(fnmatchcase(tag, m) for m in rule.match):
                             found.setdefault(tag, (rule, child, name))
                 level = below
+        if not found:  # it may have only just started; how far each tag had been said is kept for when they are there
+            raise Lost("the server has none of the tags in nodes")
         levels = await self._attributes(client, [n for _, n, _ in found.values()], ua.AttributeIds.UserAccessLevel)
         units = dict(
             zip(properties, await self._attributes(client, list(properties.values()), ua.AttributeIds.Value), strict=True)
@@ -410,7 +444,9 @@ class OpcUaBridge(Bridge):
         for some in _chunks(nodes):
             for node, result in await client.browse_nodes(some):
                 if not result.StatusCode.is_good():
-                    self._once(f"browse {node}", "could not look below %s: %s", node, result.StatusCode.name)
+                    name = node.nodeid.to_string()
+                    self._once(f"browse {name}", "could not look below %s: %s", name, result.StatusCode.name)
+                    self.unseen[name] = result.StatusCode.name
                 out.append((node, [r for r in result.References or [] if r.IsForward]))
         return out
 
@@ -419,23 +455,44 @@ class OpcUaBridge(Bridge):
 
     async def _adopt(self, found: dict[str, Tag], known: dict[str, tuple[datetime, datetime]]) -> None:
         """Take the tags of a new connection, each with how far it had been said on the one before."""
+        parted = self.parted
         for name, tag in found.items():
-            old = self.tags.get(name)
+            old = self.tags.get(name) or parted.pop(name, None)
+            self.unsaid.pop(name, None)
             if old is None:
                 if name in known:
                     tag.until, tag.said = known.pop(name)
                     tag.floor = tag.good = tag.until
                 continue
-            for keep in ("until", "floor", "said", "again", "last", "good", "poor", "recent"):
+            for keep in (
+                "until",
+                "floor",
+                "said",
+                "again",
+                "check",
+                "told",
+                "key",
+                "last",
+                "good",
+                "poor",
+                "recent",
+                "spell",
+                "tries",
+                "due",
+                "page",
+            ):
                 setattr(tag, keep, getattr(old, keep))
             tag.held.extend(old.held)  # what NATS never took
             tag.lost = old.lost
+        gone = {n: t for n, t in self.tags.items() if n not in found}
+        self.tags, self.missing = found, {}
+        oldest = utcnow() - self.reach
+        self.parted = {n: t for n, t in (parted | gone).items() if t.until and t.until > oldest}
         for gap in self.gaps:
             gap.tag = found.get(gap.tag.name, gap.tag)
-        gone = [t for n, t in self.tags.items() if n not in found]
-        self.tags, self.missing = found, {}
-        for tag in gone:
-            self.log.warning("the server no longer has %s", tag.name)
+        self.gaps = [g for g in self.gaps if g.tag.name in found or g.tag.name in self.parted]
+        for name, tag in gone.items():
+            self.log.warning("the server no longer has %s", name)
             await self._refused(tag, "BadNodeIdUnknown")
 
     async def _subscribe(self, sub: Subscription) -> None:
@@ -461,6 +518,8 @@ class OpcUaBridge(Bridge):
                         self.missing[tag.name] = answer.name
                         tag.behind = False
                         await self._refused(tag, answer.name)
+        if len(self.missing) == len(self.tags):
+            raise Lost(f"the server gives none of the tags: {next(iter(self.missing.values()))}")
         self.log.info("subscribed to %d tags", len(self.tags) - len(self.missing))
 
     # -- what the server says --------------------------------------------------------------------------------
@@ -475,10 +534,12 @@ class OpcUaBridge(Bridge):
                 continue
             dv = event.data.monitored_item.Value
             if not tag.behind:
+                if key_of(dv) == tag.key:
+                    continue  # a new subscription starts with the present value, which may have gone out before
                 before = tag.until
                 if await self._say(tag, dv):
                     if status_of(dv) & OVERFLOW == OVERFLOW and before and dv.SourceTimestamp:
-                        self._gap(tag, before, dv.SourceTimestamp, 0.0)
+                        self._gap(tag, before, dv.SourceTimestamp, 0.0, set(tag.recent))
                     continue
                 tag.behind = True
                 self.wake.set()
@@ -488,35 +549,57 @@ class OpcUaBridge(Bridge):
 
     async def _keep(self, client: Client, sub: Subscription) -> None:
         """What is done now and then while connected: is the server well, are there gaps to read, what is said again."""
-        made, look = sub.subscription_id, time.monotonic() + self.rescan
+        trouble = {*self.missing, *self.unseen, *self.parted}
+        if trouble != self.trouble:
+            self.trouble, self.pace = trouble, LOOK_S
+        if not trouble:
+            self.pace = self.rescan
+        self.pace = min(self.pace, self.rescan)
+        made, look = sub.subscription_id, time.monotonic() + self.pace
         while True:
             await asyncio.sleep(min(PROBE_S, self.settle or PROBE_S))
             await self._probe(client)
             if sub.subscription_id != made:
                 raise Lost("the subscription had stopped")  # and was made anew, without what it missed
-            for gap in [g for g in self.gaps if g.due <= time.monotonic()]:
+            for tag, status in list(self.unsaid.values()):
+                await self._refused(tag, status)
+            for gap in [g for g in self.gaps if g.due <= time.monotonic() and g.tag.name in self.tags]:
                 await self._fill(client, gap)
             await self._again(client)
             if time.monotonic() >= look:
-                look = time.monotonic() + self.rescan
+                self.pace = min(self.pace * 2, self.rescan)
+                look = time.monotonic() + self.pace
                 there = await self._discover(client)
                 if self.missing or {(n, t.node) for n, t in there.items()} != {(n, t.node) for n, t in self.tags.items()}:
                     raise Changed
 
     async def _catch_up(self, client: Client) -> None:
         """Bring each tag that is behind up to now; the source is online once all of them are."""
+        from asyncua import ua
+
         turns = asyncio.Semaphore(AT_ONCE)
 
         async def one(tag: Tag) -> None:
             async with turns:
-                await self._bring(client, tag)
+                if tag.tries >= TRIES:
+                    self.log.warning("could not read the history of %s yet: it goes on live", tag.name)
+                    return await self._later(tag)
+                # Counted before it is known how it ends: a server that is slow with its history may take the whole link with it.
+                # What did come went out, so the next try starts further on, and asks for less at a time.
+                tag.page = max(tag.page // 4, 20) if tag.tries else min(tag.page * 2, PAGE)
+                tag.tries += 1
+                try:
+                    tag.tries = 0 if await self._bring(client, tag) else tag.tries - 1
+                except (ua.UaStatusCodeError, TimeoutError) as e:  # one tag's trouble; a lost link is another error
+                    tag.due = time.monotonic() + AGAIN_S * 2 ** (tag.tries - 1)
+                    self._once(f"read {tag.name}", "could not read the history of %s: %s", tag.name, _reason(e))
 
         while True:
             await self.wake.wait()
             self.wake.clear()
             await asyncio.sleep(max(0.0, self.blocked - time.monotonic()))
             async with asyncio.TaskGroup() as group:
-                for tag in [t for t in self.tags.values() if t.behind]:
+                for tag in [t for t in self.tags.values() if t.behind and t.due <= time.monotonic()]:
                     group.create_task(one(tag))
             if any(t.behind for t in self.tags.values()):
                 self.wake.set()
@@ -524,10 +607,10 @@ class OpcUaBridge(Bridge):
             elif self.status != "online":
                 await self.online()
 
-    async def _bring(self, client: Client, tag: Tag) -> None:
-        """What the server's history has since the last value that went out, then what came meanwhile."""
+    async def _bring(self, client: Client, tag: Tag) -> bool:
+        """What the server's history has since the last value that went out, then what came meanwhile. False when NATS is away."""
         while True:
-            overflowed, tag.lost = tag.lost, False
+            overflowed = tag.lost
             if tag.until and tag.history:
                 now = utcnow() + self.skew
                 start = max(tag.until, now - self.reach)
@@ -535,17 +618,36 @@ class OpcUaBridge(Bridge):
                     if self._known(tag, dv) or (tag.floor and dv.SourceTimestamp and dv.SourceTimestamp <= tag.floor):
                         continue
                     if not await self._say(tag, dv):
-                        tag.lost |= overflowed
-                        return
+                        return False
             elif overflowed:
                 self.log.warning("%s: values were lost, and the server keeps no history of it", tag.name)
-            while tag.held:
-                if not self._known(tag, tag.held[0]) and not await self._say(tag, tag.held[0]):
-                    return
-                tag.held.popleft()
+            tag.lost = False
+            if not await self._flush(tag):
+                return False
             if not tag.lost:
                 tag.behind = False
-                return
+                return True
+
+    async def _flush(self, tag: Tag) -> bool:
+        """Send what came while the history was read. False when NATS is away."""
+        while tag.held:
+            dv = tag.held[0]
+            if not self._known(tag, dv):
+                if not await self._say(tag, dv):
+                    return False
+            elif len(tag.held) == 1 and _said(dv) != tag.last:
+                tag.check = True  # the history was ahead of it, or it went back to what it was
+            tag.held.popleft()
+        return True
+
+    async def _later(self, tag: Tag) -> None:
+        """Go on live with a tag whose history can't be read now, and read that stretch when the server can."""
+        end = utcnow() + self.skew
+        start = max(tag.until or end, end - self.reach)
+        tag.lost = False
+        if await self._flush(tag):
+            self.gaps.append(Gap(tag, start, end, time.monotonic() + LATER_S, set(tag.recent)))
+            tag.behind, tag.tries = False, 0
 
     @staticmethod
     def _known(tag: Tag, dv: ua.DataValue) -> bool:
@@ -553,18 +655,24 @@ class OpcUaBridge(Bridge):
         return key_of(dv) in tag.recent
 
     async def _history(self, client: Client, tag: Tag, start: datetime, end: datetime) -> AsyncIterator[ua.DataValue]:
-        """The raw values the server kept of a tag, oldest first, a page at a time."""
+        """The raw values the server kept of a tag, oldest first, a page at a time. Raises when they can't be read now."""
         from asyncua import ua
 
         details = ua.ReadRawModifiedDetails(
-            IsReadModified=False, StartTime=start, EndTime=end, NumValuesPerNode=0, ReturnBounds=False
+            IsReadModified=False, StartTime=start, EndTime=end, NumValuesPerNode=tag.page, ReturnBounds=False
         )
         more: bytes | None = None
-        while True:
+        while tag.history:
             try:
                 result = await tag.node.history_read(details, more)
             except ua.UaStatusCodeError as e:
-                self.log.warning("could not read what %s did since %s: %s", tag.name, start.isoformat(), e)
+                status = ua.StatusCode(e.code).name
+                if status == "BadNoData":
+                    return
+                if status not in NO_HISTORY:
+                    raise
+                self._once(f"history {tag.name}", "the server gives no history of %s: %s", tag.name, status)
+                tag.history = False
                 return
             for dv in getattr(result.HistoryData, "DataValues", None) or []:
                 yield dv
@@ -572,46 +680,77 @@ class OpcUaBridge(Bridge):
                 return
             more = result.ContinuationPoint
 
-    def _gap(self, tag: Tag, start: datetime, end: datetime, wait: float) -> None:
+    def _gap(self, tag: Tag, start: datetime, end: datetime, wait: float, done: set[Key]) -> None:
         """Read a stretch of history soon, and once more later: a radio may still be sending what it stored."""
-        if tag.history:
-            now, done = time.monotonic(), set[Key]()
-            waiting = [g for g in self.gaps if g.tag is tag and g.due > now]
-            if wait and waiting:  # it comes and goes
-                for g in waiting:
-                    g.start, g.end = min(g.start, start), max(g.end, end)
-                return
-            self.gaps.append(Gap(tag, start, end, now + wait, done))
-            if wait:
-                self.gaps.append(Gap(tag, start, end, now + 10 * wait, done))
+        if not tag.history:
+            return
+        now = time.monotonic()
+        fresh = [g for g in self.gaps if g.tag is tag and g.wait and now - g.made < self.settle]
+        if wait and fresh:  # it comes and goes: one stretch, read as long after the end as any other
+            for g in fresh:
+                g.start, g.end, g.due = min(g.start, start), max(g.end, end), now + g.wait
+                g.done |= done
+            return
+        self.gaps.append(Gap(tag, start, end, now + wait, done, wait=wait))
+        if wait:
+            self.gaps.append(Gap(tag, start, end, now + 10 * wait, done, wait=10 * wait))
 
     async def _fill(self, client: Client, gap: Gap) -> None:
-        async for dv in self._history(client, gap.tag, gap.start, gap.end):
-            key = key_of(dv)
-            if dv.SourceTimestamp == gap.start or key in gap.done or key in gap.tag.recent:
-                continue
-            if not await self._say(gap.tag, dv, live=False):
-                return  # it is still due
-            gap.done.add(key)
+        from asyncua import ua
+
+        try:
+            async for dv in self._history(client, gap.tag, gap.start, gap.end):
+                key = key_of(dv)
+                if dv.SourceTimestamp == gap.start or key in gap.done:
+                    continue
+                if not await self._say(gap.tag, dv, live=False):
+                    return  # it is still due
+                gap.done.add(key)
+        except (ua.UaStatusCodeError, TimeoutError) as e:
+            if gap.end > utcnow() + self.skew - self.reach:
+                gap.due = time.monotonic() + min(LATER_S * 2**gap.tries, LATEST_S)
+                gap.tries += 1
+                return
+            self.log.warning("gave up on what %s did from %s to %s: %s", gap.tag.name, gap.start, gap.end, _reason(e))
         self.gaps.remove(gap)
 
     async def _again(self, client: Client) -> None:
-        """Say again the values that nobody has said for ``reread_every``, as of when the server vouches for them."""
+        """Say again the values of which nothing went out for ``reread_every``, as of when the server vouches for them.
+        And put right what isn't what the server says: a change that a deadband hides, or one back to what went out before."""
         from asyncua import ua
 
-        if self.reread is None:
-            return
-        old = utcnow() - self.reread
-        due = [t for t in self.tags.values() if not t.behind and t.last and (t.again or t.said is None or t.said < old)]
+        old, long = utcnow() - (self.reread or timedelta(0)), self.reread.total_seconds() if self.reread else math.inf
+
+        def is_due(t: Tag) -> bool:
+            if t.behind or t.name in self.missing or t.key is None:
+                return False
+            return t.again or t.check or time.monotonic() - t.told > long
+
+        due = [t for t in self.tags.values() if is_due(t)]
         for tag, dv in zip(due, await self._attributes(client, [t.node for t in due], ua.AttributeIds.Value), strict=True):
-            if _said(dv) != tag.last:
-                continue  # it has just changed, and that is on its way
-            at = min(dv.ServerTimestamp or utcnow(), utcnow())
-            if tag.said and at <= tag.said:
+            if tag.behind:
                 continue
+            if _said(dv) != tag.last:
+                tag.looks += 1
+                if tag.looks > 1:  # it may have just changed, and be on its way; not twice
+                    if not await self._say(tag, dv):
+                        return
+                    tag.again = True
+                continue
+            tag.looks, tag.check = 0, False
+            if not tag.again and tag.said and tag.said > old and time.monotonic() - tag.told < long:
+                continue
+            now = utcnow()
+            at = min(dv.ServerTimestamp or now, now)
+            if abs(self.skew) > CLOCK_AHEAD:
+                at = min((dv.ServerTimestamp or now) - self.skew, now)
+            if tag.said and at <= tag.said:
+                at = now  # it was read just now
+                if at <= tag.said:
+                    continue
             if not await self._publish(tag, dv, at):
                 return
-            tag.said, tag.again = at, False
+            tag.said, tag.again, tag.told = at, False, time.monotonic()
 
     # -- what goes out ---------------------------------------------------------------------------------------
     async def _say(self, tag: Tag, dv: ua.DataValue, live: bool = True) -> bool:
@@ -620,20 +759,27 @@ class OpcUaBridge(Bridge):
         at = self._when(tag, dv)
         if not await self._publish(tag, dv, at):
             return False
-        tag.recent.append(key_of(dv))
-        source = dv.SourceTimestamp or at
+        key, now = key_of(dv), utcnow()
+        # Where to go on from is never ahead of the server's clock, or nothing would be read until then
+        source = min(dv.SourceTimestamp or at, max(now, now + self.skew))
         if not live and tag.until and source < tag.until:
             return True  # late: something newer went out before it
+        tag.recent.append(key)
+        tag.spell.append(key)
         newest = max(source, tag.until or source)
-        good = value_of(dv)[1] == "good"
-        if good and tag.poor and tag.good:
-            self._gap(tag, tag.good, newest, self.settle)
-        tag.poor = not good
-        if good:
-            tag.good = source
-        tag.until, tag.last = newest, _said(dv)
-        # What went out before may be as of a time after this, and count as the newer: then say this one again soon
-        tag.again = tag.said is not None and at < tag.said
+        if value_of(dv)[1] == "good":
+            if tag.poor and tag.good:
+                self._gap(tag, tag.good, newest, self.settle, set(tag.spell))
+            tag.good, tag.poor = source, False
+            tag.spell.clear()
+            tag.spell.append(key)
+        else:
+            tag.poor = True
+        tag.until, tag.last, tag.key = newest, _said(dv), key
+        tag.looks, tag.check, tag.told = 0, False, time.monotonic()
+        # What went out before may be as of a time after this, and count as the newer: then say this one again soon.
+        # And one that is old when it comes, to say that it still holds
+        tag.again = (tag.said is not None and at <= tag.said) or bool(self.reread and at < now - self.reread)
         tag.said = max(at, tag.said or at)
         return True
 
@@ -678,7 +824,11 @@ class OpcUaBridge(Bridge):
     async def _refused(self, tag: Tag, status: str) -> None:
         """Say that a tag can't be read, so its last value doesn't go on looking current."""
         now = utcnow()
-        await self._send(self._envelope(tag, None, "bad", {"status": status}, now, now, await self.resolve(tag.name)))
+        if await self._send(self._envelope(tag, None, "bad", {"status": status}, now, now, await self.resolve(tag.name))):
+            self.unsaid.pop(tag.name, None)
+            tag.said, tag.key, tag.last = now, None, None  # whatever it is next is news
+        else:
+            self.unsaid[tag.name] = (tag, status)
 
     async def _publish(self, tag: Tag, dv: ua.DataValue, at: datetime) -> bool:
         return await self._send(await self.translate(tag, dv, at))
@@ -694,7 +844,13 @@ class OpcUaBridge(Bridge):
             if registry and registry.mode == Mode.STRICT and registry.latest(KIND) is None:
                 raise LookupError(f"the kind {KIND} isn't registered here yet")  # it may be soon, so nothing is dropped
             await self.relay.publish_envelope(env)
-        except ValueError as e:
+        except MaxPayloadError:
+            tag, attributes = env.data["tag"], env.data["attributes"]
+            self._once(f"size {tag}", "%s is too large for a message, so it goes out without its value: leave it out", tag)
+            attributes["status"] += ": too large"
+            env.data |= {"value": None, "quality": "bad"}
+            return await self._send(env)
+        except (ValueError, TypeError) as e:
             self.log.warning("dropped %s: %s", env.data["tag"], e)
         except Exception as e:
             self.log.warning("could not publish (%s); trying again in %.0fs", e or type(e).__name__, RETRY_S)
