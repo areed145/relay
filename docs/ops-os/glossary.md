@@ -105,6 +105,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
 | namespace | One independent set of entities with its own ontology: `home`, `plant`, `crm`. | Lattice | | `data.namespace` on Lattice's kinds | **tenant**, site (for a namespace) |
+| project | A namespace in Lattice and the sites whose things are in it: the homes, an oilfield. Nothing in one opens a case, pages a person or runs a command in another. | Lattice | | | **tenant**, workspace, deployment (for a project) |
+| exercise | Planned: a project that isn't real. Its pages and cases say so, and its commands reach only adapters meant for one. | Relay, Dispatch, Helm | | | test, demo, simulation (for the project) |
+| upset | Something that goes wrong at a synthetic site, on purpose, with an answer key no piece can read. At an airport, *irregular operations*. | | | | scenario, inject, incident |
 | ontology | A namespace's words: the entity kinds, relations, identifier schemes and source priorities its clients declare. | Lattice | `Ontology` | | schema (for an ontology) |
 | entity kind | What an entity is in its namespace's ontology: `equipment`, `room`, `person`. Always say *entity kind* outside Lattice, because *kind* alone is a message kind. | Lattice | | | type, class, category |
 | interface | What an entity reports and can be told to do, whatever its kind: `lockable`, `switchable`, `gas_lifted`. An ontology declares it, and entity kinds implement it, for all their entities or for those whose attributes fit. | Lattice | | | capability, trait, feature |

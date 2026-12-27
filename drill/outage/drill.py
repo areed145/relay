@@ -317,7 +317,12 @@ def _leak(s: Stack, entity: str, title: str) -> tuple[dict[str, Any], dict[str, 
 
 
 def _quiet_case(s: Stack) -> dict[str, Any] | None:
-    return next((c for c in s.cases(state="open") if (c.get("data") or {}).get("site") == "hewie"), None)
+    """The case Relay's word that hewie went quiet opened: an alert at hewie says it is about hewie too."""
+    return next((c for c in s.cases(state="open") if _about_quiet(c.get("data") or {})), None)
+
+
+def _about_quiet(data: dict[str, Any]) -> bool:
+    return data.get("site") == "hewie" and (data.get("_source") or {}).get("kind") == "relay.site.quiet"
 
 
 def _labelled(sg: Any, eid: str, want: str, wait: float = 10.0) -> bool:
