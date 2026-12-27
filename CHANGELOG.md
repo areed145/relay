@@ -146,6 +146,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- In the gas lift, tower and shift change drills the page to whoever approves a command names the equipment (areed145/dispatch#120), "well.shut_in
+  on mesa/MW-04", where it had a Lattice id. Dispatch asks Lattice in all three now.
 - A webhook takes ready-made envelopes only of the kinds its config names in `cloudevents` (#413). Before, whoever had its token could publish
   any kind as any service. If a system sends you Relay CloudEvents through a webhook, name their kinds before you update.
 - Relay doesn't start when a webhook's token variable isn't set (#413). Such a webhook was open to anyone.
