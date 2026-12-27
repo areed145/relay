@@ -307,6 +307,9 @@ def drill(s: Stack) -> int:
     )
     assert respond.get("assignee") == "jo", respond
     step(f"The respond step is {respond['state']}, for {respond['assignee']}, who accepted the trip")
+    late = pd.Timestamp(respond["due"]) - pd.Timestamp(trip["opened"])
+    assert late == pd.Timedelta("15min"), f"the trip's record gives 15 min to respond, and the step is due after {late}"
+    step("It is due when the trip's own time to respond is over, 15 min after the case opened")
     pages_before = len(PAGES)
     r = http.post(
         f"{s.url('helm')}/commands",

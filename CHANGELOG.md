@@ -207,6 +207,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).
 - `work.case.opened` in `examples/kinds/work.yaml` has `impact_truncated`: whether a case affects more things than the 500 that Lattice lists (#349).
   The hub takes the event without it too, so register the file whenever it suits.
 - The way to make a hub's passwords gives ones that NATS always takes (#251). A bare `openssl rand -hex 24` could start with a digit,
