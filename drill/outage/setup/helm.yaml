@@ -4,10 +4,16 @@ roles:
 
 routes:
   - {match: {action: "switch.*"}, adapter: ha}
+  - {match: {action: "water.*"}, adapter: ha}
 
 policies:
   - name: house-switches
     match: {action: "switch.*"}
     approvals: 0
     interlocks: [{type: site_reachable}]   # nothing is sent to a house nobody hears from
+    expires: 15m
+  - name: house-water                      # a case may ask to shut it off, and a person says yes
+    match: {action: water.shut_off}
+    approvals: 1
+    approvers: [owner]
     expires: 15m

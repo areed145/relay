@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
+  answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
+  a piece as a crash would and start it again. How a step asks Helm is on the architecture page.
 - Version 3 of `sigint.alert.*`, whose classes are `alarm`, `notice` and `log`, and version 2 of `agents.lesson.added`, whose lesson has an
   `origin` (#402). Versions 1 and 2 stay. Register `examples/kinds/sigint.yaml` and `agents.yaml` at every Relay, the sites' too, before
   updating Sigint or Seer: until then the guard puts a copy of each alert in the dead letters. The glossary has the words as they are now.

@@ -168,7 +168,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#57](https://github.com/areed145/relay/issues/57) Respect manual and local control | helm |
 | P3 | feature | [#81](https://github.com/areed145/relay/issues/81) Helm action catalog per interface | helm, lattice |
 | P3 | gap | [#102](https://github.com/areed145/relay/issues/102) Helm at a work site: an industrial adapter, live permissives, grouped commands | helm |
-| P3 | feature | [#225](https://github.com/areed145/relay/issues/225) A workflow step that asks Helm for a command and waits for it | dispatch, helm |
 | P3 | feature | [#249](https://github.com/areed145/relay/issues/249) Change a site's operating mode from Conn, through Helm | - |
 
 ### Phase 6: Seer
