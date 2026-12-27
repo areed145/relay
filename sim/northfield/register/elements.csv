@@ -1,0 +1,63 @@
+element,kind,parent,compressed_by,lift_gas_from,powered_by,emptied_by,water_to,tripped_by,exposed_to,radio_by,on_route,description
+NORTH,route,,,,,,,,,,,The north pumper's round
+SOUTH,route,,,,,,,,,,,The south pumper's round
+WX,weather,,,,,,,,,,,The field's weather station
+OIL,production,,,,,,,,,,,"What the whole field makes, against the plan for the day"
+SWD-P,pump,,,,,,,,,,,"Disposal pump, which puts the field's water down the disposal wells"
+SWD,tank,,,,,SWD-P,,,,,,Water tank ahead of the disposal pump
+TWR-N,tower,,,,,,,,,,NORTH,Radio tower for north pads
+NCS,station,,NCS-A;NCS-B;NCS-C,,,,,,,,,Compressor station for north pads
+NCS-GD,detector,NCS,,,,,,,,,,Gas detector in the compressor building
+NCS-A,compressor,NCS,,,,,,NCS-GD,,,,Lift gas compressor A
+NCS-B,compressor,NCS,,,,,,NCS-GD,,,,Lift gas compressor B
+NCS-C,compressor,NCS,,,,,,NCS-GD,,,,Lift gas compressor C
+PAD-1,pad,,,,,,,,,TWR-N,NORTH,"Well pad 1, on a power line of its own"
+W-101,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+W-102,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+W-103,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+W-104,well,PAD-1,,NCS,PAD-1,,SWD,,WX,,NORTH,Gas lift well
+W-105,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+W-106,well,PAD-1,,NCS,PAD-1,,SWD,,WX,,NORTH,Gas lift well
+W-107,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+W-108,well,PAD-1,,NCS,PAD-1,,SWD,,,,NORTH,Gas lift well
+PAD-2,pad,,,,,,,,,TWR-N,NORTH,"Well pad 2, on a power line of its own"
+W-201,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-202,well,PAD-2,,NCS,PAD-2,,SWD,,WX,,NORTH,Gas lift well
+W-203,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-204,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-205,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-206,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-207,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+W-208,well,PAD-2,,NCS,PAD-2,,SWD,,,,NORTH,Gas lift well
+PAD-3,pad,,,,,,,,,TWR-N,NORTH,"Well pad 3, on a power line of its own"
+W-301,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+W-302,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+W-303,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+W-304,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+W-305,well,PAD-3,,NCS,PAD-3,,SWD,,WX,,NORTH,Gas lift well
+W-306,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+W-307,well,PAD-3,,NCS,PAD-3,,SWD,,WX,,NORTH,Gas lift well
+W-308,well,PAD-3,,NCS,PAD-3,,SWD,,,,NORTH,Gas lift well
+TWR-S,tower,,,,,,,,,,SOUTH,Radio tower for south pads
+SCS,station,,SCS-A;SCS-B,,,,,,,,,Compressor station for south pads
+SCS-GD,detector,SCS,,,,,,,,,,Gas detector in the compressor building
+SCS-A,compressor,SCS,,,,,,SCS-GD,,,,Lift gas compressor A
+SCS-B,compressor,SCS,,,,,,SCS-GD,,,,Lift gas compressor B
+PAD-4,pad,,,,,,,,,TWR-S,SOUTH,"Well pad 4, on a power line of its own"
+W-401,well,PAD-4,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas lift well
+W-402,well,PAD-4,,SCS,PAD-4,,SWD,,,,SOUTH,Gas lift well
+W-403,well,PAD-4,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas lift well
+W-404,well,PAD-4,,SCS,PAD-4,,SWD,,,,SOUTH,Gas lift well
+W-405,well,PAD-4,,SCS,PAD-4,,SWD,,,,SOUTH,Gas lift well
+W-406,well,PAD-4,,SCS,PAD-4,,SWD,,,,SOUTH,Gas lift well
+W-407,well,PAD-4,,SCS,PAD-4,,SWD,,,,SOUTH,Gas lift well
+W-408,well,PAD-4,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas lift well
+PAD-5,pad,,,,,,,,,TWR-S,SOUTH,"Well pad 5, on a power line of its own"
+W-501,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well
+W-502,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well
+W-503,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well
+W-504,well,PAD-5,,SCS,PAD-5,,SWD,,WX,,SOUTH,Gas lift well
+W-505,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well
+W-506,well,PAD-5,,SCS,PAD-5,,SWD,,WX,,SOUTH,Gas lift well
+W-507,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well
+W-508,well,PAD-5,,SCS,PAD-5,,SWD,,,,SOUTH,Gas lift well

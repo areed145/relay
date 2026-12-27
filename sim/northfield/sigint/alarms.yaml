@@ -1,0 +1,89 @@
+# The field's alarm records. Only a record with a response is an alarm, and only an alarm opens a case and pages somebody.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: nf-gas
+    match: {monitor: "limits:gas", asset: "nf-*-gd"}
+    summary: "{name}: gas in the compressor building"
+    cause: A leak at a unit's packing, a flange or a fuel line
+    consequence: A fire or an explosion. At 40 % LEL the station's safety system stops every unit
+    severity: severe
+    response: Keep everyone out. Shut the gas off from outside, and start the units again only when the air is clear
+    respond_within: 10min
+  - id: nf-trip
+    match: {monitor: ["limits:tripped", "limits:speed"], asset: "nf-?cs*-?"}
+    summary: "{name} tripped"
+    cause: A shutdown on the unit's panel, or the station's gas detector
+    consequence: The header loses its gas, and every well on it makes less
+    severity: severe
+    response: Read the shutdown on the panel and reset it, then start the unit through Helm
+    respond_within: 30min
+  - id: nf-header
+    match: {monitor: "limits:header_p", asset: "nf-?cs*"}
+    summary: "{name}: the header pressure is low"
+    cause: A unit is down, or the header leaks
+    consequence: Every well on it makes less
+    severity: major
+    response: Find which unit or line is short of gas
+    respond_within: 1h
+  - id: nf-pad-power
+    match: {monitor: "limits:shut", asset: "nf-pad-*"}
+    summary: "{name}: the pad lost its power and shut in"
+    cause: A dip or an outage on the pad's line
+    consequence: None of its wells makes anything until the pad is opened again
+    severity: severe
+    response: Once the power is back, open the pad through Helm
+    respond_within: 30min
+  - id: nf-tower
+    match: {monitor: "limits:link", asset: "nf-twr-*"}
+    summary: "{name}: the radio tower is down"
+    cause: Its power supply, its radio or its antenna
+    consequence: Nobody sees the pads behind it, and the control system can't reach them
+    severity: major
+    response: Drive to the tower and put it right. Until then look at its pads on the round
+    respond_within: 1h
+  - id: nf-disposal
+    match: {monitor: "limits:fault", asset: "nf-swd-p"}
+    summary: "{name}: the disposal pump has a fault"
+    cause: It is blocked, or its drive failed
+    consequence: The water tank fills within two hours, and then every well is shut in
+    severity: severe
+    response: Clear the pump, then start it through Helm
+    respond_within: 30min
+  - id: nf-tank
+    match: {monitor: "limits:level", asset: "nf-swd"}
+    summary: "{name}: the water tank is filling up"
+    consequence: Every well is shut in when it is full
+    severity: major
+    response: See why the disposal pump doesn't empty it
+    respond_within: 30min
+  - id: nf-frost
+    match: {monitor: "limits:temp", asset: "nf-wx"}
+    summary: "{name}: a hard frost"
+    cause: A cold front
+    consequence: The exposed wells' lines freeze within the hour, and they make nothing
+    severity: major
+    response: Treat the exposed wells on both routes with methanol
+    respond_within: 1h
+  - id: nf-well-shut
+    match: {monitor: "limits:tubing_p", asset: "nf-w-*"}
+    summary: "{name}: the well isn't flowing"
+    cause: Its valve is shut, or its line is frozen
+    consequence: It makes nothing
+    severity: major
+    response: See whether its valve is open, and treat the line with methanol if it is frozen
+    respond_within: 2h
+    loss: {value: 160, unit: bbl/d}
+  - id: nf-well-lift
+    match: {monitor: "limits:casing_p", asset: "nf-w-*"}
+    summary: "{name}: the casing pressure is low"
+    cause: The header is short of gas, or the gauge is wrong
+    consequence: The well makes less, or dies
+    severity: major
+    response: Compare it with what the well makes, and with the header
+    respond_within: 2h
+    loss: {value: 80, unit: bbl/d}
+  - id: nf-plan                                # no response, so it is seen in Conn and pages nobody
+    match: {monitor: "limits:of_plan", asset: "nf-oil"}
+    summary: "The field makes a tenth less than its plan"
+    consequence: The day ends short
+    severity: minor

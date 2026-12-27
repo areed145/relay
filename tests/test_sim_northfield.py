@@ -1,0 +1,284 @@
+"""The synthetic oilfield (sim/northfield): that its world does what a field does, and that its folder holds together.
+
+The whole of it, with every piece, is run by ``sim/kit/stand.py``. The kit itself is tested in ``test_sim_kit.py``.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT, FIELD = ROOT / "sim" / "kit", ROOT / "sim" / "northfield"
+sys.path[:0] = [str(KIT), str(FIELD), str(ROOT / "tools")]
+import grow  # noqa: E402
+import onboard  # noqa: E402
+from world import Reading, Refused, World, load  # noqa: E402
+
+START = 1_790_000_040.0
+HOUR, DAY = 3600, 86400
+KIND = load(FIELD)
+REGISTER = {e["element"]: e for e in csv.DictReader((FIELD / "register" / "elements.csv").open(newline=""))}
+WELLS = [n for n, e in REGISTER.items() if e["kind"] == "well"]
+
+
+def read(name: str) -> Any:
+    return yaml.safe_load((FIELD / name).read_text())
+
+
+# what crosses a limit in sigint/assets.yaml, worked out from that file
+LIMITS = {(a["select"]["kind"], role): x for a in read("sigint/assets.yaml")["assets"] for role, x in a["limits"].items()}
+
+
+def crossed(readings: dict[str, Reading]) -> set[str]:
+    out = set()
+    for tag, value in readings.items():
+        thing, _, role = tag.rpartition(".")
+        limit = LIMITS.get((REGISTER[thing]["kind"], role), {})
+        if value < limit.get("low", float("-inf")) or value > limit.get("high", float("inf")):
+            out.add(tag)
+    return out
+
+
+def world(days: float = 1) -> World:
+    w = KIND("1", START)
+    list(w.until(START + days * DAY))
+    return w
+
+
+def after(w: World, hours: float) -> dict[str, int]:
+    """Live on, and give the minute in which each reading first crossed its limit."""
+    first: dict[str, int] = {}
+    began = w.at
+    for at, readings in w.until(began + hours * HOUR):
+        for tag in crossed(readings):
+            first.setdefault(tag, round((at - began) / 60))
+    return first
+
+
+# -- the world ---------------------------------------------------------------------------------------------------------
+def test_quiet_days_cross_no_limit() -> None:
+    w = KIND("1", START)
+    for _, readings in w.until(START + 5 * DAY):
+        assert not crossed(readings) and w.well()
+
+
+def test_a_field_that_was_stopped_goes_on_as_it_would_have() -> None:
+    whole, part, again = KIND("1", START), KIND("1", START), KIND("1", START)
+    want = list(whole.until(START + DAY))
+    got = list(part.until(START + DAY / 3))
+    again.restore(json.loads(json.dumps(part.kept())))
+    assert got + list(again.until(START + DAY)) == want
+
+
+def test_a_well_is_heard_every_ten_minutes_and_a_plant_every_minute() -> None:
+    said = [r for _, r in world().until(START + DAY + 20 * 60)]
+    assert sum("W-101.flow" in r for r in said) == 2 and all("NCS.header_p" in r for r in said)
+    assert set().union(*said) == set(KIND.tags)
+
+
+@pytest.mark.parametrize(("unit", "wells"), [("NCS-B", 24), ("SCS-A", 16)])
+def test_a_trip_takes_the_lift_from_every_well_on_the_header_and_from_no_other(unit: str, wells: int) -> None:
+    w = world()
+    w.go_wrong("unit_trips", unit)
+    with pytest.raises(Refused, match="hasn't been reset"):
+        w.order("compressor.start", unit)
+    first = after(w, 2)
+    station = REGISTER[unit]["parent"]
+    low = {t.removesuffix(".casing_p") for t in first if t.endswith(".casing_p")}
+    assert low == {n for n in WELLS if REGISTER[n]["lift_gas_from"] == station} and len(low) == wells
+    assert first[f"{unit}.tripped"] < first[f"{station}.header_p"] < min(first[f"{n}.casing_p"] for n in low)
+    w.hand("reset", unit)
+    assert w.order("compressor.start", unit) == {f"{unit}.tripped": False}
+    after(w, 2)
+    assert w.well()
+
+
+def test_a_frost_freezes_only_the_exposed_wells_and_methanol_brings_them_back() -> None:
+    w = world()
+    w.go_wrong("cold_front", "WX", low=8, hours=6)
+    first = after(w, 4)
+    exposed = {n for n in WELLS if REGISTER[n]["exposed_to"]}
+    assert {t.removesuffix(".tubing_p") for t in first if t.endswith(".tubing_p")} == exposed
+    assert first["WX.temp"] < min(first[f"{n}.tubing_p"] for n in exposed)
+    w.hand("methanol", "NORTH")
+    assert not w.well()  # the south's are still frozen
+    w.hand("methanol", "SOUTH")
+    after(w, 1.5)
+    assert w.well()
+
+
+def test_wells_treated_in_time_do_not_freeze() -> None:
+    w = world()
+    w.go_wrong("cold_front", "WX", low=8, hours=6)
+    after(w, 1)
+    w.hand("methanol", "NORTH")
+    w.hand("methanol", "SOUTH")
+    assert not [t for t in after(w, 8) if t.endswith(".tubing_p")]
+
+
+def test_a_blocked_disposal_pump_shuts_the_whole_field_in_until_there_is_room() -> None:
+    w = world()
+    w.go_wrong("disposal_fails", "SWD-P")
+    first = after(w, 4)
+    assert first["SWD-P.fault"] < first["SWD.level"] < min(first[f"{n}.tubing_p"] for n in WELLS)
+    with pytest.raises(Refused, match="blocked"):
+        w.order("pump.start", "SWD-P")
+    w.hand("clear", "SWD-P")
+    w.order("pump.start", "SWD-P")
+    with pytest.raises(Refused, match="isn't blocked"):  # somebody who takes over late must not stop it again
+        w.hand("clear", "SWD-P")
+    after(w, 3)
+    assert w.well()
+
+
+def test_a_dip_shuts_one_pads_wells_until_somebody_opens_the_pad() -> None:
+    w = world()
+    w.go_wrong("power_dip", "PAD-2", minutes=8)
+    after(w, 0.05)
+    with pytest.raises(Refused, match="no power"):
+        w.order("pad.open", "PAD-2")
+    first = after(w, 3)
+    assert {t.partition(".")[0] for t in first if t.endswith(".tubing_p")} == {
+        n for n in WELLS if REGISTER[n]["parent"] == "PAD-2"
+    }
+    w.order("pad.open", "PAD-2")
+    after(w, 2)
+    assert w.well()
+
+
+def test_behind_a_tower_that_is_down_nothing_is_heard_or_reached_and_all_goes_on() -> None:
+    w = world()
+    w.go_wrong("tower_down", "TWR-S")
+    south = {n for n, e in REGISTER.items() if e["radio_by"] == "TWR-S"}
+    for _, readings in w.until(w.at + HOUR):
+        assert not {t.partition(".")[0] for t in readings} & (south | {n for n in WELLS if REGISTER[n]["parent"] in south})
+        assert crossed(readings) <= {"TWR-S.link"} and readings["OIL.of_plan"] > 95
+    with pytest.raises(Refused, match="TWR-S is down"):
+        w.order("pad.open", "PAD-5")
+    w.hand("repair_radio", "TWR-S")
+    assert w.well()
+
+
+def test_a_station_stops_itself_in_gas_and_cannot_be_started_into_it() -> None:
+    w = world()
+    w.go_wrong("gas_leak", "SCS-GD", per_minute=4)
+    first = after(w, 0.5)
+    assert first["SCS-GD.gas"] < first["SCS-A.tripped"] == first["SCS-B.tripped"] and "NCS-A.tripped" not in first
+    with pytest.raises(Refused, match="there is gas"):
+        w.order("compressor.start", "SCS-A")
+    w.hand("isolate", "SCS-GD")
+    after(w, 0.5)
+    for unit in ("SCS-A", "SCS-B"):
+        w.order("compressor.start", unit)
+    after(w, 2)
+    assert w.well()
+
+
+def test_a_gauge_that_drifts_says_what_is_not_so() -> None:
+    w = world()
+    w.go_wrong("gauge_drifts", "W-503", psi_per_minute=3)
+    assert set(after(w, 2)) == {"W-503.casing_p"}
+    assert w.readings()["W-503.flow"] > 0.9 * world().readings()["W-503.flow"] and not w.well()
+    w.hand("calibrate", "W-503")
+    assert w.well()
+
+
+# -- the folder ----------------------------------------------------------------------------------------------------------
+def test_the_field_fits_its_ontology_and_its_world() -> None:
+    onto, source = onboard.Site(FIELD).register() or ({}, {})
+    assert {i for r in source["records"] if (i := r["identifiers"].get("tag"))} == set(KIND.tags) and onto["strict"]
+
+
+def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -> None:
+    process = read("setup/dispatch.yaml")["processes"]["field-alarm"]
+    options = next(s["decision"]["options"] for s in process["steps"] if "decision" in s)
+    rotas = read("setup/dispatch.yaml")["on_call"]["rotas"]
+    for u in read("upsets.yaml")["upsets"]:
+        things = u["thing"] if isinstance(u["thing"], list) else [u["thing"]]
+        assert u["does"] in KIND.upsets and set(things) <= set(REGISTER)
+        assert u["key"]["first"] in [*options, "decline"] and u["key"]["who"] in rotas
+        assert all(a in KIND.orders for c in u["key"]["commands"] for a in c)
+    steps = [s for k in read("crew.yaml")["knows"] for s in [*k["does"], *k.get("otherwise", [])]]
+    assert {s["decide"] for s in steps if "decide" in s} <= set(options)
+    assert {s["hand"] for s in steps if "hand" in s} <= set(KIND.by_hand)
+    assert {s["ask"] for s in steps if "ask" in s} <= set(KIND.orders)
+
+
+def test_every_alarm_means_something_to_the_crew() -> None:
+    knows = read("crew.yaml")["knows"]
+    for record in read("sigint/alarms.yaml")["records"]:
+        if record.get("response"):
+            assert any(re.search(k["says"], record["summary"]) for k in knows), record["id"]
+
+
+def test_everyone_on_a_rota_has_a_phone_and_the_same_role_in_dispatch_and_helm() -> None:
+    crew, dispatch, helm = read("crew.yaml")["people"], read("setup/dispatch.yaml"), read("setup/helm.yaml")
+    assert dispatch["roles"] == helm["roles"] == {who: [p["role"]] for who, p in crew.items()}
+    pager = next(b for b in read("config/relay.yaml")["bridges"] if b["name"] == "pager")
+    assert pager["people"] == {who: [{"crew": p["phone"]}] for who, p in crew.items()}
+
+
+def test_every_name_the_field_adds_is_its_own() -> None:
+    """Names are shared by the whole node (#454), so these must not meet another site's."""
+    dispatch, helm = read("setup/dispatch.yaml"), read("setup/helm.yaml")
+    names = [*dispatch["processes"], *dispatch["on_call"]["rotas"], *dispatch["paging"]["escalation"]]
+    names += [x["name"] for x in [*dispatch["triggers"], *dispatch["paging"]["events"], *helm["policies"]]]
+    assert all(n.startswith("field-") for n in names), names
+
+
+def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None:
+    for file in [*(FIELD / "config").glob("*.yaml"), FIELD / "simulator.yaml"]:
+        hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))
+        assert set(hosts) <= {"127.0.0.1"}, (file, hosts)
+    assert {a["type"] for a in read("config/helm.yaml")["adapters"].values()} == {"sim_control"}
+
+
+# -- its size ------------------------------------------------------------------------------------------------------------
+def test_the_register_in_the_folder_is_what_grow_writes(tmp_path: Path) -> None:
+    grow.write(tmp_path, len(WELLS))
+    for name in ("elements.csv", "attributes.csv"):
+        assert (tmp_path / name).read_text() == (FIELD / "register" / name).read_text()
+
+
+def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(tmp_path: Path) -> None:
+    big = tmp_path / "big"
+    shutil.copytree(FIELD, big, ignore=shutil.ignore_patterns("__pycache__"))
+    grow.write(big / "register", 120)
+    kind = load(big)
+    things = {e["element"]: e for e in csv.DictReader((big / "register" / "elements.csv").open(newline=""))}
+    assert sum(e["kind"] == "well" for e in things.values()) == 120 and REGISTER.items() <= things.items()
+    onto, source = onboard.Site(big).register() or ({}, {})
+    assert {i for r in source["records"] if (i := r["identifiers"].get("tag"))} == set(kind.tags) and onto["strict"]
+    w = kind("1", START)
+    list(w.until(START + DAY))
+    assert w.well()
+    w.go_wrong("unit_trips", "NCS2-A")
+    readings = [r for _, r in w.until(w.at + HOUR)][-30:]
+    low = {t.partition(".")[0] for r in readings for t, v in r.items() if t.endswith(".casing_p") and v < 910}
+    assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2"}
+
+
+def test_a_field_is_made_of_whole_pads() -> None:
+    for wells in (0, 32, 41):
+        with pytest.raises(ValueError, match="in pads of 8"):
+            grow.register(wells)
+
+
+def test_what_is_late_never_goes_to_the_only_role_that_approves() -> None:
+    """Whoever takes a case over asks Helm for the command, and nobody approves what they asked for."""
+    dispatch = read("setup/dispatch.yaml")
+    later = {s["escalate_to"] for s in dispatch["processes"]["field-alarm"]["steps"] if "escalate_to" in s}
+    later |= {to["to"] for rungs in dispatch["paging"]["escalation"].values() for to in rungs}
+    for policy in read("setup/helm.yaml")["policies"]:
+        assert all(set(policy["approvers"]) - {role} for role in later), policy["name"]
+    pages = {e["to"] for e in dispatch["paging"]["events"]}
+    assert not pages & later  # who is asked to approve isn't who took it over

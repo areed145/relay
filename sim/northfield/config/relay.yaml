@@ -1,0 +1,56 @@
+# The hub's Relay on the field's test setup. It has the pager, whose phones are the simulator's, and writes the readings of houses
+# to the historian, as the lake does. The field's go into one of its own, from its own Relay.
+deployment: sim
+site: ops
+service: relay
+nats: {servers: ["nats://127.0.0.1:4242"]}
+store: "sqlite:///${STATE}/relay.db"
+registry: {mode: strict, paths: []}
+topology:
+  role: hub
+  sites: [ops, northfield]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    agents: {max_age: 7d}
+    scada: {max_age: 1d}
+    ha: {max_age: 1d}
+  site_buffer: {max_age: 14d}
+state:
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+http: {port: 8796}
+bridges:
+  - name: historian
+    type: influxdb
+    url: http://127.0.0.1:8887
+    org: home
+    bucket: readings
+    routes:
+      - {match: "ha.*.state.changed", measurement: "{component}", ref: entity_id, value: new_state.state, unit: new_state.attributes.unit_of_measurement, quality: quality}
+  - name: pager
+    type: notify
+    channels:
+      crew: {type: ntfy, url: "http://127.0.0.1:8830/phones"}
+      others: {type: ntfy, url: "http://127.0.0.1:8823/ntfy"}      # everybody else's phone: nothing may come here
+    people:
+      nia: [{crew: nias_phone}]
+      ned: [{crew: neds_phone}]
+      sol: [{crew: sols_phone}]
+      sue: [{crew: sues_phone}]
+      omar: [{crew: omars_phone}]
+      opal: [{crew: opals_phone}]
+      cam: [{crew: cams_phone}]
+      cleo: [{crew: cleos_phone}]
+      fay: [{crew: fays_phone}]
+      finn: [{crew: finns_phone}]
+    everyone: [{others: somebodys_phone}]
+    links:
+      case: "http://127.0.0.1:8810/m/#/case/{case_id}"
+      triage: "http://127.0.0.1:8810/m/#/"
+      command: "http://127.0.0.1:8810/m/#/command/{command_id}"
+      handover: "http://127.0.0.1:8810/m/#/handover/{handover_id}"
+      reach: "http://127.0.0.1:8810/m/#/reach/{test}"
+    routes:
+      - {match: "work.*.page.*", page: true}

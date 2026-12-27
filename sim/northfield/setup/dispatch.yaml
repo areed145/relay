@@ -1,0 +1,79 @@
+# What the field adds to Dispatch. Each name begins with the field's, because every name is shared by the whole node (#454).
+roles:
+  nia: [field-north]
+  ned: [field-north]
+  sol: [field-south]
+  sue: [field-south]
+  omar: [field-operator]
+  opal: [field-operator]
+  cam: [field-control-room]
+  cleo: [field-control-room]
+  fay: [field-foreman]
+  finn: [field-foreman]
+on_call:
+  rotas:
+    field-north:
+      - {people: [nia], starts: "06:00", ends: "18:00"}
+      - {people: [ned], starts: "18:00", ends: "06:00"}
+    field-south:
+      - {people: [sol], starts: "06:00", ends: "18:00"}
+      - {people: [sue], starts: "18:00", ends: "06:00"}
+    field-operator:
+      - {people: [omar], starts: "06:00", ends: "18:00"}
+      - {people: [opal], starts: "18:00", ends: "06:00"}
+    field-control-room:
+      - {people: [cam], starts: "06:00", ends: "18:00"}
+      - {people: [cleo], starts: "18:00", ends: "06:00"}
+    field-foreman:
+      - {people: [fay], starts: "06:00", ends: "18:00"}
+      - {people: [finn], starts: "18:00", ends: "06:00"}
+paging:
+  escalation:
+    field-north: [{to: field-north}, {to: field-operator, after: 15m}]
+    field-south: [{to: field-south}, {to: field-operator, after: 15m}]
+    field-operator: [{to: field-operator}, {to: field-foreman, after: 15m}]
+  events:
+    - name: field-approvals
+      match: control.*.command.requested
+      when: {data.state: pending}
+      answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
+      ref: data.command_id
+      to: field-control-room
+      about: command
+      title: "Approve a command at {site}"
+      message: "{data[action]} on {thing}"
+# What is late goes to the foreman, not to the control room: whoever takes it over asks Helm, and nobody approves what they asked for.
+processes:
+  field-alarm:
+    description: Triage a field alarm, brief it from past lessons, say what is wrong, put it right, and close when it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: field-operator, sla: 30m, escalate_to: field-foreman}
+      - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
+      - name: look
+        title: What is wrong?
+        sla: 1h
+        escalate_to: field-foreman
+        decision:
+          options: ["Gas: keep everyone out", A unit's shutdown, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
+      - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-foreman}
+triggers:
+  - name: field-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: field-alarm
+    triage: true
+    feedback: data.alert_id
+    sla_from: {field: data.respond_within_s, steps: [respond]}
+    group_by: data.root_entity
+    window: 12h
+    areas:                          # an alarm on a pumper's route is that pumper's, and the rest are the operator's
+      hierarchy: routes
+      roles:
+        element=northfield/NORTH: field-north
+        element=northfield/SOUTH: field-south
+    impact: {depth: 6}
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

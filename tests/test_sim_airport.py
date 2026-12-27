@@ -245,13 +245,3 @@ def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None
         hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))
         assert set(hosts) <= {"127.0.0.1"}, (file, hosts)
     assert {a["type"] for a in read("config/helm.yaml")["adapters"].values()} == {"sim_control"}
-
-
-def test_its_readings_go_to_a_historian_of_its_own() -> None:
-    ports = read("scenario.yaml")
-    bridges = {node: read(f"config/{node}.yaml")["bridges"] for node in ("relay", "relay-leaf")}
-    of = {node: next(b for b in found if b["name"] == "historian") for node, found in bridges.items()}
-    assert of["relay-leaf"]["url"].endswith(f":{ports['historian']}")
-    assert of["relay"]["url"].endswith(f":{ports['node_historian']}")
-    assert not any(r["match"].startswith("scada.") for r in of["relay"]["routes"])
-    assert read("simulator.yaml")["historian"]["url"] == of["relay-leaf"]["url"] and read("site.yaml")["sigint"]["historian"]

@@ -8,7 +8,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - A site can say which historian its readings are in (#471): `historian` under `sigint` in `site.yaml`, a name from Sigint's own file. The synthetic
-  airport has one of its own, written by its own Relay, and its test run fails if a reading of it is written to the node's.
+  oilfield and airport each have one of their own, written by their own Relay, and a test run fails if a reading of theirs is written to the node's.
+- A synthetic oilfield on the simulation kit, `sim/northfield` (#461): gas lift wells on pads, compressor stations, water disposal, power, radio and weather,
+  with seven upsets and their answer keys. `grow.py` writes it at any size from 40 wells up.
 - The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
   pump has is refused by name (#81).
 - The side-by-side drill (#458): a house, an oilfield and an airport on one set of pieces, with an alarm in each. It checks that every alarm opens one
