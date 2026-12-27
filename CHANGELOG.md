@@ -11,8 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   pump has is refused by name (#81).
 - A site can say it isn't real (#455): `exercise: true` and `taking_part` in `site.yaml`, which `tools/onboard.py` passes on to Dispatch and Helm.
   The notify bridge sends a page marked `exercise` only to the people it names, never to `everyone`.
-- `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
-  sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
+- A synthetic site can have readings that are words, such as a well's mode, and planned work that raises no alarm, also while its simulator was off (#467).
+  The toy field has a well worked on each week. In a site's `attributes.csv`, `own` makes a tag another name of its element.
 - A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
   a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.

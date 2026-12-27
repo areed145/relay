@@ -21,7 +21,7 @@ from typing import Any, ClassVar
 
 STEP = 60  # seconds in a step
 DAY = 86400
-Reading = float | bool
+Reading = float | bool | str
 
 
 class Refused(Exception):
@@ -31,7 +31,7 @@ class Refused(Exception):
 class World:
     """What a site's world has to say for itself. ``state`` is all that it remembers, and has to fit in JSON."""
 
-    tags: ClassVar[dict[str, str]] = {}  # each reading, as ``<thing>.<what>``, and its unit; "" for one that is true or false
+    tags: ClassVar[dict[str, str]] = {}  # each reading, as ``<thing>.<what>``, and its unit; "" for true or false, or a word
     orders: ClassVar[dict[str, str]] = {}  # each action it takes from the control system, and the method that does it
     by_hand: ClassVar[dict[str, str]] = {}  # each thing a person on site can do, and the method
     upsets: ClassVar[dict[str, str]] = {}  # each thing that can go wrong, and the method

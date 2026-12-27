@@ -67,11 +67,13 @@ class Field:
         secure: tuple[Path, Path] | None = None,
         user: tuple[str, str] | None = None,
         alarms: frozenset[str] = frozenset(),
+        words: frozenset[str] = frozenset(),
     ) -> None:
         self.url = f"opc.tcp://127.0.0.1:{port}/field"
         self.secure, self.user = secure, user  # a key and a certificate; the one sign-in it takes
         self.tags, self.kept, self.writable = tags, kept, writable
         self.alarms = alarms  # tags that are true or false
+        self.words = words  # tags whose value is a word, such as a mode
         self.history = History(page)
         self.asked: Counter[str] = Counter()
         self.nodes: dict[str, Any] = {}
@@ -110,7 +112,8 @@ class Field:
             self.folders[thing] = await self.folders[""].add_folder_with_id(self.id(thing), ua.QualifiedName(thing, self.space))
         rows = self.history.rows.get(self.id(tag))
         first = rows[-1] if rows else ua.DataValue(ua.Variant(), ua.StatusCode(ua.StatusCodes.BadWaitingForInitialData))
-        called, zero = ua.QualifiedName(name, self.space), ua.Variant.from_python(False if tag in self.alarms else 0.0)
+        called = ua.QualifiedName(name, self.space)
+        zero = ua.Variant.from_python(False if tag in self.alarms else "" if tag in self.words else 0.0)
         var = await self.folders[thing].add_variable_with_id(self.id(tag), called, zero)
         await self.server.write_attribute_value(var.nodeid, first)
         if unit:
