@@ -33,6 +33,7 @@ What it checks, in order:
    GL-20's radio fails and sends what it had stored when it is back; the link to the whole control system drops and catches up,
    each value once and at its own time. Nothing asked the control system to change anything.
 9. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
+   The three have one priority, and Conn lists the well that makes the most first.
 10. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
    Lattice stops: an alarm at a well on the north route rings jo, who is always there.
 
@@ -50,6 +51,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
@@ -116,6 +118,13 @@ def drill(s: Stack) -> int:
         told = pd.DataFrame([(t, route.number(on), when) for t, on, when in alarms_carried()], columns=["tag", "value", "time"])
         wide = told.pivot_table(index="time", columns="tag", values="value", aggfunc="last")
         return sg.replay(data.join(wide, how="outer"), start, end)
+
+    alarm_records = yaml.safe_load((HERE / "sigint" / "alarms.yaml").read_text())["records"]
+    wells = next(r for r in alarm_records if r["id"] == "well-lift-low")
+
+    def makes(well: str) -> float:
+        """What a well makes, by its asset id, as its alarm record says."""
+        return float(wells["loss"]["each"].get(well, wells["loss"]["value"]))
 
     alarms_say(*((t, False, data.index[0]) for t in alarm_tags))
     step(f"Relay reads {len(alarm_tags)} alarms of the field's own control system, all off, and writes nothing there")
@@ -222,6 +231,11 @@ def drill(s: Stack) -> int:
     assert [c["id"] for c in new_cases] == [trip["id"]], [c["title"] for c in new_cases]
     step(f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alarms joined it, "
          "with what was seen twice; GL-07's second alert is in GL-07's own case")
+    want = sum(makes(w) for w in swept)
+    assert held["loss"] == {"value": want, "unit": "bbl/d"}, held["loss"]
+    assert s.case(gl07_case["id"])["loss"]["value"] == makes(OWN_FAULT)  # its own case counts it, once for both alerts
+    step(f"The trip's case is losing {want:,.0f} bbl/d, the sum of its {len(swept)} wells; GL-07's counts its own")
+    report["trip_loses_bbl_d"] = want
     reached = [x["name"] for x in held["impact"]]
     fed_names = {e["name"] for e in fed}
     assert fed_names <= set(reached), reached
@@ -484,6 +498,17 @@ def drill(s: Stack) -> int:
     until("GL-14's page", lambda: s.pager.about("GL-14", n))
     step("The workover ended with the pressure still low, and then GL-14 rang too")
     report["held_by_a_wells_mode"] = 1
+
+    def by_cost() -> list[tuple[str, float]]:
+        """The open cases of normal priority in Conn, in its order, with what each is losing."""
+        rows = http.get(f"{s.url('conn')}/api/panels/cases").json()["rows"]
+        return [(c["title"], c["loss"]["value"]) for c in rows if c["priority"] == "normal" and c.get("loss")]
+
+    listed = until("Conn to list the three wells", lambda: len(got := by_cost()) >= 3 and got)
+    lost = [x for _, x in listed]
+    assert lost == sorted(lost, reverse=True) and listed[0] == ("GL-16 casing pressure is low", 310.0), listed
+    assert listed[-1] == ("GL-14 casing pressure is low", 45.0), listed  # the newest of them
+    step("Conn lists them by what they lose: " + ", ".join(f"{t.split()[0]} {x:.0f} bbl/d" for t, x in listed))
 
     # -- 10. whose route it is on ----------------------------------------------------------------------------------------
     section("A well added to a route, and Lattice down")
