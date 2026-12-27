@@ -41,7 +41,7 @@ processes:
     steps:
       - {name: triage, title: "Accept, decline or merge this alarm", role: on-call, sla: 15m, escalate_to: supervisor}
       - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
-      - {name: respond, title: Do what the alarm's response says, sla: 1h, escalate_to: supervisor}
+      - {name: respond, title: Do what the alarm's response says, sla: 1h, escalate_to: supervisor}   # for an alarm that doesn't say
 
 triggers:
   # An alarm-class alert opens a case, closed when Sigint closes the last of its alerts. A trip and the 24 alarms it
@@ -53,6 +53,7 @@ triggers:
     process: lift-gas-alarm
     triage: true
     feedback: data.alert_id
+    sla_from: {field: data.respond_within_s, steps: [respond]}   # the alarm's time to respond, 15 minutes for the trip
     group_by: data.root_entity      # a knock-on, as Sigint marks it, joins its root's case
     window: 4h                      # one that Sigint marks same_as another joins that one's case, however old
     areas:                          # an alarm at a well rings the pumper whose route it is on

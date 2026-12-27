@@ -31,3 +31,5 @@ records:
     response: Check the injection rate against its setpoint and the header; methanol the choke if it has frozen
     respond_within: 4h
     modes: [producing]
+    # What the well makes, and so what is lost while it is down. On the wells and not on the compressor, or it would count twice.
+    loss: {value: 90, unit: bbl/d, each: {gl-07: 210, gl-14: 45, gl-15: 130, gl-16: 310}}

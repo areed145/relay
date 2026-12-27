@@ -10,6 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The home ontology says what is `lockable` and `switchable`, and the gas lift field's which wells are `gas_lifted` and which units
   `startable` (#76). Both drills check it, and the words are in the glossary. They need Lattice's main: update Lattice before loading
   `drill/freezer/lattice/home.yaml` again.
+- The freezer drill sells the fridge while its alarm is on (#381): retired in Lattice, Sigint stops watching it within seconds and closes the
+  alert as `retired`, and the case stays open for a person and says who did it and why. In every drill Lattice publishes on Relay now.
+- What a case costs orders cases of one priority (#350), in decision 21: an alarm record says what is lost while its alarm stands, the alert carries it as
+  `loss`, Dispatch adds it up and Conn lists the largest first. `loss` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift
+  drill the trip loses what its 23 wells make, and Conn lists the well that makes the most first.
 - How Ops OS takes in the alarms that a field's control system raises (#347), in decision 20: each is a tag that is true while it stands, Sigint
   makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
   false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
@@ -205,6 +210,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).
+- `work.case.opened` in `examples/kinds/work.yaml` has `impact_truncated`: whether a case affects more things than the 500 that Lattice lists (#349).
+  The hub takes the event without it too, so register the file whenever it suits.
 - The way to make a hub's passwords gives ones that NATS always takes (#251). A bare `openssl rand -hex 24` could start with a digit,
   which NATS can take for a number, and then it didn't start.
 - A case's chain is given whole or not at all (#400). `GET /api/messages?correlation=` could leave out the newest steps just after NATS
