@@ -95,6 +95,7 @@ nav:
       - Lessons: ops-os/lessons.md
       - Alarm philosophy: ops-os/alarm-philosophy.md
       - At an oilfield: ops-os/oilfield.md
+      - Three projects: ops-os/projects.md
       - Glossary: ops-os/glossary.md
       - Consoles: ops-os/consoles.md
       - Conventions: conventions.md
