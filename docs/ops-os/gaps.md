@@ -2,7 +2,7 @@
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
 from [what proven operations centers do](lessons.md), and 23 to 28 from
-[checking the concepts against an oilfield](oilfield.md). The numbers stay when a gap closes, because issues point at them.
+[checking the concepts against an oilfield](oilfield.md), and 29 to 33 from [three projects on one node](projects.md). The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
 ## Open
@@ -61,6 +61,19 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 - **26. A hold isn't enough for work on equipment.** ([#345](https://github.com/areed145/relay/issues/345)) One on a compressor doesn't cover its valves, and someone else can lift it.
 - **27. A field's own control system.** ([#377](https://github.com/areed145/relay/issues/377) and [#412](https://github.com/areed145/relay/issues/412)) Relay reads it over OPC UA ([#346](https://github.com/areed145/relay/issues/346)), not yet over Sparkplug B. Its alarms are Sigint's to mark ([#347](https://github.com/areed145/relay/issues/347)), as far as they are tags.
 - **28. Nothing says how much is at stake.** Closed ([#350](https://github.com/areed145/relay/issues/350)): `loss` in an alarm record, and Conn lists the case that is losing the most first.
+
+**What several projects on one node need**
+
+From running a house, an oilfield and an airport on one set of pieces ([Three projects, one Ops OS](projects.md)).
+
+- **29. One project's alarm reaches another's people.** ([#451](https://github.com/areed145/relay/issues/451), [#453](https://github.com/areed145/relay/issues/453)) An
+  alarm at the airport opened a case in all three projects and rang the house's phone, and the page said it was at the lake.
+- **30. A node knows one namespace.** ([#452](https://github.com/areed145/relay/issues/452), [#454](https://github.com/areed145/relay/issues/454)) Dispatch, Helm and Seer ask
+  Lattice about one for the whole node, and two sites can't both have a role called `on-call`.
+- **31. Nothing says that a site isn't real.** ([#455](https://github.com/areed145/relay/issues/455)) A made-up alarm looks like any other, and may use any adapter.
+- **32. Everything is counted and listed together.** ([#456](https://github.com/areed145/relay/issues/456), [#457](https://github.com/areed145/relay/issues/457)) Conn has no way to
+  show one project, and the measures add them all up.
+- **33. No site runs by itself for weeks.** ([#460](https://github.com/areed145/relay/issues/460)) The drills last minutes and the simulated day a day.
 
 ## Closed
 

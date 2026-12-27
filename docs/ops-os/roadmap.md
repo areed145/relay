@@ -11,7 +11,7 @@ docs build runs it, so the published page is never older than a day. To change t
 
 <!-- backlog:start -->
 
-*Generated from the issues on 2026-12-26 by `tools/backlog.py roadmap`. Change an issue, its labels or its milestone, not this part of the page; the docs build regenerates it.*
+*Generated from the issues on 2026-12-27 by `tools/backlog.py roadmap`. Change an issue, its labels or its milestone, not this part of the page; the docs build regenerates it.*
 
 ## Fix first
 
@@ -19,62 +19,74 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 
 | Priority | Type | Issue | Lands in | Phase |
 |---|---|---|---|---|
-| P1 | bug | [#295](https://github.com/areed145/relay/issues/295) The first replay on a new connection can come up short | relay | - |
+| P1 | bug | [#427](https://github.com/areed145/relay/issues/427) The automatic review quits while its own helpers are still running | - | - |
+| P1 | bug | [#451](https://github.com/areed145/relay/issues/451) One project's alarm opens a case and pages people in every project | dispatch | Three projects, one Ops OS |
+| P1 | bug | [#453](https://github.com/areed145/relay/issues/453) An alert doesn't say which site it is about | conn, sigint | Three projects, one Ops OS |
 | P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack | Shared foundations |
-| P2 | bug | [seer#24](https://github.com/areed145/seer/issues/24) A drafted alarm can move to another sensor of the same thing | seer | - |
-| P2 | bug | [conn#38](https://github.com/areed145/conn/issues/38) The case page doesn't say which step was cancelled | conn | - |
+| P1 | feature | [lattice#99](https://github.com/areed145/lattice/issues/99) Console screens to keep things and relations up to date, one or many at a time | lattice | - |
+| P1 | gap | [#452](https://github.com/areed145/relay/issues/452) Dispatch, Helm and Seer ask Lattice about one namespace only | dispatch, helm, seer | Three projects, one Ops OS |
+| P1 | gap | [#455](https://github.com/areed145/relay/issues/455) Mark a project as an exercise, so that nothing in it can be taken for real | conn, dispatch, helm, relay | Three projects, one Ops OS |
+| P1 | feature | [#458](https://github.com/areed145/relay/issues/458) A drill with a house, an oilfield and an airport on one set of components | relay | Three projects, one Ops OS |
+| P1 | feature | [#460](https://github.com/areed145/relay/issues/460) A simulation kit: a site that runs for weeks and has an upset once a week | relay, stack | Three projects, one Ops OS |
 | P2 | bug | [lattice#61](https://github.com/areed145/lattice/issues/61) Listing a hierarchy's roots is slow on a large namespace | lattice | - |
-| P2 | bug | [conn#61](https://github.com/areed145/conn/issues/61) Alarm form: say locked and unlocked for a lock | conn | - |
-| P2 | bug | [dispatch#74](https://github.com/areed145/dispatch/issues/74) A late agent's brief makes the next step ignore its recipient rule | dispatch | - |
-| P2 | bug | [sigint#79](https://github.com/areed145/sigint/issues/79) Setting a threshold can overwrite what a run just saved | sigint | - |
 | P2 | bug | [lattice#89](https://github.com/areed145/lattice/issues/89) A restored export or a renamed key can group records differently, because arrival order is lost | lattice | - |
-| P2 | bug | [sigint#89](https://github.com/areed145/sigint/issues/89) The MCP server over HTTP lets anyone change a monitor | sigint | - |
-| P2 | bug | [dispatch#90](https://github.com/areed145/dispatch/issues/90) Accepting or starting a case can get around the decision it needs | dispatch | - |
-| P2 | bug | [sigint#96](https://github.com/areed145/sigint/issues/96) The sink test says a Relay sink failed when it delivered | sigint | - |
+| P2 | bug | [lattice#104](https://github.com/areed145/lattice/issues/104) A dry run that retires most of a big source takes minutes | lattice | - |
+| P2 | bug | [lattice#105](https://github.com/areed145/lattice/issues/105) A key given to another record in the same load can swap two things | lattice | - |
+| P2 | bug | [lattice#107](https://github.com/areed145/lattice/issues/107) Several keys renamed and reused in one load can stop it, once something is retired | lattice | - |
 | P2 | bug | [#131](https://github.com/areed145/relay/issues/131) make lint fails on main in all seven repos: ruff format --check | conn, dispatch, helm, lattice, relay, seer, sigint | Shared foundations |
 | P2 | bug | [#210](https://github.com/areed145/relay/issues/210) Pager: a service that takes the connection and then goes silent | relay | Shared foundations |
-| P2 | bug | [#227](https://github.com/areed145/relay/issues/227) ${NAME} in nats.password and nats.token is sent to NATS as that text | - | Shared foundations |
-| P2 | bug | [#231](https://github.com/areed145/relay/issues/231) ${NAME} with anything around it becomes the literal token in Helm, Dispatch, Conn and Seer | - | Shared foundations |
-| P2 | bug | [#251](https://github.com/areed145/relay/issues/251) A password from openssl rand -hex can stop NATS from starting | relay | Home on Ops OS |
-| P2 | bug | [#305](https://github.com/areed145/relay/issues/305) A read of the last values that is given up leaves its NATS subscription open | relay | - |
 | P2 | bug | [#322](https://github.com/areed145/relay/issues/322) A house doesn't catch up after a link drop on nats-server 2.15 | relay | - |
-| P2 | bug | [#328](https://github.com/areed145/relay/issues/328) The lake's wall power alarm watches a router that has battery backup | stack | - |
-| P2 | bug | [#331](https://github.com/areed145/relay/issues/331) Simulated days fail since the lake's alarms have steps with a time limit | relay | - |
+| P2 | bug | [#376](https://github.com/areed145/relay/issues/376) Gas lift field: one failed well is said to take down the whole field | - | - |
+| P2 | bug | [#414](https://github.com/areed145/relay/issues/414) A signed-in person's token crosses the broker when Dispatch passes a step to a site | - | - |
+| P2 | bug | [#448](https://github.com/areed145/relay/issues/448) A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day | - | - |
 | P3 | bug | [seer#21](https://github.com/areed145/seer/issues/21) A draft stops looking after eight things Sigint can't read, though it answers for others | seer | - |
 | P3 | bug | [seer#23](https://github.com/areed145/seer/issues/23) A restated place on a changed step can shift another step | seer | - |
 | P3 | bug | [dispatch#28](https://github.com/areed145/dispatch/issues/28) Two Dispatch processes on one Postgres can both complete, release or hand off the same step | dispatch | - |
 | P3 | bug | [seer#29](https://github.com/areed145/seer/issues/29) test_events_over_relay fails now and then | seer | - |
 | P3 | bug | [seer#30](https://github.com/areed145/seer/issues/30) Looking at an old case again can miss an earlier decision | seer | - |
 | P3 | bug | [dispatch#44](https://github.com/areed145/dispatch/issues/44) Editing a rule copied from a setup can lose the setup's alarms | dispatch | - |
-| P3 | bug | [conn#52](https://github.com/areed145/conn/issues/52) Switching an alarm between a number and on or off loses its time or a hidden setting | conn | - |
-| P3 | bug | [dispatch#59](https://github.com/areed145/dispatch/issues/59) A page about another site says "At" the hub's | dispatch | - |
 | P3 | bug | [sigint#61](https://github.com/areed145/sigint/issues/61) A select can register a named asset twice while the asset is busy | sigint | - |
 | P3 | bug | [lattice#65](https://github.com/areed145/lattice/issues/65) Switching namespace while Neighbors loads can keep the old namespace's thing | lattice | - |
 | P3 | bug | [lattice#68](https://github.com/areed145/lattice/issues/68) The tree leaves out tops past 200 without saying so | lattice | - |
 | P3 | bug | [sigint#69](https://github.com/areed145/sigint/issues/69) Held limits: a gap and a failed read together can hide or delay an event, and two limits can't share a tag | sigint | - |
 | P3 | bug | [lattice#70](https://github.com/areed145/lattice/issues/70) Hierarchy tests fail now and then: a name depends on the clock crossing a second | lattice | - |
-| P3 | bug | [conn#70](https://github.com/areed145/conn/issues/70) Editing an alarm drops "holds": false | conn | - |
 | P3 | bug | [sigint#72](https://github.com/areed145/sigint/issues/72) A held limit can page again when its asset can't be saved | sigint | - |
 | P3 | bug | [dispatch#75](https://github.com/areed145/dispatch/issues/75) A recipient rule and an agent's step disagree in three places | dispatch | - |
 | P3 | bug | [lattice#80](https://github.com/areed145/lattice/issues/80) A refresh loses your place on the Queue, Tree and Neighbors tabs | lattice | - |
-| P3 | bug | [dispatch#82](https://github.com/areed145/dispatch/issues/82) A page about someone's step can ring again after a restart, and stays on the phone | dispatch | - |
 | P3 | bug | [lattice#83](https://github.com/areed145/lattice/issues/83) The Entities tab can lose its place when a load is slow or fails | lattice | - |
 | P3 | bug | [sigint#83](https://github.com/areed145/sigint/issues/83) A monitor that can't save skips data older than the next run reads again | sigint | - |
 | P3 | bug | [lattice#88](https://github.com/areed145/lattice/issues/88) The console's detail panes can miss an update after a namespace switch or a queue join | lattice | - |
 | P3 | bug | [dispatch#91](https://github.com/areed145/dispatch/issues/91) A message sent by hand runs the process twice | dispatch | - |
 | P3 | bug | [lattice#93](https://github.com/areed145/lattice/issues/93) Undoing a split: two rare orders leave a "different" listed but without effect, and big batches are slow | lattice | - |
-| P3 | bug | [conn#93](https://github.com/areed145/conn/issues/93) The hierarchy test in the terminal console sometimes reads the table too early | conn | - |
 | P3 | bug | [sigint#97](https://github.com/areed145/sigint/issues/97) Alarm records and the Relay sink: edges the review of set-aside alerts left | sigint | - |
+| P3 | bug | [lattice#101](https://github.com/areed145/lattice/issues/101) A dry run can miss that a thing comes back | lattice | - |
 | P3 | bug | [conn#101](https://github.com/areed145/conn/issues/101) Removing notifications on a shared device cuts off the other person | conn | - |
 | P3 | bug | [sigint#103](https://github.com/areed145/sigint/issues/103) A held limit's alert can say the wrong 'since' after crossing the whole band | sigint | - |
+| P3 | bug | [lattice#111](https://github.com/areed145/lattice/issues/111) Console: a typed name should win over names that only start with it or differ in capitals | lattice | - |
+| P3 | bug | [dispatch#112](https://github.com/areed145/dispatch/issues/112) A step can open on a case that another process is closing | dispatch | - |
 | P3 | bug | [sigint#114](https://github.com/areed145/sigint/issues/114) Two runners can both take over a lapsed claim on a file store | sigint | - |
+| P3 | bug | [lattice#118](https://github.com/areed145/lattice/issues/118) An edit that alternates adds and relations is slow with probabilistic scoring | lattice | - |
+| P3 | bug | [lattice#121](https://github.com/areed145/lattice/issues/121) Retiring: a parent whose load waits isn't seen, and year-only end dates read two ways | lattice | - |
+| P3 | bug | [lattice#123](https://github.com/areed145/lattice/issues/123) Taking back an edit that added many things is slow with many relations added by hand | lattice | - |
+| P3 | bug | [sigint#124](https://github.com/areed145/sigint/issues/124) A console test fails now and then on a slow runner | sigint | - |
+| P3 | bug | [dispatch#142](https://github.com/areed145/dispatch/issues/142) A queue's page stays on the other phones once someone has the step | dispatch | - |
+| P3 | bug | [sigint#159](https://github.com/areed145/sigint/issues/159) An alarm seen three ways can name itself as its cause | sigint | - |
+| P3 | bug | [sigint#164](https://github.com/areed145/sigint/issues/164) Around a thing: say when Lattice listed only 500 of what depends on it | sigint | - |
+| P3 | bug | [sigint#177](https://github.com/areed145/sigint/issues/177) test_a_claim_that_couldnt_be_released_is_taken_back[memory] fails now and then | sigint | - |
 | P3 | bug | [#180](https://github.com/areed145/relay/issues/180) Removing every route and adding some back can page what an older Relay left behind | relay | Phase 1: Relay core |
+| P3 | bug | [sigint#180](https://github.com/areed145/sigint/issues/180) A fault labeled while it goes on is only left out up to that moment | sigint | - |
+| P3 | bug | [sigint#182](https://github.com/areed145/sigint/issues/182) Taking a label back doesn't reach the monitor | sigint | - |
 | P3 | bug | [#204](https://github.com/areed145/relay/issues/204) A push to any branch cancels the docs publish for main | relay | Shared foundations |
+| P3 | bug | [conn#209](https://github.com/areed145/conn/issues/209) "Your Accept didn't go through" can show while it is still going | conn | - |
+| P3 | bug | [conn#233](https://github.com/areed145/conn/issues/233) A passing refusal while Conn looks at the last save can make an alarm twice | conn | - |
 | P3 | bug | [#247](https://github.com/areed145/relay/issues/247) A mode delivered again from a clock that is ahead can win over a newer one | - | Phase 2: Lattice and Sigint on Relay |
 | P3 | bug | [#270](https://github.com/areed145/relay/issues/270) The home compose file's ha-registry service can't be built | stack | Home on Ops OS |
 | P3 | bug | [#301](https://github.com/areed145/relay/issues/301) Rare cases that the piece watch still gets wrong | stack | - |
 | P3 | bug | [#314](https://github.com/areed145/relay/issues/314) Simulated day: stopping InfluxDB may page 'Sigint stopped' on some runs | relay | - |
-| P3 | bug | [#326](https://github.com/areed145/relay/issues/326) Terminal console: a draw while it is closing raises NoMatches | relay | Phase 1: Relay core |
+| P3 | bug | [#366](https://github.com/areed145/relay/issues/366) A console test fails on a slow machine: test_messages_follow_hold_the_selection_and_filter | relay | - |
+| P3 | bug | [#397](https://github.com/areed145/relay/issues/397) deploy/nats/leaf.conf doesn't start on NATS 2.10.0 | relay | - |
+| P3 | bug | [#409](https://github.com/areed145/relay/issues/409) A test of how people are reached fails when two stamps share a millisecond | - | - |
+| P3 | bug | [#425](https://github.com/areed145/relay/issues/425) A drill that fails to start leaves NATS and Lattice running, and the next run reads their state | - | - |
 
 ## Epics
 
@@ -84,21 +96,23 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 |---|---|---|---|
 | P1 | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | 1 of 3 | Drill fixes |
 | P1 | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | 3 of 5 | Drill fixes |
+| P1 | [#450](https://github.com/areed145/relay/issues/450) Epic: Several projects on one Ops OS, kept apart | 0 of 9 | Three projects, one Ops OS |
 
 ## Phases
 
 | Phase | Done when | Issues closed |
 |---|---|---|
-| [Drill fixes](https://github.com/areed145/relay/milestone/10) | All five drills in relay/drill/ pass, with each finding they raised turned into a check | 23 of 26 |
-| [Phase 1: Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | 3 of 8 |
+| [Drill fixes](https://github.com/areed145/relay/milestone/10) | Every drill in relay/drill/ passes, with each finding they raised turned into a check | 24 of 27 |
+| [Phase 1: Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | 5 of 10 |
 | [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 18 of 20 |
-| [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 8 of 20 |
+| [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 13 of 23 |
 | [Phase 4: Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | 0 of 1 |
-| [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 3 of 15 |
-| [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 2 of 15 |
-| [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 7 of 9 |
-| [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 9 of 19 |
-| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 10 of 29 |
+| [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 8 of 18 |
+| [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 3 of 15 |
+| [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 9 of 11 |
+| [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 10 of 19 |
+| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 18 of 34 |
+| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 0 of 15 |
 
 ## Issues by phase
 
@@ -120,7 +134,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | feature | [#88](https://github.com/areed145/relay/issues/88) Relay as a mesh: no single hub | relay |
 | P2 | gap | [#233](https://github.com/areed145/relay/issues/233) A house going quiet is forgotten after 7 days, and its case is not | relay |
 | P3 | bug | [#180](https://github.com/areed145/relay/issues/180) Removing every route and adding some back can page what an older Relay left behind | relay |
-| P3 | bug | [#326](https://github.com/areed145/relay/issues/326) Terminal console: a draw while it is closing raises NoMatches | relay |
+| P3 | gap | [#377](https://github.com/areed145/relay/issues/377) Read a field that publishes Sparkplug B | relay |
 
 ### Phase 2: Lattice and Sigint on Relay
 
@@ -135,9 +149,7 @@ Open issues in Relay's repo, each phase highest priority first.
 |---|---|---|---|
 | P2 | feature | [#53](https://github.com/areed145/relay/issues/53) Playbooks: decisions made ahead of time | dispatch, seer |
 | P3 | feature | [#16](https://github.com/areed145/relay/issues/16) BPMN process type | dispatch |
-| P3 | feature | [#54](https://github.com/areed145/relay/issues/54) Acknowledge and shelve alerts | conn, dispatch, sigint |
 | P3 | feature | [#55](https://github.com/areed145/relay/issues/55) Incident roles and severity | dispatch |
-| P3 | feature | [#68](https://github.com/areed145/relay/issues/68) Deferred defects: running with known faults | dispatch, sigint |
 | P3 | feature | [#73](https://github.com/areed145/relay/issues/73) Decision tables (DMN) for playbooks | dispatch |
 | P3 | feature | [#85](https://github.com/areed145/relay/issues/85) Case lifecycle: statuses, timestamps and the post-incident flow | conn, dispatch |
 | P3 | feature | [#86](https://github.com/areed145/relay/issues/86) Status updates to the people affected | conn, dispatch, relay |
@@ -161,7 +173,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#21](https://github.com/areed145/relay/issues/21) State interlock from Relay | helm |
 | P3 | feature | [#22](https://github.com/areed145/relay/issues/22) Command requests over Relay | helm |
 | P3 | feature | [#23](https://github.com/areed145/relay/issues/23) Approvals as Dispatch tasks and in Conn | conn, dispatch, helm |
-| P3 | feature | [#24](https://github.com/areed145/relay/issues/24) Write down Helm's safety line at work | helm |
 | P3 | feature | [#25](https://github.com/areed145/relay/issues/25) OPC UA write adapter at work | helm |
 | P3 | feature | [#57](https://github.com/areed145/relay/issues/57) Respect manual and local control | helm |
 | P3 | feature | [#81](https://github.com/areed145/relay/issues/81) Helm action catalog per interface | helm, lattice |
@@ -179,7 +190,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#30](https://github.com/areed145/relay/issues/30) Seer evals | seer |
 | P3 | feature | [#31](https://github.com/areed145/relay/issues/31) Run Seer at home | seer |
 | P3 | feature | [#58](https://github.com/areed145/relay/issues/58) Answers that show evidence, confidence and the rule used | seer |
-| P3 | feature | [#59](https://github.com/areed145/relay/issues/59) After-action reviews | dispatch, seer |
 | P3 | feature | [#67](https://github.com/areed145/relay/issues/67) Seer starts investigating when a case opens | dispatch, seer |
 | P3 | feature | [#74](https://github.com/areed145/relay/issues/74) Graduated autonomy per decision type | dispatch, helm, seer |
 | P3 | feature | [#79](https://github.com/areed145/relay/issues/79) Seer proposes typed actions, staged for review | conn, dispatch, seer |
@@ -197,7 +207,6 @@ Open issues in Relay's repo, each phase highest priority first.
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
-| P2 | bug | [#251](https://github.com/areed145/relay/issues/251) A password from openssl rand -hex can stop NATS from starting | relay |
 | P2 | feature | [#65](https://github.com/areed145/relay/issues/65) The first ten home alarms | sigint, stack |
 | P2 | feature | [#66](https://github.com/areed145/relay/issues/66) The home test: a simulated day, then three real days at the lake | stack |
 | P2 | gap | [#201](https://github.com/areed145/relay/issues/201) Keep the lake house's live setup in Git | stack |
@@ -215,8 +224,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack |
 | P2 | bug | [#131](https://github.com/areed145/relay/issues/131) make lint fails on main in all seven repos: ruff format --check | conn, dispatch, helm, lattice, relay, seer, sigint |
 | P2 | bug | [#210](https://github.com/areed145/relay/issues/210) Pager: a service that takes the connection and then goes silent | relay |
-| P2 | bug | [#227](https://github.com/areed145/relay/issues/227) ${NAME} in nats.password and nats.token is sent to NATS as that text | - |
-| P2 | bug | [#231](https://github.com/areed145/relay/issues/231) ${NAME} with anything around it becomes the literal token in Helm, Dispatch, Conn and Seer | - |
 | P3 | bug | [#204](https://github.com/areed145/relay/issues/204) A push to any branch cancels the docs publish for main | relay |
 | P3 | feature | [#39](https://github.com/areed145/relay/issues/39) Connectors to systems of record | dispatch |
 | P3 | feature | [#75](https://github.com/areed145/relay/issues/75) Person actions as typed verbs | conn, relay |
@@ -230,21 +237,52 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | gap | [#266](https://github.com/areed145/relay/issues/266) Docs: a producer's refused message is a dead letter too | - |
 | P3 | feature | [#267](https://github.com/areed145/relay/issues/267) Review Ops OS after 30 days at both houses (in the background) | stack |
 | P3 | feature | [#287](https://github.com/areed145/relay/issues/287) Simulated day: a flood of alerts, and a disk that fills | relay |
-| P3 | gap | [#290](https://github.com/areed145/relay/issues/290) Docs: the gaps pages and Relay's roadmap say nothing runs yet | relay |
+
+### Three projects, one Ops OS
+
+| Priority | Type | Issue | Lands in |
+|---|---|---|---|
+| P1 | bug | [#451](https://github.com/areed145/relay/issues/451) One project's alarm opens a case and pages people in every project | dispatch |
+| P1 | bug | [#453](https://github.com/areed145/relay/issues/453) An alert doesn't say which site it is about | conn, sigint |
+| P1 | pattern | [#450](https://github.com/areed145/relay/issues/450) Epic: Several projects on one Ops OS, kept apart | conn, dispatch, helm, lattice, relay, seer, sigint |
+| P1 | gap | [#452](https://github.com/areed145/relay/issues/452) Dispatch, Helm and Seer ask Lattice about one namespace only | dispatch, helm, seer |
+| P1 | gap | [#455](https://github.com/areed145/relay/issues/455) Mark a project as an exercise, so that nothing in it can be taken for real | conn, dispatch, helm, relay |
+| P1 | feature | [#458](https://github.com/areed145/relay/issues/458) A drill with a house, an oilfield and an airport on one set of components | relay |
+| P1 | feature | [#460](https://github.com/areed145/relay/issues/460) A simulation kit: a site that runs for weeks and has an upset once a week | relay, stack |
+| P2 | gap | [#454](https://github.com/areed145/relay/issues/454) Two projects can't use the same name for a role, a rule or a process | dispatch, relay |
+| P2 | feature | [#456](https://github.com/areed145/relay/issues/456) Conn shows one project at a time, and all of them when asked | conn |
+| P2 | gap | [#457](https://github.com/areed145/relay/issues/457) Measures and lessons are counted over every project together | conn, dispatch, helm, seer, sigint |
+| P2 | gap | [#459](https://github.com/areed145/relay/issues/459) Keep synthetic sites from slowing the homes | relay, sigint, stack |
+| P2 | feature | [#461](https://github.com/areed145/relay/issues/461) The synthetic oilfield | relay, stack |
+| P2 | feature | [#462](https://github.com/areed145/relay/issues/462) The synthetic airport | relay, stack |
+| P2 | feature | [#463](https://github.com/areed145/relay/issues/463) Each week's upset ends in an improvement that isn't about its domain | relay, stack |
+| P2 | feature | [#464](https://github.com/areed145/relay/issues/464) Put the synthetic oilfield and airport beside the homes at the lake | stack |
 
 ### No phase yet
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
-| P1 | bug | [#295](https://github.com/areed145/relay/issues/295) The first replay on a new connection can come up short | relay |
-| P2 | bug | [#305](https://github.com/areed145/relay/issues/305) A read of the last values that is given up leaves its NATS subscription open | relay |
+| P1 | bug | [#427](https://github.com/areed145/relay/issues/427) The automatic review quits while its own helpers are still running | - |
 | P2 | bug | [#322](https://github.com/areed145/relay/issues/322) A house doesn't catch up after a link drop on nats-server 2.15 | relay |
-| P2 | bug | [#328](https://github.com/areed145/relay/issues/328) The lake's wall power alarm watches a router that has battery backup | stack |
-| P2 | bug | [#331](https://github.com/areed145/relay/issues/331) Simulated days fail since the lake's alarms have steps with a time limit | relay |
+| P2 | bug | [#376](https://github.com/areed145/relay/issues/376) Gas lift field: one failed well is said to take down the whole field | - |
+| P2 | bug | [#414](https://github.com/areed145/relay/issues/414) A signed-in person's token crosses the broker when Dispatch passes a step to a site | - |
+| P2 | bug | [#448](https://github.com/areed145/relay/issues/448) A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day | - |
+| P2 | feature | [#403](https://github.com/areed145/relay/issues/403) Drop the old names once every site has the new ones | - |
 | P3 | bug | [#301](https://github.com/areed145/relay/issues/301) Rare cases that the piece watch still gets wrong | stack |
 | P3 | bug | [#314](https://github.com/areed145/relay/issues/314) Simulated day: stopping InfluxDB may page 'Sigint stopped' on some runs | relay |
+| P3 | bug | [#366](https://github.com/areed145/relay/issues/366) A console test fails on a slow machine: test_messages_follow_hold_the_selection_and_filter | relay |
+| P3 | bug | [#397](https://github.com/areed145/relay/issues/397) deploy/nats/leaf.conf doesn't start on NATS 2.10.0 | relay |
+| P3 | bug | [#409](https://github.com/areed145/relay/issues/409) A test of how people are reached fails when two stamps share a millisecond | - |
+| P3 | bug | [#425](https://github.com/areed145/relay/issues/425) A drill that fails to start leaves NATS and Lattice running, and the next run reads their state | - |
 | P3 | gap | [#293](https://github.com/areed145/relay/issues/293) Say when a piece falls behind, not only when it stops | stack |
 | P3 | gap | [#330](https://github.com/areed145/relay/issues/330) Say when a device the wall power alarm needs has been unplugged for a day | stack |
+| P3 | ? | [#338](https://github.com/areed145/relay/issues/338) Conventions page lists gaps that are closed | relay |
+| P3 | gap | [#360](https://github.com/areed145/relay/issues/360) Say when a list of cases is cut short | conn |
+| P3 | gap | [#378](https://github.com/areed145/relay/issues/378) A mode read from a control system's tag lands on the tag, not the well | relay |
+| P3 | gap | [#398](https://github.com/areed145/relay/issues/398) Reading all last values takes one request per value | relay |
+| P3 | gap | [#412](https://github.com/areed145/relay/issues/412) Read a control system's alarms that aren't tags | relay |
+| P3 | feature | [#438](https://github.com/areed145/relay/issues/438) Lessons and lists still show a retired thing by its bare id | - |
+| P3 | ? | [#441](https://github.com/areed145/relay/issues/441) The oilfield and gaps pages still list rules and roles per site as a gap | - |
 
 ## Each piece's own backlog
 
@@ -252,26 +290,40 @@ Work inside one piece that no Ops OS phase waits on stays in that piece's repo.
 
 | Repo | Open | P0 and P1 | Needs triage |
 |---|---|---|---|
-| [lattice](https://github.com/areed145/lattice/issues) | 23 | 0 | 0 |
-| [sigint](https://github.com/areed145/sigint/issues) | 20 | 0 | 0 |
-| [dispatch](https://github.com/areed145/dispatch/issues) | 12 | 0 | 0 |
-| [helm](https://github.com/areed145/helm/issues) | 3 | 0 | 1 |
-| [seer](https://github.com/areed145/seer/issues) | 5 | 0 | 0 |
-| [conn](https://github.com/areed145/conn/issues) | 8 | 0 | 0 |
+| [lattice](https://github.com/areed145/lattice/issues) | 36 | 1 | 0 |
+| [sigint](https://github.com/areed145/sigint/issues) | 22 | 0 | 0 |
+| [dispatch](https://github.com/areed145/dispatch/issues) | 11 | 0 | 1 |
+| [helm](https://github.com/areed145/helm/issues) | 2 | 0 | 1 |
+| [seer](https://github.com/areed145/seer/issues) | 4 | 0 | 0 |
+| [conn](https://github.com/areed145/conn/issues) | 6 | 0 | 1 |
 
 ## Needs triage
 
 Open issues without a type or a priority (or, in Relay's repo, a phase):
 
 - [#293](https://github.com/areed145/relay/issues/293) Say when a piece falls behind, not only when it stops
-- [#295](https://github.com/areed145/relay/issues/295) The first replay on a new connection can come up short
 - [#301](https://github.com/areed145/relay/issues/301) Rare cases that the piece watch still gets wrong
-- [#305](https://github.com/areed145/relay/issues/305) A read of the last values that is given up leaves its NATS subscription open
 - [#314](https://github.com/areed145/relay/issues/314) Simulated day: stopping InfluxDB may page 'Sigint stopped' on some runs
 - [#322](https://github.com/areed145/relay/issues/322) A house doesn't catch up after a link drop on nats-server 2.15
-- [#328](https://github.com/areed145/relay/issues/328) The lake's wall power alarm watches a router that has battery backup
 - [#330](https://github.com/areed145/relay/issues/330) Say when a device the wall power alarm needs has been unplugged for a day
-- [#331](https://github.com/areed145/relay/issues/331) Simulated days fail since the lake's alarms have steps with a time limit
+- [#338](https://github.com/areed145/relay/issues/338) Conventions page lists gaps that are closed
+- [#360](https://github.com/areed145/relay/issues/360) Say when a list of cases is cut short
+- [#366](https://github.com/areed145/relay/issues/366) A console test fails on a slow machine: test_messages_follow_hold_the_selection_and_filter
+- [#376](https://github.com/areed145/relay/issues/376) Gas lift field: one failed well is said to take down the whole field
+- [#378](https://github.com/areed145/relay/issues/378) A mode read from a control system's tag lands on the tag, not the well
+- [#397](https://github.com/areed145/relay/issues/397) deploy/nats/leaf.conf doesn't start on NATS 2.10.0
+- [#398](https://github.com/areed145/relay/issues/398) Reading all last values takes one request per value
+- [#403](https://github.com/areed145/relay/issues/403) Drop the old names once every site has the new ones
+- [#409](https://github.com/areed145/relay/issues/409) A test of how people are reached fails when two stamps share a millisecond
+- [#412](https://github.com/areed145/relay/issues/412) Read a control system's alarms that aren't tags
+- [#414](https://github.com/areed145/relay/issues/414) A signed-in person's token crosses the broker when Dispatch passes a step to a site
+- [#425](https://github.com/areed145/relay/issues/425) A drill that fails to start leaves NATS and Lattice running, and the next run reads their state
+- [#427](https://github.com/areed145/relay/issues/427) The automatic review quits while its own helpers are still running
+- [#438](https://github.com/areed145/relay/issues/438) Lessons and lists still show a retired thing by its bare id
+- [#441](https://github.com/areed145/relay/issues/441) The oilfield and gaps pages still list rules and roles per site as a gap
+- [#448](https://github.com/areed145/relay/issues/448) A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day
+- [conn#116](https://github.com/areed145/conn/issues/116) Conn's lake config leaves out Seer, and the lake's script patches it in by its text
+- [dispatch#95](https://github.com/areed145/dispatch/issues/95) A second process that writes can hold up a site's Dispatch while the hub reads
 - [helm#47](https://github.com/areed145/helm/issues/47) A policy can limit who may hold a command where stopping does harm
 
 <!-- backlog:end -->
@@ -340,3 +392,9 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 Playbooks (step 5) are on at the lake. Control from Conn (step 7), Seer's investigations (step 8), and decision records and reviews (step 9)
 are built and not installed: see
 [Where each piece stands](#where-each-piece-stands).
+
+## Beside the homes
+
+Two synthetic projects, an oilfield and an airport, will run on the same pieces as the homes, with an upset at each about once a week. Keeping the projects
+apart comes first, because today an alarm at one would ring the phones of all three. [Three projects, one Ops OS](projects.md) has the plan and its order. Nothing of
+it is installed.

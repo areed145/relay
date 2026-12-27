@@ -91,6 +91,11 @@ PHASES = [
         "Shared foundations",
         "Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy",
     ),
+    Phase(
+        "Three projects, one Ops OS",
+        "A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site "
+        "every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed",
+    ),
 ]
 
 
