@@ -76,6 +76,8 @@ What a relation means follows from the class at each end, whatever a namespace c
 | equipment | equipment | part of | a fridge's compressor | a unit of the compression station |
 | anything | group | in the group | | a well on a route |
 
+Lattice's *part* is wider than *part of* here: it is whatever is retired along with a thing, and at the houses that is the readings of a device.
+
 A relation with `impact` says besides which one's failure reaches the other: `powered_by`, `lift_gas_from`. In a new ontology give each
 meaning a relation of its own, so that `impact` on *part of* doesn't also say that one failed well takes down its field.
 
