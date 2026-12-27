@@ -53,6 +53,9 @@ Any other kind can still be a page of its own, sent to ``everyone``, with the ro
           message: "Last heard {last_seen}"
           link: "https://conn.lake.home/m/#/"
 
+A message whose payload says ``exercise: true`` is about a project that isn't real. It goes only to the people it names, by ways
+that are theirs, and never to ``everyone``: when they have none, it is left out, and the log says so.
+
 Templates name the payload's top-level fields and ``site``, ``kind``, ``event``, ``correlation`` and ``entity``; such a
 page is tagged with the message's correlation.
 
@@ -239,7 +242,7 @@ class NotifyBridge(Bridge):
             ways.append(way)
         return ways
 
-    def chosen(self, who: str, kept: Any) -> list[Way]:
+    def chosen(self, who: str, kept: Any, *, exercise: bool = False) -> list[Way]:
         """The ways a page to someone who chose their own goes. What they chose at the hub may need the hub, or the internet, and
         the site may have neither: then the site's own ways for them are tried too, or everyone's. One they keep for when nobody
         answered is among those, if the site has it for every page."""
@@ -248,7 +251,7 @@ class NotifyBridge(Bridge):
             had = {(w.channel, w.address) for w in ways if w.when != "unanswered"}
             ways += [
                 Way(w.channel, w.address, "unanswered" if w.when == "unanswered" else "failed")
-                for w in self.people.get(who) or self.everyone
+                for w in self.people.get(who) or ([] if exercise else self.everyone)
                 if (w.channel, w.address) not in had
             ]
         return ways
@@ -265,9 +268,8 @@ class NotifyBridge(Bridge):
                 out += self._addressed(env, values)
                 continue
             link_template = r.link or self.options.get("link") or ""
-            out.append(
-                Page(fill(r.title, values), fill(r.message, values), fill(str(link_template), values), env.correlation or env.id)
-            )
+            title, message, link = fill(r.title, values), fill(r.message, values), fill(str(link_template), values)
+            out.append(Page(title, message, link, env.correlation or env.id, exercise=bool(values.get("exercise"))))
         return out
 
     def _addressed(self, env: Envelope, values: dict[str, Any]) -> list[Page]:
@@ -289,23 +291,24 @@ class NotifyBridge(Bridge):
                 unanswered=values.get("reason") in ("unanswered", "overdue"),
                 update=env.subject.event == "updated",
                 cleared=env.subject.event == "cleared",
+                exercise=bool(values.get("exercise")),
             )
             for person in to
         ]
 
     # -- getting it there ------------------------------------------------------------------------------------------
-    async def own(self, who: str) -> list[Way]:
+    async def own(self, who: str, *, exercise: bool = False) -> list[Way]:
         """The ways someone chose for themselves, or none. A store that fails or hangs holds up a page for a second at most,
         and the next not at all: it goes by what was last read. Raises when nothing ever was and there is no other way."""
         if self.store is None or not who:
             return []
         await self._read_own()
         if self._own is None:
-            if self.people.get(who) or self.everyone:
+            if self.people.get(who) or (self.everyone and not exercise):
                 return []
             raise Undelivered(f"can't read how {who} chose to be reached yet")  # so the page is tried again
         row = self._own.get(who)
-        return self.chosen(who, row.ways) if row else []
+        return self.chosen(who, row.ways, exercise=exercise) if row else []
 
     async def _read_own(self) -> None:
         if self.store is None:
@@ -342,11 +345,15 @@ class NotifyBridge(Bridge):
                 self._own = {**self._own, row.person: row}
 
     def _now(self, page: Page, own: list[Way] | None) -> list[Way]:
-        return own or self.people.get(page.to) or self.everyone
+        return own or self.people.get(page.to) or ([] if page.exercise else self.everyone)
 
     def ways(self, page: Page, own: list[Way] | None = None) -> list[Way]:
-        """The ways to a page's person, or everyone's when it names nobody we know, that this page may go."""
+        """The ways to a page's person, or everyone's when it names nobody we know, that this page may go. An exercise's page to
+        somebody made up has none, which is no fault."""
         found = self._now(page, own)
+        if not found and page.exercise:
+            self.log.info("exercise page %r to %s: left out, as it has nobody here to reach", page.title, page.to or "everyone")
+            return []
         if not found:
             where = "people" if self.options.get("channels") else "target.phones"
             raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's {where}")
@@ -384,7 +391,7 @@ class NotifyBridge(Bridge):
                 _trim(self._went, TAGS_KEPT)
             took = True
 
-        own = await self.own(page.to)
+        own = await self.own(page.to, exercise=page.exercise)
         now = {(w.channel, w.address) for w in self._now(page, own)}
         ways = [w for w in self.ways(page, own) if self.channels[w.channel].shows(page)]
         for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):

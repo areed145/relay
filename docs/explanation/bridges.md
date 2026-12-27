@@ -270,13 +270,14 @@ each person, on one or more channels ([decision 10](decisions/0010-a-person-has-
 | `priority` | How loudly it rings, where the channel can |
 | `reason` | `unanswered` and `overdue` also go the ways marked `when: unanswered` |
 | `quiet`, `withdraw` | No sound, or take the page away, where the channel can |
+| `exercise` | It is about a [project that isn't real](../how-to/onboard-a-site.md#a-site-that-isnt-real). It goes only to the people in `to`, by their own ways: someone with none gets nothing, and it is neither sent to `everyone` nor a dead letter |
 | `at`, `final` | When it was decided, and whether it ends its tag. A page retried, or delivered more than `late_after_s` (30) after `at`, is dropped for a person whom a later message rings about the same tag, or when a later one ends it |
 
 One way that fails holds up no other: every one is tried, and a retry goes only to those that failed.
 
 A route without `page: true` makes a page out of any message, for `everyone`, with its own `when`,
 `title`, `message` and `link` templates. They name the payload's top-level fields and `site`, `kind`, `event`,
-`correlation` and `entity`. Sending a notification is delivery; calling any other Home Assistant service is control,
+`correlation` and `entity`. A message whose payload says `exercise: true` makes no page here. Sending a notification is delivery; calling any other Home Assistant service is control,
 and belongs to Helm.
 
 Routes can be changed, split, merged or put in another order. After the restart, a page that was waiting still goes out

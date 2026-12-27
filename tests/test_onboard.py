@@ -131,6 +131,16 @@ def test_dispatch_and_helm_hear_which_project_the_site_is_part_of(folder: Path) 
     assert p.sent["dispatch"]["namespace"] == p.sent["helm"]["namespace"] == "airfield"
 
 
+def test_a_site_that_isnt_real_is_said_to_be_an_exercise(folder: Path) -> None:
+    p = Pieces()
+    _at(folder, p).run()
+    assert not {"exercise", "taking_part"} & {*p.sent["dispatch"], *p.sent["helm"]}, "a real site says nothing"
+    _edit(folder / "site.yaml", exercise=True, taking_part=["ana"])
+    _at(folder, p).run()
+    assert p.sent["dispatch"]["exercise"] is True and p.sent["dispatch"]["taking_part"] == ["ana"]
+    assert p.sent["helm"]["exercise"] is True and "taking_part" not in p.sent["helm"]
+
+
 def test_a_second_run_adds_no_lesson_twice_and_changes_an_edited_one(folder: Path) -> None:
     p = Pieces()
     _at(folder, p).run()
@@ -203,6 +213,10 @@ def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:
         ("{site: a, lattice: {namespace: x}, sigint: {alarms: x}}", "sigint takes assets, alarms, and needs assets"),
         ("{site: a, lattice: {namespace: x, register: r}}", "needs its ontology"),
         ("{site: a, dispatch: {file: x}}", "must name a file"),
+        ("{site: a, lattice: {namespace: x}, exercise: sure}", "true or false"),
+        ("{site: a, lattice: {namespace: x}, taking_part: [ana]}", "say exercise: true"),
+        ("{site: a, lattice: {namespace: x}, exercise: true, taking_part: ana}", "a list of people"),
+        ("{site: a, exercise: true}", "a namespace of its own"),
     ],
 )
 def test_a_site_file_that_cant_work_is_refused(tmp_path: Path, spec: str, why: str) -> None:

@@ -99,6 +99,34 @@ async def test_someone_without_a_phone_is_a_dead_letter_not_a_silence() -> None:
     assert [s for s, _ in got] == ["house"]
 
 
+async def test_an_exercise_never_reaches_someone_it_doesnt_name() -> None:
+    got: list[Any] = []
+    shared = bridge(got, target=HA | {"services": ["house"]})
+    await shared.handle(page(to=["sim_ana"], exercise=True))
+    assert got == [], "somebody made up has no phone, and the house's isn't theirs"
+    await shared.handle(page(to=["sim_ana", "kate"], exercise=True))
+    assert [s for s, _ in got] == ["kates_phone"], "a real person who plays has theirs"
+    await bridge(got).handle(page(to=["sim_ana"], exercise=True))  # nor is it a dead letter
+    assert len(got) == 1
+
+
+async def test_what_someone_chose_at_the_hub_has_nobody_elses_phone_behind_it_in_an_exercise() -> None:
+    b = bridge([], target=HA | {"services": ["house"]}, from_hub=["homeassistant"])
+    kept = [{"channel": "homeassistant", "address": "anas_phone", "when": "always"}]
+    assert [w.address for w in b.chosen("ana", kept)] == ["anas_phone", "house"]
+    assert [w.address for w in b.chosen("ana", kept, exercise=True)] == ["anas_phone"]
+
+
+async def test_a_message_from_an_exercise_is_no_page_for_everyone() -> None:
+    got: list[Any] = []
+    b = bridge(got, target=HA | {"services": ["house"]}, routes=[{"match": "work.*.case.opened", "title": "{title}"}])
+    opened = page(title="Glide slope out").model_copy(update={"kind": "work.case.opened"})
+    await b.handle(opened.model_copy(update={"id": "e2", "data": opened.data | {"exercise": True}}))
+    assert got == []
+    await b.handle(opened)
+    assert [s for s, _ in got] == ["house"]
+
+
 async def test_one_bad_phone_silences_nobody_and_a_retry_rings_only_who_was_missed() -> None:
     got: list[str] = []
     down = {"adams_phone"}
