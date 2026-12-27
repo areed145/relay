@@ -178,7 +178,17 @@ Each webhook is served at `POST /hooks/<name>` and turns a body into one envelop
   ref: commonLabels.entity          # dotted path to a name to resolve into Lattice ids
 ```
 
-A body that is already a Relay CloudEvent is taken as it is.
+Relay doesn't start when the variable in `token_env` isn't set. A webhook with neither `token_env` nor `token` takes a body from
+anyone who can reach the node.
+
+Another system can send ready-made envelopes, as Relay CloudEvents, if the webhook names their kinds. They keep the kind and the
+service they say, so name only kinds that whoever holds the token may publish:
+
+```yaml
+  cloudevents: [scada.tag.changed, "plc.*"]   # default: none
+```
+
+Any other ready-made envelope is refused with 422.
 
 ## Historian
 
