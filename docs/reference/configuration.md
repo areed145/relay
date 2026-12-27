@@ -103,7 +103,7 @@ bridges:
 
 | Variable | Sets |
 |---|---|
-| `RELAY_CONFIG` | The config file |
+| `RELAY_CONFIG` | The config file. Relay doesn't start when it isn't there; leave it empty to run without one |
 | `RELAY_SITE`, `RELAY_SERVICE`, `RELAY_STORE` | `site`, `service`, `store` |
 | `RELAY_NATS_URL` | `nats.servers`, comma-separated |
 | `RELAY_NATS_USER`, `RELAY_NATS_PASSWORD`, `RELAY_NATS_CREDS` | NATS credentials, for `relay serve` and every command that connects |
