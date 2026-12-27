@@ -21,7 +21,7 @@ rings the wrong person, the wrong thing gets done.
         otherwise: [{hand: calibrate}]         # and what they then do, besides declining it
         does: [{decide: Overload}, {hand: reset}, {ask: pump.start}]
 
-``{thing}`` is what the case is about. A step can name another with ``on``, or several.
+``{thing}`` is what the case is about. A step can name another with ``at``, or several.
 
 Everything they do goes through Conn as themselves, so a real person can take any place at any time.
 """
@@ -115,6 +115,9 @@ class Crew:
     def __init__(self, raw: dict[str, Any], world: World, pieces: Pieces, seed: str) -> None:
         self.people: dict[str, dict[str, Any]] = raw["people"]
         self.knows: list[dict[str, Any]] = raw["knows"]
+        for step in (s for k in self.knows for s in [*k["does"], *(k.get("otherwise") or [])]):
+            if unknown := set(step) - {"decide", "hand", "ask", "at"}:  # YAML reads ``on`` as true, for one
+                raise ValueError(f"crew.yaml: a step has {unknown}, and takes decide, hand or ask, and at")
         self.habits: dict[str, Any] = raw["habits"]
         self.world, self.pieces, self.seed = world, pieces, seed
         self.jobs: list[Job] = []
@@ -220,12 +223,12 @@ class Crew:
             self._note(now, who, f"accepted '{case['title']}'", case=job["ref"], as_taught=right, lost=means is None)
             todo = means["does"] if means else []
         if todo:
-            steps = [s | {"on": on} for s in todo for on in self._things(s.get("on", "{thing}"), thing)]
+            steps = [s | {"at": at} for s in todo for at in self._things(s.get("at", "{thing}"), thing)]
             self.jobs.append({"do": "work", "who": who, "ref": job["ref"], "steps": steps, "due": now + self._takes("works")})
 
     @staticmethod
-    def _things(on: str | list[str], thing: str) -> list[str]:
-        return [t.replace("{thing}", thing) for t in ([on] if isinstance(on, str) else on)]
+    def _things(at: str | list[str], thing: str) -> list[str]:
+        return [t.replace("{thing}", thing) for t in ([at] if isinstance(at, str) else at)]
 
     def _work(self, job: Job, now: float) -> None:
         """The next thing they do about a case. Once somebody else has the case, it is theirs to do."""
@@ -245,10 +248,10 @@ class Crew:
                 self._note(now, who, f"decided: {step['decide']}", case=job["ref"])
         elif "hand" in step:
             try:
-                self.world.hand(step["hand"], step["on"])
-                self._note(now, who, f"did by hand: {step['hand']} at {step['on']}", case=job["ref"])
+                self.world.hand(step["hand"], step["at"])
+                self._note(now, who, f"did by hand: {step['hand']} at {step['at']}", case=job["ref"])
             except Refused as e:
-                self._note(now, who, f"couldn't {step['hand']} at {step['on']}: {e}", case=job["ref"], refused=True)
+                self._note(now, who, f"couldn't {step['hand']} at {step['at']}: {e}", case=job["ref"], refused=True)
         elif "ask" in step:
             if not self._asked(job, step, now):
                 return
@@ -258,12 +261,12 @@ class Crew:
 
     def _asked(self, job: Job, step: dict[str, Any], now: float) -> bool:
         """Ask Helm, then wait for what comes of it. True once there is nothing more to wait for."""
-        who, what = job["who"], f"{step['ask']} {step['on']}"
+        who, what = job["who"], f"{step['ask']} {step['at']}"
         if "command" not in step:
-            entity, had = self.pieces.entity(step["on"]), step.get("had", [])
+            entity, had = self.pieces.entity(step["at"]), step.get("had", [])
             made = self.pieces.asked(entity, step["ask"], job["ref"], had)  # it may have got there without an answer
             if made is None:
-                fields = {"action": step["ask"], "case_id": job["ref"], "reason": f"{step['on']} is ready for it"}
+                fields = {"action": step["ask"], "case_id": job["ref"], "reason": f"{step['at']} is ready for it"}
                 made = self.pieces.act("request_command", entity, who, **fields)
             self._note(now, who, f"asked for {what}", case=job["ref"], command=made["id"])
             step = step | {"command": made["id"], "had": [*had, made["id"]]}

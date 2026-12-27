@@ -12,7 +12,7 @@ habits:
   wrong: {chance: 0.04}
 knows:
   - says: the power
-    does: [{decide: The power}, {ask: pump.start, on: [W-1, W-2, TP-1]}]
+    does: [{decide: The power}, {ask: pump.start, at: [W-1, W-2, TP-1]}]
   - says: transfer pump
     does: [{decide: The transfer pump}, {hand: clear}, {ask: pump.start}]
   - says: pump stopped

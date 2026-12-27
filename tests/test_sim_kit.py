@@ -523,3 +523,26 @@ def test_a_command_that_got_there_without_an_answer_isnt_asked_for_twice() -> No
     lives(c, 60)
     assert [action for _, action, _ in fake.did].count("request_command") == 1
     assert [d["command"] for d in c.did if "command" in d] == ["cmd1"]
+
+
+def test_a_step_can_be_at_other_things_than_the_case_is_about() -> None:
+    asked: list[str] = []
+
+    class Each(Fake):
+        def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+            if action == "request_command":
+                asked.append(target)
+                self.command = {"id": f"cmd{len(asked)}", "state": "succeeded"}
+            return super().act(action, target, viewer, **fields)
+
+    fake = Each("PWR: the power is out", "PWR")
+    c = crew(world(), fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 90)
+    assert asked == ["lt-W-1", "lt-W-2", "lt-TP-1"]
+
+
+def test_a_step_with_a_word_it_doesnt_know_is_refused() -> None:
+    raw = {"people": {}, "habits": {}, "knows": yaml.safe_load("[{says: x, does: [{ask: pump.start, on: W-1}]}]")}
+    with pytest.raises(ValueError, match="takes decide, hand or ask"):
+        Crew(raw, world(), Fake("x", "W-1"), "1")
