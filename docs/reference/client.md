@@ -43,6 +43,9 @@ envs = await relay.replay("ha.hewie.state.changed", since=yesterday, limit=500)
 a restart. A handler that raises is retried with backoff; after `max_deliver` tries (default 5) the message goes to
 dead letters with the error. Raise `relay.Reject` for a message that will never succeed, to skip the retries.
 
+`replay` gives everything this node's site had published when you asked, up to `limit`. When it can't, such as just after NATS started,
+it raises `RelayError`, and doesn't answer with a part.
+
 `subscribe` on `>` leaves out requests and their answers, which are between two services. `rpc.>` has the requests.
 
 Messages are handled one after another. With `apart`, a function that names each message, those with different names are

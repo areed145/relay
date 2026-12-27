@@ -65,6 +65,37 @@ async def test_publish_checks_schema_before_sending(nats_server: Server, registr
         assert [e.id for e in stored] == [env.id]
 
 
+async def test_a_replay_waits_for_the_domains_stream_to_have_what_the_sites_own_has(
+    nats_server: Server, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """NATS starts to copy from the site's stream a tenth of a second or more after the streams are made (#295)."""
+    async with await node(nats_server, registry) as relay:
+        sent = [await relay.publish("demo.reading.taken", {"sensor": "t1", "value": float(i), "unit": "C"}) for i in range(400)]
+        demo = (await relay.js.stream_info("RELAY_DEMO")).config
+
+        async def fresh() -> None:
+            await relay.js.delete_stream("RELAY_DEMO")
+            await relay.js.add_stream(demo)
+
+        await fresh()
+        assert [e.id for e in await relay.replay("demo.>", limit=1000)] == [e.id for e in sent]
+
+        await fresh()
+        monkeypatch.setattr("relay.client.GATHER_S", 0)
+        with pytest.raises(RelayError, match="ask again"):  # rather than a part of it
+            await relay.replay("demo.>")
+
+        # A domain that keeps messages for less long than the site does has nothing to wait for.
+        monkeypatch.setattr("relay.client.GATHER_S", 0.4)
+        await eventually(lambda: _holds(relay, 400))
+        await relay.js.purge_stream("RELAY_DEMO")
+        assert await relay.replay("demo.>") == []
+
+
+async def _holds(relay: Relay, n: int) -> bool:
+    return (await relay.js.stream_info("RELAY_DEMO")).state.messages == n
+
+
 async def test_live_subscribe(nats_server: Server, registry: Registry) -> None:
     async with await node(nats_server, registry) as relay:
         got: list[Envelope] = []
