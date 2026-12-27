@@ -492,17 +492,17 @@ def _read(path: Path) -> dict[str, Any]:
     raise ConfigError(f"{path}: this isn't valid YAML{at}" if raw is None else f"{path}: this should be a mapping of settings")
 
 
-def _check_token(http: Any) -> None:
+def _check_token(of: Any, at: str) -> None:
     """A token whose variable is unset or empty is an error: left as written, or empty, it would let anyone in.
 
-    ``RELAY_TOKEN`` wins over the file, so with it set the file's token isn't used. ``${VAR:-}`` asks for no token.
+    ``${VAR:-}`` asks for no token.
     """
-    token = http.get("token") if isinstance(http, dict) else None
-    if not isinstance(token, str) or os.environ.get("RELAY_TOKEN"):
+    token = of.get("token") if isinstance(of, dict) else None
+    if not isinstance(token, str):
         return
     for m in _ENV_REF.finditer(token):
         if m.group(2) is None and not os.environ.get(m.group(1)):
-            raise ConfigError(f"http.token is {m.group(0)}, and that variable isn't set")
+            raise ConfigError(f"{at} is {m.group(0)}, and that variable isn't set")
 
 
 def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
@@ -511,7 +511,12 @@ def load_config(path: str | Path | None = None, **overrides: Any) -> Config:
     raw: dict[str, Any] = {}
     if path and Path(path).exists():
         raw = _read(Path(path))
-        _check_token(raw.get("http"))
+        if not os.environ.get("RELAY_TOKEN"):  # it wins over the file, whose token isn't used then
+            _check_token(raw.get("http"), "http.token")
+        bridges = raw.get("bridges")
+        for b in bridges if isinstance(bridges, list) else []:
+            if isinstance(b, dict) and b.get("type") == "webhook" and b.get("enabled", True):
+                _check_token(b, f"the token of webhook {b.get('name')}")
         raw = expand_env(raw)
     for var, keys in ENV.items():
         if var in os.environ:
