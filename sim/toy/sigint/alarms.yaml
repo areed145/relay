@@ -1,0 +1,42 @@
+# The toy field's alarm records.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: toy-power
+    match: {monitor: "limits:volts", asset: "toy-pwr"}
+    summary: "{name}: the power is out"
+    cause: A dip or an outage on the utility's side
+    consequence: Every pump drops out, and none starts again by itself
+    severity: severe
+    response: Once the power is back, start each pump through Helm
+    respond_within: 30min
+  - id: toy-transfer
+    match: {monitor: "limits:fault", asset: "toy-tp-1"}
+    summary: "{name}: the transfer pump has a fault"
+    cause: It is blocked, or lost its power
+    consequence: The tank fills, and the wells are shut in
+    severity: severe
+    response: Clear it, then start it through Helm
+    respond_within: 30min
+  - id: toy-tank
+    match: {monitor: "limits:level", asset: "toy-tank"}
+    summary: "{name} is filling up"
+    consequence: The wells are shut in when it is full
+    severity: major
+    response: See why the transfer pump doesn't empty it
+    respond_within: 30min
+  - id: toy-well-stopped
+    match: {monitor: "limits:running", asset: "toy-*"}
+    summary: "{name}: the pump stopped"
+    cause: Its overload tripped, it lost power, or the tank is full
+    consequence: The well makes nothing
+    severity: major
+    response: Reset the overload, then start it through Helm
+    respond_within: 1h
+  - id: toy-pressure
+    match: {monitor: conditions, asset: "toy-w-*-pressure"}
+    summary: "{name}: the tubing pressure is low"
+    cause: The tubing leaks, or the gauge is wrong
+    consequence: The well may not be flowing
+    severity: minor
+    response: Compare it with the flow
+    respond_within: 2h

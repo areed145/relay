@@ -1,0 +1,10 @@
+# The toy field's test setup: what sim/kit/stand.py starts. The pieces are at a hub of their own, and the site has a small Relay, as Hewie has.
+site: ops
+ports: {nats: 4232, lattice: 8695, relay: 8696, dispatch: 8700, helm: 8702, sigint: 8706, conn: 8710, pager: 8723}
+historian: 8786
+leaf:
+  site: toyfield
+  nats: 4233
+  relay: 8697
+  hub_leafnodes: 7432
+  link: 7433

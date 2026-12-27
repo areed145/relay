@@ -1,0 +1,53 @@
+# What the toy field adds to Dispatch.
+roles:
+  ana: [operator]
+  ben: [operator]
+  sam: [supervisor]
+  rae: [supervisor]
+on_call:
+  rotas:
+    operator:
+      - {people: [ana], starts: "06:00", ends: "18:00"}
+      - {people: [ben], starts: "18:00", ends: "06:00"}
+    supervisor:
+      - {people: [sam], starts: "06:00", ends: "18:00"}
+      - {people: [rae], starts: "18:00", ends: "06:00"}
+paging:
+  escalation:
+    operator: [{to: operator}, {to: supervisor, after: 15m}]
+  events:
+    - name: toy-approvals
+      match: control.*.command.requested
+      when: {data.state: pending}
+      answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
+      ref: data.command_id
+      to: supervisor
+      about: command
+      title: "Approve a command at {site}"
+      message: "{data[action]} on {thing}"
+processes:
+  toy-alarm:
+    description: Triage an alarm, say what is wrong, put it right, and close when it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: operator, sla: 30m, escalate_to: supervisor}
+      - name: look
+        title: What is wrong?
+        sla: 1h
+        escalate_to: supervisor
+        decision: {options: ["The pump's overload", The transfer pump, The power, Something else]}
+      - {name: respond, title: Put it right, sla: 4h, escalate_to: supervisor}
+triggers:
+  - name: toy-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: toy-alarm
+    triage: true
+    feedback: data.alert_id
+    group_by: data.root_entity
+    window: 8h
+    impact: {depth: 6}
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

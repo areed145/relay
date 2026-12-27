@@ -1,0 +1,108 @@
+"""What goes wrong at a synthetic site, when, and the answer key.
+
+``upsets.yaml`` in the site's folder lists what can go wrong. One comes in each week, at a time that follows from the seed, and
+no two weeks bring the same one until each has had its turn::
+
+    upsets:
+      - name: overload
+        says: A pump stops on overload             # for the review, afterwards
+        does: overload                             # the world's own name for it
+        thing: [W-1, W-2]                          # one of these; {thing} below is the one it was
+        how: {minutes: [3, 8]}                     # anything else the world takes: a whole number from a range
+        key:
+          about: ["{thing}"]                       # the case has to name one of these
+          within: 15m                              # from when it goes wrong to the case
+          who: operator                            # the role whose holder has to answer
+          first: Overload                          # the first thing they decide, or ``decline`` for a false alarm
+          commands: [{pump.start: "{thing}"}]      # all of these, and nothing else
+          recovered: 3h                            # from when it goes wrong until all is well
+
+The key stays here, with the simulator. No piece is ever sent it, and it isn't in the simulator's log until the upset is over.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+WEEK = 7 * 86400
+APART = 12 * 3600  # an upset is at least this long after the start of its week, so that the last one is over
+UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+
+
+def seconds(text: str | int | float) -> float:
+    """``90s``, ``15m``, ``3h`` or ``2d``."""
+    if isinstance(text, int | float):
+        return float(text)
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([smhd])", text.strip())
+    if not m:
+        raise ValueError(f"{text!r} isn't a time such as 15m or 3h")
+    return float(m[1]) * UNITS[m[2]]
+
+
+@dataclass(frozen=True)
+class Key:
+    about: tuple[str, ...]
+    within: float
+    who: str
+    first: str
+    commands: tuple[tuple[str, str], ...]  # action, thing
+    recovered: float
+
+
+@dataclass(frozen=True)
+class Upset:
+    n: int  # the week it is for, from 0
+    seed: str  # what it came from: the same one gives the same upset
+    name: str
+    says: str
+    does: str
+    thing: str
+    how: dict[str, Any]
+    at: float
+    key: Key
+
+    @property
+    def deadline(self) -> float:
+        """When it is scored even if it isn't over."""
+        return self.at + self.key.recovered + 2 * 3600
+
+
+class Upsets:
+    def __init__(self, raw: list[dict[str, Any]], seed: str, start: float) -> None:
+        if not raw:
+            raise ValueError("a site needs at least one upset")
+        self.raw, self.seed, self.start = raw, seed, start
+
+    @classmethod
+    def read(cls, folder: Path, seed: str, start: float) -> Upsets:
+        return cls(yaml.safe_load((folder / "upsets.yaml").read_text())["upsets"], seed, start)
+
+    def __getitem__(self, n: int) -> Upset:
+        """The upset of week ``n``. It follows from the seed and the list alone, not from the ones before it."""
+        turn, place = divmod(n, len(self.raw))
+        deck = list(range(len(self.raw)))
+        random.Random(f"{self.seed}/turn/{turn}").shuffle(deck)
+        raw, rng = self.raw[deck[place]], random.Random(f"{self.seed}/{n}")
+        at = self.start + n * WEEK + rng.uniform(APART, WEEK)
+        thing = rng.choice(raw["thing"]) if isinstance(raw["thing"], list) else raw["thing"]
+        how = {k: rng.randint(*v) if isinstance(v, list) else v for k, v in (raw.get("how") or {}).items()}
+
+        def fill(text: str) -> str:
+            return text.replace("{thing}", thing)
+
+        k = raw["key"]
+        key = Key(
+            about=tuple(map(fill, k["about"])),
+            within=seconds(k["within"]),
+            who=k["who"],
+            first=k["first"],
+            commands=tuple((a, fill(t)) for c in k.get("commands") or [] for a, t in c.items()),
+            recovered=seconds(k["recovered"]),
+        )
+        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key)

@@ -1,0 +1,30 @@
+# The toy field's things. impact: upstream says that a failure of what the relation points at reaches the thing that points.
+label: Toy field
+description: Two pumped wells, their tank, its transfer pump, the power, and the readings on each.
+strict: true
+kinds:
+  site:   {label: Field}
+  supply: {label: Power supply}
+  tank:   {label: Tank}
+  pump:   {label: Pump}
+  well:   {label: Well}
+  tag:    {label: Reading}
+relations:
+  part_of:    {label: Part of, from: [tag, supply, tank, pump, well], to: [supply, tank, pump, well, site]}
+  powered_by: {label: Powered by, from: [pump, well], to: [supply], impact: upstream}
+  emptied_by: {label: Emptied by, from: [tank], to: [pump], impact: upstream}
+  flows_to:   {label: Flows to, description: The tank this well is shut in for when it is full, from: [well], to: [tank], impact: upstream}
+identifiers:
+  element: {match: exact, unique: true}       # toyfield/W-1
+  site:    {match: exact, unique: true}       # toyfield
+  tag:     {match: exact, unique: true}       # W-1.flow
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:    {parents: [supply, tank, pump, well], required: true}
+      supply: {parents: [site], required: true}
+      tank:   {parents: [site], required: true}
+      pump:   {parents: [site], required: true}
+      well:   {parents: [site], required: true}

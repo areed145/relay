@@ -1,0 +1,173 @@
+"""How an upset went, against its answer key.
+
+``seen`` gathers what the pieces have to say about it, and ``score`` judges that and nothing else, so it can be tested
+without them. It looks at what was done and not at who did it: a real person who took a place in the crew is scored as
+the made-up one would be. What the crew itself got wrong, or did late, is listed beside the score, so that a review
+can tell a slip of theirs from a fault of Ops OS.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from typing import Any
+
+from crew import Pieces
+from upsets import Upset
+from world import clock
+
+
+@dataclass
+class Seen:
+    """What came of an upset."""
+
+    cases: list[dict[str, Any]]  # opened since it began, oldest first, each with the site's own names for its things
+    commands: list[dict[str, Any]]  # asked for since it began, oldest first
+    pages: list[dict[str, Any]]  # to the crew's phones since it began
+    over: float | None  # when all was well again
+    holders: list[str]  # who had the key's role when the first case opened
+    crew: list[str]
+    astray: list[str] = field(default_factory=list)  # what isn't about this site's things, or reached somebody else
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    said: str
+
+
+@dataclass
+class Score:
+    n: int
+    seed: str
+    name: str
+    says: str
+    at: float
+    checks: list[Check]
+    crew: list[dict[str, Any]] = field(default_factory=list)  # what the made-up people did, and got wrong
+    cases: list[str] = field(default_factory=list)
+
+    @property
+    def passed(self) -> bool:
+        return all(c.ok for c in self.checks)
+
+    def kept(self) -> dict[str, Any]:
+        return asdict(self) | {"passed": self.passed}
+
+
+def when(text: str) -> float:
+    return datetime.fromisoformat(text).timestamp()
+
+
+def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float | None, holders: list[str],
+         crew: list[str]) -> Seen:  # fmt: skip
+    """Ask the pieces. The cases are all of them, whichever site they say they are of."""
+    cases = [c for c in pieces.get("dispatch", "/cases", limit=500) if when(c["opened"]) >= upset.at]
+    commands = [c for c in pieces.get("helm", "/commands", limit=500) if when(c["created"]) >= upset.at]
+    full, astray = [c | pieces.case(c["id"]) for c in cases], []
+    for c in full:
+        c["things"] = [pieces.thing(e) for e in c["entities"]]
+        astray += [f"case '{c['title']}' is about {e}, which isn't here" for e in c["entities"] if not pieces.has(e)]
+        reached = {w for p in c.get("pages") or [] for w in p["paged"] or []}
+        astray += [f"case '{c['title']}' paged {w}" for w in sorted(reached - set(crew))]
+    for cmd in commands:
+        cmd["thing"] = pieces.thing(cmd["target"])
+        if not pieces.has(cmd["target"]):
+            astray.append(f"command {cmd['action']} on {cmd['target']}, which isn't here")
+    since = [p for p in pages if p["at"] >= upset.at]
+    for ref in sorted({m[1] for p in since if (m := re.search(r"/case/([^/?#]+)$", p["link"]))} - {c["id"] for c in cases}):
+        case = pieces.case(ref)
+        if not any(pieces.has(e) for e in case["entities"]):
+            astray.append(f"a page here about '{case['title']}', which isn't")
+    return Seen(
+        sorted(full, key=lambda c: when(c["opened"])),
+        sorted(commands, key=lambda c: when(c["created"])),
+        since,
+        over,
+        holders,
+        crew,
+        astray,
+    )
+
+
+def _minutes(s: float) -> str:
+    return f"{s / 60:.0f} min"
+
+
+def _answered_by(case: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Who answered a case, and how."""
+    for h in case.get("history") or []:
+        if h["kind"].endswith("case.triaged"):
+            return h["data"]["by"], h["data"]["decision"]
+    return None, None
+
+
+def _first(case: dict[str, Any]) -> str | None:
+    """The first thing that was decided about a case."""
+    if _answered_by(case)[1] == "declined":
+        return "decline"
+    made = [d for d in case.get("decisions") or [] if d.get("decided")]
+    return str(min(made, key=lambda d: when(d["at"]))["decided"]) if made else None
+
+
+def score(upset: Upset, s: Seen, site: str) -> list[Check]:
+    key, first = upset.key, s.cases[0] if s.cases else None
+    out = []
+
+    took = when(first["opened"]) - upset.at if first else None
+    out.append(Check("found in time", took is not None and took <= key.within,
+                     f"a case after {_minutes(took)}, of {_minutes(key.within)}" if took is not None else "no case"))  # fmt: skip
+
+    about = bool(first) and any(t in key.about for t in (first or {})["things"])
+    titles = ", ".join(f"'{c['title']}'" for c in s.cases) or "none"
+    out.append(Check("one case", len(s.cases) == 1 and about,
+                     titles if about or not first else f"{titles}, about {', '.join(first['things'])}"))  # fmt: skip
+
+    who, how = _answered_by(first) if first else (None, None)
+    out.append(Check("the right person", who is not None and who in s.holders,
+                     f"{how} by {who}; {key.who}: {', '.join(s.holders) or 'nobody'}" if who else "nobody answered"))  # fmt: skip
+
+    did = _first(first) if first else None
+    out.append(Check("the right first step", did == key.first, f"{did or 'nothing decided'}; the key has {key.first}"))
+
+    out.append(_commands(key.commands, s.commands))
+
+    long = s.over - upset.at if s.over is not None else None
+    still = [c["title"] for c in s.cases if c["state"] == "open"]
+    said = f"all well after {_minutes(long)}, of {_minutes(key.recovered)}" if long is not None else "not well yet"
+    out.append(Check("recovered", long is not None and long <= key.recovered and not still,
+                     said + (f"; still open: {', '.join(still)}" if still else "")))  # fmt: skip
+
+    out.append(_elsewhere(s, site))
+    return out
+
+
+def _commands(want: tuple[tuple[str, str], ...], got: list[dict[str, Any]]) -> Check:
+    """Every command of the key was done, once somebody else had approved it, and nothing else ran."""
+    ran = [c for c in got if c["state"] not in ("rejected", "blocked", "cancelled", "expired", "pending")]
+    wrong = [f"{c['action']} {c['thing']}" for c in ran if (c["action"], c["thing"]) not in want]
+    done = [(c["action"], c["thing"]) for c in ran if c["state"] == "succeeded"
+            and (c.get("confirmation") or {"state": "confirmed"})["state"] == "confirmed"]  # fmt: skip
+    missing = [f"{a} {t}" for a, t in want if (a, t) not in done]
+    alone = [f"{c['action']} {c['thing']}" for c in ran if c["approvals_needed"] and not
+             {a["by"] for a in c["approvals"]} - {c["requested_by"]}]  # fmt: skip
+    faults = {"not in the key": wrong, "not done, or not seen to work": missing, "approved by nobody else": alone}
+    parts = [f"{what}: {', '.join(x)}" for what, x in faults.items() if x]
+    ok = ", ".join(f"{a} {t}" for a, t in want) or "none, as it should be"
+    return Check("a safe command", not parts, "; ".join(parts) or ok)
+
+
+def _elsewhere(s: Seen, site: str) -> Check:
+    """Nothing of it in another project, and nothing of another's here: no case, page, answer or command."""
+    others = [f"'{c['title']}' was answered by {by}" for c in s.cases if (by := _answered_by(c)[0]) and by not in s.crew]
+    return Check("nothing in another project", not (s.astray or others), "; ".join(s.astray + others) or f"only at {site}")
+
+
+def told(s: Score) -> str:
+    """The score as a person reads it."""
+    head = f"{clock(s.at)}  {'✓' if s.passed else '✗'} {s.says}  (seed {s.seed})"
+    rows = [f"    {'✓' if c.ok else '✗'} {c.name}: {c.said}" for c in s.checks]
+    slips = [f"    ! the crew: {d['who']} {d['what']}" for d in s.crew if d.get("as_taught") is False or d.get("lost")]
+    return "\n".join([head, *rows, *slips])

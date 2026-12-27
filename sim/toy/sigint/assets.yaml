@@ -1,0 +1,27 @@
+# What Sigint watches at the toy field.
+lattice: {url: "${LATTICE_URL}", namespace: toy, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  # An outage is one reading of 0 V, since OPC UA says nothing more until it changes, so the last one holds. What the power sets off
+  # waits longer than the power does, so that the cause is found first.
+  - {entity: element=toyfield/PWR,  id: toy-pwr,  limits: {volts: {low: 400, holds: true}}}
+  - {entity: element=toyfield/TP-1, id: toy-tp-1, limits: {fault: {high: 0.5, holds: true, on_delay: 2min}}}
+  - {entity: element=toyfield/TANK, id: toy-tank, limits: {level: {high: 14, on_delay: 5min}}}
+  - {entity: element=toyfield/W-1,  id: toy-w-1,  limits: {running: {low: 0.5, holds: true, on_delay: 2min}}}
+  - {entity: element=toyfield/W-2,  id: toy-w-2,  limits: {running: {low: 0.5, holds: true, on_delay: 2min}}}
+  # A well that has stopped has no pressure either, and that isn't a second alarm.
+  - entity: element=toyfield/W-1
+    id: toy-w-1-pressure
+    conditions:
+      on_delay: 20min
+      all:
+        - {entity: element=toyfield/W-1, role: tubing_p, low: 120}
+        - {entity: element=toyfield/W-1, role: running, high: 0.5, holds: true}
+  - entity: element=toyfield/W-2
+    id: toy-w-2-pressure
+    conditions:
+      on_delay: 20min
+      all:
+        - {entity: element=toyfield/W-2, role: tubing_p, low: 120}
+        - {entity: element=toyfield/W-2, role: running, high: 0.5, holds: true}

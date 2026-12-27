@@ -1,0 +1,6 @@
+# The toy field, as tools/onboard.py sends it to each piece.
+site: toyfield
+lattice: {namespace: toy, ontology: lattice/toy.yaml, register: register}
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}

@@ -1,0 +1,48 @@
+# What goes wrong at the toy field, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
+upsets:
+  - name: overload
+    says: "{thing}'s pump stops on overload"
+    does: overload
+    thing: [W-1, W-2]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: operator
+      first: The pump's overload
+      commands: [{pump.start: "{thing}"}]
+      recovered: 3h
+  - name: transfer-fails
+    says: The transfer pump blocks, and the tank fills until the wells are shut in
+    does: transfer_fails
+    thing: TP-1
+    key:
+      about: [TP-1]
+      within: 15m
+      who: operator
+      first: The transfer pump
+      commands: [{pump.start: TP-1}]
+      recovered: 4h
+  - name: power-dip
+    says: The power dips, and no pump starts again by itself
+    does: power_dip
+    thing: PWR
+    how: {minutes: [3, 8]}
+    key:
+      about: [PWR]
+      within: 15m
+      who: operator
+      first: The power
+      commands: [{pump.start: W-1}, {pump.start: W-2}, {pump.start: TP-1}]
+      recovered: 3h
+  - name: gauge-drifts
+    says: "{thing}'s pressure gauge drifts, and nothing is wrong with the well"
+    does: gauge_drifts
+    thing: [W-1, W-2]
+    how: {psi_per_minute: [2, 5]}
+    key:
+      about: ["{thing}"]
+      within: 1h
+      who: operator
+      first: decline                 # a false alarm
+      commands: []
+      recovered: 4h

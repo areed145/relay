@@ -1,0 +1,118 @@
+"""A world: things that act on each other, a minute at a time, whether or not anyone is watching.
+
+A site gives its own ``World``, in ``world.py`` in its folder. The world knows nothing of Ops OS. It has readings, which a
+control system passes on; it takes orders, which only Helm sends; and it can be put right by hand by someone who is there.
+What goes wrong is one more cause in it, so what follows from that follows by itself.
+
+The same seed always gives the same world. What looks random is worked out from the seed and the time, never drawn from
+a shared source, so a world that was stopped, or run again from the start, goes on exactly as it would have.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import math
+import sys
+import zlib
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, ClassVar
+
+STEP = 60  # seconds in a step
+DAY = 86400
+Reading = float | bool
+
+
+class Refused(Exception):
+    """An order that the equipment doesn't take now, and why."""
+
+
+class World:
+    """What a site's world has to say for itself. ``state`` is all that it remembers, and has to fit in JSON."""
+
+    tags: ClassVar[dict[str, str]] = {}  # each reading, as ``<thing>.<what>``, and its unit; "" for one that is true or false
+    orders: ClassVar[dict[str, str]] = {}  # each action it takes from the control system, and the method that does it
+    by_hand: ClassVar[dict[str, str]] = {}  # each thing a person on site can do, and the method
+    upsets: ClassVar[dict[str, str]] = {}  # each thing that can go wrong, and the method
+
+    def __init__(self, seed: str, at: float) -> None:
+        self.seed = seed
+        self.at = at - at % STEP
+        self.state: dict[str, Any] = self.begin()
+
+    # what a site fills in -------------------------------------------------------------------------------------------
+    def begin(self) -> dict[str, Any]:
+        """How it all stands at the start."""
+        raise NotImplementedError
+
+    def step(self) -> None:
+        """One minute, up to ``self.at``."""
+        raise NotImplementedError
+
+    def readings(self) -> dict[str, Reading]:
+        """What the instruments say now, which isn't always how it is."""
+        raise NotImplementedError
+
+    def well(self) -> bool:
+        """Whether everything is as it should be, whatever the instruments say."""
+        raise NotImplementedError
+
+    # what the kit does with it --------------------------------------------------------------------------------------
+    def until(self, at: float) -> Iterator[tuple[float, dict[str, Reading]]]:
+        """Step up to ``at``, with the readings after each step."""
+        while self.at + STEP <= at:
+            self.at += STEP
+            self.step()
+            yield self.at, self.readings()
+
+    def _do(self, among: dict[str, str], what: str, thing: str, **params: Any) -> Any:
+        if what not in among:
+            raise Refused(f"nothing here does {what!r}")
+        do: Callable[..., Any] = getattr(self, among[what])
+        return do(thing, **params)
+
+    def order(self, action: str, thing: str, **params: Any) -> dict[str, Reading]:
+        """What the control system does when it is told to. Returns the readings that will show it, or raises ``Refused``."""
+        expected: dict[str, Reading] = self._do(self.orders, action, thing, **params)
+        return expected
+
+    def hand(self, what: str, thing: str) -> None:
+        self._do(self.by_hand, what, thing)
+
+    def go_wrong(self, what: str, thing: str, **how: Any) -> None:
+        self._do(self.upsets, what, thing, **how)
+
+    def noise(self, name: str, width: float = 1.0) -> float:
+        """Evenly between ``-width`` and ``width``: always the same for a name and a minute."""
+        return width * (zlib.crc32(f"{self.seed}/{name}/{int(self.at)}".encode()) / 2**31 - 1)
+
+    def daily(self, width: float = 1.0, peak: float = 15) -> float:
+        """A wave of a day, at its highest at ``peak`` hours UTC."""
+        return width * math.cos((self.at % DAY / 3600 - peak) / 24 * math.tau)
+
+    def kept(self) -> dict[str, Any]:
+        return {"seed": self.seed, "at": self.at, "state": self.state}
+
+    def restore(self, kept: dict[str, Any]) -> None:
+        self.seed, self.at, self.state = kept["seed"], kept["at"], kept["state"]
+
+
+def toward(now: float, target: float, minutes: float) -> float:
+    """One minute's move toward ``target``, most of the way there after ``minutes``."""
+    return now + (target - now) * (1 - math.exp(-1 / minutes))
+
+
+def load(folder: Path) -> type[World]:
+    """The world in a site's folder."""
+    spec = importlib.util.spec_from_file_location(f"world_{folder.name.replace('-', '_')}", folder / "world.py")
+    assert spec and spec.loader, folder
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    found: type[World] = mod.SITE
+    return found
+
+
+def clock(at: float) -> str:
+    return datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%d %H:%M")
