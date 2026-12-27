@@ -180,6 +180,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Claude review check no longer passes when nothing was reviewed (#371). It fails then, and warns when what was pushed after the last
+  review wasn't. It is in the kit, for the other pieces to take over.
 - `Relay.replay` and `GET /api/messages` no longer leave out this site's newest messages just after a stream or its server has started
   (#295). They wait for the domain's stream to have what the site's own stream has, and say so (a 503) when that, or the reading,
   takes over 5 seconds, where a slow server gave a part of it before.
