@@ -36,7 +36,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from nats.js import api as js_api
-from nats.js.errors import BucketNotFoundError, KeyNotFoundError, NoKeysError
+from nats.js.errors import BucketNotFoundError, KeyNotFoundError
 from nats.js.kv import KeyValue
 
 from .durables import follow
@@ -53,6 +53,7 @@ log = logging.getLogger("relay.state")
 STATE_BUCKET = "RELAY_STATE"
 SOURCES_BUCKET = "RELAY_SOURCES"
 SITES_BUCKET = "RELAY_SITES"
+MOST_KEYS = 100_000  # what NATS lists in one answer
 QUALITIES = ("good", "uncertain", "bad")
 _KEY_SAFE = re.compile(r"[^-/_=a-zA-Z0-9]")
 
@@ -367,15 +368,17 @@ async def bucket(relay: Relay, name: str, description: str) -> KeyValue:
         )
 
 
-async def get_all(kv: KeyValue, pattern: str) -> list[bytes]:
-    """The values of a bucket's keys that match."""
-    try:
-        keys = [k for k in await kv.keys() if matches(pattern, k)]
-    except NoKeysError:
-        return []
+async def get_all(relay: Relay, name: str, kv: KeyValue, pattern: str) -> list[bytes]:
+    """The values of a bucket's keys that match. The server lists the keys in one answer. nats-py's ``keys()`` has them sent one
+    by one, and misses a key whose value is replaced meanwhile."""
+    prefix = f"$KV.{name}."
+    info = await relay.js.stream_info(f"KV_{name}", subjects_filter=prefix + pattern)
+    keys = [s.removeprefix(prefix) for s in info.state.subjects or {}]
+    if len(keys) >= MOST_KEYS:
+        raise RuntimeError(f"{name} has more keys like {pattern} than NATS lists in one answer")
     out = []
     for k in keys:
-        with contextlib.suppress(KeyNotFoundError):
+        with contextlib.suppress(KeyNotFoundError):  # deleted
             e = await kv.get(k)
             if e.value:
                 out.append(e.value)
@@ -437,11 +440,12 @@ class StateView:
     # -- reading ---------------------------------------------------------------------------------------------
     async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
         now = utcnow()
-        rows = [SourceStatus.decode(v) for v in await get_all(await self.sources_bucket(), f"{site or '*'}.*")]
+        kv = await self.sources_bucket()
+        rows = [SourceStatus.decode(v) for v in await get_all(self.relay, SOURCES_BUCKET, kv, f"{site or '*'}.*")]
         return sorted((s.view(now) for s in rows), key=lambda s: (s["site"], s["source"]))
 
     async def site_statuses(self) -> dict[str, SiteStatus]:
-        rows = [SiteStatus.decode(v) for v in await get_all(await self.sites_bucket(), "*")]
+        rows = [SiteStatus.decode(v) for v in await get_all(self.relay, SITES_BUCKET, await self.sites_bucket(), "*")]
         return {s.site: s for s in rows}
 
     async def sites(self) -> list[dict[str, Any]]:
@@ -454,16 +458,17 @@ class StateView:
 
     async def _online(self) -> dict[tuple[str, str], bool]:
         now = utcnow()
-        rows = [SourceStatus.decode(v) for v in await get_all(await self.sources_bucket(), "*.*")]
+        rows = [SourceStatus.decode(v) for v in await get_all(self.relay, SOURCES_BUCKET, await self.sources_bucket(), "*.*")]
         return {(s.site, s.source): s.online_at(now) for s in rows}
 
     async def components(self, site: str | None = None) -> list[Component]:
-        return [Component.decode(v) for v in await get_all(await self.state_bucket(), f"{site or '*'}.*.*")]
+        kv = await self.state_bucket()
+        return [Component.decode(v) for v in await get_all(self.relay, STATE_BUCKET, kv, f"{site or '*'}.*.*")]
 
     async def entity(self, entity: str, site: str | None = None) -> list[dict[str, Any]]:
         """One entity's live components and its stale ones, per site. Found by Lattice id or by the source's ref."""
         kv = await self.state_bucket()
-        rows = [Component.decode(v) for v in await get_all(kv, f"{site or '*'}.{key_token(entity)}.*")]
+        rows = [Component.decode(v) for v in await get_all(self.relay, STATE_BUCKET, kv, f"{site or '*'}.{key_token(entity)}.*")]
         if not rows:  # a ref whose messages carried Lattice ids: find it by the ref they recorded
             rows = [c for c in await self.components(site) if c.ref == entity]
         return self._group(rows, await self._online(), await self._quiet())

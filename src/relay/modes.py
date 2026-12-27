@@ -138,7 +138,7 @@ class ModeKeeper:
     async def say_again(self, now: datetime | None = None) -> int:
         """Say each mode that was last said a day ago. Returns how many."""
         n, now = 0, now or utcnow()
-        for raw in await get_all(await self._bucket(), ">"):
+        for raw in await get_all(self.relay, MODES_BUCKET, await self._bucket(), ">"):
             key = SiteMode.decode(raw)
             async with self._lock:
                 st = await self.kept(key.site, key.entity)
@@ -202,7 +202,7 @@ class ModeKeeper:
     async def _listed(self, pattern: str) -> list[dict[str, Any]]:
         if not self.cfg.modes:
             return []
-        rows = [SiteMode.decode(v) for v in await get_all(await self._bucket(), pattern)]
+        rows = [SiteMode.decode(v) for v in await get_all(self.relay, MODES_BUCKET, await self._bucket(), pattern)]
         return [m.view() for m in sorted(rows, key=lambda m: (m.site, m.entity or "")) if self._configured(m)]
 
     async def heard(self, env: Envelope, route: StateRoute, now: datetime | None = None) -> bool:
@@ -236,7 +236,7 @@ class ModeKeeper:
     async def _read(self) -> dict[tuple[str, str], tuple[datetime, set[str]]]:
         """Whose mode each reading was when it was last heard, and when that was."""
         if not self._known:
-            for raw in await get_all(await self._bucket(), "*.*"):
+            for raw in await get_all(self.relay, MODES_BUCKET, await self._bucket(), "*.*"):
                 st = SiteMode.decode(raw)
                 at, whose = self._whose.get((st.site, st.ref), (st.heard, set()))
                 about = {str(st.entity)} if st.mode is not None else set()

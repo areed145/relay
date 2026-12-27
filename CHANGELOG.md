@@ -174,6 +174,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A read of the last values no longer misses one that is being replaced at that moment (#384), and one that is given up halfway leaves no
+  subscription behind (#305). Helm's interlocks and Conn's screens read them.
 - Relay no longer loses a question to Lattice, or to a piece it watches, now and then (#389). It lets an idle connection go before the
   other piece does, so a request can't go out just as that one hangs up. The conventions say so for every piece.
 - Closing the terminal console just as it draws or reads a tab again no longer ends with an error (#326).

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -11,7 +12,7 @@ import httpx
 import pytest
 from conftest import Server, eventually, standalone_config
 
-from relay import Envelope, Registry, Source
+from relay import Envelope, Registry, Relay, Source
 from relay.app import Runtime, create_app
 from relay.bridges import available, build
 from relay.bridges.homeassistant import component_of, quality_of
@@ -21,7 +22,7 @@ from relay.bridges.templating import fields, fill, wanted
 from relay.config import BridgeConfig, StateRoute
 from relay.registry import push_kinds
 from relay.service import RelayService
-from relay.state import Component, SourceStatus, components_from, key_token
+from relay.state import Component, SourceStatus, StateView, components_from, key_token
 from relay.subjects import Kind
 
 NOW = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
@@ -459,3 +460,49 @@ async def test_lattice_out_of_reach_holds_up_one_message_not_every_one(monkeypat
     assert await resolve("sensor.new") == []
     up = True
     assert await resolve("sensor.new") == ["ent_DOOR"]
+
+
+def door(entity: str) -> Component:
+    now = datetime.now(UTC)
+    return Component("lake", entity, "door", "open", "home-assistant", now, "good", 0, now + timedelta(hours=1))
+
+
+async def test_a_value_being_replaced_is_not_missed(nats_server: Server) -> None:
+    """Its bucket keeps one value of a key, so a reader that lists the keys as they are sent could find neither."""
+    writer = await Relay("writer", "lake", servers=[nats_server.url]).connect()
+    reader = await Relay("reader", "lake", servers=[nats_server.url]).connect()
+    first, done = door("ent_DOOR"), False
+    try:
+        kv, view = await StateView(writer).state_bucket(), StateView(reader)
+        await kv.put(first.key, first.encode())
+
+        async def go_on() -> None:
+            while not done:
+                await kv.put(first.key, first.encode())
+
+        writing = asyncio.create_task(go_on())
+        try:
+            missed = sum([not await view.components() for _ in range(3000)])
+        finally:
+            done = True
+            await writing
+        assert missed == 0
+    finally:
+        await writer.close()
+        await reader.close()
+
+
+async def test_a_read_that_is_given_up_leaves_nothing_behind(nats_server: Server) -> None:
+    relay = await Relay("reader", "lake", servers=[nats_server.url]).connect()
+    try:
+        view = StateView(relay)
+        for i in range(20):
+            await view.put(door(f"ent_{i}"))
+        assert len(await relay.state()) == 20
+        before = len(relay.nc._subs)
+        for ms in range(1, 40):
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(relay.state(), ms / 1000)
+        assert len(relay.nc._subs) == before
+    finally:
+        await relay.close()
