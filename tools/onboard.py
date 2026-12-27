@@ -13,6 +13,8 @@ leaves that piece alone::
     helm: setup/helm.yaml                # policies, routes and roles
     sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
     seer: seer/lessons.yaml
+    exercise: true                       # the site isn't real: Dispatch and Helm are told so
+    taking_part: [ana]                   # who hears its pages as they would real ones; nobody else's phone makes a sound
 
 Where the pieces are comes from the environment, so no address or secret is in the folder: ``RELAY_URL`` (several, with
 commas between, when the site is a leaf with its own Relay), ``LATTICE_URL``, ``DISPATCH_URL``, ``HELM_URL``,
@@ -97,7 +99,7 @@ class Site:
     def __init__(self, folder: Path) -> None:
         self.dir = folder
         self.spec: dict[str, Any] = self._yaml("site.yaml")
-        if unknown := sorted(set(self.spec) - {"site", *PIECES[1:]}):
+        if unknown := sorted(set(self.spec) - {"site", "exercise", "taking_part", *PIECES[1:]}):
             raise OnboardError(f"{folder / 'site.yaml'} has no part named {', '.join(unknown)}")
         if not self.spec.get("site"):
             raise OnboardError(f"{folder / 'site.yaml'} needs a site id")
@@ -109,6 +111,20 @@ class Site:
         for part in ("sigint", "seer"):
             if self.spec.get(part) and not self.ns:
                 raise OnboardError(f"{part}'s part names things in Lattice: say which namespace in lattice")
+        self._exercise()
+
+    def _exercise(self) -> None:
+        """Whether the site is real. Anything unclear is refused: one taken for real can reach real phones and devices."""
+        self.exercise = self.spec.get("exercise", False)
+        self.taking_part = self.spec.get("taking_part", [])
+        if not isinstance(self.exercise, bool):
+            raise OnboardError(f"site.yaml: exercise is true or false, not {self.exercise!r}")
+        if not isinstance(self.taking_part, list) or not all(isinstance(p, str) for p in self.taking_part):
+            raise OnboardError("site.yaml: taking_part is a list of people")
+        if self.taking_part and not self.exercise:
+            raise OnboardError("site.yaml: taking_part says who is in an exercise: say exercise: true too")
+        if self.exercise and not self.ns:
+            raise OnboardError("site.yaml: an exercise needs a namespace of its own: say which in lattice")
 
     def _shape(self, part: str, given: Any, keys: tuple[tuple[str, ...], tuple[str, ...]] | None) -> None:
         if not given:
@@ -161,7 +177,10 @@ class Site:
         """What Dispatch, Helm or Sigint is sent."""
         part = self.spec[piece]
         if piece != "sigint":  # which project the site is part of: its rules are for things of that one
-            return ({"namespace": self.ns} if self.ns else {}) | self._yaml(part)
+            said: dict[str, Any] = {"namespace": self.ns} if self.ns else {}
+            if self.exercise:
+                said |= {"exercise": True} | ({"taking_part": self.taking_part} if piece == "dispatch" else {})
+            return self._yaml(part) | said
         assets = self._yaml(part["assets"])
         records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
         return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records}

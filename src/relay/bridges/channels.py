@@ -66,6 +66,7 @@ class Page:
     unanswered: bool = False  # nobody answered the page before it, or the work ran late
     update: bool = False  # says more about a page that is still open
     cleared: bool = False  # ends a page nobody answered
+    exercise: bool = False  # about a project that isn't real: only for whoever it names, never for everyone
 
 
 class Channel(abc.ABC):

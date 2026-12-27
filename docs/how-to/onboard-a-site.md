@@ -47,6 +47,20 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 | `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent |
 | `seer` | `lessons`, each with a `title` of its own, a `body`, `tags`, and the `entities` it is about as Lattice references |
 
+## A site that isn't real
+
+A made-up site, for a drill or a test beside real ones, says so in `site.yaml`:
+
+```yaml
+exercise: true
+taking_part: [ana]                 # leave out when nobody real plays
+```
+
+Then its namespace has to be its own: Dispatch and Helm refuse one that a real site or the node uses. Helm runs its commands only on adapters marked
+`exercise: true`, so it can't reach real equipment. Dispatch marks its cases, and its pages begin with "Exercise:" and make no sound, but for the
+people in `taking_part`. Relay sends such a page only to the people it names, and never to `everyone`'s phones. Say it in `site.yaml` and not in
+the setups, so that no piece is missed. Anything unclear there is refused, since a site taken for real can ring real phones.
+
 ## What each node needs first
 
 Once per node, not per site:
