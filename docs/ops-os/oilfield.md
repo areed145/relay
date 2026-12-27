@@ -34,15 +34,16 @@ Many field sites on one hub, slow radio links and real field devices weren't tes
 | **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |
 | **Stopping commands** (Helm) | A hold for work on a compressor covers its valves until the mechanic says they are clear. Someone else can only override it, and a page rule tells the mechanic. It isolates nothing, so the lock on the breaker stays | Holds, since [#345](https://github.com/areed145/relay/issues/345) |
 | **Did it take effect** (Helm) | A policy says how far from what was asked a number may be. A choke asked for 40 % reads 39.8, and that counts | Holds, since [#348](https://github.com/areed145/relay/issues/348) |
-| **What comes first** (Dispatch, Conn) | Four priorities. Nothing says which of thirty wells loses the most | Thin ([#350](https://github.com/areed145/relay/issues/350)) |
+| **What comes first** (Dispatch, Conn) | Four priorities, and among cases of one priority what each is losing now, in the field's own unit. The field writes the numbers down; nothing works them out from readings ([decision 21](../explanation/decisions/0021-what-is-lost-orders-one-priority.md)) | Holds, since [#350](https://github.com/areed145/relay/issues/350) |
 | **Alarms from elsewhere** (Relay, Sigint, Dispatch) | A field's control system raises its own. Each comes in as a reading, and Sigint marks its knock-ons. One that both raise is one alarm, if its record says so ([decision 20](../explanation/decisions/0020-a-control-systems-alarm-is-a-reading.md)) | Holds for alarms that are tags, since [#347](https://github.com/areed145/relay/issues/347). Others are missing ([#412](https://github.com/areed145/relay/issues/412)) |
 | **Readings** (Relay) | Relay reads a control system over OPC UA, with quality and the device's time, and catches up after a dropped link. It has read a simulated one only. Sparkplug B isn't built | Holds over OPC UA, since [#346](https://github.com/areed145/relay/issues/346). Sparkplug B is missing ([#377](https://github.com/areed145/relay/issues/377)) |
 | **Sites that work alone** (all) | Relay buffers through a link drop. A site with its own Dispatch goes on with its cases and pages ([decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md)). A cut-off field has no commands of its own yet | Built in part, and proven in the pad drill ([#89](https://github.com/areed145/relay/issues/89)) |
 | **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
 | **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
 
-Scale is not what stands in the way of one field. What broke at 600 wells was two lists: Conn showed only the newest 50 cases ([#341](https://github.com/areed145/relay/issues/341)), and
-a case that affects more than 500 things says 500 ([#349](https://github.com/areed145/relay/issues/349)).
+Scale is not what stands in the way of one field. What broke at 600 wells was two lists, and both are fixed: Conn showed only the newest 50
+cases ([#341](https://github.com/areed145/relay/issues/341)), and a case that affects more than 500 things said 500, where it now says that
+there are more ([#349](https://github.com/areed145/relay/issues/349)).
 
 ## The safety line
 
