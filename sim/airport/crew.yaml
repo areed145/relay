@@ -1,0 +1,37 @@
+# The people of Harbor, all made up, and what they were taught. sim/kit/crew.py says what is in it. Two teams answer, each with a
+# position of its own, and the duty manager approves. Their shifts are Dispatch's to know (setup/dispatch.yaml).
+people:
+  ivy: {phone: ivys_phone, role: airport-ops}          # days
+  joe: {phone: joes_phone, role: airport-ops}          # nights
+  kai: {phone: kais_phone, role: airport-techops}      # days
+  lea: {phone: leas_phone, role: airport-techops}      # nights
+  max: {phone: maxs_phone, role: airport-manager}      # days
+  nia: {phone: nias_phone, role: airport-manager}      # nights
+habits:
+  answers: [1m, 6m]
+  works: [3m, 10m]
+  late: {chance: 0.1, by: [10m, 20m]}
+  wrong: {chance: 0.04}
+knows:
+  - says: lightning
+    does: [{decide: Hold the ramp}, {hand: hold_ramp}]
+  - says: gone back to work
+    does: [{decide: Send the ramp out again}, {hand: resume}]
+  - says: stuck on the runway
+    does: [{decide: Tow it clear}, {hand: tow}]
+  - says: deicing fluid
+    does: [{decide: Order fluid}, {hand: order_fluid}]
+  - says: running late
+    does: [{decide: Something else}]
+  - says: says it is jammed
+    unless: {reading: "{thing}.speed", above: 100}     # the bags go on, so the eye is wrong
+    otherwise: [{hand: clean}]
+    does: [{decide: The bag line}, {hand: clear}, {ask: conveyor.start}]
+  - says: the power is out
+    does: [{decide: The power}, {ask: power.transfer}]
+  - says: out of tolerance
+    does: [{decide: The transmitter}, {ask: navaid.transfer}]
+  - says: edge lights
+    does: [{decide: Something else}]
+  - says: flight feed
+    does: [{decide: The flight feed}, {ask: feed.restart}]

@@ -20,6 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
 - The plan for a synthetic oilfield and airport beside the homes on the same pieces (#450): [Three projects, one Ops OS](docs/ops-os/projects.md), with its
   phase in the backlog tool, the gaps it found (29 to 33), and *project*, *exercise* and *upset* in the glossary.
+- A synthetic airport on that kit, `sim/airport` (#462): two runways, two concourses, what a flight needs before it can leave, and a day's
+  schedule to be late against. Eight things go wrong there, from a thunderstorm to a flight feed that freezes, and two teams answer.
 - The words for Helm's action catalog, in the glossary (#81).
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.

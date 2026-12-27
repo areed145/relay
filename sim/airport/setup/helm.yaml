@@ -1,0 +1,19 @@
+# What Harbor adds to Helm: tech ops ask, and the duty manager says yes.
+roles:
+  ivy: [airport-ops]
+  joe: [airport-ops]
+  kai: [airport-techops]
+  lea: [airport-techops]
+  max: [airport-manager]
+  nia: [airport-manager]
+routes:
+  - {match: {action: "navaid.*"}, adapter: harbor}
+  - {match: {action: "power.*"}, adapter: harbor}
+  - {match: {action: "conveyor.*"}, adapter: harbor}
+  - {match: {action: "feed.*"}, adapter: harbor}
+policies:
+  # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
+  - {name: airport-navaid,   match: {action: navaid.transfer}, approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
+  - {name: airport-power,    match: {action: power.transfer},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
+  - {name: airport-conveyor, match: {action: conveyor.start},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
+  - {name: airport-feed,     match: {action: feed.restart},    approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}

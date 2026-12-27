@@ -1,0 +1,94 @@
+# What goes wrong at Harbor, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
+upsets:
+  - name: thunderstorm
+    says: A thunderstorm sits over the airport, and nothing leaves until it has gone
+    does: storm
+    thing: WX
+    how: {minutes: [60, 150]}
+    key:
+      about: [WX]
+      within: 15m
+      who: airport-ops
+      first: Hold the ramp
+      commands: []
+      recovered: 10h                 # the last late flight, not the last strike
+  - name: disabled-aircraft
+    says: An aircraft is stuck on {thing}, and every departure shares the other runway
+    does: disabled_aircraft
+    thing: [RWY-28R, RWY-28L]
+    key:
+      about: ["{thing}"]
+      within: 20m
+      who: airport-ops
+      first: Tow it clear
+      commands: []
+      recovered: 6h
+  - name: bag-jam
+    says: "{thing} jams, and flights wait for their bags"
+    does: bag_jam
+    thing: [BAG-1, BAG-2]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: airport-techops
+      first: The bag line
+      commands: [{conveyor.start: "{thing}"}]
+      recovered: 6h
+  - name: dirty-eye
+    says: "A dirty photo eye says {thing} is jammed, and the bags go on"
+    does: dirty_eye
+    thing: [BAG-1, BAG-2]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: airport-techops
+      first: decline                 # a false alarm
+      commands: []
+      recovered: 3h
+  - name: power-cut
+    says: The feeder of one concourse ({thing}) goes dead
+    does: power_cut
+    thing: [PWR-A, PWR-B]
+    how: {minutes: [180, 360]}
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: airport-techops
+      first: The power
+      commands: [{power.transfer: "{thing}"}]
+      recovered: 6h
+  - name: fluid-runs-short
+    says: Ice for hours, and the truck with deicing fluid doesn't come
+    does: fluid_runs_short
+    thing: DEICE
+    how: {hours: [5, 8]}
+    key:
+      about: [DEICE]
+      within: 4h                     # from when the truck should have come; there is an hour and a half left when the tank is low
+      who: airport-ops
+      first: Order fluid
+      commands: []
+      recovered: 8h
+  - name: glide-slope
+    says: "{thing}'s main transmitter wanders out of tolerance"
+    does: glide_slope
+    thing: [GS-28R, GS-28L]
+    how: {ua_per_minute: [2, 5]}
+    key:
+      about: ["{thing}"]
+      within: 20m
+      who: airport-techops
+      first: The transmitter
+      commands: [{navaid.transfer: "{thing}"}]
+      recovered: 3h
+  - name: feed-freezes
+    says: The flight feed freezes, and the board goes on showing old times
+    does: feed_freezes
+    thing: FEED
+    key:
+      about: [FEED]
+      within: 25m
+      who: airport-techops
+      first: The flight feed
+      commands: [{feed.restart: FEED}]
+      recovered: 3h
