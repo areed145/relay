@@ -179,6 +179,12 @@ the case from `GET /investigations`. It changes nothing.
 At a shift change Dispatch asks Helm which commands wait on the person leaving, and asks it to reassign them once the next
 person has accepted. See [A handover is an offer](explanation/decisions/0007-a-handover-is-an-offer.md).
 
+A step of a case can ask Helm for a command (`POST /commands`, as `service:dispatch`, with the step's id as the `key`) and wait for it
+([#225](https://github.com/areed145/relay/issues/225)). Dispatch looks at it with `GET /commands/{id}` until Helm saw it take effect, and then
+the case goes on. When it is refused, or never seen to work, the case goes to the step for that and says why. When the case ends first,
+Dispatch withdraws it with `POST /commands/{id}/cancel`. Helm's policy alone says who approves. See
+[Dispatch's decision 3](https://areed145.github.io/dispatch/explanation/decisions/0003-a-step-asks-helm-once/).
+
 ## One alert, end to end
 
 1. **Relay** carries the furnace's state and readings from Home Assistant, with quality, and knows the bridge is

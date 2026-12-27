@@ -20,6 +20,16 @@ processes:
       - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
       - {name: respond, title: Do what the alarm's response says, sla: 2h}
 
+  # The fix comes with the case: it asks Helm to shut the water off, and somebody drives out only when that isn't done (#225).
+  water-leak:
+    description: Stop a leak before anyone drives out
+    steps:
+      - name: shut
+        title: Shut the water off
+        role: on-call
+        command: {action: water.shut_off, otherwise: go, close: the water is off}
+      - {name: go, title: Drive out and shut it by hand, role: on-call}
+
 triggers:
   - name: sigint-alarms
     open: "sigint.*.alert.opened"

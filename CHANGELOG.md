@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
+  answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
+  a piece as a crash would and start it again. How a step asks Helm is on the architecture page.
 - The home ontology says that a device's Home Assistant entities are parts of it (#382), so retiring the device in Lattice retires them too.
   An older Lattice refuses `part: [entity]` or ignores it: update Lattice (areed145/lattice#113) before you load this ontology.
 - An OPC UA bridge (#346): Relay reads the tags of a field's control system as `scada.tag.changed`, with quality, unit and the device's own

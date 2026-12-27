@@ -178,10 +178,10 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
 | case | One piece of work about one or more entities, from opened to closed, started by an alert, a person or a schedule. | Dispatch | `Case`, `CaseState` | `work.<site>.case.*` | **incident**, **ticket**, issue, work order, **job** |
-| task | One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off, or cancelled when its case ends first. | Dispatch | `Task`, `TaskState` | `work.<site>.task.*` | **job**, assignment, action item, to-do |
+| task | One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off, or cancelled when its case ends first or the command it asked for isn't done. | Dispatch | `Task`, `TaskState` | `work.<site>.task.*` | **job**, assignment, action item, to-do |
 | process | A case's definition: its steps in order, and what they are for. A trigger starts one, and can start another for an alarm that has steps of its own. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
 | process change | The steps a person gave a process on a screen, kept in Dispatch beside the site's setup. As a *draft* it does nothing; turned *on*, the next case follows it. Every case keeps the steps it opened with. | Dispatch | `ProcessChange` | `work.<site>.process.*` | workflow edit, process version, override (that is a rota's) |
-| step | One entry in a process; it becomes a task when the case reaches it. | Dispatch | `Step` | `data.step` | stage, phase, activity |
+| step | One entry in a process; it becomes a task when the case reaches it. It can ask Helm for a *command* and wait for it, and names the step to go to when that isn't done (`otherwise`). | Dispatch | `Step`, `StepCommand` | `data.step` | stage, phase, activity |
 | queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
 | grouping | Putting a knock-on in its root's open case (`group_by`) instead of opening another. Undone when the root is declined. | Dispatch | | `joined: grouped` on `work.<site>.case.repeated` | merge (that is a person's), correlation, deduplication |
@@ -303,7 +303,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.task.released` | Dispatch | A task went back to its queue | Built |
 | `work.task.handed_off` | Dispatch | A task moved to another person, queue or agent | Built |
 | `work.task.completed` | Dispatch | A task finished with a result | Built |
-| `work.task.cancelled` | Dispatch | A task ended unfinished because its case did, with who had it and why | Built |
+| `work.task.cancelled` | Dispatch | A task ended unfinished, because its case did or the command it asked for wasn't done, with who had it and why | Built |
 | `work.task.escalated` | Dispatch | A task ran past its SLA | Built |
 | `work.task.marked` | Dispatch | Something its holder should know was put on a task | Built |
 | `work.page.requested` | Dispatch | Someone has to be told, by name and in these words | Built |
