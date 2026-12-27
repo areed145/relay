@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Version 3 of `sigint.alert.*`, whose classes are `alarm`, `notice` and `log`, and version 2 of `agents.lesson.added`, whose lesson has an
   `origin` (#402). Versions 1 and 2 stay. Register `examples/kinds/sigint.yaml` and `agents.yaml` at every Relay, the sites' too, before
   updating Sigint or Seer: until then the guard puts a copy of each alert in the dead letters. The glossary has the words as they are now.
+- The home ontology says that a device's Home Assistant entities are parts of it (#382), so retiring the device in Lattice retires them too.
+  An older Lattice refuses `part: [entity]` or ignores it: update Lattice (areed145/lattice#113) before you load this ontology.
 - An OPC UA bridge (#346): Relay reads the tags of a field's control system as `scada.tag.changed`, with quality, unit and the device's own
   time, and never writes to one. After a dropped link or a restart it catches up from the server's history, and it picks up what a radio
   stored and sent late. It needs the `opcua` extra. Decision 19 says why OPC UA comes first. The gas lift drill reads a simulated control
@@ -181,6 +183,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Claude review check no longer passes when nothing was reviewed (#371). It fails then, and warns when what was pushed after the last
+  review wasn't. It is in the kit, for the other pieces to take over.
 - `Relay.replay` and `GET /api/messages` no longer leave out this site's newest messages just after a stream or its server has started
   (#295). They wait for the domain's stream to have what the site's own stream has, and say so (a 503) when that, or the reading,
   takes over 5 seconds, where a slow server gave a part of it before.

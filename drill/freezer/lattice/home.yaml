@@ -16,7 +16,8 @@ kinds:
   entity: {label: Reading, description: One Home Assistant entity (a sensor, switch, ...), color: "#3fb6a8"}
 
 relations:
-  part_of:    {label: Part of, from: [entity, area, floor], to: [device, floor, site]}
+  # part: retiring a device in Lattice retires its Home Assistant entities, but a floor or a house leaves its rooms.
+  part_of:    {label: Part of, from: [entity, area, floor], to: [device, floor, site], part: [entity]}
   located_in: {label: Located in, from: [device, entity], to: [area, floor, site]}
   measures:   {label: Measures, description: The sensor Home Assistant names as an area's temperature or humidity,
                from: [entity], to: [area]}
