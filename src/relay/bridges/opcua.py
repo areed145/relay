@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import math
@@ -73,11 +74,13 @@ ANSWER_S = 10.0  # how long an answer may take, over a slow radio too
 AT_ONCE = 8  # tags whose history is read side by side
 CHUNK = 200  # nodes in one request: many servers have a limit
 HELD = 1000  # values of one tag that wait while its history is read, or while NATS is away
+HISTORY_S = 20.0  # how long an answer from the history may take
 PAGE = 500  # values in one answer from the server's history; fewer once a tag's answer took too long
-TRIES = 4  # at a tag's history before the tag goes on live, and the history is read later
+TRIES = 3  # at a tag's history before the tag goes on live, and the history is read later
 AGAIN_S = 1.0  # until the second of those tries; each next one waits twice as long
 LATER_S = 30.0  # until a stretch of history that couldn't be read is tried again; twice as long each time, up to LATEST_S
 LATEST_S = 600.0
+IDLE_S = 60.0  # after the last read of history, its connection is closed
 LOOK_S = 60.0  # until the first look for tags that should be there and aren't; twice as long each time, up to ``rescan``
 CLOCK_AHEAD = timedelta(minutes=1)
 RUNNING = 0  # OPC UA's ServerState
@@ -94,6 +97,10 @@ T = TypeVar("T")
 
 class Lost(ConnectionError):
     """The session is over; its text says why."""
+
+
+class Unread(Exception):
+    """A tag's history can't be read now; its text says why."""
 
 
 class Changed(Exception):
@@ -157,6 +164,8 @@ class Tag:
     tries: int = 0  # at its history, in vain
     due: float = 0.0  # not before this is it tried again, by the monotonic clock
     page: int = PAGE
+    later: Gap | None = None  # its stretch to read later, until what waits meanwhile has gone out
+    refused: str = ""  # said to be bad because of this, and nothing since
     held: deque[ua.DataValue] = field(default_factory=lambda: deque(maxlen=HELD))
     recent: deque[Key] = field(default_factory=lambda: deque(maxlen=100))
     spell: deque[Key] = field(default_factory=lambda: deque(maxlen=HELD))  # what went out since the newest good one
@@ -174,6 +183,7 @@ class Gap:
     made: float = field(default_factory=time.monotonic)
     wait: float = 0.0
     tries: int = 0
+    at: datetime | None = None  # how far a read came that broke off
 
 
 def plain(value: Any) -> Any:
@@ -219,7 +229,8 @@ def key_of(dv: ua.DataValue) -> Key:
 def _said(dv: ua.DataValue) -> tuple[int, str]:
     code = status_of(dv) & 0xFFFF0000
     bad = code >> 31  # one that is bad may have its number in the history and none live
-    return code, "" if bad else json.dumps(plain(dv.Value.Value if dv.Value is not None else None))
+    text = "" if bad else json.dumps(plain(dv.Value.Value if dv.Value is not None else None))
+    return code, text if len(text) <= 64 else hashlib.sha256(text.encode()).hexdigest()
 
 
 def _chunks(items: Sequence[T]) -> list[Sequence[T]]:
@@ -260,6 +271,10 @@ class OpcUaBridge(Bridge):
         self.gaps: list[Gap] = []
         self.parted: dict[str, Tag] = {}  # tags the server no longer has, and how far each had been said
         self.unseen: dict[str, str] = {}  # nodes that couldn't be browsed, and why
+        self.past: Client | None = None  # reads history, so that a slow answer holds up nothing live
+        self.past_lock = asyncio.Lock()
+        self.past_used = 0.0
+        self.closing: set[asyncio.Task[None]] = set()
         self.unsaid: dict[str, tuple[Tag, str]] = {}  # tags to say as bad, which NATS hasn't taken yet
         self.trouble: set[str] = set()
         self.pace = self.rescan
@@ -317,11 +332,11 @@ class OpcUaBridge(Bridge):
             return {}
         return {c.ref: (c.changed or c.time, c.time) for c in rows if c.source == self.service and c.ref}
 
-    async def _client(self) -> Client:
+    async def _client(self, answer: float) -> Client:
         from asyncua import Client, ua
         from asyncua.crypto import security_policies
 
-        client = Client(str(self.options["url"]), timeout=ANSWER_S, watchdog_intervall=PROBE_S)
+        client = Client(str(self.options["url"]), timeout=answer, watchdog_intervall=max(PROBE_S, answer / 2))
         client.name = client.description = "Relay"
         if uri := self.options.get("application_uri"):
             client.application_uri = str(uri)
@@ -343,7 +358,7 @@ class OpcUaBridge(Bridge):
 
     async def _session(self, known: dict[str, tuple[datetime, datetime]]) -> None:
         """One connection, from start to end: it never returns, and raises when it is over."""
-        client = await self._client()
+        client = await self._client(ANSWER_S)
         try:
             await client.connect()
             await self._probe(client)
@@ -355,6 +370,7 @@ class OpcUaBridge(Bridge):
                 asyncio.create_task(self._listen(sub)),
                 asyncio.create_task(self._catch_up(client)),
                 asyncio.create_task(self._keep(client, sub)),
+                asyncio.create_task(self._fill_gaps(client)),
             ]
             try:
                 done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -365,8 +381,40 @@ class OpcUaBridge(Bridge):
                     t.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
         finally:
+            self._drop(self.past, client)
+            self.past = None
+            self._drop(client)
+            await asyncio.gather(*self.closing, return_exceptions=True)
+
+    def _drop(self, used: Client | None, main: Client | None = None) -> None:
+        """Close a connection, without waiting for it."""
+
+        async def close(c: Client) -> None:
             with contextlib.suppress(Exception):
-                await asyncio.wait_for(client.disconnect(), ANSWER_S)
+                await asyncio.wait_for(c.disconnect(), ANSWER_S)
+
+        if used is self.past:
+            self.past = None
+        if used and used is not main:
+            task = asyncio.create_task(close(used))
+            self.closing.add(task)
+            task.add_done_callback(self.closing.discard)
+
+    async def _reader(self, main: Client) -> Client:
+        """The connection that reads history. A server that allows no second one has it read over the first."""
+        from asyncua import ua
+
+        async with self.past_lock:
+            if self.past is None:
+                own = await self._client(HISTORY_S)
+                try:
+                    await own.connect()
+                    self.past = own
+                except ua.UaError as e:
+                    self._once("second", "no second connection to read history (%s): it is read over the first", e)
+                    self.past = main
+            self.past_used = time.monotonic()
+            return self.past
 
     async def _probe(self, client: Client) -> None:
         """Raise unless the server is running; and learn its clock."""
@@ -479,6 +527,8 @@ class OpcUaBridge(Bridge):
                 "spell",
                 "tries",
                 "due",
+                "later",
+                "refused",
                 "page",
             ):
                 setattr(tag, keep, getattr(old, keep))
@@ -563,8 +613,6 @@ class OpcUaBridge(Bridge):
                 raise Lost("the subscription had stopped")  # and was made anew, without what it missed
             for tag, status in list(self.unsaid.values()):
                 await self._refused(tag, status)
-            for gap in [g for g in self.gaps if g.due <= time.monotonic() and g.tag.name in self.tags]:
-                await self._fill(client, gap)
             await self._again(client)
             if time.monotonic() >= look:
                 self.pace = min(self.pace * 2, self.rescan)
@@ -575,8 +623,6 @@ class OpcUaBridge(Bridge):
 
     async def _catch_up(self, client: Client) -> None:
         """Bring each tag that is behind up to now; the source is online once all of them are."""
-        from asyncua import ua
-
         turns = asyncio.Semaphore(AT_ONCE)
 
         async def one(tag: Tag) -> None:
@@ -584,13 +630,12 @@ class OpcUaBridge(Bridge):
                 if tag.tries >= TRIES:
                     self.log.warning("could not read the history of %s yet: it goes on live", tag.name)
                     return await self._later(tag)
-                # Counted before it is known how it ends: a server that is slow with its history may take the whole link with it.
-                # What did come went out, so the next try starts further on, and asks for less at a time.
+                # What did come went out, so the next try starts further on, and asks for less at a time
                 tag.page = max(tag.page // 4, 20) if tag.tries else min(tag.page * 2, PAGE)
                 tag.tries += 1
                 try:
                     tag.tries = 0 if await self._bring(client, tag) else tag.tries - 1
-                except (ua.UaStatusCodeError, TimeoutError) as e:  # one tag's trouble; a lost link is another error
+                except Unread as e:
                     tag.due = time.monotonic() + AGAIN_S * 2 ** (tag.tries - 1)
                     self._once(f"read {tag.name}", "could not read the history of %s: %s", tag.name, _reason(e))
 
@@ -610,23 +655,32 @@ class OpcUaBridge(Bridge):
     async def _bring(self, client: Client, tag: Tag) -> bool:
         """What the server's history has since the last value that went out, then what came meanwhile. False when NATS is away."""
         while True:
-            overflowed = tag.lost
+            overflowed, tag.lost = tag.lost, False
             if tag.until and tag.history:
-                now = utcnow() + self.skew
-                start = max(tag.until, now - self.reach)
-                async for dv in self._history(client, tag, start, max(now, start) + CLOCK_AHEAD):
-                    if self._known(tag, dv) or (tag.floor and dv.SourceTimestamp and dv.SourceTimestamp <= tag.floor):
-                        continue
-                    if not await self._say(tag, dv):
-                        return False
+                start = max(tag.until, utcnow() - self.reach)
+                try:
+                    async for dv in self._history(client, tag, start, max(self._end(), start) + CLOCK_AHEAD):
+                        if self._known(tag, dv) or (tag.floor and dv.SourceTimestamp and dv.SourceTimestamp <= tag.floor):
+                            continue
+                        if not await self._say(tag, dv):
+                            tag.lost |= overflowed
+                            return False
+                except Unread:
+                    tag.lost |= overflowed
+                    raise
+                if tag.lost and tag.history:
+                    continue  # more came meanwhile than could wait, and what waits is newer than what was lost
             elif overflowed:
                 self.log.warning("%s: values were lost, and the server keeps no history of it", tag.name)
-            tag.lost = False
             if not await self._flush(tag):
                 return False
             if not tag.lost:
                 tag.behind = False
                 return True
+
+    def _end(self) -> datetime:
+        """Now, by the server's clock or by ours: the later one, since either may be behind the devices'."""
+        return max(utcnow(), utcnow() + self.skew)
 
     async def _flush(self, tag: Tag) -> bool:
         """Send what came while the history was read. False when NATS is away."""
@@ -635,6 +689,8 @@ class OpcUaBridge(Bridge):
             if not self._known(tag, dv):
                 if not await self._say(tag, dv):
                     return False
+                if tag.later:
+                    tag.later.done.add(key_of(dv))
             elif len(tag.held) == 1 and _said(dv) != tag.last:
                 tag.check = True  # the history was ahead of it, or it went back to what it was
             tag.held.popleft()
@@ -642,12 +698,16 @@ class OpcUaBridge(Bridge):
 
     async def _later(self, tag: Tag) -> None:
         """Go on live with a tag whose history can't be read now, and read that stretch when the server can."""
-        end = utcnow() + self.skew
-        start = max(tag.until or end, end - self.reach)
+        end = self._end()
+        if tag.later is None and tag.history:
+            start = max(tag.until or end, end - self.reach)
+            tag.later = Gap(tag, start, end, time.monotonic() + LATER_S, set(tag.recent))
+            self.gaps.append(tag.later)
+        elif tag.later:  # it was at this before, and NATS or the link went away
+            tag.later.end = end
         tag.lost = False
         if await self._flush(tag):
-            self.gaps.append(Gap(tag, start, end, time.monotonic() + LATER_S, set(tag.recent)))
-            tag.behind, tag.tries = False, 0
+            tag.behind, tag.tries, tag.later = False, 0, None
 
     @staticmethod
     def _known(tag: Tag, dv: ua.DataValue) -> bool:
@@ -655,7 +715,7 @@ class OpcUaBridge(Bridge):
         return key_of(dv) in tag.recent
 
     async def _history(self, client: Client, tag: Tag, start: datetime, end: datetime) -> AsyncIterator[ua.DataValue]:
-        """The raw values the server kept of a tag, oldest first, a page at a time. Raises when they can't be read now."""
+        """The raw values the server kept of a tag, oldest first. Raises ``Unread`` when they can't be read now."""
         from asyncua import ua
 
         details = ua.ReadRawModifiedDetails(
@@ -663,14 +723,26 @@ class OpcUaBridge(Bridge):
         )
         more: bytes | None = None
         while tag.history:
+            used: Client | None = None
             try:
-                result = await tag.node.history_read(details, more)
+                used = await self._reader(client)
+                result = await used.get_node(tag.node.nodeid).history_read(details, more)
+                self.past_used = time.monotonic()
+            except asyncio.CancelledError:
+                task = asyncio.current_task()
+                if task and task.cancelling():
+                    raise
+                raise Unread("the connection was closed") from None  # by another tag's read, which had failed
+            except (TimeoutError, OSError) as e:
+                if used:
+                    self._drop(used, client)
+                raise Unread(_reason(e)) from e
             except ua.UaStatusCodeError as e:
                 status = ua.StatusCode(e.code).name
                 if status == "BadNoData":
                     return
                 if status not in NO_HISTORY:
-                    raise
+                    raise Unread(status) from e
                 self._once(f"history {tag.name}", "the server gives no history of %s: %s", tag.name, status)
                 tag.history = False
                 return
@@ -690,26 +762,35 @@ class OpcUaBridge(Bridge):
             for g in fresh:
                 g.start, g.end, g.due = min(g.start, start), max(g.end, end), now + g.wait
                 g.done |= done
+                g.at = None
             return
         self.gaps.append(Gap(tag, start, end, now + wait, done, wait=wait))
         if wait:
             self.gaps.append(Gap(tag, start, end, now + 10 * wait, done, wait=10 * wait))
 
-    async def _fill(self, client: Client, gap: Gap) -> None:
-        from asyncua import ua
+    async def _fill_gaps(self, client: Client) -> None:
+        while True:
+            await asyncio.sleep(min(1.0, self.settle or 1.0))
+            for gap in [g for g in self.gaps if g.due <= time.monotonic()]:
+                if gap.tag.name in self.tags and not gap.tag.behind:
+                    await self._fill(client, gap)
+            if self.past and time.monotonic() - self.past_used > IDLE_S and not any(t.behind for t in self.tags.values()):
+                self._drop(self.past, client)
 
+    async def _fill(self, client: Client, gap: Gap) -> None:
         try:
-            async for dv in self._history(client, gap.tag, gap.start, gap.end):
+            async for dv in self._history(client, gap.tag, gap.at or gap.start, gap.end):
                 key = key_of(dv)
-                if dv.SourceTimestamp == gap.start or key in gap.done:
-                    continue
-                if not await self._say(gap.tag, dv, live=False):
-                    return  # it is still due
-                gap.done.add(key)
-        except (ua.UaStatusCodeError, TimeoutError) as e:
-            if gap.end > utcnow() + self.skew - self.reach:
+                if dv.SourceTimestamp != gap.start and key not in gap.done:
+                    if not await self._say(gap.tag, dv, live=False):
+                        return  # it is still due
+                    gap.done.add(key)
+                gap.at = dv.SourceTimestamp
+        except Unread as e:
+            if gap.end > utcnow() - self.reach:
                 gap.due = time.monotonic() + min(LATER_S * 2**gap.tries, LATEST_S)
                 gap.tries += 1
+                gap.tag.page = max(gap.tag.page // 4, 20)
                 return
             self.log.warning("gave up on what %s did from %s to %s: %s", gap.tag.name, gap.start, gap.end, _reason(e))
         self.gaps.remove(gap)
@@ -759,9 +840,9 @@ class OpcUaBridge(Bridge):
         at = self._when(tag, dv)
         if not await self._publish(tag, dv, at):
             return False
-        key, now = key_of(dv), utcnow()
+        key = key_of(dv)
         # Where to go on from is never ahead of the server's clock, or nothing would be read until then
-        source = min(dv.SourceTimestamp or at, max(now, now + self.skew))
+        source = min(dv.SourceTimestamp or at, self._end())
         if not live and tag.until and source < tag.until:
             return True  # late: something newer went out before it
         tag.recent.append(key)
@@ -769,17 +850,17 @@ class OpcUaBridge(Bridge):
         newest = max(source, tag.until or source)
         if value_of(dv)[1] == "good":
             if tag.poor and tag.good:
-                self._gap(tag, tag.good, newest, self.settle, set(tag.spell))
+                self._gap(tag, tag.good, newest, self.settle, {*tag.spell, *tag.recent})
             tag.good, tag.poor = source, False
             tag.spell.clear()
             tag.spell.append(key)
         else:
             tag.poor = True
         tag.until, tag.last, tag.key = newest, _said(dv), key
-        tag.looks, tag.check, tag.told = 0, False, time.monotonic()
+        tag.looks, tag.check, tag.told, tag.refused = 0, False, time.monotonic(), ""
         # What went out before may be as of a time after this, and count as the newer: then say this one again soon.
         # And one that is old when it comes, to say that it still holds
-        tag.again = (tag.said is not None and at <= tag.said) or bool(self.reread and at < now - self.reread)
+        tag.again = (tag.said is not None and at <= tag.said) or bool(self.reread and at < utcnow() - self.reread)
         tag.said = max(at, tag.said or at)
         return True
 
@@ -823,10 +904,13 @@ class OpcUaBridge(Bridge):
 
     async def _refused(self, tag: Tag, status: str) -> None:
         """Say that a tag can't be read, so its last value doesn't go on looking current."""
+        if tag.refused == status:
+            return  # it was said before, and nothing since
         now = utcnow()
         if await self._send(self._envelope(tag, None, "bad", {"status": status}, now, now, await self.resolve(tag.name))):
             self.unsaid.pop(tag.name, None)
-            tag.said, tag.key, tag.last = now, None, None  # whatever it is next is news
+            tag.said, tag.key, tag.last, tag.refused = now, None, None, status  # whatever it is next is news,
+            tag.recent.clear()  # though it went out before
         else:
             self.unsaid[tag.name] = (tag, status)
 

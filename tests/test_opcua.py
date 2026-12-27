@@ -163,7 +163,7 @@ async def make(nats_server: Server, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
     monkeypatch.setattr(opcua, "PROBE_S", 0.2)
     monkeypatch.setattr(opcua, "ANSWER_S", 1.5)
     monkeypatch.setattr(opcua, "RETRY_S", 0.5)
-    for name, short in (("AGAIN_S", 0.2), ("LATER_S", 1.0), ("LOOK_S", 0.5)):
+    for name, short in (("HISTORY_S", 1.5), ("AGAIN_S", 0.2), ("LATER_S", 1.0), ("LOOK_S", 0.5)):
         monkeypatch.setattr(opcua, name, short, raising=False)
     monkeypatch.setattr(scada_sim.UaProcessor, "_process_message", scada_sim.UaProcessor._process_message)  # undone after
     sites: list[Site] = []
@@ -470,8 +470,7 @@ async def test_history_that_answers_slowly_is_read_later(make: Make, monkeypatch
     await site.online(False)
     await site.field.set(CASING, 2.0, at=ago(10))
     await site.field.set(CASING, 3.0, at=ago(5))
-    monkeypatch.setattr(opcua, "TRIES", 2)
-    history(site, monkeypatch, lambda n: asyncio.sleep(2 if n <= 2 else 0))  # longer than ANSWER_S
+    history(site, monkeypatch, lambda n: asyncio.sleep(2 if n <= 3 else 0))  # longer than HISTORY_S
     site.radio.join()
     await site.online()
     await site.has(CASING, 2.0)
@@ -543,7 +542,7 @@ async def test_a_server_that_starts_before_its_tags_are_there(make: Make) -> Non
         if tag not in site.field.nodes or tag != "GLC.header_p":
             await site.field.add(tag, unit)
     await site.shows(CASING, value=4.0, quality="good")  # long before the hourly look
-    assert [v for v in await site.values(CASING) if v is not None][:4] == [1.0, 2.0, 3.0, 4.0]
+    assert [v for v in dict.fromkeys(await site.values(CASING)) if v is not None] == [1.0, 2.0, 3.0, 4.0]
 
 
 async def test_a_wrong_clock_does_not_stop_it_from_catching_up(make: Make) -> None:
@@ -648,25 +647,159 @@ async def test_a_server_that_waits_with_its_first_values(make: Make, monkeypatch
     assert await site.values(CASING) == [1.0]
 
 
-async def test_a_server_whose_clock_is_hours_behind(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
-    site, hours, real = await make(), timedelta(hours=6), AttributeService.read
-    await site.field.set(CASING, 1.0, at=ago(6 * 3600 + 60))
+def clock_behind(monkeypatch: pytest.MonkeyPatch, by: timedelta) -> None:
+    """Have the server's own clock be behind."""
+    real = AttributeService.read
 
     def read(self: Any, *args: Any, **kw: Any) -> Any:
         out = []
         for dv in real(self, *args, **kw):
             value = dv.Value
             if value is not None and isinstance(value.Value, datetime):
-                value = ua.Variant(value.Value - hours, value.VariantType)
-            out.append(replace(dv, Value=value, ServerTimestamp=datetime.now(UTC) - hours))
+                value = ua.Variant(value.Value - by, value.VariantType)
+            out.append(replace(dv, Value=value, ServerTimestamp=datetime.now(UTC) - by))
         return out
 
     monkeypatch.setattr(AttributeService, "read", read)
+
+
+async def test_a_server_whose_clock_is_hours_behind(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(6 * 3600 + 60))
+    clock_behind(monkeypatch, timedelta(hours=6))
     await site.open()
     await site.online()
     await asyncio.sleep(4)
     assert len(await site.values(CASING)) <= 2  # as it came, and once to say that it still holds
     assert (await site.now(CASING))["age_s"] < 10
+
+
+async def test_devices_ahead_of_a_server_whose_clock_is_behind(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    site = await make()
+    clock_behind(monkeypatch, timedelta(minutes=10))
+    await site.field.set(CASING, 1.0, at=ago(1800))
+    await site.open()
+    await site.online()
+    site.radio.cut()
+    await site.online(False)
+    values = [10.0 + i for i in range(20)]
+    for i, value in enumerate(values):
+        await site.field.set(CASING, value, at=ago(1200 - 60 * i))
+    site.radio.join()
+    await site.online()
+    assert [v for v in dict.fromkeys(await site.values(CASING)) if v in values] == values
+
+
+async def test_a_steady_tag_that_goes_and_comes_back(make: Make) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    tags = dict(site.field.tags)
+    await site.field.stop()
+    await site.online(False)
+    site.field.tags = {"GLC.header_p": "psi"}
+    await site.field.start()
+    await site.shows(CASING, quality="bad")
+    await site.field.add(CASING, tags[CASING])
+    await site.shows(CASING, quality="good", value=1.0)
+
+
+async def test_more_comes_during_a_read_than_can_wait(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(opcua, "HELD", 5)
+    monkeypatch.setattr(opcua, "CLOCK_AHEAD", timedelta(0))
+    monkeypatch.setattr(opcua, "HISTORY_S", 10)
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    site.radio.cut()
+    await site.online(False)
+    reading, go_on, real = asyncio.Event(), asyncio.Event(), site.field.history.read_node_history
+
+    async def read(node: Any, *args: Any) -> Any:
+        rows = await real(node, *args)  # what it has now, sent after more has happened
+        if node == site.field.id(CASING):
+            reading.set()
+            await go_on.wait()
+        return rows
+
+    monkeypatch.setattr(site.field.history, "read_node_history", read)
+    site.radio.join()
+    await reading.wait()
+    values = [10.0 + i for i in range(20)]
+    for value in values:
+        await site.field.set(CASING, value)
+        await asyncio.sleep(0.08)
+    go_on.set()
+    await site.online()
+    assert [v for v in await site.values(CASING) if v in values] == values
+
+
+async def test_history_that_is_always_slow_ends_no_link(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    site.radio.cut()
+    await site.online(False)
+    await site.field.set(CASING, 2.0, at=ago(10))
+    await site.field.set(CASING, 3.0, at=ago(5))
+    await site.field.set("GLC.header_p", 9.0, at=ago(5))
+    history(site, monkeypatch, lambda n: asyncio.sleep(3))
+    site.radio.join()
+    await site.online()
+    await site.shows(CASING, value=3.0)
+    assert 9.0 in await site.values("GLC.header_p")
+    for _ in range(60):  # past the first tries at the stretch it couldn't read
+        await asyncio.sleep(0.1)
+        assert site.bridge.status == "online"
+    assert [g.tries > 0 for g in site.bridge.gaps] == [True]
+
+
+async def test_nats_goes_as_a_tag_goes_on_live(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    site = await make()
+    await site.field.set(CASING, 1.0, at=ago(60))
+    await site.open()
+    await site.online()
+    site.radio.cut()
+    await site.online(False)
+    await site.field.set(CASING, 2.0, at=ago(10))
+    await site.field.set(CASING, 3.0, at=ago(9))
+    monkeypatch.setattr(opcua, "AGAIN_S", 0.7)
+    failing = True
+    history(site, monkeypatch, lambda n: busy(n) if failing else asyncio.sleep(0))
+    bridge, sent = site.bridge, 0
+    send = bridge._send
+
+    async def flaky(env: Any) -> bool:
+        nonlocal sent
+        sent += env.data["tag"] == CASING
+        return False if env.data["tag"] == CASING and sent == 2 else await send(env)
+
+    monkeypatch.setattr(bridge, "_send", flaky)
+    site.radio.join()
+
+    async def waits() -> bool:
+        return CASING in bridge.tags and bool(bridge.tags[CASING].held)
+
+    await eventually(waits, 10)
+    live = [100.0 + i for i in range(150)]  # more than it remembers
+    for value in live:
+        await site.field.set(CASING, value)
+        await asyncio.sleep(0.005)
+    await site.online()
+    failing = False
+    await site.has(CASING, 2.0)
+    await asyncio.sleep(1)
+    assert sorted(await site.values(CASING)) == [1.0, 2.0, 3.0, *live]
+
+
+async def test_a_tag_that_was_never_there_is_said_once(make: Make) -> None:
+    site = await (await make()).open(nodes=[{"node": f"nsu={scada_sim.URI};s=GL-99.casing_p"}])
+    await site.shows("GL-99.casing_p", quality="bad")
+    await asyncio.sleep(4)
+    assert len(await site.values("GL-99.casing_p")) == 1
 
 
 async def test_a_second_bad_spell_has_its_own_reads(make: Make) -> None:

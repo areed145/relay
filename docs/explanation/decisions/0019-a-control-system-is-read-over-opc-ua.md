@@ -19,8 +19,8 @@ protocols in question are OPC UA and MQTT with Sparkplug B. Links are slow and d
   the historian and Conn don't care how a tag was read.
 - **A bad value is null.** A dead transmitter's last number looks like a reading to anyone who forgets the quality.
 - **The control system's history fills the gaps.** Relay asks for what it missed, from the last value that went out, and puts each at its own
-  time. The source is online once it has caught up, so *online* means that nothing is missing that the server could give. A tag whose history
-  still fails after four tries doesn't hold up the others: it goes on live, the log says so, and that stretch is tried again.
+  time. The source is online once it has caught up. A tag whose history still fails after three tries doesn't hold up the others: it goes on
+  live, the log says so, and that stretch is tried again. History is read over a connection of its own, so a slow answer holds up nothing live.
 - **It runs at the site.** The site's own Relay keeps what it read while the link to the hub is down
   ([decision 17](0017-a-site-owns-its-cases.md)).
 - **Lattice isn't filled from it.** The bridge looks up a tag's id and creates nothing. Tags get into Lattice from the asset register.

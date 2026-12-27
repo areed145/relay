@@ -127,7 +127,7 @@ state:
 the server's own history what each tag did since the last value that went out, oldest first, back to `catch_up`. The
 source is online once every tag is caught up. After a restart, the last values say where to go on.
 
-If the server can't give a tag's history after four tries, the tag goes on live, the source goes online, and the bridge logs it. It
+If the server can't give a tag's history after three tries, the tag goes on live, the source goes online, and the bridge logs it. It
 tries that stretch again until it is older than `catch_up`, and sends what it finds at its own times. While the server has none of the tags, the source is offline. A tag that is gone reads as bad, and goes on from where it was when it is back.
 
 **Late data.** A radio that comes back sends what it had stored, and the server puts that in its history without telling anyone. When
@@ -151,11 +151,16 @@ the hub drops ([decision 17](decisions/0017-a-site-owns-its-cases.md)), and the 
 **Its sign-in.** Give it one that can only read. The bridge has no code that writes, and it warns when its sign-in could. It also
 warns when the connection has no security, or when `server_certificate` isn't set and any server that answers is believed.
 
+History is read over a second connection, so a slow answer holds up nothing live. The server must allow Relay two sessions; with one, history is read over the same
+connection.
+
 **A large value.** One that doesn't fit in a NATS message, such as a file, goes out as bad with no value. `match` can leave it out.
 
 What it can't do:
 
 - A server that keeps no history loses what happened while the link was down. The bridge goes on from the present value.
+- A stretch of history that still waits to be read when Relay restarts isn't read any more.
+- A device whose clock is more than a minute fast loses what it measured while the link was down.
 - A tag that is bad when Relay restarts may miss the values its radio stored before that.
 - It reads values only. The control system's own alarms are undecided ([#347](https://github.com/areed145/relay/issues/347)).
 - A tag that is a well's [operating mode](state.md#operating-modes) needs `of` with the well's id ([#378](https://github.com/areed145/relay/issues/378)).

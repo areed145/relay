@@ -42,7 +42,7 @@ Every value is `good`, `uncertain` or `bad`, as OPC UA and SCADA platforms mark 
 
 Each bridge reports its source `online` or `offline`, the way Sparkplug's birth and death certificates do. The Home
 Assistant bridge is online once Home Assistant accepts its token and offline when the connection drops. The OPC UA bridge is online once
-it has caught up with the server's history, or has tried that four times, and offline when the session is lost or the server says it isn't running. Other
+it has caught up with the server's history, or has tried that three times, and offline when the session is lost or the server says it isn't running. Other
 bridges are online while they run. Every online source sends a heartbeat each `state.heartbeat` (30 seconds by
 default), and a source whose heartbeats stop reads as offline after two intervals, which is the last will: a crashed
 process or a pulled cable says so within a minute.
