@@ -1,0 +1,24 @@
+# What Sigint watches at Harbor. A cause is judged sooner than the lateness it brings, so that the cause is found first.
+lattice: {url: "${LATTICE_URL}", namespace: airfield, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - {entity: element=harbor/WX,      id: airport-wx,      limits: {lightning: {low: 5, on_delay: 2min}}}
+  - {entity: element=harbor/RAMP,    id: airport-ramp,    limits: {idle: {high: 10, holds: true}}}
+  - {entity: element=harbor/RWY-28R, id: airport-rwy-28r, limits: {occupied: {high: 5}}}
+  - {entity: element=harbor/RWY-28L, id: airport-rwy-28l, limits: {occupied: {high: 5}}}
+  - {entity: element=harbor/GS-28R,  id: airport-gs-28r,  limits: {ddm: {low: -15, high: 15, on_delay: 2min}}}
+  - {entity: element=harbor/GS-28L,  id: airport-gs-28l,  limits: {ddm: {low: -15, high: 15, on_delay: 2min}}}
+  - {entity: element=harbor/LOC-28R, id: airport-loc-28r, limits: {ddm: {low: -15, high: 15, on_delay: 2min}}}
+  - {entity: element=harbor/LOC-28L, id: airport-loc-28l, limits: {ddm: {low: -15, high: 15, on_delay: 2min}}}
+  - {entity: element=harbor/CCR-28R, id: airport-ccr-28r, limits: {current: {low: 5.5, on_delay: 2min}}}
+  - {entity: element=harbor/CCR-28L, id: airport-ccr-28l, limits: {current: {low: 5.5, on_delay: 2min}}}
+  - {entity: element=harbor/PWR-A,   id: airport-pwr-a,   limits: {volts: {low: 400, holds: true}}}
+  - {entity: element=harbor/PWR-B,   id: airport-pwr-b,   limits: {volts: {low: 400, holds: true}}}
+  - {entity: element=harbor/BAG-1,   id: airport-bag-1,   limits: {jam: {high: 0.5, holds: true, on_delay: 2min}}}
+  - {entity: element=harbor/BAG-2,   id: airport-bag-2,   limits: {jam: {high: 0.5, holds: true, on_delay: 2min}}}
+  - {entity: element=harbor/DEICE,   id: airport-deice,   limits: {level: {low: 4000, on_delay: 5min}}}
+  - {entity: element=harbor/FEED,    id: airport-feed,    limits: {age: {high: 10, holds: true}}}
+  # Against the plan, not a limit of the equipment: how late the flights at its gates are, on average.
+  - {entity: element=harbor/CON-A,   id: airport-con-a,   limits: {behind: {high: 30, holds: true, on_delay: 15min}}}
+  - {entity: element=harbor/CON-B,   id: airport-con-b,   limits: {behind: {high: 30, holds: true, on_delay: 15min}}}

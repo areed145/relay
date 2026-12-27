@@ -288,6 +288,8 @@ def test_the_sensor_named_for_an_area_measures_it() -> None:
 
 # -- every drill ------------------------------------------------------------------------------------------------------
 SCENARIOS = sorted(p.parent for p in DRILL.glob("*/scenario.yaml"))
+TOGETHER = "side-by-side"  # onboards other drills' folders, so it has no assets or alarms of its own
+SITES = [p for p in SCENARIOS if p.name != TOGETHER]
 PIECES = ("relay", "dispatch", "helm", "seer", "conn")
 
 
@@ -304,15 +306,17 @@ def _source(folder: Path) -> tuple[dict, dict]:  # type: ignore[type-arg]
     return onto, src
 
 
-def test_there_are_six_drills() -> None:
-    assert [p.name for p in SCENARIOS] == ["freezer", "gas-lift", "outage", "pad", "shift-change", "tower"]
+def test_there_are_six_sites_and_one_drill_of_them_together() -> None:
+    assert (DRILL / TOGETHER / "scenario.yaml").exists()
+    assert [p.name for p in SITES] == ["freezer", "gas-lift", "outage", "pad", "shift-change", "tower"]
 
 
 @pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)
 def test_a_drill_is_self_contained(folder: Path) -> None:
     spec = yaml.safe_load((folder / "scenario.yaml").read_text())
     assert (folder / "drill.py").exists() and (folder / "README.md").exists()
-    assert (folder / "sigint" / "assets.yaml").exists() and (folder / "sigint" / "alarms.yaml").exists()
+    if folder in SITES:
+        assert (folder / "sigint" / "assets.yaml").exists() and (folder / "sigint" / "alarms.yaml").exists()
     for piece in PIECES:
         if piece in spec["ports"]:
             text = (folder / "config" / f"{piece}.yaml").read_text()
@@ -348,7 +352,7 @@ def test_a_drills_register_fits_its_ontology(folder: Path) -> None:
     assert {s for r in src["records"] for s in r.get("identifiers", {})} <= set(onto["identifiers"])
 
 
-@pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)
+@pytest.mark.parametrize("folder", SITES, ids=lambda p: p.name)
 def test_a_drills_assets_and_lessons_name_its_register(folder: Path) -> None:
     _, src = _source(folder)
     refs = {
@@ -369,7 +373,7 @@ def test_a_drills_assets_and_lessons_name_its_register(folder: Path) -> None:
             assert set(le["entities"]) <= refs, le["title"]
 
 
-@pytest.mark.parametrize("folder", SCENARIOS, ids=lambda p: p.name)
+@pytest.mark.parametrize("folder", SITES, ids=lambda p: p.name)
 def test_a_drills_alarm_records_load(folder: Path) -> None:
     records = yaml.safe_load((folder / "sigint" / "alarms.yaml").read_text())["records"]
     assert records and all(r["id"] and r["match"] for r in records)

@@ -1,5 +1,7 @@
 # What the field adds to Helm: whoever has the case asks, and the control room approves. The foreman may too, so that there is always
 # somebody to approve what the control room asked for.
+place: site=northfield         # what the field itself is in Lattice
+hierarchy: equipment           # and which of its two hierarchies leads up to it
 roles:
   nia: [field-north]
   ned: [field-north]

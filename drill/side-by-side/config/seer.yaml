@@ -1,0 +1,12 @@
+# Seer for the side-by-side drill on one machine: the offline "echo" provider (no model, no key) works agent:seer's brief
+# step in Dispatch, from the field's lessons.
+site: lake
+service: seer
+store: "sqlite:///${STATE}/seer.db"
+nats: {servers: ["nats://127.0.0.1:4230"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http: {port: 9104}
+provider: {type: echo}
+lessons_per_answer: 5
+dispatch: {url: "http://127.0.0.1:9100", agent: seer, poll: 2s}
+lattice: {url: "http://127.0.0.1:9095", namespace: home}

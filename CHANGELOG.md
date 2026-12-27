@@ -11,6 +11,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   with seven upsets and their answer keys. `grow.py` writes it at any size from 40 wells up.
 - The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
   pump has is refused by name (#81).
+- The side-by-side drill (#458): a house, an oilfield and an airport on one set of pieces, with an alarm in each. It checks that every alarm opens one
+  case and pages only its own project, that an exercise rings nobody who isn't taking part, and that one project can be taken away.
+- A site can say it isn't real (#455): `exercise: true` and `taking_part` in `site.yaml`, which `tools/onboard.py` passes on to Dispatch and Helm.
+  The notify bridge sends a page marked `exercise` only to the people it names, never to `everyone`.
 - A synthetic site's crew can share a case (#472): a step waits for the role it is for, and whoever is paged about a late step looks at the case
   again, so one person's mistake no longer lasts until the end.
 - A synthetic site can have readings that are words, such as a well's mode, and planned work that raises no alarm, also while its simulator was off (#467).
@@ -20,6 +24,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.
 - The plan for a synthetic oilfield and airport beside the homes on the same pieces (#450): [Three projects, one Ops OS](docs/ops-os/projects.md), with its
   phase in the backlog tool, the gaps it found (29 to 33), and *project*, *exercise* and *upset* in the glossary.
+- A synthetic airport on that kit, `sim/airport` (#462): two runways, two concourses, what a flight needs before it can leave, and a day's
+  schedule to be late against. Eight things go wrong there, from a thunderstorm to a flight feed that freezes, and two teams answer.
 - The words for Helm's action catalog, in the glossary (#81).
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.

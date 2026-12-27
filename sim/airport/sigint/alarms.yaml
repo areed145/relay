@@ -1,0 +1,81 @@
+# Harbor's alarm records.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: airport-lightning
+    match: {monitor: "limits:lightning", asset: airport-wx}
+    summary: "{name}: lightning within five miles"
+    cause: A thunderstorm
+    consequence: Someone on the ramp could be struck, and nothing is loaded or leaves until it has gone
+    severity: severe
+    response: Hold the ramp, and say that work starts again a quarter of an hour after the last strike
+    respond_within: 15min
+  - id: airport-ramp-idle
+    match: {monitor: "limits:idle", asset: airport-ramp}
+    summary: "{name}: nobody has gone back to work on the ramp"
+    cause: The lightning has gone, and nobody said when to start again
+    consequence: Nothing is loaded or leaves, though it could
+    severity: major
+    response: Send the crews out again
+    respond_within: 15min
+  - id: airport-runway-blocked
+    match: {monitor: "limits:occupied", asset: "airport-rwy-*"}
+    summary: "{name}: an aircraft is stuck on the runway"
+    consequence: The runway is closed, and all traffic shares the other one
+    severity: major
+    response: Have it towed clear, and the runway inspected
+    respond_within: 15min
+  - id: airport-navaid
+    match: {monitor: "limits:ddm", asset: "airport-*"}
+    summary: "{name}: the signal is out of tolerance"
+    cause: The transmitter wanders
+    consequence: Aircraft on the ILS get a false path
+    severity: severe
+    response: Put it on its standby transmitter through Helm
+    respond_within: 15min
+  - id: airport-edge-lights
+    match: {monitor: "limits:current", asset: "airport-ccr-*"}
+    summary: "{name}: the edge lights are dim"
+    consequence: Pilots may not see the runway's edges at night
+    severity: major
+    response: Send someone to the regulator, and stop night operations on the runway if it stays low
+    respond_within: 1h
+  - id: airport-power
+    match: {monitor: "limits:volts", asset: "airport-pwr-*"}
+    summary: "{name}: the power is out"
+    cause: The concourse's main feeder failed
+    consequence: No bridge, no ground power and no screens at its gates, so no flight there can leave
+    severity: major
+    response: Transfer the concourse to its standby feeder through Helm
+    respond_within: 15min
+  - id: airport-bags
+    match: {monitor: "limits:jam", asset: "airport-bag-*"}
+    summary: "{name}: the bag line says it is jammed"
+    cause: A bag is stuck, or the photo eye is dirty
+    consequence: Flights wait for their bags
+    severity: major
+    response: See whether the bags still move. Clear the jam, then start the line through Helm
+    respond_within: 30min
+  - id: airport-deicing
+    match: {monitor: "limits:level", asset: airport-deice}
+    summary: "{name}: the deicing fluid is running short"
+    cause: More ice than planned for, or a delivery that didn't come
+    consequence: No aircraft can leave while there is ice
+    severity: major
+    response: Order fluid
+    respond_within: 1h
+  - id: airport-feed
+    match: {monitor: "limits:age", asset: airport-feed}
+    summary: "{name}: the flight feed has stopped"
+    cause: The connection to the airlines froze
+    consequence: Every screen shows old times, and nobody sees a flight that is late
+    severity: major
+    response: Restart the feed through Helm
+    respond_within: 30min
+  - id: airport-late
+    match: {monitor: "limits:behind", asset: "airport-con-*"}
+    summary: "{name}: flights are running late"
+    cause: Something they need before they can leave
+    consequence: Each late flight keeps the next one from its gate, and connections are missed
+    severity: major
+    response: Find what they wait for, and agree with the airlines which flights to give up
+    respond_within: 1h

@@ -73,12 +73,13 @@ On the stand's fast clock a field of 200 is too much at 60 or 30 times real time
 - **Whether a command took effect.** Its policies have `confirm: false` until Helm finds a reading that is part of its target
   ([helm#87](https://github.com/areed145/helm/issues/87)).
 
-It must not run beside the homes until projects are kept apart (#451, #452, #453 and #455).
+`site.yaml` says that it is an exercise, so that its pages, cases and commands can't be taken for real. It isn't to be installed beside the homes before
+[the plan](../../docs/ops-os/projects.md) says so.
 
 ## What it has shown
 
 | What happened | What it was | What came of it |
 |---|---|---|
-| Every start was blocked, because the field's things are in two hierarchies and nothing told Helm which leads to the site | A setting here, and a fault for a second project on one node | `hierarchy` in `config/helm.yaml`, and [helm#92](https://github.com/areed145/helm/issues/92) |
+| Every start was blocked, because the field's things are in two hierarchies and nothing told Helm which leads to the site | A setting here, and a fault for a second project on one node, now fixed | `hierarchy` in `setup/helm.yaml`, and [helm#92](https://github.com/areed145/helm/issues/92) |
 | After gas, a step ran late and went to the control room, who asked for the start and then couldn't approve it, since nobody approves their own. The station stayed down | A setting: what was late went to the only role that approves | It goes to a foreman, who may approve too |
 | A power dip opened six cases: the pad's alarm cleared with the power, its case closed, and five wells that were still shut each rang | A setting: the alarm was on the power, and the trouble is a pad that is shut | The alarm stands until the pad is opened. The same week passed when it was run again |

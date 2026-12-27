@@ -11,6 +11,6 @@ http:
     - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
     - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
 adapters:
-  northfield: {type: sim_control, url: "http://127.0.0.1:8830", token: "${SIM_TOKEN}", lattice: "http://127.0.0.1:8795", namespace: field,
-             site: northfield}
-lattice: {url: "http://127.0.0.1:8795", namespace: field, scheme: site, hierarchy: equipment}   # routes is the other one
+  northfield: {type: sim_control, exercise: true, url: "http://127.0.0.1:8830", token: "${SIM_TOKEN}",
+               lattice: "http://127.0.0.1:8795", namespace: field, site: northfield}
+lattice: {url: "http://127.0.0.1:8795", namespace: ops, scheme: site}   # the node's own project, which an exercise can't share

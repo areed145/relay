@@ -71,6 +71,55 @@ flowchart LR
 The airport's are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them. Neither site stands in
 for a safety system or a certified one.
 
+## Where the simulators run
+
+On the lake's Proxmox host, in **one virtual machine of their own**, with both simulators, both small Relays and a historian for them. Nothing of it is
+installed yet: that is [#464](https://github.com/areed145/relay/issues/464), and waits for Adam's yes.
+
+The host is an Intel Core Ultra 5 225H (14 cores) with 32 GB of memory and a 1 TB disk. From its recorded settings in December 2026:
+
+| Guest | Memory it may use |
+|---|---|
+| Home Assistant | 4 GB |
+| InfluxDB, Grafana | 3 GB |
+| The web apps | 12 GB |
+| Ops OS | 4 GB |
+| **Free for Proxmox, its disk cache and anything new** | **9 GB** |
+
+| The simulators' machine | To start with | Why |
+|---|---|---|
+| Memory | 4 GB, fixed | The oilfield with 200 wells, its Relay and NATS took 300 MB. The rest is for the airport and the historian, neither measured yet |
+| Processor | 2 cores, with a lower share than the homes' guests | The oilfield took about 2 % of one core on a quiet day |
+| Disk | 64 GB, with a limit on its speed | About 1 GB for the day of messages NATS keeps at 200 wells, then a month of history for each site |
+
+The oilfield starts with **200 wells**. It was measured in December 2026 at real speed, for about three minutes of a quiet day on a 4-core test machine:
+
+| | 40 wells | 200 wells |
+|---|---|---|
+| Things Sigint watches | 60 | 284 |
+| Readings a minute | 33 | 308 |
+| The simulator, its Relay and NATS | 270 MB, 1 % of a core | 300 MB, 2 % of a core |
+| Sigint, on Ops OS's own machine | 263 MB, 4 % of a core | 290 MB, 18 % of a core |
+| One pass of Sigint, each minute | 1 to 2 s | 7 to 8 s |
+| Messages stored a day, at the field and the hub together | 0.12 GB | 0.9 GB |
+
+So the simulators' machine has room to spare, and **Ops OS's own machine, with 2 cores and 4 GB, is the one to watch**: Sigint's work grows with the number of
+things. An upset costs more than a quiet day, and that, the airport and the historian's own memory and disk are not measured yet. The load test
+([#459](https://github.com/areed145/relay/issues/459)) covers them before anything is installed. If more memory is ever needed, one of the host's two slots is empty.
+
+**If a simulator misbehaves:**
+
+| It | The homes |
+|---|---|
+| Uses all its memory, processor or disk | Don't notice. All three are capped, which is why it is a virtual machine: Proxmox can cap [how fast one writes](https://pve.proxmox.com/pve-docs/qm.1.html), and a container has no such setting of its own |
+| Floods Relay with readings | Could wait. Each project needs a limit on what it may store and send ([#459](https://github.com/areed145/relay/issues/459)) |
+| Fills the historian | Don't notice, once its readings are in one of its own. Today Sigint reads a single historian, the homes' ([#471](https://github.com/areed145/relay/issues/471)) |
+| Reaches for a house | Can't. Its network is closed but for the Relay hub's port for sites, and it holds no key to a house |
+| Has to go | One command stops the machine. The homes' pieces see two sites go quiet, which rings nobody who isn't taking part |
+
+Hewie's host is a smaller one, and its link to the lake is the one thing the homes' alarms cross. A rented server would keep the load away from the houses, but not from
+Ops OS, and would cost money each month.
+
 ## From an upset to a better Ops OS
 
 Each upset is scored against its key: found in time, one case, the right person, the right first step, a safe command, recovered, and nothing in another
@@ -94,8 +143,8 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
 3. **The oilfield** ([#461](https://github.com/areed145/relay/issues/461)) **and the airport** ([#462](https://github.com/areed145/relay/issues/462)), each on its
    own, with the weekly review ([#463](https://github.com/areed145/relay/issues/463)).
 4. **Living together:** names ([#454](https://github.com/areed145/relay/issues/454)), a project picker in Conn
-   ([#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)) and the load
-   ([#459](https://github.com/areed145/relay/issues/459)).
+   ([#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
+   its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)), once Adam says yes to installing it.
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or

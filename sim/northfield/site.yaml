@@ -1,5 +1,7 @@
 # The gas lift field, as tools/onboard.py sends it to each piece.
 site: northfield
+exercise: true
+taking_part: [nia, ned, sol, sue, omar, opal, cam, cleo, fay, finn]      # the made-up crew, whose phones are the simulator's
 lattice: {namespace: field, ontology: lattice/field.yaml, register: register}
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml

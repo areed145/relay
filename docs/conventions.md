@@ -403,7 +403,7 @@ the owner's API.
 - **The simulated day.** `relay/sim/lake` runs the lake's own files off the lake, on a fast clock, through a day of faults and a
   day of outages. The **Simulated day** workflow in Relay runs both each Monday against all `main` branches.
 - **The simulated month.** `relay/sim/kit` runs a synthetic site through four weeks with an upset in each, answered by a made-up crew and scored
-  against a key that no piece sees. The same workflow runs the toy site and the oilfield, `relay/sim/northfield`, each Monday. A site's folder is all that is its own.
+  against a key that no piece sees. The same workflow runs the toy site, the synthetic airport and the synthetic oilfield each Monday. A site's folder is all that is its own.
 - **End to end.** The stack repo ([#13](https://github.com/areed145/relay/issues/13)) runs all seven together and
   sends one alert through to a closed case.
 - Tests never call a real model, a real historian or real equipment.
