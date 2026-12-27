@@ -134,6 +134,8 @@ def test_a_blocked_disposal_pump_shuts_the_whole_field_in_until_there_is_room() 
         w.order("pump.start", "SWD-P")
     w.hand("clear", "SWD-P")
     w.order("pump.start", "SWD-P")
+    with pytest.raises(Refused, match="isn't blocked"):  # somebody who takes over late must not stop it again
+        w.hand("clear", "SWD-P")
     after(w, 3)
     assert w.well()
 

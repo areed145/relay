@@ -266,6 +266,8 @@ class Northfield(World):
     def clear(self, thing: str) -> None:
         if thing != PUMP:
             raise Refused(f"{thing} isn't the disposal pump")
+        if not self.state["water"]["blocked"]:
+            raise Refused(f"{thing} isn't blocked")  # nobody stops a pump that runs to clear it once more
         self.state["water"] |= {"blocked": False, "stopped": True}  # it is clear, and waits to be started
 
     def methanol(self, thing: str) -> None:
