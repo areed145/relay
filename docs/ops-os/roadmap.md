@@ -107,7 +107,7 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 18 of 20 |
 | [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 13 of 23 |
 | [Phase 4: Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | 0 of 1 |
-| [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 8 of 18 |
+| [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 9 of 18 |
 | [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 3 of 15 |
 | [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 9 of 11 |
 | [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 10 of 19 |
@@ -175,7 +175,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#23](https://github.com/areed145/relay/issues/23) Approvals as Dispatch tasks and in Conn | conn, dispatch, helm |
 | P3 | feature | [#25](https://github.com/areed145/relay/issues/25) OPC UA write adapter at work | helm |
 | P3 | feature | [#57](https://github.com/areed145/relay/issues/57) Respect manual and local control | helm |
-| P3 | feature | [#81](https://github.com/areed145/relay/issues/81) Helm action catalog per interface | helm, lattice |
 | P3 | gap | [#102](https://github.com/areed145/relay/issues/102) Helm at a work site: an industrial adapter, live permissives, grouped commands | helm |
 | P3 | feature | [#249](https://github.com/areed145/relay/issues/249) Change a site's operating mode from Conn, through Helm | - |
 

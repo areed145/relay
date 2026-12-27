@@ -31,6 +31,10 @@ sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
 seer: seer/lessons.yaml
 ```
 
+The `namespace` is the site's **project**: Dispatch, Helm and Sigint are all told it, and a rule in this folder is only for alarms, people and
+things of sites in the same one ([decision 22](../explanation/decisions/0022-a-project-is-a-namespace.md)). Without a `lattice` part the site is in
+the node's own project. Two houses that should hear each other's alarms share a namespace.
+
 A part you leave out leaves that piece alone. The folders in
 [`drill/`](https://github.com/areed145/relay/tree/main/drill) are working examples: a house, a gas lift field, an airport
 tower, a second house behind a hub, a well pad that works alone, and an operations center.

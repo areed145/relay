@@ -127,13 +127,18 @@ class Crew:
         self.turns = 0
 
     def kept(self) -> dict[str, Any]:
-        return {"jobs": self.jobs, "did": self.did, "met": self.met, "turns": self.turns}
+        return {"jobs": self.jobs, "did": self.did, "met": self.met, "turns": self.turns, "seed": self.seed}
 
     def restore(self, kept: dict[str, Any]) -> None:
+        self.seed = kept.get("seed", self.seed)
         self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
 
     def made_up(self, who: str) -> bool:
         return who in self.people and not self.people[who].get("real")
+
+    def upset(self, seed: str) -> None:
+        """Another upset begins. Its own seed says how slow and how wrong they are, whatever they did in the weeks before."""
+        self.seed, self.turns = seed, 0
 
     # habits --------------------------------------------------------------------------------------------------------
     def _chance(self) -> random.Random:

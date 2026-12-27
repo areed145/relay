@@ -118,6 +118,7 @@ class Site:
         u = self.upsets[self.n]
         if self.on is None and at >= u.at:
             self.world.go_wrong(u.does, u.thing, **u.how)
+            self.crew.upset(u.seed)
             self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0}
         elif self.on is not None:
             if not self.world.well():

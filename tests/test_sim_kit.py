@@ -546,3 +546,21 @@ def test_a_step_with_a_word_it_doesnt_know_is_refused() -> None:
     raw = {"people": {}, "habits": {}, "knows": yaml.safe_load("[{says: x, does: [{ask: pump.start, on: W-1}]}]")}
     with pytest.raises(ValueError, match="takes decide, hand or ask"):
         Crew(raw, world(), Fake("x", "W-1"), "1")
+
+
+def test_the_crew_is_as_slow_and_as_wrong_in_a_week_alone_as_in_its_month(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def nothing(*_: Any) -> None: ...
+
+    def third_week(state: Path, turns_before: int) -> list[float]:
+        site = simulate.Site(TOY, state, "1", START)
+        monkeypatch.setattr(site.system, "tell", nothing)
+        site.n, site.world.at = 2, site.upsets[2].at - 60
+        for _ in range(turns_before):
+            site.crew._takes("works")
+        asyncio.run(site.step(site.upsets[2].at + 60))
+        assert site.on is not None
+        return [site.crew._takes(what) for what in ("answers", "works", "answers", "works")]
+
+    assert third_week(tmp_path / "alone", 0) == third_week(tmp_path / "month", 7)
