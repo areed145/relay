@@ -12,8 +12,15 @@ kinds:
   network:   {label: Network device, color: "#5b8fe0"}
   computer:  {label: Computer, color: "#5bc0e0"}
   appliance: {label: Appliance, color: "#7cc35b"}
-  pump:      {label: Pump, color: "#3f8fb6"}
+  pump:      {label: Pump, color: "#3f8fb6", implements: [switchable]}   # each is on a smart plug
   tag:       {label: Reading, color: "#3fb6a8"}
+
+interfaces:
+  switchable:
+    label: Can be switched on and off
+    verbs:
+      turn_on:  {label: Turn on}
+      turn_off: {label: Turn off}
 
 relations:
   part_of:    {label: Part of, from: [tag, supply, ups, network, computer, appliance, pump], to: [supply, ups, network, computer, appliance, pump, site]}

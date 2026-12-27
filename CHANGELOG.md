@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
+  pump has is refused by name (#81).
 - The plan for a synthetic oilfield and airport beside the homes on the same pieces (#450): [Three projects, one Ops OS](docs/ops-os/projects.md), with its
   phase in the backlog tool, the gaps it found (29 to 33), and *project*, *exercise* and *upset* in the glossary.
 - The words for Helm's action catalog, in the glossary (#81).
