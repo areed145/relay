@@ -210,6 +210,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The glossary's *priority* says whose it is: an alarm record's for its alarm, Dispatch's for a case and its steps (areed145/sigint#151).
 - The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).
 - `work.case.opened` in `examples/kinds/work.yaml` has `impact_truncated`: whether a case affects more things than the 500 that Lattice lists (#349).
   The hub takes the event without it too, so register the file whenever it suits.
