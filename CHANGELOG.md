@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
+  and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
+  house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.
 - Version 3 of `sigint.alert.*`, whose classes are `alarm`, `notice` and `log`, and version 2 of `agents.lesson.added`, whose lesson has an
   `origin` (#402). Versions 1 and 2 stay. Register `examples/kinds/sigint.yaml` and `agents.yaml` at every Relay, the sites' too, before
   updating Sigint or Seer: until then the guard puts a copy of each alert in the dead letters. The glossary has the words as they are now.

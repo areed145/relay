@@ -41,11 +41,14 @@ accepted and the second declined, and it checks every hop: the alert on Relay, t
 link, the chain on Conn's case page, the label back in Sigint, and the case closing when the kitchen warms up. Between
 the two, the kitchen gets cold again within the hour, which must open a second case and page again.
 
-Then the sensor goes silent for six hours, which pages too. Last, the drill swaps the kitchen's sensor in the registry,
+Then the sensor goes silent for six hours, which pages too. Its repair is put off with a limit to keep until then: the
+alarm is out of service with that reason, a handover lists it, and on its day (15 seconds here) the repair is late and
+pages ([#68](https://github.com/areed145/relay/issues/68)). Last, the drill swaps the kitchen's sensor in the registry,
 and the alarm follows with no change to Sigint's files.
 
 Then the front door: opening and closing it is one quiet page each and no case, and left open it alarms after 10 minutes
-though it sends nothing more. The UPS on battery alarms after 2 minutes. A UPS behind a battery power station
+though it sends nothing more. The UPS on battery alarms after 2 minutes. Shelved while somebody tests the
+breaker, it pages nobody, and comes back by itself when the time is up ([#54](https://github.com/areed145/relay/issues/54)). A UPS behind a battery power station
 doesn't notice a power cut until that is empty, so two things on wall power, a speaker and a thermostat, that stop answering
 for 5 minutes while the router on the rack's batteries still does say that the power is probably out. One of them alone says
 nothing, and nor does the router restarting. Any of the three unavailable for a day is a quiet page. If the router drops during a
