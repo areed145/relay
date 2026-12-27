@@ -14,12 +14,16 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .registry import Mode
 from .subjects import RESERVED_DOMAINS, check_pattern, check_token
 
+# What a client of another piece keeps open. An idle connection goes before the 5 seconds a piece keeps its end (uvicorn's
+# default), or a request can go out as the piece hangs up, and is lost.
+KEPT = httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=2.0)
 _DURATION = re.compile(r"^(\d+)([smhdw])$")
 _UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
