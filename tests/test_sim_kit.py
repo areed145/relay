@@ -550,7 +550,7 @@ def test_a_step_can_be_at_other_things_than_the_case_is_about() -> None:
 
 def test_a_step_with_a_word_it_doesnt_know_is_refused() -> None:
     raw = {"people": {}, "habits": {}, "knows": yaml.safe_load("[{says: x, does: [{ask: pump.start, on: W-1}]}]")}
-    with pytest.raises(ValueError, match="takes decide, hand or ask"):
+    with pytest.raises(ValueError, match="takes decide, hand, ask or finish"):
         Crew(raw, world(), Fake("x", "W-1"), "1")
 
 
@@ -618,3 +618,35 @@ def test_a_tag_that_is_the_elements_own_names_the_element() -> None:
     records = {r["key"]: r for r in source["records"]}
     assert records["element/W-2"]["identifiers"] == {"element": "toyfield/W-2", "tag": ["W-2.mode"]}
     assert "tag/W-2.mode" not in records and "tag/W-2.flow" in records
+
+
+def test_a_step_of_another_role_waits_until_they_were_paged_and_have_come() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    fake.on["tow_crew"] = ["tow"]
+    c.people["tow"] = {"phone": "tows_phone", "role": "tow_crew"}
+    c.knows = [{"says": "stopped", "does": [{"decide": "Tow it"}, {"finish": "tow", "by": "tow_crew"}, {"ask": "pump.start"}]}]
+    tow = {"id": "t3", "step": "tow", "state": "ready", "queue": "tow_crew"}
+    fake.one["tasks"] = [{"id": "t2", "step": "look", "state": "claimed", "decision": {"options": []}}, tow]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert [(who, what) for who, what, _ in fake.did] == [("ana", "accept_case"), ("ana", "complete_task")]
+    c.hear([page("tows_phone", "case/c1", START + HOUR)])
+    lives(c, 60, START + HOUR)
+    assert [(who, what) for who, what, _ in fake.did][2:4] == [("tow", "complete_task"), ("ana", "request_command")]
+
+
+def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_of_it() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    fake.one |= {"triage": "accepted", "decisions": [{"decided": "The power", "at": "2026-12-01T00:00:00+00:00"}]}
+    fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+    c.jobs = [{"do": "work", "who": "ana", "ref": "c1", "steps": [{"ask": "pump.start", "at": "W-2"}], "due": START + 9 * HOUR}]
+    c.hear([page("sams_phone", "case/c1")])
+    lives(c, 60)
+    assert ("sam", "decide_case", {"decided": "The pump's overload", "why": "I looked at it again"}) in fake.did
+    assert not w.state["wells"]["W-1"]["overload"]
+    assert [who for who, what, _ in fake.did if what == "request_command"] == ["sam"]
+    assert not any(j["who"] == "ana" for j in c.jobs)
+    assert Crew.kept(c)["came"] == {}

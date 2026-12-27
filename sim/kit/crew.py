@@ -21,7 +21,12 @@ rings the wrong person, the wrong thing gets done.
         otherwise: [{hand: calibrate}]         # and what they then do, besides declining it
         does: [{decide: Overload}, {hand: reset}, {ask: pump.start}]
 
-``{thing}`` is what the case is about. A step can name another with ``at``, or several.
+``{thing}`` is what the case is about. A step can name another with ``at``, or several. ``{finish: tow}`` completes the step
+``tow`` of the case's process in Dispatch, and ``by: tow_crew`` leaves a step to whoever has that role: they do it once Dispatch
+has paged them about the case, and until then it waits.
+
+Whoever is paged about a case that somebody has already, because a step of it is late, looks at it afresh and does what *they*
+make of it, instead of the one who had it.
 
 Everything they do goes through Conn as themselves, so a real person can take any place at any time.
 """
@@ -116,21 +121,22 @@ class Crew:
         self.people: dict[str, dict[str, Any]] = raw["people"]
         self.knows: list[dict[str, Any]] = raw["knows"]
         for step in (s for k in self.knows for s in [*k["does"], *(k.get("otherwise") or [])]):
-            if unknown := set(step) - {"decide", "hand", "ask", "at"}:  # YAML reads ``on`` as true, for one
-                raise ValueError(f"crew.yaml: a step has {unknown}, and takes decide, hand or ask, and at")
+            if unknown := set(step) - {"decide", "hand", "ask", "finish", "at", "by"}:  # YAML reads ``on`` as true, for one
+                raise ValueError(f"crew.yaml: a step has {unknown}, and takes decide, hand, ask or finish, and at and by")
         self.habits: dict[str, Any] = raw["habits"]
         self.world, self.pieces, self.seed = world, pieces, seed
         self.jobs: list[Job] = []
         self.did: list[dict[str, Any]] = []
         self.met: list[str] = []  # cases, commands and handovers somebody already knows of
+        self.came: dict[str, str] = {}  # who of each role was paged about a case and has come, as ``<case>/<role>``
         self.looked = 0.0
         self.turns = 0
 
     def kept(self) -> dict[str, Any]:
-        return {"jobs": self.jobs, "did": self.did, "met": self.met, "turns": self.turns, "seed": self.seed}
+        return {"jobs": self.jobs, "did": self.did, "met": self.met, "came": self.came, "turns": self.turns, "seed": self.seed}
 
     def restore(self, kept: dict[str, Any]) -> None:
-        self.seed = kept.get("seed", self.seed)
+        self.seed, self.came = kept.get("seed", self.seed), kept.get("came", {})
         self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
 
     def made_up(self, who: str) -> bool:
@@ -215,8 +221,11 @@ class Crew:
 
     def _answer(self, job: Job, now: float) -> None:
         case, who = self.pieces.case(job["ref"]), job["who"]
-        if case["state"] != "open" or case.get("triage") != "pending":
-            return  # it is over, or somebody else has it
+        self.met = [m for m in self.met if m != f"{who}/{job['ref']}"]  # a later page about it is news again
+        if case["state"] != "open":
+            return
+        if case.get("triage") != "pending":
+            return self._joined(case, who, now)
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
         means, right = self._meaning(case["title"])
         if means and self._sees(means.get("unless"), thing):
@@ -227,9 +236,31 @@ class Crew:
             self.pieces.act("accept_case", job["ref"], who)
             self._note(now, who, f"accepted '{case['title']}'", case=job["ref"], as_taught=right, lost=means is None)
             todo = means["does"] if means else []
+        self._begin(who, job["ref"], todo, thing, now)
+
+    def _begin(self, who: str, ref: str, todo: list[dict[str, Any]], thing: str, now: float, **more: Any) -> None:
         if todo:
             steps = [s | {"at": at} for s in todo for at in self._things(s.get("at", "{thing}"), thing)]
-            self.jobs.append({"do": "work", "who": who, "ref": job["ref"], "steps": steps, "due": now + self._takes("works")})
+            self.jobs.append({"do": "work", "who": who, "ref": ref, "steps": steps, "due": now + self._takes("works")} | more)
+
+    def _joined(self, case: dict[str, Any], who: str, now: float) -> None:
+        """Somebody has the case, and one of its steps is for this one's role: their own step, or one that is late."""
+        role, ref = self.people[who]["role"], case["id"]
+        theirs = [t for t in case["tasks"] if t["state"] in ("ready", "claimed") and t.get("queue") == role]
+        if not theirs or who == case["data"].get("assignee"):
+            return
+        if not any(t.get("escalated") for t in theirs):
+            self.came[f"{ref}/{role}"] = who
+            return
+        if any(j["do"] == "work" and j["ref"] == ref and j.get("again") == who for j in self.jobs):
+            return  # they are at it already
+        thing = next((self.pieces.thing(e) for e in case["entities"]), "")
+        means, right = self._meaning(case["title"])
+        self._note(now, who, f"looked again at '{case['title']}'", case=ref, as_taught=right, lost=means is None)
+        if means:
+            false = self._sees(means.get("unless"), thing)
+            self.jobs = [j for j in self.jobs if not (j["do"] == "work" and j["ref"] == ref)]
+            self._begin(who, ref, (means.get("otherwise") or []) if false else means["does"], thing, now, again=who)
 
     @staticmethod
     def _things(at: str | list[str], thing: str) -> list[str]:
@@ -238,19 +269,34 @@ class Crew:
     def _work(self, job: Job, now: float) -> None:
         """The next thing they do about a case. Once somebody else has the case, it is theirs to do."""
         case, step, wait = self.pieces.case(job["ref"]), job["steps"][0], self._takes("works")
-        who = (case["data"].get("assignee") if case["state"] == "open" else None) or job["who"]
+        who = job.get("again") or (case["data"].get("assignee") if case["state"] == "open" else None) or job["who"]
+        if (role := step.get("by")) and self.people.get(who, {}).get("role") != role:
+            if (came := self.came.get(f"{job['ref']}/{role}")) is None:
+                return self._again(job, now)  # until Dispatch has told them, and they have come
+            who = came
         if not self.made_up(who):
             return  # a real person goes on by themselves
         job = job | {"who": who}
         if "decide" in step:
-            tasks = case["tasks"]
+            tasks, made = case["tasks"], [d for d in case.get("decisions") or [] if d.get("decided")]
             task = next((t for t in tasks if t["state"] in ("ready", "claimed") and t.get("decision")), None)
-            if task is None:
+            if task is None and job.get("again") and made:
+                if step["decide"] != made[-1]["decided"]:
+                    self.pieces.act("decide_case", job["ref"], who, decided=step["decide"], why="I looked at it again")
+                    self._note(now, who, f"decided otherwise: {step['decide']}", case=job["ref"])
+            elif task is None:
                 if any(t["state"] in ("ready", "claimed") for t in tasks):  # not there yet
                     return self._again(job, now)
             else:
                 self.pieces.act("complete_task", task["id"], who, decision={"decided": step["decide"]})
                 self._note(now, who, f"decided: {step['decide']}", case=job["ref"])
+        elif "finish" in step:
+            named = [t for t in case["tasks"] if t["step"] == step["finish"]]
+            if (task := next((t for t in named if t["state"] in ("ready", "claimed")), None)) is not None:
+                self.pieces.act("complete_task", task["id"], who)
+                self._note(now, who, f"finished: {step['finish']}", case=job["ref"])
+            elif not named and case["state"] == "open":  # not there yet
+                return self._again(job, now)
         elif "hand" in step:
             try:
                 self.world.hand(step["hand"], step["at"])
