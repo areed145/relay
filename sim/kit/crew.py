@@ -185,6 +185,8 @@ class Crew:
             self.looked = now
             self._try({"do": "shift", "who": "everyone", "ref": "", "due": now}, now)
         for job in [j for j in self.jobs if j["due"] <= now]:
+            if job not in self.jobs:
+                continue  # somebody has just taken it over
             self.jobs.remove(job)
             self._try(job, now)
 

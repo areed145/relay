@@ -230,6 +230,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The simulator no longer stops when someone takes over a case whose next step is due at that moment (#483).
 - One week of a synthetic site, run again alone, has the crew's delays and slips from its whole month (#473). They came from a count that began at
   the month's start, and come from the upset's own seed now.
 - The automatic review of a pull request waits for the agents it starts (#427). It could start them in the background, end before they
