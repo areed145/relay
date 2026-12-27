@@ -91,7 +91,7 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 |---|---|---|
 | [Drill fixes](https://github.com/areed145/relay/milestone/10) | All five drills in relay/drill/ pass, with each finding they raised turned into a check | 23 of 26 |
 | [Phase 1: Relay core](https://github.com/areed145/relay/milestone/1) | Home Assistant events from both houses reach the hub and survive a link drop | 3 of 8 |
-| [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 15 of 18 |
+| [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 17 of 20 |
 | [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 8 of 20 |
 | [Phase 4: Fuzer onto the shared pieces](https://github.com/areed145/relay/milestone/4) | Fuzer's tests pass with its own workflow engine removed | 0 of 1 |
 | [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 3 of 15 |
