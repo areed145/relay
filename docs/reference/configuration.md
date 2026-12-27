@@ -116,7 +116,7 @@ Bridge secrets are named by each bridge's `token_env`.
 
 Any string in the config file can name an environment variable as `${VAR}`, or `${VAR:-default}` to fall back when
 it is unset or empty. Use it for what differs between houses, such as an address: `url: ws://${LAKE_HA_HOST:-homeassistant.local}:${LAKE_HA_PORT:-8123}/api/websocket`.
-A `${VAR}` that isn't set and has no default stays as written, except in `http.token`, where it is an error.
+A `${VAR}` that isn't set and has no default stays as written, except in `http.token`, `nats.password`, `nats.token` and a webhook's `token`, where it is an error.
 
 The same way, a house can switch off a piece of the config until what it talks to exists. A bridge's `enabled`, and
 `enabled` in a bridge's `entities` lookup, take `false` (or `0`, `no`, `off`): `enabled: ${LAKE_HISTORIAN:-true}`.

@@ -191,6 +191,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Relay doesn't start when the variable of `nats.password` or `nats.token` isn't set, as the conventions say (#418). It tried to sign in to
+  the broker with the text `${NAME}`.
 - Relay doesn't start when the config file it was given isn't there (areed145/relay#422). It ran on its defaults, without the token the
   file asks for. The image names `/etc/relay/relay.yaml`: to run it without a file, set `RELAY_CONFIG` to nothing.
 - What someone chose at a site before its `from_hub` was turned on counts until the hub says otherwise, also on a channel that `from_hub`
