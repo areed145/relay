@@ -22,18 +22,20 @@ declined):
 Between the two, the kitchen gets cold again within an hour of warming up, which opens a second case and pages again.
 
 Then the kitchen's sensor goes silent: after six hours without a reading Sigint opens an alert that pages like any
-other, and closes it when readings return.
+other, and closes it when readings return. The new sensor takes a while to come, so the person puts the repair off, with a
+limit to keep until then: the alarm is out of service, a handover says so, and on its day the repair is late and pages.
 
 Then the sensor is swapped in Home Assistant's registry, and the alarm follows it with no change to Sigint's files: a
 second sensor changes nothing until it is named as the area's temperature sensor, and then the kitchen, still the same
 Lattice entity, alarms on the new one.
 
 Then the front door: opened and closed, each is one quiet page with no case, and a sensor that drops out and returns
-sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS
-on battery alarms the same way. Two things on wall power that stop answering for 5 minutes, while the router on
-batteries still does, are an alarm; one of them, or all three, is not. The door's sensor unavailable for a day is a
-quiet page, though a door unused for as long is none. A cold night outside is a quiet page with no case, and so is
-the bedroom's sensor going silent, because no alarm reads it.
+sends nothing. Left open, with not one more reading, it alarms after ten minutes and clears when it shuts. The UPS on
+battery alarms the same way. Shelved for a while, that alarm pages nobody, and comes back by itself when the time is
+up. Two things on wall power that stop answering for 5 minutes, while the router on batteries still does, are an
+alarm; one of them, or all three, is not. The door's sensor unavailable for a day is a quiet page, though a door
+unused for as long is none. A cold night outside is a quiet page with no case, and so is the bedroom's sensor going
+silent, because no alarm reads it.
 
 Then a person makes an alarm in Conn, for the chest freezer, with no file edited and nothing restarted. On trial it goes
 off and nobody is told. Turned on, it pages the role they chose when the freezer warms up, and once they take it away it
@@ -49,6 +51,7 @@ import copy
 import json
 import sys
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -202,10 +205,35 @@ def drill(s: Stack) -> int:
     )
     page = until("its page", lambda: next((x for x in PAGES if case["id"] in json.dumps(x)), None))
     step(f"six hours without a reading: Sigint opened {ev.monitor}, and the phone got '{page['title']}'")
+
+    section("Its repair is put off until the part comes")  # relay#68: 14 days are 25 seconds here
+    s.act("accept_case", case["id"], "adam").raise_for_status()
+    s.task(case["id"], "respond")
+    why, limit = "The new sensor comes next week", "Look at the kitchen's thermometer every day"
+    n, due = len(PAGES), datetime.now(UTC) + timedelta(seconds=25)
+    s.act("defer_case", case["id"], "adam", due=due.isoformat(), reason=why, limits=[limit]).raise_for_status()
+    aside = http.get(f"{s.url('conn')}/api/aside").json()
+    [out] = aside["shelved"]
+    assert (out["alarm"], out["reason"], out["case_id"]) == ("sensor-silent", why, case["id"]), out
+    [told] = http.get(f"{s.url('conn')}/api/handover", params={"viewer": "adam"}).json()["draft"]["aside"]
+    assert (told["kind"], told["case_id"], told["limits"]) == ("deferred", case["id"], [limit]), told
+    step("adam put it off in Conn: the sensor's alarm is out of service with that reason, and a handover says so, with the limit")
     run([(10, 68.0)], t0 + pd.Timedelta(hours=13))
     assert silence(13.2) == []
-    until("the case to close", lambda: http.get(f"{s.url('dispatch')}/cases/{case['id']}").json()["state"] != "open")
-    step("readings return: Sigint closed the alert, and Dispatch the case")
+    until("the alert to clear", lambda: [a["state"] for a in s.case(case["id"])["alerts"]] == ["cleared"])
+    assert s.case(case["id"])["state"] == "open" and datetime.now(UTC) < due
+    step("readings return: Sigint closed the alert, and the case stays open, for the repair is still to do")
+    late = until("the repair to be late", lambda: next((t for t in s.case(case["id"])["tasks"] if t["escalated"]), None), 45)
+    assert datetime.now(UTC) >= due and why in late["mark"], late
+    until("its page", lambda: next((x for x in PAGES[n:] if x.get("title") == f"Overdue: {case['title']}"), None))
+    aside = http.get(f"{s.url('conn')}/api/aside").json()
+    assert aside["shelved"] == aside["deferrals"] == [], aside
+    step(f"on its day the deferral ended by itself: '{late['title']}' is late, and the phone said so")
+    while task := next((t for t in s.case(case["id"])["tasks"] if t["state"] in ("ready", "claimed")), None):
+        said = {"decision": {"decided": "Replaced the sensor"}} if task["decision"] else {}
+        s.act("complete_task", task["id"], "adam", **said).raise_for_status()
+    until("the case to close", lambda: s.case(case["id"])["state"] != "open")
+    step("adam replaced it, and closed the case")
     owed = http.get(f"{s.url('conn')}/api/panels/retrospectives").json()
     assert not owed["error"] and owed["rows"] == [], owed  # relay#59
     step("none of these was a big case, so nobody is asked what they learned from it")
@@ -297,6 +325,25 @@ def drill(s: Stack) -> int:
     section("The power goes out")
     title = left("lake-ups", "lake/sensor.ups_status_data", 0, 1, 15, 2)
     step(f"on battery for 2 minutes: the phone rang with '{title}', and power coming back closed the case")
+    n, cut, before = len(PAGES), t0 + pd.Timedelta(hours=17), {e.id for e in log.all()}  # relay#54
+    until_ = datetime.now(UTC) + timedelta(seconds=20)
+    s.act("shelve_alarm", "power-out", "adam", until=until_.isoformat(), reason="Testing the breaker").raise_for_status()
+    ups = "lake/sensor.ups_status_data"
+    sg.replay(pd.DataFrame({ups: [1, 0]}, index=[cut - pd.Timedelta(minutes=10), cut]), None, None)
+    a = sg.registry.get("lake-ups")
+    check_held(a, cut + pd.Timedelta(minutes=3), log)
+    sg.registry.put(a)
+    ev = next(e for e in log.all() if e.id not in before)
+    until("the shelf to hear it", lambda: any(x["on"] for x in http.get(f"{s.url('conn')}/api/aside").json()["shelved"]), 15)
+    rang = s.pager.rings(n)  # not the last page being taken away, which comes just after its case closed
+    assert not rang and not [c for c in s.cases() if (c.get("data") or {}).get("alert_id") == ev.id], rang
+    step("the alarm is shelved while adam tests the breaker: Sigint opened it, and nobody was paged")
+    back = s.case_for(ev.id, 45)
+    assert datetime.now(UTC) >= until_ and http.get(f"{s.url('conn')}/api/aside").json()["shelved"] == []
+    until("its page", lambda: next((x for x in PAGES[n:] if back["id"] in json.dumps(x)), None))
+    step("its time was up with the power still out: it came back by itself, opened its case and rang")
+    sg.replay(pd.DataFrame({ups: [1]}, index=[cut + pd.Timedelta(minutes=5)]), None, None)
+    until("the case to close", lambda: s.case(back["id"])["state"] != "open")
 
     section("The wall power goes out, and the UPS is on a power station that hides it")
     ping = "lake/binary_sensor.ping_"

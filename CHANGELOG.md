@@ -11,6 +11,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
   false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
   control system, and three alarms that both systems raise ring once each.
+- Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
+  and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
+  house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.
 - The outage drill has a case that brings its own fix (#225): its step asks Helm to shut the water off, and waits. Dispatch crashes before the
   answer, and finds the one command again; a no sends someone out instead; a case that ends first takes its command back. The kit can stop
   a piece as a crash would and start it again. How a step asks Helm is on the architecture page.

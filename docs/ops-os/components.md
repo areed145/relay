@@ -72,7 +72,7 @@ the new work lands here, because most of an operations center's work is deciding
 | Add or change one rule for who hears about an alarm, without resending the site's setup | The alarm designer saves it here | Built | [#199](https://github.com/areed145/relay/issues/199) |
 | Decision records | What was decided, and why | Built | [#52](https://github.com/areed145/relay/issues/52) |
 | Playbooks; DMN decision tables | Decisions made ahead | 2 | [#53](https://github.com/areed145/relay/issues/53), [#73](https://github.com/areed145/relay/issues/73) |
-| Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | 2 | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
+| Acknowledge and shelve with expiry; deferred defects | Hidden alarms can't become normal | Built | [#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68) |
 | Incident roles and severity; status updates to those affected | The incident lead coordinates; people stop asking | 2 | [#55](https://github.com/areed145/relay/issues/55), [#86](https://github.com/areed145/relay/issues/86) |
 | One task status vocabulary shared with Helm; capability catalogs for routing | Anduril's Tasks API | 2 | [#90](https://github.com/areed145/relay/issues/90) |
 | Intent on playbooks and cases; critical information requirements; a battle rhythm of briefs | Mission command | 2 | [#91](https://github.com/areed145/relay/issues/91), [#92](https://github.com/areed145/relay/issues/92), [#93](https://github.com/areed145/relay/issues/93) |
@@ -123,7 +123,7 @@ empties only its panels.
 | The entity view: one entity assembled from every owner, with its case timeline | The federated ontology, seen whole | 2 | [#32](https://github.com/areed145/relay/issues/32) |
 | Screens for the abnormal: ISA-101, quality overlays, an overview by Endsley's levels | Situation awareness | 2 | [#60](https://github.com/areed145/relay/issues/60) |
 | An alarm designer: what to watch, what it means, who hears about it, tried on the past week | Nobody in a control room edits config files | Built | [#200](https://github.com/areed145/relay/issues/200) |
-| A proposals list; shelve as a verb, beside handover, triage and hold (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
+| A proposals list, beside shelve, defer, handover, triage and hold (built) | The owners' typed verbs, one tap away | 2, 3 | [#79](https://github.com/areed145/relay/issues/79), [#75](https://github.com/areed145/relay/issues/75) |
 | The loop's measures | Learn on purpose | 2 | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms | Complete tasks and request commands | Built | [#33](https://github.com/areed145/relay/issues/33) |
 | Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
