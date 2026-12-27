@@ -808,7 +808,12 @@ def drill(s: Stack) -> int:
     assert watched["lake-kitchen-fridge"] == "paused" and watched["lake-kitchen"] == "active", watched
     step(f"adam retired it in Lattice: {took:.0f} s later Sigint no longer watched it, and closed the alert as retired")
     until("its alert to be over", lambda: [a["state"] for a in s.case(case["id"])["alerts"]] == ["cleared"])
-    seen = http.get(f"{s.url('conn')}/api/case/{case['id']}").json()["case"]
+
+    def shown() -> dict[str, Any]:
+        return dict(http.get(f"{s.url('conn')}/api/case/{case['id']}").json()["case"])
+
+    until("Conn to say that it is gone", lambda: shown()["retired"])  # Lattice's word and Sigint's come each on their own
+    seen = shown()
     [gone] = seen["retired"]
     assert seen["state"] == "open" and (gone["id"], gone["by"], gone["why"]) == (fridge.entity, "adam", "Sold it"), seen
     step(f"the case stays open for a person, and Conn says on it that {gone['name']} was retired by adam: '{gone['why']}'")
