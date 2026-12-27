@@ -219,6 +219,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The outage drill finds the case for a house gone quiet by Relay's own word, not by any open case that names the house (#453): once
+  Sigint says which site an alert is about, the power's case names it too.
 - The shift-change drill lets the night shift's old page be taken off their phones (#445). It took that for a page.
 - The glossary's *priority* says whose it is: an alarm record's for its alarm, Dispatch's for a case and its steps (areed145/sigint#151).
 - The gas lift drill's step to respond is due when its alarm says, 15 minutes for the trip, and not after a fixed hour (#417).
