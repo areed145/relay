@@ -27,6 +27,8 @@ from scada_sim import Field  # noqa: E402
 from world import Reading, Refused, World  # noqa: E402
 
 KEEPS = 2 * 86400  # seconds of history the control system has: longer than its Relay looks back
+WORDS = 40 * 86400  # and of the words, which change seldom, so that Relay can hear of those it missed
+Words = dict[str, list[tuple[float, str]]]  # each tag that says a word, with when it came to say it
 SOUND = 3  # ntfy: a page of this priority or more rings
 
 
@@ -57,24 +59,47 @@ class Phones:
 class ControlSystem:
     def __init__(self, world: World, port: int) -> None:
         self.world = world
-        switches = frozenset(t for t, unit in world.tags.items() if not unit)
-        self.field = Field(port, dict(world.tags), alarms=switches)
+        now = world.readings()
+        words = frozenset(t for t, value in now.items() if isinstance(value, str))
+        switches = frozenset(t for t, value in now.items() if isinstance(value, bool))
+        self.field = Field(port, dict(world.tags), alarms=switches, words=words)
+        self.words: Words = {t: [] for t in words}
         self.said: dict[str, Reading] = {}
 
     async def start(self) -> None:
+        """Open for the site's Relay, with every word there was and no number yet: ``tell`` gives those."""
         await self.field.start()
-        await self.tell(self.world.at, self.world.readings())
+        for tag, changes in self.words.items():
+            for at, word in changes:
+                await self.field.set(tag, word, at=datetime.fromtimestamp(at, UTC), live=(at, word) == changes[-1])
+                self.said[tag] = word
+
+    def heard(self, at: float, readings: dict[str, Reading]) -> None:
+        """Remember each word that changed, for the history that the site's Relay reads when it has missed something."""
+        for tag, changes in self.words.items():
+            word = str(readings[tag])
+            if changes and at <= changes[-1][0]:
+                continue  # it is known already
+            if not changes or changes[-1][1] != word:
+                changes.append((at, word))
+            while len(changes) > 1 and changes[1][0] < at - WORDS:
+                del changes[0]
 
     async def tell(self, at: float, readings: dict[str, Reading]) -> None:
-        """Pass on the instruments' readings. What is only true or false is said when it changes, as a real one does."""
+        """Pass on the instruments' readings. What isn't a number is said when it changes, as a real one does."""
+        self.heard(at, readings)
         when = datetime.fromtimestamp(at, UTC)
         for tag, value in readings.items():
-            if isinstance(value, bool) and self.said.get(tag) is value:
+            plain = isinstance(value, bool | str)
+            if plain and self.said.get(tag) == value:
                 continue
-            await self.field.set(tag, value if isinstance(value, bool) else float(value), at=when)
+            await self.field.set(tag, value if plain else float(value), at=when)
         self.said |= readings
         old = datetime.fromtimestamp(at - KEEPS, UTC)
-        for rows in self.field.history.rows.values():
+        words = {self.field.nodes[t].nodeid for t in self.words}
+        for node, rows in self.field.history.rows.items():
+            if node in words:
+                continue
             del rows[: bisect_left(rows, old, key=lambda d: d.SourceTimestamp)]
 
     async def order(self, action: str, thing: str, params: dict[str, Any], only_try: bool) -> dict[str, Reading]:

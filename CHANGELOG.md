@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The outage drill switches its pump by what it can do, `switchable.turn_on` from Helm's action catalog, and checks that an action no
   pump has is refused by name (#81).
+- A synthetic site can have readings that are words, such as a well's mode, and planned work that raises no alarm, also while its simulator was off (#467).
+  The toy field has a well worked on each week. In a site's `attributes.csv`, `own` makes a tag another name of its element.
 - A kit for synthetic sites, `sim/kit` (#460): a world that is stepped a minute at a time, its control system, something that goes wrong about once
   a week, a crew of made-up people who respond through Conn, and a score against an answer key that no piece sees. `sim/toy`, with two
   wells, lives through a month of it on a fast clock, each Monday, and any week of it can be run again from its seed.

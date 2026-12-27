@@ -27,12 +27,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import copy
 import json
 import logging
 import os
 import re
 import sys
 import time
+from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -46,11 +48,12 @@ from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
 from score import Score, Seen, score, seen, told, when  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
-from world import STEP, clock, load  # noqa: E402
+from world import STEP, Reading, clock, load  # noqa: E402
 
 log = logging.getLogger("sim")
 LOOK = 5.0  # seconds between two looks at the phones and the clock
 BEHIND = 5 * STEP  # further behind than this, the world catches up through the historian
+TELLS = 5 * 60  # for the word of a mode that changed meanwhile to get from the site's Relay to every piece
 SETTLES = 15 * 60  # how long after all is well an upset is still watched
 
 
@@ -87,19 +90,34 @@ class Site:
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)
         self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
+        for tag, changes in (old.get("words") or {}).items() if old else ():
+            if tag in self.system.words:
+                self.system.words[tag] = [(at, word) for at, word in changes]
 
     def keep(self) -> None:
         recent = [p for p in self.phones.pages if p["at"] >= self.world.at - 7 * 86400]
         body = {"seed": self.seed, "start": self.start, "world": self.world.kept(), "crew": self.crew.kept()}
+        body["words"] = self.system.words
         fresh = self.file.with_suffix(".new")
         fresh.write_text(json.dumps(body | {"pages": recent, "n": self.n, "on": self.on}))
         fresh.replace(self.file)
 
     # the world -------------------------------------------------------------------------------------------------------
+    def words_missed(self, now: float) -> bool:
+        """Look ahead for the words that changed while nobody was listening. True when there were any."""
+        if not self.system.words:
+            return False
+        before = copy.deepcopy(self.system.words)
+        ahead = type(self.world)(self.seed, self.world.at)
+        ahead.restore(copy.deepcopy(self.world.kept()))
+        for at, readings in ahead.until(now):
+            self.system.heard(at, readings)
+        return self.system.words != before
+
     def catch_up(self, now: float) -> int:
         """What the instruments said while nobody was listening goes straight to the historian."""
         h = self.cfg["historian"]
-        rows, where = self.world.until(now), (h["org"], h["bucket"], h.get("token", ""))
+        rows, where = self._heard(now), (h["org"], h["bucket"], h.get("token", ""))
         n = historian.write(h["url"], self.name, self.world.tags, rows, *where)
         log.info("caught up to %s: %d readings", clock(self.world.at), n)
         while self.on is None and self.upsets[self.n].at < self.world.at:
@@ -107,6 +125,11 @@ class Site:
             self._write(Score(u.n, u.seed, u.name, f"missed, since the simulator was off: {u.says}", u.at, []))
             self.n += 1
         return n
+
+    def _heard(self, now: float) -> Iterator[tuple[float, dict[str, Reading]]]:
+        for at, readings in self.world.until(now):
+            self.system.heard(at, readings)
+            yield at, readings
 
     async def step(self, now: float) -> None:
         for at, readings in self.world.until(now):
@@ -177,9 +200,14 @@ class Site:
 async def run(site: Site, scores: int | None) -> None:
     import uvicorn
 
-    site.catch_up(time.time())
-    site.keep()
+    # A mode that changed meanwhile is said first, and only then come the readings, so that nobody takes planned work for trouble.
+    missed = site.words_missed(time.time())
     await site.system.start()
+    if missed:
+        await asyncio.sleep(TELLS)
+    await asyncio.to_thread(site.catch_up, time.time())
+    site.keep()
+    await site.system.tell(site.world.at, site.world.readings())
     ports, token = site.cfg["ports"], site.cfg.get("token") or ""
     if not token:
         raise SystemExit("simulator.yaml needs a token, so that only Helm can give the control system an order")

@@ -6,7 +6,8 @@ The register is two CSV files in a folder:
 - ``elements.csv``: ``element, kind, parent, description`` and one column per relation the ontology names (say
   ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated.
 - ``attributes.csv``: ``element, attribute, tag, unit``: the historian tags on each element. A tag is named
-  ``<element>.<attribute>``, so Sigint takes its role from the part after the dot.
+  ``<element>.<attribute>``, so Sigint takes its role from the part after the dot. With ``yes`` in a column ``own`` a tag
+  is another name of the element, and not a thing of its own, so what it says is said of the element: its mode, for one.
 
 Identifiers: the site (``site=<site>``), each element qualified with the site (``element=<site>/<element>``), and
 each tag by the historian's own name (``tag=<tag>``). Elements without a parent are part of the site.
@@ -15,6 +16,7 @@ each tag by the historian's own name (``tag=<tag>``). Elements without a parent 
 from __future__ import annotations
 
 import csv
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,7 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     def rel(rtype: str, a: str, b: str) -> None:
         rels.append({"type": rtype, "from": f"{src}:{a}", "to": f"{src}:{b}"})
 
+    own: dict[str, list[str]] = defaultdict(list)
     known = {e["element"] for e in elements}
     for e in elements:
         key = f"element/{e['element']}"
@@ -58,10 +61,16 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     for a in attributes:
         if a["element"] not in known:
             raise ValueError(f"tag {a['tag']}: element {a['element']!r} is not in elements.csv")
+        if a.get("own"):
+            own[f"element/{a['element']}"].append(a["tag"])
+            continue
         key = f"tag/{a['tag']}"
         attrs = {k: a[k] for k in ("attribute", "unit") if a.get(k)}
         recs.append(
             {"key": key, "kind": "tag", "name": f"{site}/{a['tag']}", "identifiers": {"tag": a["tag"]}, "attributes": attrs}
         )
         rel("part_of", key, f"element/{a['element']}")
+    for r in recs:
+        if tags := own.get(r["key"]):
+            r["identifiers"]["tag"] = tags
     return {"source": src, "records": recs, "relations": rels}

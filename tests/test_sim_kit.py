@@ -60,10 +60,16 @@ def test_a_seed_gives_the_same_world_however_often_it_is_stopped() -> None:
 
 
 def test_a_quiet_month_at_the_toy_field_crosses_no_limit() -> None:
-    w = world()
-    for _, r in w.until(START + 30 * DAY):
-        assert w.well() and r["TANK.level"] < 14 and not r["TP-1.fault"] and r["PWR.volts"] > 400
-        assert all(r[f"{x}.running"] and r[f"{x}.tubing_p"] > 120 for x in ("W-1", "W-2"))
+    w, worked, weeks = world(), 0.0, 0
+    for at, r in w.until(START + 30 * DAY):
+        assert r["TANK.level"] < 14 and not r["TP-1.fault"] and r["PWR.volts"] > 400
+        if r["W-2.mode"] == "workover":  # planned work: it stands still, and so for a while afterwards
+            weeks += at - worked > DAY
+            worked = at
+        assert r["W-2.running"] or r["W-2.mode"] == "workover"
+        assert r["W-1.running"] and r["W-1.tubing_p"] > 120
+        assert at - worked < HOUR or (w.well() and r["W-2.running"] and r["W-2.tubing_p"] > 120)
+    assert weeks in (4, 5)
 
 
 def test_a_blocked_transfer_pump_fills_the_tank_until_the_wells_are_shut_in() -> None:
@@ -127,7 +133,7 @@ def test_a_time_is_read_or_refused() -> None:
 # -- the site's folder ---------------------------------------------------------------------------------------------------
 def test_the_toy_field_fits_its_ontology_and_its_world() -> None:
     onto, source = onboard.Site(TOY).register() or ({}, {})
-    tags = {i for r in source["records"] for i in [r["identifiers"].get("tag")] if i}
+    tags = {i for r in source["records"] for t in [r["identifiers"].get("tag") or []] for i in ([t] if isinstance(t, str) else t)}
     assert tags == set(load(TOY).tags) and onto["strict"]
 
 
@@ -564,3 +570,51 @@ def test_the_crew_is_as_slow_and_as_wrong_in_a_week_alone_as_in_its_month(
         return [site.crew._takes(what) for what in ("answers", "works", "answers", "works")]
 
     assert third_week(tmp_path / "alone", 0) == third_week(tmp_path / "month", 7)
+
+
+def test_a_reading_can_be_a_word_and_the_historian_is_spared_it() -> None:
+    assert list(historian.lines("toyfield", {}, [(START, {"W-1.mode": "workover", "W-1.running": False})])) == [
+        f"running,site=toyfield,ref=W-1.running,quality=good value=0.0 {int(START * 1e9)}"
+    ]
+
+
+def test_planned_work_while_the_simulator_was_off_is_known_when_it_starts_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(historian, "write", lambda *a: len(list(a[3])))
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    site.catch_up(START)
+    site.keep()
+    begun = len(site.system.words["W-2.mode"])
+    later = START + 7 * DAY
+    site = simulate.Site(TOY, tmp_path, "1", later)
+    was = site.world.at
+    assert site.words_missed(later) and site.world.at == was  # it only looked
+    said = site.system.words["W-2.mode"]
+    assert [word for _, word in said[begun:]] == ["workover", "producing"]
+    assert [at - START // 60 * 60 for at, _ in said[begun:]] == [3 * HOUR - 600, 6 * HOUR + 600]
+    site.catch_up(later)
+    assert site.system.words["W-2.mode"] == said  # and none of it twice
+    assert not site.words_missed(later + HOUR)
+
+
+async def test_the_control_system_says_every_word_it_said_before_and_no_number_until_it_is_told() -> None:
+    system = control.ControlSystem(world(), 0)
+    system.words["W-2.mode"] = [(START, "producing"), (START + HOUR, "workover"), (START + 2 * HOUR, "producing")]
+    await system.start()
+    try:
+        rows = system.field.history.rows
+        assert [d.Value.Value for d in rows[system.field.nodes["W-2.mode"].nodeid]] == ["producing", "workover", "producing"]
+        assert system.field.nodes["W-2.flow"].nodeid not in rows
+        await system.tell(START + 9 * DAY, system.world.readings())
+        assert len(rows[system.field.nodes["W-2.mode"].nodeid]) == 3  # kept, and not said again
+        assert len(rows[system.field.nodes["W-2.flow"].nodeid]) == 1
+    finally:
+        await system.field.stop()
+
+
+def test_a_tag_that_is_the_elements_own_names_the_element() -> None:
+    _, source = onboard.Site(TOY).register() or ({}, {})
+    records = {r["key"]: r for r in source["records"]}
+    assert records["element/W-2"]["identifiers"] == {"element": "toyfield/W-2", "tag": ["W-2.mode"]}
+    assert "tag/W-2.mode" not in records and "tag/W-2.flow" in records
