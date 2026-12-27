@@ -38,8 +38,6 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   ([#73](https://github.com/areed145/relay/issues/73)).
 - **16. Manual control isn't respected.** ([#57](https://github.com/areed145/relay/issues/57)) Helm confirms that a command took effect ([#56](https://github.com/areed145/relay/issues/56)), and anyone can put one on
   hold ([#69](https://github.com/areed145/relay/issues/69)). It doesn't know when a person has just switched the same thing by hand.
-- **17. No one measures the loop.** ([#64](https://github.com/areed145/relay/issues/64)) There is a simulated day to drill on, but no alarm philosophy, and no
-  targets for alarm rate, time to acknowledge or handover.
 - **18. Verbs aren't typed, and no screen shows one thing whole.** ([#75](https://github.com/areed145/relay/issues/75), [#76](https://github.com/areed145/relay/issues/76), [#81](https://github.com/areed145/relay/issues/81) and [#32](https://github.com/areed145/relay/issues/32)) Nothing
   declares the pieces' operations as typed verbs per interface. Conn's page for a thing has its last value and what Helm
   lets a person ask of it, not its cases, alerts and lessons.
@@ -76,6 +74,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 | 11. The safety line isn't written down | [Helm's safety line](https://areed145.github.io/helm/explanation/safety/) ([#24](https://github.com/areed145/relay/issues/24)) |
 | 12. No one can tell stale data from fresh | Quality on every value, and sources and sites that say when they go quiet ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#110](https://github.com/areed145/relay/issues/110)) |
 | 14. No one is on watch | Rotas, and handovers that the next person accepts ([#49](https://github.com/areed145/relay/issues/49), [#50](https://github.com/areed145/relay/issues/50), [#51](https://github.com/areed145/relay/issues/51); [decision 7](../explanation/decisions/0007-a-handover-is-an-offer.md)) |
+| 17. No one measures the loop | The [alarm philosophy](alarm-philosophy.md), and its measures in Conn beside their targets ([#64](https://github.com/areed145/relay/issues/64)) |
 
 Settled: Dispatch owns an alarm's acknowledged and shelved state, since acknowledging is claiming the work, with Sigint
 unchanged ([#54](https://github.com/areed145/relay/issues/54), [Dispatch's

@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
+  enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
   and `work.case.resumed` in `examples/kinds/work.yaml`, the words in the glossary, and who owns it on the architecture page. The lake
   house drill puts a dead sensor's repair off and shelves the UPS's alarm. Register that file at the hub again before updating Dispatch.

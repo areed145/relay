@@ -161,6 +161,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | alarm | An alert of class `alarm`, and the ISA-18.2 alarm logic and KPIs Sigint computes. Never a separate message. | Sigint | `AlarmRecord`, `AlarmBook`, `AlarmStateMachine` | | alert (when you mean an alarm-class alert) |
 | condition | One limit on one reading that an alarm needs, joined with others by `all`, `any` and `not`. True once the reading has been past it for its own `on_delay`; *unknown* when the reading is silent. It is *met* when it is as the alarm needs it, which under `not` is false. | Sigint | `conditions` | `conditions` in alert payloads | rule (alone), clause, trigger, criterion |
 | alarm record | The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond. | Sigint | `AlarmRecord` | | alarm definition, alarm config |
+| flood | More than 10 alarms in 10 minutes (ISA-18.2): more than a person can read, let alone act on. | Sigint | | | storm, burst, avalanche |
+| standing alarm | One that has been on for more than a day. | Sigint | | | stale alarm (stale is a reading's), permanent alarm |
+| repeating alarm | One that goes off 3 times or more within a day. On a screen, *coming and going*. | Sigint | | | nuisance alarm; chattering (that is within a minute, and Sigint joins it into one alarm) |
 | asset | Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity. | Sigint | `Asset`, `AssetRegistry`, `LatticeAssets` | | equipment, device |
 | data source | Where Sigint reads tags from: PI, Kusto, InfluxDB, a file. | Sigint | `FrameSource`, `FileSource`, `PISource`, `KustoSource` | | source (alone: that is a message's publisher), feed |
 | forecast | A monitor that alerts when a tag's trend will cross a threshold within its horizon, and the alert it opens, which says how long is left. | Sigint | `TrendForecaster` | `data.time_to_threshold_s` | prediction, projection, early warning |
@@ -266,6 +269,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | viewer | The person looking at Conn, whose identity Conn forwards with every action. | Conn | | | user, operator |
 | status (of an entity) | One word for how a thing is, put together from what its owners answer. The worst first: *in alarm*, *knock-on*, *no news*, *can't tell* (an owner didn't answer), *notice*, *held back* (by its mode), *not watched*, *fine*. A place, a group or equipment with parts shows the worst of what is in it, and how many. Planned. | Conn | | | health (that is Sigint's score), state, condition, mark (that is Dispatch's) |
 | needs you | What waits for the viewer's own answer: cases and tasks they have or could claim, approvals they may give, handovers offered to them, and decisions and retrospectives they owe. Never a notice, nor someone else's case. | Conn | | | inbox, to-do, action items |
+| measure | One number about how well alarms are handled, such as the time to accept. Sigint, Dispatch and Helm each count their own, and Conn shows them. Not a reading, which Lattice says `measures` a place. | Sigint, Dispatch, Helm | `Measures`, `AlarmsHandled`, `PagesAnswered`, `HandoversMade`, `Rung`, `Took`, `Seen` | | KPI (on a screen), metric (that is Prometheus's), statistic |
+| target (of a measure) | What is good enough at a site, from its [alarm philosophy](alarm-philosophy.md). Configuration of Conn. Alone, *target* is what a command acts on. | Conn | `MeasuresConfig` | | goal, SLA (that is a step's), threshold |
 
 ## Kinds on Relay
 

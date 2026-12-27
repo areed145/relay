@@ -36,7 +36,7 @@ around the pieces.
 1. **Stay above the control layer.** Plants keep reflexes and safety in the DCS, PLCs and safety systems (ISA-95
    levels 0 to 2). At home, Home Assistant is that layer. Losing Ops OS loses help, never safety.
 2. **Every alarm demands a response** (ISA-18.2). Priority comes from consequence and time to respond, each alarm is
-   rationalized, and floods, chatter and standing alarms are measured.
+   rationalized, and floods, chatter and standing alarms are measured. The [alarm philosophy](alarm-philosophy.md) says how.
 3. **Know when data can't be trusted.** Every value is good, uncertain or bad, and a source that goes quiet says so.
 4. **Make the operating mode explicit:** home, away, asleep; startup, normal, shutdown; launch, cruise, docking.
 5. **Exactly one owner, and handoffs that need acceptance,** as in air traffic control.
