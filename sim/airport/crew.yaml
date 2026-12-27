@@ -1,10 +1,12 @@
 # The people of Harbor, all made up, and what they were taught. sim/kit/crew.py says what is in it. Two teams answer, each with a
-# position of its own, and the duty manager approves. Their shifts are Dispatch's to know (setup/dispatch.yaml).
+# position of its own, a tow crew comes when a case has a step for it, and the duty manager approves. Their shifts are Dispatch's to know (setup/dispatch.yaml).
 people:
   ivy: {phone: ivys_phone, role: airport-ops}          # days
   joe: {phone: joes_phone, role: airport-ops}          # nights
   kai: {phone: kais_phone, role: airport-techops}      # days
   lea: {phone: leas_phone, role: airport-techops}      # nights
+  pat: {phone: pats_phone, role: airport-tow}          # days
+  ray: {phone: rays_phone, role: airport-tow}          # nights
   max: {phone: maxs_phone, role: airport-manager}      # days
   nia: {phone: nias_phone, role: airport-manager}      # nights
 habits:
@@ -18,7 +20,12 @@ knows:
   - says: gone back to work
     does: [{decide: Send the ramp out again}, {hand: resume}]
   - says: stuck on the runway
-    does: [{decide: Tow it clear}, {hand: tow}]
+    does:
+      - {decide: Tow it clear}
+      - {hand: tow, by: airport-tow}
+      - {finish: tow, by: airport-tow}
+      - {hand: inspect, by: airport-techops}
+      - {finish: inspect, by: airport-techops}
   - says: deicing fluid
     does: [{decide: Order fluid}, {hand: order_fluid}]
   - says: running late

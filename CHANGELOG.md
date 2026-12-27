@@ -22,6 +22,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   phase in the backlog tool, the gaps it found (29 to 33), and *project*, *exercise* and *upset* in the glossary.
 - A synthetic airport on that kit, `sim/airport` (#462): two runways, two concourses, what a flight needs before it can leave, and a day's
   schedule to be late against. Eight things go wrong there, from a thunderstorm to a flight feed that freezes, and two teams answer.
+- Three teams work one case at the synthetic airport (#462): operations decide about an aircraft stuck on a runway, a tow crew gets it off, and
+  tech ops inspect the runway before it opens.
 - The words for Helm's action catalog, in the glossary (#81).
 - The words for a position in the process and for an installation of equipment at it, in the glossary, and how a swap keeps both
   histories on the architecture page (#77). Lattice does it.
