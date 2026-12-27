@@ -2,6 +2,7 @@
 
 A pump that stops lets its well's flow and pressure fall. A transfer pump that stops lets the tank rise, and near the top the
 control system shuts the wells in, until there is room again. A power dip drops out every pump, and none starts again by itself.
+Once a week one well is stopped for planned work, and its mode says so.
 """
 
 from __future__ import annotations
@@ -19,12 +20,18 @@ BBL_PER_FT = 5.0
 EMPTIES = 2.0  # bbl/min, the transfer pump
 START, STOP, SHUT_IN, ROOM = 12.0, 6.0, 17.0, 13.0  # ft in the tank
 VOLTS = 480.0
+WORK = "W-2", 3 * 60, 6 * 60  # planned work on this well once a week, from and until these minutes of the week
+SAID = 10  # minutes that its mode says so before the pump is stopped, and after it runs again
 FLOW, PRESSURE = 8.0, 10.0  # minutes to come most of the way
 
 
 class Toy(World):
     tags = {
-        **{f"{w}.{what}": unit for w in MAKES for what, unit in (("flow", "bbl/d"), ("tubing_p", "psi"), ("running", ""))},
+        **{
+            f"{w}.{what}": unit
+            for w in MAKES
+            for what, unit in (("flow", "bbl/d"), ("tubing_p", "psi"), ("running", ""), ("mode", ""))
+        },
         "TANK.level": "ft",
         "TP-1.running": "",
         "TP-1.fault": "",
@@ -41,16 +48,20 @@ class Toy(World):
             "level": 9.0,
             "shut_in": False,  # by the control system, for want of room
             "transfer": {"on": False, "blocked": False, "dropped": False},
+            "week": -2
+            * 1440
+            % 10080,  # minutes into the week. Thirty days of history end as one begins, and no upset comes that early
             "dark": 0,  # minutes of the dip that are left
         }
 
     def step(self) -> None:
         s, power = self.state, self.state["dark"] <= 0
         s["dark"] = max(0, s["dark"] - 1)
+        s["week"] = (s["week"] + 1) % 10080
         for name, w in s["wells"].items():
             if not power:
                 w["on"] = False
-            makes = w["on"] and not s["shut_in"]
+            makes = w["on"] and not s["shut_in"] and not self.worked_on(name)
             target = MAKES[name] * (1 + self.daily(0.03)) if makes else 0.0
             w["flow"] = toward(w["flow"], target, FLOW)
             w["pressure"] = toward(w["pressure"], FLOWING if makes else STATIC, PRESSURE)
@@ -68,12 +79,16 @@ class Toy(World):
         s["level"] = max(0.0, s["level"] + (comes - (EMPTIES if pump["on"] else 0.0)) / BBL_PER_FT)
         s["shut_in"] = s["level"] >= SHUT_IN or (s["shut_in"] and s["level"] > ROOM)
 
+    def worked_on(self, well: str, give: int = 0) -> bool:
+        return well == WORK[0] and WORK[1] - give <= self.state["week"] < WORK[2] + give
+
     def readings(self) -> dict[str, Reading]:
         s, out = self.state, dict[str, Reading]()
         for name, w in s["wells"].items():
             out[f"{name}.flow"] = max(0.0, round(w["flow"] + self.noise(f"{name}.flow", 4), 1))
             out[f"{name}.tubing_p"] = max(0.0, round(w["pressure"] - w["drift"] + self.noise(f"{name}.tubing_p", 2), 1))
-            out[f"{name}.running"] = bool(w["on"] and not s["shut_in"])
+            out[f"{name}.running"] = bool(w["on"] and not s["shut_in"] and not self.worked_on(name))
+            out[f"{name}.mode"] = "workover" if self.worked_on(name, SAID) else "producing"
         out["TANK.level"] = round(s["level"] + self.noise("TANK.level", 0.05), 2)
         out["TP-1.running"] = bool(s["transfer"]["on"])
         out["TP-1.fault"] = bool(s["transfer"]["blocked"] or s["transfer"]["dropped"])
