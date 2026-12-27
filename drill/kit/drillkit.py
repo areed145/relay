@@ -295,6 +295,7 @@ class Stack:
         leaf = self.spec.get("leaf") or {}
         self.leaf_pager = Pager(leaf["pager"]) if "pager" in leaf else None  # what the leaf's own Relay reaches
         self.link: Link | None = None
+        self.radio: Link | None = None  # to the field's control system, when the drill has one
         self.report: dict[str, Any] = {"scenario": folder.name, "site": self.site}
         self.sigint: Sigint | None = None
 
@@ -442,6 +443,8 @@ class Stack:
                     os.killpg(p.pid, signal.SIGKILL)
         if self.link:
             self.link.close()
+        if self.radio:
+            self.radio.close()
         with contextlib.suppress(Exception):
             self.pager.stop()
         if self.leaf_pager:
@@ -450,13 +453,28 @@ class Stack:
         if not self.args.state:
             shutil.rmtree(self.state, ignore_errors=True)
 
+    # the field's control system --------------------------------------------------------------------------------
+    def control_system(self) -> None:
+        """Start the simulated one (``scada_sim.py``), with the register's tags and a radio to it that a drill can cut."""
+        tool, tags = Path(__file__).with_name("scada_sim.py"), self.dir / "register" / "attributes.csv"
+        python = Path(_bin("relay")).with_name("python")  # Relay's own, which has the opcua extra
+        ports = [f"--port={self.ports['scada']}", f"--control={self.ports['scada_control']}", f"--tags={tags}"]
+        self._run("scada", [str(python), str(tool), *ports])
+        self._wait("scada", f"{self.url('scada_control')}/healthz")
+        self.radio = Link(self.ports["scada_radio"], self.ports["scada"])
+
+    def tags_say(self, *rows: dict[str, Any]) -> None:
+        """Give tags of the control system a value: ``tag``, ``value``, and ``status``, ``at`` and ``live``."""
+        self.http.post(f"{self.url('scada_control')}/set", json=list(rows)).raise_for_status()
+
     # onboarding ------------------------------------------------------------------------------------------------
     def onboard(self) -> None:
         """Give each piece what it owns about this site with ``tools/onboard.py``, as a real site is onboarded: over
         each piece's own API, from the scenario's ``site.yaml``. Then once more, which must change nothing."""
         section("Onboard the site")
         relays = [self.url("relay")] + ([f"http://127.0.0.1:{self.spec['leaf']['relay']}"] if self.spec.get("leaf") else [])
-        urls = {p: self.url(p) for p in self.ports if p not in ("nats", "pager", "mail")} | {"relay": ",".join(relays)}
+        others = ("nats", "pager", "mail", "scada", "scada_control", "scada_radio")
+        urls = {p: self.url(p) for p in self.ports if p not in others} | {"relay": ",".join(relays)}
         hub = onboard.Site(self.dir / "hub") if (self.dir / "hub").exists() else None  # when the site isn't the hub's to work
         own = self.ports.get("dispatch-leaf")
         self._empty()

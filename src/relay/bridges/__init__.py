@@ -5,7 +5,7 @@ or ``relay bridge <name>``. Bridges are found through the ``relay.bridges`` entr
 one by installing a package; nothing in Relay's core changes::
 
     [project.entry-points."relay.bridges"]
-    opcua = "my_bridges.opcua:OpcUaBridge"
+    kafka = "my_bridges.kafka:KafkaBridge"
 
 A bridge only translates. It never decides what a message means; that stays with producers and consumers.
 Anything that writes back to equipment belongs to the control piece (Helm), not to a bridge.
@@ -94,6 +94,7 @@ def available() -> dict[str, type[Bridge]]:
         from .influxdb import InfluxDbBridge
         from .mqtt import MqttBridge
         from .notify import NotifyBridge
+        from .opcua import OpcUaBridge
         from .webhook import WebhookBridge
 
         found = {
@@ -102,6 +103,7 @@ def available() -> dict[str, type[Bridge]]:
             "homeassistant": HomeAssistantBridge,
             "influxdb": InfluxDbBridge,
             "notify": NotifyBridge,
+            "opcua": OpcUaBridge,
         }
     return found
 

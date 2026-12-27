@@ -26,8 +26,11 @@ What it checks, in order:
    correlation, so Conn's case page shows alert, case, answer and command as one chain.
 7. The header recovers: Sigint closes the alerts, Dispatch closes the trip's case after the last one, and GL-07's
    stays open.
-8. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
-9. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
+8. The field's control system comes up, simulated: Relay reads its 126 tags over OPC UA, with their unit, quality and time.
+   GL-20's radio fails and sends what it had stored when it is back; the link to the whole control system drops and catches up,
+   each value once and at its own time. Nothing asked the control system to change anything.
+9. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
+10. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
    Lattice stops: an alarm at a well on the north route rings jo, who is always there.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -50,8 +53,6 @@ sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
 import af_register  # noqa: E402
 from drillkit import Stack, args, ended, kpis, never, section, step, until  # noqa: E402
 
-from relay.registry import push_kinds  # noqa: E402
-
 TRIP_UNIT = "glc-b"
 OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuck open)
 
@@ -59,6 +60,7 @@ OWN_FAULT = "gl-07"  # the well with a fault of its own (an unloading valve stuc
 def main(argv: list[str] | None = None) -> int:
     with Stack(HERE, args(__doc__, argv)) as s:
         s.onboard()
+        s.control_system()
         return drill(s)
 
 
@@ -330,7 +332,72 @@ def drill(s: Stack) -> int:
     assert g7["state"] == "open"
     step("GL-07's case is still open: its valve is still stuck")
 
-    # -- 8. a well with a mode of its own -------------------------------------------------------------------------------
+    # -- 8. the control system -------------------------------------------------------------------------------------------
+    section("Relay reads the field's control system")
+    now = pd.Timestamp.now(tz="UTC").floor("ms")
+    known = set(pd.read_csv(s.dir / "register" / "attributes.csv")["tag"])  # the facility's rates come from its own books
+    readings = {t: float(v) for t, v in data.ffill().iloc[-1].items() if t in known}
+    s.tags_say(*({"tag": t, "value": v, "at": (now - pd.Timedelta("5min")).isoformat()} for t, v in readings.items()))
+
+    def tags() -> dict[str, dict[str, Any]]:
+        """The last value of each tag on Relay."""
+        rows = http.get(f"{s.url('relay')}/api/state").json()
+        return {c["ref"]: c | {"entity": e["entity"]} for e in rows for c in e["components"].values() if c["source"] == "scada"}
+
+    def said(tag: str) -> list[tuple[Any, pd.Timestamp]]:
+        """What Relay carried of a tag: each value and its time, in the order they went out."""
+        q = {"subject": "scada.northfield.tag.changed", "limit": 1000}
+        rows = [m for m in http.get(f"{s.url('relay')}/api/messages", params=q).json() if m["data"]["tag"] == tag]
+        return [(m["data"]["value"], pd.Timestamp(m["time"])) for m in sorted(rows, key=lambda m: m["id"])]
+
+    def reads(tag: str, **want: Any) -> dict[str, Any] | None:
+        has = tags().get(tag) or {}
+        return has if all(has.get(k) == v for k, v in want.items()) else None
+
+    until("every tag's last value", lambda: {t: c["value"] for t, c in tags().items()} == readings, 60)
+    has = tags()
+    assert all(c["quality"] == "good" and c["attributes"]["status"] == "Good" for c in has.values()), has
+    casing = has["GL-20.casing_p"]
+    assert casing["entity"] == s.entity("scada_tag=GL-20.casing_p"), casing
+    assert casing["attributes"]["unit_of_measurement"] == "psi", casing
+    step(f"{len(has)} last values, each about its Lattice entity. GL-20's casing: {casing['value']:.0f} psi, {casing['quality']}")
+
+    def back(minutes: float) -> str:
+        return (now - pd.Timedelta(minutes=minutes)).isoformat()
+
+    well, stored = "GL-20.casing_p", [(1001.0, 3.0), (1002.0, 2.0)]
+    s.tags_say({"tag": well, "value": None, "status": "BadNoCommunication", "at": back(4)})
+    until("GL-20 to read as bad", lambda: reads(well, quality="bad", value=None))
+    s.tags_say({"tag": well, "value": 1003.0, "at": back(1)})
+    s.tags_say(*({"tag": well, "value": v, "at": back(m), "live": False} for v, m in stored))
+    until("what GL-20's radio had stored", lambda: {v for v, _ in stored} <= {v for v, _ in said(well)})
+    assert set(said(well)) >= {(v, pd.Timestamp(back(m))) for v, m in stored}, said(well)
+    assert reads(well, quality="good", value=1003.0), tags()[well]
+    step("GL-20's radio failed: no number, and quality bad. It came back with 2 stored values, which went out at their own times")
+
+    def source() -> str:
+        rows = http.get(f"{s.url('relay')}/api/sources").json()
+        return str(next(x["status"] for x in rows if x["source"] == "scada"))
+
+    assert s.radio
+    s.radio.down()
+    until("the control system to read as offline", lambda: source() == "offline")
+    until("its values to be uncertain", lambda: reads("GLC.header_p", quality="uncertain"))
+    header = [(1190.0 + i, (pd.Timestamp.now(tz="UTC") + pd.Timedelta(seconds=i - 20)).floor("ms")) for i in range(20)]
+    s.tags_say(*({"tag": "GLC.header_p", "value": v, "at": t.isoformat()} for v, t in header))
+    s.radio.up()
+    until("the control system to be back", lambda: source() == "online", 60)
+    sent = {t for _, t in header}
+    got = [row for row in said("GLC.header_p") if row[1] in sent]
+    assert got == header, got
+    until("the header's last value", lambda: reads("GLC.header_p", quality="good", value=header[-1][0]))
+    step(f"The link dropped: its values read as uncertain. All {len(header)} header pressures came once it was back, in order")
+    asked = http.get(f"{s.url('scada_control')}/asked").json()
+    assert asked["asked"]["HistoryRead"] and not asked["writes"], asked
+    step(f"Of {sum(asked['asked'].values())} requests to the control system, none was to change anything")
+    report["control_system"] = {"tags": len(has), "caught_up": len(header), "late": len(stored), "writes": 0}
+
+    # -- 9. a well with a mode of its own -------------------------------------------------------------------------------
     def low(*wells: str) -> dict[str, Any]:
         """The events of wells whose casing pressure is low from here on."""
         at = pd.date_range(data.index[-1], periods=50, freq="1min") + pd.Timedelta("1min")
@@ -347,7 +414,6 @@ def drill(s: Stack) -> int:
         until(f"{well} in {mode}", lambda: (sg.runner.modes.thing(eid) or {}).get("mode") == mode)
 
     section("One well in workover")
-    push_kinds(s.url("relay"), [HERE / "kinds" / "scada.yaml"])
     since = data.index[-1].tz_localize("UTC") - pd.Timedelta("1h")
     well_mode("GL-14", "workover", since)
     well_mode("GL-15", "producing", since)
@@ -365,7 +431,7 @@ def drill(s: Stack) -> int:
     step("The workover ended with the pressure still low, and then GL-14 rang too")
     report["held_by_a_wells_mode"] = 1
 
-    # -- 9. whose route it is on ----------------------------------------------------------------------------------------
+    # -- 10. whose route it is on ----------------------------------------------------------------------------------------
     section("A well added to a route, and Lattice down")
     drill_well(s, "GL-25", route="SOUTH")
     assert "gl-25" in {a["asset"] for a in sg.sync() if a["result"] == "added"}

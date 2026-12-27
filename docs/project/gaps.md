@@ -12,7 +12,8 @@ What Relay doesn't cover yet, and the questions still open. Gaps that span piece
 - **The first replay on a new connection can come up short** ([#295](https://github.com/areed145/relay/issues/295)).
 - **A site going quiet is forgotten after 7 days,** though its case is kept for years ([#233](https://github.com/areed145/relay/issues/233)).
 - **One hub.** Sites can't reach each other when it is down ([#88](https://github.com/areed145/relay/issues/88)).
-- **No work bridges yet.** Sparkplug B, OPC UA, Kafka and Event Hubs are planned.
+- **OPC UA is the only bridge for work.** Sparkplug B ([#377](https://github.com/areed145/relay/issues/377)), Kafka and Event Hubs are planned. The OPC UA bridge has read
+  a simulated control system only.
 
 ## Open questions
 

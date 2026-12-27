@@ -20,11 +20,18 @@ topology:
   site_buffer: {max_age: 1d}
 state:
   heartbeat: 30s
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value}]
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
 modes:                                         # each well's own: the reading names the well, so a new one is covered
   northfield: {things: [{ref: "*.mode", names: [producing, workover, shut-in]}]}
 http: {port: 8196}
 bridges:
+  - name: field-scada                          # the control system, read over the radio and never written to
+    type: opcua
+    service: scada
+    url: opc.tcp://127.0.0.1:8228/field
+    nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
+    settle: 2s                                 # a drill can't wait the usual minute
+    entities: {lattice: "http://127.0.0.1:8195", namespace: field, scheme: scada_tag}
   - name: pager
     type: notify
     channels:
