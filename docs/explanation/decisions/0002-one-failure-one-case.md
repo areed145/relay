@@ -34,4 +34,6 @@ is on that panel, but nothing read it.
   or else a role of the case that someone holds. If not, it pages nobody. An alarm that must
   never wait on another's case, such as gas at a well during a compressor trip, goes under the trigger's `apart`, and
   always opens its own. The window, and declining the root, are the other ways out.
+- An alarm that the control system raises too would be two cases, so its record says that they are one
+  ([decision 20](0020-a-control-systems-alarm-is-a-reading.md)).
 - Only an alert with an alarm record can be a root, so a site has to write one for what it wants named as a cause.

@@ -9,6 +9,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The freezer drill sells the fridge while its alarm is on (#381): retired in Lattice, Sigint stops watching it within seconds and closes the
   alert as `retired`, and the case stays open for a person and says who did it and why. In every drill Lattice publishes on Relay now.
+- How Ops OS takes in the alarms that a field's control system raises (#347), in decision 20: each is a tag that is true while it stands, Sigint
+  makes the alert and marks its knock-ons, and accepting a case acknowledges nothing at the source. The InfluxDB bridge writes true and
+  false as 1 and 0; it skipped them. `same_as` is in `examples/kinds/sigint.yaml` and in the glossary. In the gas lift drill the trip comes from the
+  control system, and three alarms that both systems raise ring once each.
 - An [alarm philosophy](docs/ops-os/alarm-philosophy.md) (#64): what an alarm is, how it gets its priority, who decides, and what is good
   enough, with a target for each number that Conn shows under *How alarms are handled*. Every drill checks those numbers against what it did.
 - Shelving an alarm and deferring a repair (#54, #68): Dispatch's kinds `work.alarm.shelved`, `work.alarm.returned`, `work.case.deferred`
@@ -200,6 +204,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The way to make a hub's passwords gives ones that NATS always takes (#251). A bare `openssl rand -hex 24` could start with a digit,
+  which NATS can take for a number, and then it didn't start.
+- A case's chain is given whole or not at all (#400). `GET /api/messages?correlation=` could leave out the newest steps just after NATS
+  started, or give what it had when NATS was slow, and say nothing. It now waits for them as a plain read does, or answers `503`. So does any
+  read of messages when NATS answers with an error, where it was a `500`.
 - The newest messages of a rare subject are found however many others came after them (#401). `replay(last=True)`, `GET /api/messages` and
   the console looked a fixed way back from the end of the stream, and answered with nothing when they were older than that.
 - The glossary says that anybody's decision takes a case off the undecided ones, not only that of the person it names (#404).

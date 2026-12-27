@@ -15,12 +15,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from nats.errors import Error as NatsError
 from nats.errors import NoRespondersError
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
 from nats.js.errors import NotFoundError, ServiceUnavailableError
 
-from .client import Reject, Relay, _decode, shown
+from .client import Reject, Relay, RelayError, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
 from .modes import ModeKeeper
@@ -266,7 +267,17 @@ class RelayService:
     ) -> list[dict[str, Any]]:
         """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
         one whose id started it (an alert, its case, its page and its commands). It looks through each domain's
-        ``CHAIN_NEWEST``, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is."""
+        ``CHAIN_NEWEST``, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is.
+
+        It has everything that was asked for, or it raises ``RelayError``: a part is never given as the whole."""
+        try:
+            return await self._messages(pattern, since, limit, last, correlation)
+        except (NatsError, TimeoutError) as e:
+            raise RelayError(f"NATS didn't answer as it should ({type(e).__name__}): ask again in a moment") from e
+
+    async def _messages(
+        self, pattern: str, since: datetime | None, limit: int, last: bool, correlation: str | None
+    ) -> list[dict[str, Any]]:
         if correlation:
             check_pattern(pattern)
             asked = since is not None
@@ -301,6 +312,7 @@ class RelayService:
         """One domain's part of a chain: from ``since``, then the newest if there is more than that and the caller didn't
         ask for that start. With no start to go by, it looks further back."""
         stream = await self.relay.stream_for(pattern)
+        await self.relay.gathered(stream, pattern)
         found: dict[str, Envelope] = {}
         reads: list[tuple[int, dict[str, Any]]] = []
         if since is not None:
@@ -327,8 +339,8 @@ class RelayService:
                         env = _decode(m)
                         if env is not None and correlation in (env.correlation, env.id):
                             found[env.id] = env
-            except NatsTimeout:
-                log.warning("reading %s for chain %s took too long: some of it may be missing", stream, correlation)
+            except NatsTimeout as e:
+                raise RelayError(f"{stream} took too long to answer: ask again in a moment") from e
             finally:
                 with contextlib.suppress(Exception):
                     await sub.unsubscribe()

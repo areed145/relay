@@ -160,6 +160,20 @@ def test_historian_line_protocol() -> None:
     assert line(ha("binary_sensor.front_door", "on"), route) is None  # not a number: not a reading
 
 
+def test_historian_writes_true_and_false_as_numbers() -> None:
+    """A control system's alarm is a tag that is true while it stands (relay#347)."""
+    from relay.bridges.influxdb import HistorianRoute
+
+    route = HistorianRoute("scada.*.tag.changed", "{component}", ref="tag", value="value", quality="quality")
+
+    def said(value: Any, quality: str = "good") -> str | None:
+        data = {"tag": "GLC.unit_B_trip", "component": "unit_B_trip", "value": value, "quality": quality}
+        return line(Envelope(source=Source(service="scada", site="field"), kind="scada.tag.changed", time=NOW, data=data), route)
+
+    assert " value=1.0 " in (said(True) or "") and " value=0.0 " in (said(False) or "")
+    assert said(None, "bad") is None  # a dead link neither raises an alarm nor clears one
+
+
 def test_historian_writes_words_as_the_numbers_they_stand_for() -> None:
     route = {"match": "ha.*.state.changed", "measurement": "{component}", "ref": "entity_id", "value": "new_state.state"}
     b = _bridge(

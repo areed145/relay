@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
+import subprocess
+from pathlib import Path
 
-from conftest import KINDS, Pair, eventually
+import pytest
+from conftest import KINDS, NATS_BIN, Pair, eventually, needs_nats
 from nats.js.errors import NotFoundError
 
 from relay import Envelope, Registry, Relay
@@ -87,3 +92,21 @@ async def test_both_houses_reach_the_hub_and_survive_a_link_drop(hub_and_leaf: P
 
 async def _eq(c: object, n: int) -> bool:
     return await c == n  # type: ignore[misc]
+
+
+@needs_nats
+@pytest.mark.parametrize("house", ["hub", "leaf"])
+@pytest.mark.parametrize("random", ["123e45abc", "7" * 40, "0000000d"])
+def test_nats_takes_a_password_made_as_the_example_says(tmp_path: Path, house: str, random: str) -> None:
+    """NATS reads a variable as configuration, so one that starts with a digit could stop it from starting (#251)."""
+    deploy = Path(__file__).parents[1] / "deploy"
+    [said] = re.findall(r"(?:echo \"\w*\$\()?openssl rand -hex 24(?:\)\")?", (deploy / f"{house}.env.example").read_text())
+    (tmp_path / "openssl").write_text(f"#!/bin/sh\necho {random}\n")
+    (tmp_path / "openssl").chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    made = subprocess.run(["sh", "-c", said], env=env, capture_output=True, text=True, check=True).stdout.strip()
+    names = ("RELAY_NATS_PASSWORD", "LAKE_NATS_PASSWORD", "LEAF_NATS_PASSWORD", "SYS_NATS_PASSWORD", "HEWIE_NATS_PASSWORD")
+    env |= dict.fromkeys(names, made) | {"HUB_LEAF_URL": f"nats-leaf://leaf:{made}@localhost:7422"}
+    check = [str(NATS_BIN), "-t", "-c", str(deploy / "nats" / f"{house}.conf")]
+    checked = subprocess.run(check, env=env, capture_output=True, text=True)
+    assert checked.returncode == 0, checked.stderr
