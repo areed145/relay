@@ -138,7 +138,12 @@ def drill(s: Stack) -> int:
     shown = {r["id"]: r["title"] for r in http.get(f"{s.url('conn')}/api/panels/cases", params={"viewer": "adam"}).json()["rows"]}
     says = {eid: shown[c["id"]].startswith("Exercise: ") for eid, c in cases.items()}
     assert says == marked, shown
+    at = {eid: http.get(f"{s.url('conn')}/api/case/{c['id']}").json()["case"]["site"] for eid, c in cases.items()}
+    assert at == {lake.id: "lake", well.id: "northfield", slope.id: "harbor"}, at
+    order = [r["id"] for r in http.get(f"{s.url('conn')}/api/panels/cases", params={"viewer": "adam"}).json()["rows"]]
+    assert order[0] == cases[lake.id]["id"], order
     step("Conn shows it: " + "; ".join(shown[c["id"]] for c in cases.values()))
+    step("Each names its own site there, and the house's is listed first")
 
     # -- 3. who heard --------------------------------------------------------------------------------------------------
     section("Whose phone rang")
@@ -158,6 +163,9 @@ def drill(s: Stack) -> int:
     cmd = s.request(r.json()["entities"][0], "navaid.transfer", "ana", "the glide slope walked", cases[slope.id], to="standby")
     assert cmd["state"] == "pending" and cmd["policy"] == "navaid-transfer" and cmd["site"] == "harbor", cmd
     step(f"ana's transfer waits for the airport's tech ops, under '{cmd['policy']}'")
+    [asked] = http.get(f"{s.url('conn')}/api/panels/commands").json()["rows"]
+    assert asked["name"].startswith("Exercise: "), asked
+    step(f"In Conn it is '{asked['name']}'")
     for outsider in ("sam", "adam"):  # the oilfield's control room supervisor, and who has every role at the house
         r = s.act("approve_command", cmd["id"], outsider)
         assert r.status_code >= 400 and s.command(cmd["id"])["state"] == "pending", (outsider, r.status_code, r.text)
