@@ -14,4 +14,5 @@ paging:
   sweep: 1s
   settle: 5s
 
+helm: {url: "http://127.0.0.1:8402", token: "${DISPATCH_HELM_TOKEN}"}
 lattice: {url: "http://127.0.0.1:8395", namespace: house}

@@ -26,6 +26,8 @@ wrong" from "nothing can reach me".
    remembers the lesson. The quiet house's case was a small one, and asks for nothing.
 8. Someone opens another case about the panel. Conn shows Adam's lesson on it, and Seer puts that and what he decided
    this time among its facts.
+9. A pipe leaks, and the case brings the fix with it: its step asks Helm to shut the water off. Dispatch crashes before Adam
+   answers; he says yes in Conn, and the command there is runs, once. The next time he says no, and the case sends him out.
 
 Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -256,6 +258,37 @@ def drill(s: Stack) -> int:
     [mine] = [x for x in shown if x["id"] == known["id"]]
     step(f"Conn shows the lesson on it, because {mine['why']}: '{mine['body'].splitlines()[0]}'")
     http.patch(f"{s.url('dispatch')}/cases/{nxt['id']}", json={"actor": "adam", "close": "tightened a screw"}).raise_for_status()
+
+    # -- 9. a case that brings its own fix -----------------------------------------------------------------------------
+    section("A leak: the case asks for the water to be shut off")  # relay#225
+    lc, asked = _leak(s, pump, "Water on the floor by the sump")
+    assert (asked["state"], asked["requested_by"], asked["case_id"]) == ("pending", "service:dispatch", lc["id"]), asked
+    shown = http.get(f"{s.url('conn')}/api/case/{lc['id']}").json()["asked"]
+    assert shown["id"] == asked["id"] and shown["state"] == "pending", shown
+    step(f"The case asked Helm by itself, and Conn shows it on the case: '{asked['reason']}'")
+    start_again = s.kill("dispatch")
+    s.act("approve_command", asked["id"], "adam").raise_for_status()
+    start_again()
+    over = until("the leak's case to close", lambda: (c := s.case(lc["id"]))["state"] != "open" and c, 30)
+    assert over["outcome"] == "the water is off", over["outcome"]
+    ours = [c for c in http.get(f"{s.url('helm')}/commands").json() if c["case_id"] == lc["id"]]
+    assert [(c["id"], c["state"]) for c in ours] == [(asked["id"], "succeeded")], ours
+    step("Dispatch crashed, and Adam said yes in Conn. It came back, found the one command, and closed the case")
+    chain = s.chain(lc["id"])
+    assert {"work.case.opened", "control.command.approved", "control.command.succeeded", "work.case.closed"} <= set(chain), chain
+    step("From case to valve is one chain in Conn: " + ", ".join(chain))
+    lc, asked = _leak(s, pump, "Water by the sump again")
+    rung = len(pager.pages)
+    s.act("reject_command", asked["id"], "adam", note="It's the hose I left on").raise_for_status()
+    go = s.task(lc["id"], "go", "ready")
+    assert "It's the hose I left on" in go["mark"] and s.case(lc["id"])["state"] == "open", go
+    until("the page to go there", lambda: pager.about(lc["id"], rung), 15)
+    step(f"The next time Adam said no, and the case sent him out: {go['mark']}")
+    lc2, asked = _leak(s, pump, "Water by the sump, and then not")
+    http.patch(f"{s.url('dispatch')}/cases/{lc2['id']}", json={"actor": "adam", "close": "it was rain"}).raise_for_status()
+    until("Helm to hear that nobody needs it", lambda: s.command(asked["id"])["state"] == "cancelled", 20)
+    step("A case that ended before anyone answered took its command back")
+    s.act("complete_task", go["id"], "adam").raise_for_status()
     ended(s)
     kpis(s)
     print("The outage drill works.")
@@ -270,6 +303,16 @@ def _looked_into(s: Stack, case_id: str) -> dict[str, Any]:
             "Seer to look into the case", lambda: (v := s.http.get(url).json()["investigation"]) and not v["weighing"] and v, 20
         )
     )
+
+
+def _leak(s: Stack, entity: str, title: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A leak's case, and the command its first step asked Helm for."""
+    body = {"process": "water-leak", "title": title, "entities": [entity], "actor": "sigint"}
+    r = s.http.post(f"{s.url('dispatch')}/cases", json=body)
+    r.raise_for_status()
+    case = r.json()
+    step_ = until("its step to reach Helm", lambda: (t := s.task(case["id"], "shut"))["command"]["id"] and t, 15)
+    return case, s.command(step_["command"]["id"])
 
 
 def _quiet_case(s: Stack) -> dict[str, Any] | None:

@@ -6,18 +6,20 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from conftest import Server, eventually, standalone_config
 
-from relay import Envelope, Registry
+from relay import Envelope, Registry, Source
 from relay.app import Runtime, create_app
 from relay.bridges import available, build
 from relay.bridges.homeassistant import HomeAssistantBridge, read_at
 from relay.bridges.influxdb import HistorianRoute, line
-from relay.config import BridgeConfig, Config
+from relay.bridges.webhook import WebhookBridge
+from relay.config import BridgeConfig, Config, load_config
 from relay.envelope import utcnow
 from relay.service import RelayService
 
@@ -115,6 +117,53 @@ async def test_webhook_bridge(api: tuple[httpx.AsyncClient, Runtime]) -> None:
     msgs = (await client.get("/api/messages", params={"subject": "demo.*.reading.taken"})).json()
     assert msgs[-1]["data"] == body["reading"] and msgs[-1]["entities"] == ["ent_T1"]
     assert msgs[-1]["source"]["service"] == "sensors"
+
+
+async def test_a_webhook_takes_only_the_ready_made_messages_its_config_names(
+    api: tuple[httpx.AsyncClient, Runtime], registry: Registry
+) -> None:
+    client, rt = api
+    registry.register("demo.reading.taken_back", 1, {"type": "object"})
+
+    def message(kind: str) -> dict[str, Any]:
+        source = Source(service="sigint", site="lake")
+        return Envelope(source=source, kind=kind, data={"sensor": "t1", "value": 1}).to_cloudevent()
+
+    r = await client.post("/hooks/sensors?token=hook", json=message("demo.reading.taken"))
+    assert r.status_code == 422 and "cloudevents" in r.json()["detail"]
+    hook = rt.bridges["sensors"]
+    assert isinstance(hook, WebhookBridge)
+    hook.ready = ["demo.reading.taken"]
+    r = await client.post("/hooks/sensors?token=hook", json=message("demo.reading.taken"))
+    assert r.status_code == 200, r.text
+    r = await client.post("/hooks/sensors?token=hook", json=message("demo.reading.taken_back"))
+    assert r.status_code == 422 and "demo.reading.taken_back" in r.json()["detail"]
+
+
+@pytest.mark.parametrize("value", [None, ""])
+@pytest.mark.parametrize("secret", ["token_env: HOOK_TOKEN_X", 'token: "${HOOK_TOKEN_X}"'])
+def test_a_webhook_whose_token_is_not_set_does_not_start(
+    secret: str, value: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = tmp_path / "relay.yaml"
+    file.write_text(f"bridges:\n  - {{name: sensors, type: webhook, kind: demo.reading.taken, {secret}}}\n")
+    monkeypatch.delenv("HOOK_TOKEN_X", raising=False)
+    if value is not None:
+        monkeypatch.setenv("HOOK_TOKEN_X", value)
+    monkeypatch.setenv("RELAY_TOKEN", "the API's")  # that one is no token for a webhook
+    relay: Any = None
+    with pytest.raises(ValueError, match="HOOK_TOKEN_X.* isn't set"):
+        build(relay, load_config(file).bridges[0])
+    monkeypatch.setenv("HOOK_TOKEN_X", "t")
+    hook = build(relay, load_config(file).bridges[0])
+    assert isinstance(hook, WebhookBridge) and hook.authorized("t") and not hook.authorized(None)
+
+
+def test_the_kinds_a_webhook_takes_ready_made_are_a_list() -> None:
+    hook = BridgeConfig.model_validate({"name": "sensors", "type": "webhook", "cloudevents": "plc.*"})
+    relay: Any = None
+    with pytest.raises(ValueError, match="list of kinds"):  # one letter at a time, its * would take every kind
+        build(relay, hook)
 
 
 async def test_mqtt_bridge_both_ways(api: tuple[httpx.AsyncClient, Runtime]) -> None:

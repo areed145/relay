@@ -289,6 +289,7 @@ class Stack:
         self.state = Path(self.args.state or tempfile.mkdtemp(prefix=f"ops-os-{folder.name}-"))
         self.state.mkdir(parents=True, exist_ok=True)
         self.procs: dict[str, subprocess.Popen[bytes]] = {}
+        self.envs: dict[str, dict[str, str]] = {}
         self.sigint_state = f"sqlite:///{self.state}/sigint.db"
         self.http = httpx.Client(timeout=15, event_hooks={"request": [self._sign]})
         self.pager = Pager(self.ports["pager"], self.ports.get("mail"))
@@ -334,8 +335,9 @@ class Stack:
 
     def _run(self, name: str, cmd: list[str], env: dict[str, str] | None = None) -> None:
         log = (self.state / f"{name}.log").open("wb")
+        self.envs[name] = {**os.environ, **(env or {})}
         self.procs[name] = subprocess.Popen(
-            cmd, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})}, start_new_session=True
+            cmd, stdout=log, stderr=subprocess.STDOUT, env=self.envs[name], start_new_session=True
         )
 
     def _wait(self, name: str, url: str, timeout: float = 30.0) -> None:
@@ -400,7 +402,8 @@ class Stack:
         if leaf:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
-        tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "SIGINT_API_KEY": TOKEN}
+        tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "DISPATCH_HELM_TOKEN": "drill-dispatch"}
+        tokens |= {"SIGINT_API_KEY": TOKEN}
         if "dispatch" in (leaf or {}):  # the leaf works its own cases
             self.ports["dispatch-leaf"] = leaf["dispatch"]
             self._run("dispatch-leaf", [_bin("dispatch"), "-c", str(self.render("dispatch-leaf.yaml")), "serve"])
@@ -430,6 +433,21 @@ class Stack:
                 else ""
             )
         )
+
+    def kill(self, name: str) -> Callable[[], None]:
+        """Stop one piece as a crash would, and give what starts it again as it was."""
+        was = self.procs[name]
+        os.killpg(was.pid, signal.SIGKILL)
+        was.wait(5)
+
+        def again() -> None:
+            log = (self.state / f"{name}.log").open("ab")
+            self.procs[name] = subprocess.Popen(
+                was.args, stdout=log, stderr=subprocess.STDOUT, env=self.envs[name], start_new_session=True
+            )
+            self._wait(name, f"{self.url(name)}/healthz")
+
+        return again
 
     def stop(self) -> None:
         for p in reversed(list(self.procs.values())):
@@ -754,10 +772,12 @@ def ended(s: Stack) -> None:
             want = [ENDS[t["state"]]] if t["state"] in ENDS else []
             assert [h["kind"] for h in said] == want, (t, said)
             if t["state"] == "cancelled":
+                told = (t.get("command") or {}).get("said")  # its command wasn't done, or its case ended
+                why = said[0]["data"]["reason"] if told and said[0]["data"]["reason"] == told else case["outcome"]
                 has = {k: said[0]["data"][k] for k in ("step", "assignee", "queue", "reason")}
-                assert has == {"step": t["step"], "assignee": t["assignee"], "queue": t["queue"], "reason": case["outcome"]}, has
+                assert has == {"step": t["step"], "assignee": t["assignee"], "queue": t["queue"], "reason": why}, has
             if want:
                 counts[t["state"]] += 1
     assert counts["cancelled"], counts  # every drill leaves at least one step undone, or this checks nothing
-    step(f"{counts['done']} steps done and {counts['cancelled']} cancelled with their case, each with its own event")
+    step(f"{counts['done']} steps done and {counts['cancelled']} cancelled, each with its own event")
     s.report["steps_ended"] = counts
