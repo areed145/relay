@@ -6,7 +6,7 @@ categories: 048, what a radar saw, and 034, how it is doing, which says when the
     - name: harbor-radar
       type: asterix
       listen: 127.0.0.1:8932      # the address and port the radar sends to
-      at: [-96.031, 28.6118]      # where its antenna is: longitude, latitude
+      at: [-96.161, 28.6623]      # where its antenna is: longitude, latitude
       source: 1/2                 # its SAC/SIC; what other radars send here is left out. Default: any
       sensor: RADAR               # what it is called; default: the bridge's name
       silent_after: 30s           # the radar is offline when no turn was finished for so long

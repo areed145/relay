@@ -19,7 +19,7 @@ import pyproj
 import shapefile
 
 SIM = Path(__file__).resolve().parents[1]
-FEET = 2277  # Texas Central, NAD 83, in US survey feet
+FEET = 2278  # Texas South Central, NAD 83, in US survey feet
 Lines = list[tuple[dict[str, Any], list[list[float]]]]
 
 

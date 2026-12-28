@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The synthetic airport has aircraft, and a made-up ADS-B receiver and approach radar that see them (#597). Its hub needs `tracks` in `topology.domains`, a route for it in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
 - Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
+- The synthetic sites have a scanned datasheet and a scanned drawing, made by `sim/kit/scan.py`, and `sim/documents.py` scores how Dossier reads them (#621).
 - The synthetic sites have a list as Excel or CSV and an instruction in Word, and `sim/documents.py` scores how Dossier reads them (#608, #609).
 - The synthetic sites have Dossier read their map files too, and `sim/documents.py` checks that the lines land where the things they join are (#586).
 - The eighth piece, Dossier, has a decision record, its words in the glossary and its kinds (`records.*`) in `examples/kinds`. The synthetic sites have a drawing,
@@ -240,6 +241,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The synthetic airport is on farmland near Oyster Lake Park, across the bay from Palacios, Texas, and the oilfield on ranch land west of Port O'Connor (#627). Send both sites' folders
+  again, and start the airport's Relay and simulator again together: the radar's place is in both. The shapefiles are now in EPSG 2278, and a larger field grows around Powderhorn Lake.
 - What checks a person's sign-in is one file, `tools/devkit/shared/id_token.py`, that `tools/sync_devkit.py` copies into each piece people sign
   in to (#416). It had been written four times. The conventions page and decision 6 say so.
 - In the gas lift, tower and shift change drills the page to whoever approves a command names the equipment (areed145/dispatch#120), "well.shut_in

@@ -60,7 +60,7 @@ Two made-up sensors see them, and speak what real ones do, so the airport's Rela
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The
-place is made up:** it is marsh on the coast of Texas, and no airport is there.
+place is made up:** it is farmland on the coast of Texas, about 8 km northeast of Oyster Lake Park and across the bay from Palacios, and no airport is there.
 
 ## What it can't show yet
 

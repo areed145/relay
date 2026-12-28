@@ -1,6 +1,6 @@
 """Draws the field's P&ID and its restart procedure, and writes its list of permits and how to shut in a well by hand.
 
-``python make.py``, with reportlab, python-docx and openpyxl installed.
+``python make.py``, with what `sim/kit` asks for installed: reportlab, python-docx, openpyxl, pypdfium2, pillow and numpy.
 
 What is on them agrees with ``register/``, but for what a real drawing gets wrong or knows better. The pump is written as people
 say it, a well that was never drilled is still on the sheet, and a crossover from the south station is on no register.
@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "kit"))
 from draw import Sheet, procedure  # noqa: E402
 from office import instruction, workbook  # noqa: E402
+from scan import scan  # noqa: E402
 
 s = Sheet(HERE / "drawings" / "NF-PID-003.pdf", "NF-PID-003", "Pad 1 lift gas and water", "C")
 s.box((90, 470), "NCS", "NORTH STATION")
@@ -178,3 +179,26 @@ instruction(
         ),
     ],
 )
+
+# The pump's datasheet is from before the field had its own drawings: only a scan of it is left.
+s = Sheet(old := HERE / "scans" / "Disposal pump datasheet.pdf", "DS-88-14", "Disposal pump SWD-P, datasheet", "0")
+s.text((60, 540), "DISPOSAL PUMP DATASHEET", 14, bold=True)
+s.text((60, 515), "Pump SWD-P takes water from tank SWD.", 10)
+s.table(
+    (60, 480),
+    [150, 90, 90, 80],
+    [
+        ["ITEM", "NORMAL", "LARGEST", "UNIT"],
+        ["Flow", "7800", "9600", "bbl/d"],
+        ["Discharge pressure", "1180", "1450", "psi"],
+        ["Suction head needed", "11", "14", "ft"],
+        ["Motor power", "250", "300", "hp"],
+    ],
+)
+s.notes(
+    (60, 330),
+    "1. Never run the pump below 3100 bbl/d for more than ten minutes: it heats the water in it.",
+    "2. Seal: single, carbon on silicon carbide. Spare seal kit is part 88-14-S.",
+)
+s.save()
+scan(old)
