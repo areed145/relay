@@ -63,7 +63,7 @@ class Pieces:
                 rows = [{"asset": a["id"], "entity": "lt-1", "result": "added"} for a in body["assets"]]
                 out = {"records": [x["id"] for x in body["records"]], "assets": rows}
             else:
-                out = {"names": {"people": sorted(body["roles"])}}
+                out = {"names": {"people": sorted(body.get("roles", []))}}
             return httpx.Response(200, json={"changed": changed, "warnings": self.warn if piece == "dispatch" else [], **out})
         if piece == "seer":
             if r.method == "GET":
@@ -201,6 +201,17 @@ def test_a_piece_that_is_down_or_not_itself_is_named(folder: Path) -> None:
         _at(folder, down).check()  # type: ignore[arg-type]
     with pytest.raises(OnboardError, match="is it the right address"):
         _at(folder, lambda r: httpx.Response(200, text="<html>")).check()  # type: ignore[arg-type]
+
+
+def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None:
+    (folder / "documents.yaml").write_text("names: {patterns: [x], scheme: element}\n")
+    _edit(folder / "site.yaml", dossier="documents.yaml", exercise=True)
+    p = Pieces()
+    without = _at(folder, p, {k: v for k, v in URLS.items() if k != "dossier"}).run()
+    assert "Dossier: left out, DOSSIER_URL isn't set" in without.lines and "dossier" not in p.sent
+    _at(folder, p).run()
+    assert p.calls[-1] == ("dossier", "PUT", "/api/setups/harbor")
+    assert p.sent["dossier"] == {"names": {"patterns": ["x"], "scheme": "element"}, "namespace": "airfield", "exercise": True}
 
 
 def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:

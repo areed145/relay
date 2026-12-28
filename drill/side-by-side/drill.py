@@ -102,7 +102,7 @@ def drill(s: Stack) -> int:
     shares = Exercise(TOWER, [])
     shares.ns = s.ns
     try:
-        onboard.Onboarding(shares, {p: s.url(p) for p in onboard.PIECES}, tokens, lambda line: None).run()
+        onboard.Onboarding(shares, {p: s.url(p) for p in onboard.PIECES if p in s.ports}, tokens, lambda line: None).run()
     except onboard.OnboardError as e:
         step(f"An exercise in the house's own project is refused: {e}")
     else:
