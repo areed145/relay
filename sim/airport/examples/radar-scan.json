@@ -1,15 +1,15 @@
 {
  "specversion": "1.0",
- "id": "01MAA0R5XGA2W7864P2MCRRTNQ",
+ "id": "01MAAKVX4ZAHA57QPZE2HR6CMD",
  "source": "/relay/harbor/harbor-radar",
  "type": "tracks.scan.taken",
- "time": "2026-12-20T15:22:30.015625+00:00",
+ "time": "2026-12-20T20:56:35.023438+00:00",
  "dataschema": "relay:tracks.scan.taken/v1",
  "datacontenttype": "application/json",
  "subject": "tracks.harbor.scan.taken",
  "data": {
   "sensor": "RADAR",
-  "count": 8,
+  "count": 9,
   "picture": {
    "type": "FeatureCollection",
    "features": [
@@ -18,19 +18,19 @@
      "geometry": {
       "type": "Point",
       "coordinates": [
-       -95.665878,
-       28.678227
+       -95.652173,
+       28.651927
       ]
      },
      "properties": {
-      "track": "19",
-      "address": "f8494a",
-      "label": "HARB630",
-      "altitude_ft": 37000,
-      "speed_kt": 450,
-      "heading_deg": 125.9,
-      "squawk": "3520",
-      "seen_s": 3.9
+      "track": "115",
+      "address": "f860d9",
+      "label": "HARBG32",
+      "altitude_ft": 4000,
+      "speed_kt": 105,
+      "heading_deg": 341.3,
+      "squawk": "1200",
+      "seen_s": 3.8
      }
     },
     {
@@ -38,18 +38,38 @@
      "geometry": {
       "type": "Point",
       "coordinates": [
-       -95.800855,
-       28.551066
+       -95.780177,
+       28.62406
       ]
      },
      "properties": {
-      "track": "17",
-      "address": "f8d19e",
-      "label": "HARB609",
-      "altitude_ft": 4550,
+      "track": "95",
+      "address": "f825c5",
+      "label": "HARB211",
+      "altitude_ft": 12275,
+      "speed_kt": 295,
+      "heading_deg": 91.3,
+      "squawk": "3124",
+      "seen_s": 3.8
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.803831,
+       28.554069
+      ]
+     },
+     "properties": {
+      "track": "117",
+      "address": "f8f1ce",
+      "label": "HARB716",
+      "altitude_ft": 4475,
       "speed_kt": 184,
       "heading_deg": 319.4,
-      "squawk": "3523",
+      "squawk": "6341",
       "seen_s": 3.5
      }
     },
@@ -58,75 +78,19 @@
      "geometry": {
       "type": "Point",
       "coordinates": [
-       -95.815256,
-       28.164066
+       -95.68687,
+       28.507692
       ]
      },
      "properties": {
-      "track": "18",
-      "speed_kt": 105,
-      "heading_deg": 19.0,
-      "seen_s": 2.8
-     }
-    },
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Point",
-      "coordinates": [
-       -96.161747,
-       27.899253
-      ]
-     },
-     "properties": {
-      "track": "22",
-      "address": "f83f83",
-      "label": "HARB561",
-      "altitude_ft": 13675,
-      "speed_kt": 239,
-      "heading_deg": 31.4,
-      "squawk": "6106",
-      "seen_s": 2.4
-     }
-    },
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Point",
-      "coordinates": [
-       -96.433519,
-       28.527643
-      ]
-     },
-     "properties": {
-      "track": "1",
-      "address": "f8e291",
-      "label": "HARBG68",
-      "altitude_ft": 2000,
-      "speed_kt": 105,
-      "heading_deg": 235.6,
-      "squawk": "1200",
-      "seen_s": 1.4
-     }
-    },
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Point",
-      "coordinates": [
-       -96.656615,
-       28.593663
-      ]
-     },
-     "properties": {
-      "track": "21",
-      "address": "f870c7",
-      "label": "HARB185",
-      "altitude_ft": 39000,
+      "track": "120",
+      "address": "f8c2b0",
+      "label": "HARB841",
+      "altitude_ft": 38000,
       "speed_kt": 450,
-      "heading_deg": 105.8,
-      "squawk": "7254",
-      "seen_s": 1.3
+      "heading_deg": 15.8,
+      "squawk": "5754",
+      "seen_s": 3.5
      }
     },
     {
@@ -134,19 +98,19 @@
      "geometry": {
       "type": "Point",
       "coordinates": [
-       -96.286047,
-       28.811932
+       -95.529012,
+       28.138067
       ]
      },
      "properties": {
-      "track": "14",
-      "address": "f8f5ea",
-      "label": "HARBG55",
-      "altitude_ft": 5000,
+      "track": "107",
+      "address": "f84e2f",
+      "label": "HARBG15",
+      "altitude_ft": 1500,
       "speed_kt": 105,
-      "heading_deg": 43.9,
+      "heading_deg": 124.7,
       "squawk": "1200",
-      "seen_s": 0.6
+      "seen_s": 3.1
      }
     },
     {
@@ -154,24 +118,80 @@
      "geometry": {
       "type": "Point",
       "coordinates": [
-       -96.22048,
-       29.09537
+       -96.735813,
+       28.125474
       ]
      },
      "properties": {
-      "track": "20",
-      "address": "f81df9",
-      "label": "HARB985",
-      "altitude_ft": 17650,
-      "speed_kt": 249,
-      "heading_deg": 353.3,
-      "squawk": "5564",
-      "seen_s": 0.2
+      "track": "118",
+      "address": "f8d5cb",
+      "label": "HARB206",
+      "altitude_ft": 33000,
+      "speed_kt": 450,
+      "heading_deg": 252.5,
+      "squawk": "4346",
+      "seen_s": 1.8
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.396732,
+       28.449666
+      ]
+     },
+     "properties": {
+      "track": "121",
+      "address": "f873a9",
+      "label": "HARB775",
+      "altitude_ft": 10675,
+      "speed_kt": 320,
+      "heading_deg": 85.5,
+      "squawk": "1162",
+      "seen_s": 1.6
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.634019,
+       28.838147
+      ]
+     },
+     "properties": {
+      "track": "119",
+      "speed_kt": 105,
+      "heading_deg": 156.7,
+      "seen_s": 0.9
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.613394,
+       29.282434
+      ]
+     },
+     "properties": {
+      "track": "122",
+      "address": "f81d09",
+      "label": "HARB141",
+      "altitude_ft": 30000,
+      "speed_kt": 450,
+      "heading_deg": 117.2,
+      "squawk": "2672",
+      "seen_s": 0.5
      }
     }
    ]
   }
  },
  "relayentities": "lt-3824eb811f",
- "relaysent": "2026-12-20T15:22:30.227536+00:00"
+ "relaysent": "2026-12-20T20:56:35.280169+00:00"
 }

@@ -135,7 +135,7 @@ def place(at: tuple[float, float], miles: float, bearing: float) -> tuple[float,
 
 
 @dataclass(frozen=True, slots=True)
-class Seen:
+class Track:
     """One target report: where it was, when, and what the radar knows of it."""
 
     track: str
@@ -148,7 +148,7 @@ class Seen:
         return feature(self.track, self.lon, self.lat, **self.known, seen_s=round(max(0.0, (at - self.time).total_seconds()), 1))
 
 
-def seen(r: Record, radar: tuple[float, float], now: datetime) -> Seen | None:
+def seen(r: Record, radar: tuple[float, float], now: datetime) -> Track | None:
     """A record of category 048. None when it has no position, or when it is a test or a fixed target to check the radar by."""
     about = r.get("020", b"\0")
     polar, code, level, velocity = _int(r, "040"), _int(r, "070"), _int(r, "090"), _int(r, "200")
@@ -172,7 +172,7 @@ def seen(r: Record, radar: tuple[float, float], now: datetime) -> Seen | None:
     }
     # A radar that doesn't number what it follows has only the place to tell two apart
     track = str(number_ & 0xFFF) if number_ is not None else f"{address:06x}" if address is not None else f"at-{polar:08x}"
-    return Seen(track, time_of(_int(r, "140"), now), lon, lat, known)
+    return Track(track, time_of(_int(r, "140"), now), lon, lat, known)
 
 
 class AsterixBridge(TracksBridge):
@@ -196,7 +196,7 @@ class AsterixBridge(TracksBridge):
                 self.only = bytes((int(sac), int(sic)))
         except ValueError as e:
             raise ValueError(f"bridge {self.name!r}: {e}") from None
-        self.turn: dict[str, Seen] = {}  # what was seen since the antenna last pointed north
+        self.turn: dict[str, Track] = {}  # what was seen since the antenna last pointed north
 
     async def take(self, datagram: bytes) -> None:
         now = utcnow()
