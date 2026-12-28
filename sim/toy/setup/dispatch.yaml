@@ -15,6 +15,7 @@ on_call:
 paging:
   escalation:
     operator: [{to: operator}, {to: supervisor, after: 15m}]
+    supervisor: [{to: supervisor}, {to: supervisor, after: 1h}, {to: supervisor, after: 1h}]    # last in line, so rung again while a step stays late
   events:
     - name: toy-approvals
       match: control.*.command.requested
