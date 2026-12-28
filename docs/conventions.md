@@ -300,7 +300,7 @@ and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all s
 - **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece. Single letters act on the
   selected row, and the footer shows only the keys that do something to it.
 - **One project at a time.** `N` picks a project where a piece has several, and a line at the top of each tab says which one is shown. A
-  console opens on the node's own, and the line also says what is open in another that isn't an exercise. `src/<piece>/projects.py` is
+  console opens on the node's own (Conn on the one picked last), and the line also says what is open in another that isn't an exercise. `src/<piece>/projects.py` is
   the same in every piece but Lattice, which picks a namespace with the same key: a console extends its `Picking`, which is
   `Switching` with the picker.
 - **A status line** above the footer: where the console is connected, who it acts as, and the result of the last

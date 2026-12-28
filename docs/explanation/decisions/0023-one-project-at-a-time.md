@@ -11,6 +11,9 @@ consoles listed everything together: a person at home read past hundreds of made
 
 - **`N` picks a project in every console**, with Lattice's look. A line at the top of each tab says which one is shown, and can be tapped.
 - **A console opens on the node's own project**, each time. A choice isn't kept, because a console left on an exercise would hide a house.
+  *Changed for Conn on December 28, 2026 ([conn#265](https://github.com/areed145/conn/issues/265)): there the project is one setting for all of
+  its pages and its console, and the browser keeps it. A person who picked the oilfield on one page and opened the map saw home again. What
+  the choice was guarding against is covered by the next line, and by an exercise's name being marked at the top of Conn's pages.*
 - **Trouble in a real project always shows.** While another is picked, the line says what is open there, and a tap goes to it. An exercise
   doesn't call from the homes; the picker says what it has open.
 - **The piece filters, not the console.** Lists take `project=` before their `limit`, so a busy exercise can't push a house's case out of
