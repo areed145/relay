@@ -19,6 +19,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sensors import Craft  # noqa: E402
+
 STEP = 60  # seconds in a step
 DAY = 86400
 Reading = float | bool | str
@@ -58,6 +61,11 @@ class World:
     def well(self) -> bool:
         """Whether everything is as it should be, whatever the instruments say."""
         raise NotImplementedError
+
+    def moving(self, at: float) -> list[Craft]:
+        """What moves here and where it is, at a moment within the minute after ``self.at``. A site has none unless it says so.
+        Only the made-up sensors in ``sensors.py`` ask, several times a minute, so it must change nothing."""
+        return []
 
     # what the kit does with it --------------------------------------------------------------------------------------
     def until(self, at: float) -> Iterator[tuple[float, dict[str, Reading]]]:

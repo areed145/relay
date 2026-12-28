@@ -17,7 +17,7 @@ adds the layer that makes it one system:
   that skip them.
 - **Store and forward:** each site keeps its own messages, and the hub catches up when a link comes back, in order
   and without duplicates.
-- **Bridges** as plug-ins: Home Assistant, OPC UA, MQTT and webhooks today.
+- **Bridges** as plug-ins: Home Assistant, OPC UA, MQTT, ADS-B receivers, radars (ASTERIX) and webhooks today.
 - **A terminal console (also in the browser), HTTP API, MCP server and command line:** live traffic, replay, consumer lag, the registry and dead
   letters.
 

@@ -99,6 +99,7 @@ A site is a folder. Copy `sim/toy`, and change these:
 - **Each of the crew has a token of their own** where people sign in to Conn, as at the lake: `people` in `simulator.yaml`, `http.callers` in Conn's and in Helm's
   configuration, with the same `${CREW_<NAME>}`. `sim/toy` has none, so there a request says who it is from. On one set of pieces a name is one person, so no two sites
   may use the same, and nobody made up may have the name of somebody real.
+- **What moves can be seen.** A world that says what moves, in `moving()`, can have an ADS-B receiver and a radar: `sensors` in `simulator.yaml`, and `sensors.py`. The airport does.
 - **Orders come only from Helm.** `plugins/` has the adapter; Helm finds it when that folder is on its `PYTHONPATH`. It refuses anything that isn't at its site.
 
 To take somebody's place yourself, write `real: true` beside them in `crew.yaml` and give Dispatch your own way to be reached. The

@@ -37,6 +37,26 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 
+## Its aircraft
+
+Two made-up sensors see them, and speak what real ones do, so the airport's Relay reads them with the bridges it would read real ones with
+([Bridges](../../docs/explanation/bridges.md#ads-b-receivers-and-radars)). Nothing here listens to a real receiver or radar.
+
+| | ADS-B receiver (`ADSB`) | Approach radar (`RADAR`) |
+|---|---|---|
+| **Where** | `/adsb/data/aircraft.json` at the simulator's door | ASTERIX over UDP to 127.0.0.1:8932, a turn every 5 seconds |
+| **Sees** | Whatever says where it is within 150 miles, on the ground too | Whatever flies above its horizon within 60 miles |
+| **Misses** | Small aircraft that have no ADS-B | The ground, so also an aircraft that is stuck on a runway |
+
+- **The airport's own** come 23 minutes before their hour at a gate and leave after it. They wait for a runway as the gates do: in a storm the arrivals circle
+  east of the airport, and go elsewhere after 40 minutes. When an aircraft is stuck on one runway, they take the other.
+- **What passes by**: airliners up high at all hours, and small aircraft down low by day. Some of those only the radar sees.
+- **They follow the world and change nothing in it.** A flight whose aircraft went elsewhere still leaves from its gate, and nothing keeps two aircraft apart but
+  at the runway.
+- **None can be taken for a real one**: every address begins with `f8`, which no country's do, and every callsign with `HARB`.
+
+`traffic.py` is how they fly, `../kit/sensors.py` the sensors, and `examples/` has a scan of each, as it is on Relay.
+
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The

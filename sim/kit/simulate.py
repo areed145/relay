@@ -22,6 +22,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     pieces: {conn: "http://127.0.0.1:8710", dispatch: ..., helm: ..., lattice: ...}
     tokens: {helm: "${HELM_TOKEN}"}
     people: {ana: "${CREW_ANA}"}           # each one's own token at Conn, where people sign in (its http.callers)
+    sensors: {adsb: ..., radar: ...}       # for a world in which something moves: see sensors.py
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ import historian  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
 from score import Score, Seen, score, seen, told, when  # noqa: E402
+from sensors import Radar, aircraft_json, turning  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
 from world import STEP, Reading, clock, load  # noqa: E402
 
@@ -216,16 +218,31 @@ async def run(site: Site, scores: int | None) -> None:
     if not token:
         raise SystemExit("simulator.yaml needs a token, so that only Helm can give the control system an order")
     api = door(site.system, site.phones, token, time.time)
+    sensors, moves = site.cfg.get("sensors") or {}, []
+    if adsb := sensors.get("adsb"):
+
+        @api.get("/adsb/data/aircraft.json")
+        async def aircraft() -> dict[str, Any]:  # open to anyone who can reach it, as a receiver's is
+            return aircraft_json(site.world, adsb, time.time())
+
+    if radar := sensors.get("radar"):
+        dish = Radar(site.world, tuple(radar["at"]), radar["range"], seconds(radar["turn"]), radar["source"])
+        moves.append(asyncio.create_task(turning(dish, radar["to"], time.time)))
     server = uvicorn.Server(uvicorn.Config(api, host=site.cfg.get("host", "127.0.0.1"), port=ports["door"], log_level="warning"))
     serving = asyncio.create_task(server.serve())
     done = 0
     try:
-        while not serving.done() and (scores is None or done < scores):
+        while not any(t.done() for t in (serving, *moves)) and (scores is None or done < scores):
             if (out := await site.turn(time.time())) is not None:
                 print(told(out), flush=True)
                 done += 1
             await asyncio.sleep(LOOK)
+        for t in moves:
+            if t.done():
+                t.result()  # what it fell over
     finally:
+        for t in moves:
+            t.cancel()
         server.should_exit = True
         await serving
         await site.system.field.stop()
