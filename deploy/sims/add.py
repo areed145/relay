@@ -46,6 +46,8 @@ def added(have: Any, more: Any, at: tuple[str, ...] = ()) -> Any:
                 out.append(item)
             elif at == ("bridges",):  # a bridge the hub has gains what is new in it
                 out[same] = added(out[same], item, (*at, str(name)))
+            elif at == ("map", "backgrounds") and out[same] | {"projects": []} == item | {"projects": []}:  # for the hub's too
+                out[same] = item | {"projects": list(dict.fromkeys([*out[same]["projects"], *item["projects"]]))}
             elif out[same] != item:
                 raise Clash(f"{'.'.join(at)} has another {name} already")
         return out

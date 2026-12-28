@@ -118,6 +118,10 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
 
     It never sends the ontology: the hub's loaders own it.
 
+    Each load also gives the house the latitude and longitude that its Home Assistant has, under **Settings > System > General**, so
+    that Conn's map can draw it. They go only into Lattice, where anyone who can read the namespace can read them. Never put them in a
+    repository.
+
 3. Set `LAKE_LATTICE=true` in `hub.env` and run `docker compose -f docker-compose.hub.yml --env-file hub.env up -d`.
 
 New `ha.lake.state.changed` messages in the console now have an id under `entities`. Relay remembers each answer
