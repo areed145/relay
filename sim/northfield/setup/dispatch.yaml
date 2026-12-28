@@ -32,6 +32,7 @@ paging:
     field-north: [{to: field-north}, {to: field-operator, after: 15m}]
     field-south: [{to: field-south}, {to: field-operator, after: 15m}]
     field-operator: [{to: field-operator}, {to: field-foreman, after: 15m}]
+    field-foreman: [{to: field-foreman}, {to: field-foreman, after: 1h}, {to: field-foreman, after: 1h}]    # last in line, so rung again while a step stays late
   events:
     - name: field-approvals
       match: control.*.command.requested

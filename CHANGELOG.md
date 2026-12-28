@@ -274,6 +274,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- At the synthetic sites, a step that stays late rings the last person in line again, twice, an hour apart (#576). They were rung once, so when the oilfield's
+  foreman misjudged a gas leak, the compressors stayed down and nobody heard.
 - "Who publishes most" on Home lists only the chosen project's sources (#573). `GET /api/traffic` takes `project=`.
 - At the synthetic sites, the page to approve a command no longer rings whoever asked for it (#561). Their approval rules leave that person out
   (`not_to`), and somebody who has the role is asked, on shift or off. A power dip at the toy site had left its pumps off for good. The sites
