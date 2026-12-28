@@ -272,6 +272,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The home's alarm texts no longer write out a limit that is set elsewhere (#569): "The kitchen is too cold", not "below 60 °F". The page gives the reading
+  and the limit as it is set.
 - The weekly exercise no longer raises an alarm about planned work that ended days ago (#548). The test setup's historian shows the days
   between two upsets all at once, when the last of them is in, so Sigint can't read them half written.
 - The weekly exercise no longer fails because a made-up person got a case wrong on purpose (#545). The first step and the commands that

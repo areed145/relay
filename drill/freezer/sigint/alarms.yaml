@@ -4,7 +4,7 @@ targets: {low: 80, normal: 15, high: 5}
 records:
   - id: kitchen-cold
     match: {monitor: "limits:temperature", asset: "*-kitchen"}
-    summary: "Kitchen is below 60 °F"
+    summary: "The kitchen is too cold"            # no number: the page gives the reading and the asset's own limit
     cause: The heat is off or failing, the house lost power, or a window or door was left open
     consequence: The house keeps cooling, and its pipes can freeze and burst
     severity: major
@@ -44,7 +44,7 @@ records:
     respond_within: 30min
   - id: cold-night
     match: {monitor: "limits:temperature", asset: "*-outside"}
-    summary: "It is below 40 °F outside: check the heat, and drip the taps if it will freeze"
+    summary: "It is cold outside: check the heat, and drip the taps if it will freeze"
     severity: minor                       # no response, so an alert: Dispatch sends it as a quiet page
   - id: sensor-silent
     match: {monitor: "silent:*", asset: "*-kitchen"}      # a sensor an alarm above depends on; name others the same way

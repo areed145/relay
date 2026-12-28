@@ -141,7 +141,7 @@ def broken(at: float, lasts: float, how: str) -> Trouble:
 
 
 def kitchen(answer: str = "accept", late: float = 0, slow: float = 0) -> Alarm:
-    return Alarm("Kitchen is below 60 °F", 15 * MINUTE, answer, late=late * MINUTE, slow=slow * MINUTE)
+    return Alarm("The kitchen is too cold", 15 * MINUTE, answer, late=late * MINUTE, slow=slow * MINUTE)
 
 
 def fridge(answer: str = "accept", late: float = 0) -> Alarm:
