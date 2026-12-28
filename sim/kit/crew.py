@@ -243,13 +243,21 @@ class Crew:
         means, right = self._meaning(case["title"])
         if means and self._sees(means.get("unless"), thing):
             self.pieces.act("decline_case", job["ref"], who, reason="It isn't so: I looked at the readings")
-            self._note(now, who, f"declined '{case['title']}'", case=job["ref"], as_taught=right)
             todo = means.get("otherwise") or []
+            slip = {} if right else {"meant": self._meant(todo, thing, "decline")}
+            self._note(now, who, f"declined '{case['title']}'", case=job["ref"], as_taught=right, **slip)
         else:
             self.pieces.act("accept_case", job["ref"], who)
-            self._note(now, who, f"accepted '{case['title']}'", case=job["ref"], as_taught=right, lost=means is None)
             todo = means["does"] if means else []
+            slip = {} if right else {"meant": self._meant(todo, thing)}
+            self._note(now, who, f"accepted '{case['title']}'", case=job["ref"], as_taught=right, lost=means is None, **slip)
         self._begin(who, job["ref"], todo, thing, now)
+
+    def _meant(self, todo: list[dict[str, Any]], thing: str, first: str | None = None) -> dict[str, Any]:
+        """What a slip leads to, for the score to know it by: the first decision and the commands of what they took it for."""
+        first = first or next((s["decide"] for s in todo if "decide" in s), None)
+        asks = [[s["ask"], at] for s in todo if "ask" in s for at in self._things(s.get("at", "{thing}"), thing)]
+        return {"first": first, "asks": asks}
 
     def _begin(self, who: str, ref: str, todo: list[dict[str, Any]], thing: str, now: float, **more: Any) -> None:
         if todo:
@@ -269,11 +277,14 @@ class Crew:
             return  # they are at it already
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
         means, right = self._meaning(case["title"])
-        self._note(now, who, f"looked again at '{case['title']}'", case=ref, as_taught=right, lost=means is None)
+        todo: list[dict[str, Any]] = []
         if means:
-            false = self._sees(means.get("unless"), thing)
+            todo = (means.get("otherwise") or []) if self._sees(means.get("unless"), thing) else means["does"]
+        slip = {} if right else {"meant": self._meant(todo, thing)}
+        self._note(now, who, f"looked again at '{case['title']}'", case=ref, as_taught=right, lost=means is None, **slip)
+        if means:
             self.jobs = [j for j in self.jobs if not (j["do"] == "work" and j["ref"] == ref)]
-            self._begin(who, ref, (means.get("otherwise") or []) if false else means["does"], thing, now, again=who)
+            self._begin(who, ref, todo, thing, now, again=who)
 
     @staticmethod
     def _things(at: str | list[str], thing: str) -> list[str]:

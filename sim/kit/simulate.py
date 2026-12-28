@@ -173,9 +173,8 @@ class Site:
 
     def _scored(self, u: Upset, s: Seen) -> Score:
         assert self.on
-        out = Score(
-            u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name), self.crew.did[self.on["did"] :], [c["id"] for c in s.cases]
-        )
+        did = self.crew.did[self.on["did"] :]
+        out = Score(u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name, did), did, [c["id"] for c in s.cases])
         self._write(out)
         (self.dir / "scores" / f"{u.n:03d}-{u.name}.seen.json").write_text(json.dumps(asdict(s), indent=1))
         self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]

@@ -185,9 +185,9 @@ def main() -> int:
         strays = judged_quiet(s, scores)
         section(f"The exercise is over, after {(time.time() - began) / 60:.0f} minutes")
         passed = sum(x["passed"] for x in scores)
-        print(
-            f"  {'✓' if passed == len(scores) else '✗'} {passed} of {len(scores)} upsets went as their keys have it", flush=True
-        )
+        slipped = sum(x["passed"] and not all(c["ok"] for c in x["checks"]) for x in scores)
+        mark, but = "✓" if passed == len(scores) else "✗", f", {slipped} of them but for a slip of the crew's" if slipped else ""
+        print(f"  {mark} {passed} of {len(scores)} upsets went as their keys have it{but}", flush=True)
         for text in strays:
             print(f"  ✗ {text}", flush=True)
         if report:
