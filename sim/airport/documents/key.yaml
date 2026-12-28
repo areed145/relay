@@ -6,13 +6,18 @@ connections:
   - CON-A to BAG LINE 1
   - CONCOURSE B to BAG LINE 2
 waiting: {BAG LINE 1: BAG-1, BAG LINE 2: BAG-2, CONCOURSE B: CON-B, CCR28L: CCR-28L, DEICE TANK: DEICE}
-unknown: [52-A1, 52-B1, 52-T1]
+unknown: [52-A1, 52-B1, 52-T1, 52-L1, 52-R1]
 new: {PWR-B > CON-A: powered_by}
 maps: {taxiways: 4}      # how many features each has
 problems:
+  HB-E-004 Runway lights:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1: rows of tables with a cell in which nothing was recognized: 1. A digit that stands alone can be missed"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   Critical spares: ["it isn't UTF-8, and was read as Windows text: look at letters such as é and °"]
 found:
   path angle: ["Inspections, version 1, row I-2201"]
   5 °C: ["Critical spares, version 1, row SP-1208"]
   "3. Send away": ["HB-OP-011 Deice at the gate, version 1, “Before the first truck”"]
   freezing rain: ["HB-OP-011 Deice at the gate, version 1, “How long the fluid holds”, row 3"]
+  vault generator: ["HB-E-004 Runway lights, version 1, page 1, read from a picture"]

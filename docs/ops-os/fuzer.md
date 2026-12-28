@@ -54,7 +54,7 @@ A P&ID shows where the lines are:
 | Use the drawing to work out why the pump tripped | Seer |
 | Show the drawing, with each tag to tap | Conn |
 
-**Reading isn't reasoning.** Dossier reads a drawing from a drawing program without a model, and will need one only for scans. Reading happens once for each version of a file, is scored against an answer key, and is never told what it ought
+**Reading isn't reasoning.** Dossier reads a drawing from a drawing program without a model, recognizes the text on scans on its own computer, and will need a model only for the lines on a scanned drawing. Reading happens once for each version of a file, is scored against an answer key, and is never told what it ought
 to find. Seer works on a question, with everything known. Its scope also rules out keeping a file.
 
 **Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method, also
@@ -76,7 +76,7 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 | Which reading plays which part on a thing | Lattice and Sigint | General | Built in part: interfaces and tag maps | [sigint#22](https://github.com/areed145/sigint/issues/22) |
 | What is missing about a thing, and criticality | Lattice | General | Missing | [#509](https://github.com/areed145/relay/issues/509) |
 | Data problems as work for a data steward | Dispatch | General | Missing | [#510](https://github.com/areed145/relay/issues/510) |
-| Drawings, datasheets, curves and manuals | Dossier, confirmed in Lattice | General | Drawings and procedures, as PDF or Word, are built, without a model ([#587](https://github.com/areed145/relay/issues/587)) | [#592](https://github.com/areed145/relay/issues/592), [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
+| Drawings, datasheets, curves and manuals | Dossier, confirmed in Lattice | General | Drawings and procedures, as PDF, Word or a scan, are built, without a language model ([#587](https://github.com/areed145/relay/issues/587)) | [#592](https://github.com/areed145/relay/issues/592), [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
 | Well trajectories, completions and logs | Dossier, and Lattice for the parts | Pack | Missing | [#508](https://github.com/areed145/relay/issues/508), [#512](https://github.com/areed145/relay/issues/512) |
 | Export to a lakehouse model | Lattice's export | General | JSON and CSV; RDF is open | [lattice#30](https://github.com/areed145/lattice/issues/30) |
 
