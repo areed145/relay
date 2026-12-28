@@ -1,7 +1,7 @@
 """Draws the airport's one-line diagram, and writes its deicing instruction: ``python make.py``.
 
-It needs reportlab, python-docx and openpyxl. The other procedure is a Markdown file and the list of spares a CSV file,
-both kept as they are.
+It needs what the field's does (sim/northfield/documents/make.py). The other procedure is a Markdown file and
+the list of spares a CSV file, both kept as they are.
 
 What is on it agrees with ``register/``, but for what a real drawing gets wrong or knows better. One concourse and the bag lines
 are written as people say them, and the tie between the feeders, which can feed concourse A from B, is on no register.
@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "kit"))
 from draw import Sheet  # noqa: E402
 from office import instruction  # noqa: E402
+from scan import scan  # noqa: E402
 
 s = Sheet(HERE / "drawings" / "HB-E-001.pdf", "HB-E-001", "Concourse power, one-line diagram", "2")
 for x, feeder, breaker, concourse, bags in (
@@ -92,3 +93,26 @@ instruction(
         ),
     ],
 )
+
+# The runway lights' drawing is older than the drawing program: only a scan of it is left.
+s = Sheet(old := HERE / "scans" / "HB-E-004 Runway lights.pdf", "HB-E-004", "Runway lights, one-line diagram", "1")
+for x, regulator, runway, breaker in ((220, "CCR-28R", "RWY-28R", "52-R1"), (560, "CCR-28L", "RWY-28L", "52-L1")):
+    s.box((x, 460), "VAULT SUPPLY", "4.16 kV", w=110)
+    s.line((x, 440), (x, 400))
+    s.valve((x, 390), breaker, upright=True)
+    s.line((x, 380), (x, 330), arrow=True)
+    s.box((x, 310), regulator, "REGULATOR", w=100)
+    s.line((x, 290), (x, 230), arrow=True)
+    s.box((x, 210), runway, "EDGE LIGHTS", w=100)
+s.table(
+    (650, 420),
+    [40, 60, 60],
+    [["STEP", "CURRENT", "UNIT"], ["1", "2.8", "A"], ["3", "4.1", "A"], ["5", "6.6", "A"]],
+)
+s.notes(
+    (40, 130),
+    "1. Test both regulators on the vault's generator every month.",
+    "2. CCR-28L runs at step 5 in fog. Tell the tower before it is turned down.",
+)
+s.save()
+scan(old, turn=-0.9)

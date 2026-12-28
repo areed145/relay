@@ -298,6 +298,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | reader | A plug-in that turns a version into facts. It copies, and never guesses. | Dossier | `Reader` | | parser, extractor, OCR |
 | fact | One thing a document says, with its spot. What it says may be wrong. | Dossier | `Fact` | | claim, chunk, extraction |
 | spot | Where in a version a fact is: a page and a box, a line, a row, or a feature of a map. | Dossier | `Spot` | | anchor, region, provenance |
+| read from a picture | Said of a fact whose text was recognized on a scanned page or a photo, so a letter can be wrong. | Dossier | `Spot.picture` | | scan (that is a radar's look), OCR |
 | name | Words in a document that name a thing: *matched* by Lattice, *waiting* for a person, or *unknown*. | Dossier | `Name` | `records.<site>.name.*`, `records.<site>.names.*` | mention, tag (that is a control system's, or a name on a drawing) |
 | layer | The features of one map file, as something to draw. A feature that is a thing gives Lattice its shape. | Dossier | `Layer` | | overlay, shapefile (that is a format) |
 | connection | Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there. | Dossier | `Connection` | `records.<site>.connection.*` | edge, link, relation (that is Lattice's) |
