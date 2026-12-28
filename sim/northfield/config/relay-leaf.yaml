@@ -22,6 +22,7 @@ topology:
     scada: {max_age: 1d, max_bytes: 1GB}
     ha: {max_age: 1d}
   site_buffer: {max_age: 14d, max_bytes: 1GB}
+space: {max_store: 10GB}        # max_file_store in deploy/sims/nats-leaf.conf: change them together
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
 http: {host: 127.0.0.1, port: 8797}

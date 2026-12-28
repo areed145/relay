@@ -288,6 +288,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The synthetic airport's Relay starts on the simulators' machine again (#622): its streams set aside more than `deploy/sims/nats-leaf.conf` allowed, which is now 10 GB. Its dead letters have a limit
+  of their own, and both sites' Relays know what NATS has. Put the new `nats-leaf.conf` in place and restart the site's NATS before its Relay.
 - At the synthetic sites, a step that stays late rings the last person in line again, twice, an hour apart (#576). They were rung once, so when the oilfield's
   foreman misjudged a gas leak, the compressors stayed down and nobody heard.
 - "Who publishes most" on Home lists only the chosen project's sources (#573). `GET /api/traffic` takes `project=`.

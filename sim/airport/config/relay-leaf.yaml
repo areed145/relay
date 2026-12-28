@@ -22,6 +22,8 @@ topology:
     ha: {max_age: 1d}
     tracks: {max_age: 1h, max_bytes: 100MB}
   site_buffer: {max_age: 14d, max_bytes: 3GB}   # the scans of the two sensors are most of it
+  dead_letters: {max_age: 14d, max_bytes: 500MB}   # as much as site_buffer if it isn't said, and NATS sets that aside too
+space: {max_store: 10GB}        # max_file_store in deploy/sims/nats-leaf.conf: change them together
 state:
   routes:
     - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
