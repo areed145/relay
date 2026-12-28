@@ -73,6 +73,7 @@ exercise: true        # it isn't real
 - A message is part of the project of the site it is about. The pieces at the hub name that in the payload, as `site` or `namespace`; what a
   leaf sends is always its own project's. What nobody can place is part of the hub's.
 - What the hub's pieces say about another project is looked for in the newest 2,000 messages of each domain.
+- Who publishes most, on Home, goes by the site a source is at. The hub's pieces are there under the hub's own project, whichever one their messages are about.
 - Streams, consumers, dead letters and kinds are the node's own workings, the same for every project.
 
 ## When a piece stops

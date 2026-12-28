@@ -405,7 +405,7 @@ class RelayConsole(Picking[None]):
 
     async def _read_home(self) -> None:
         get = self.node.get
-        info, traffic = await asyncio.gather(get("/api/info"), get("/api/traffic"))
+        info, traffic = await asyncio.gather(get("/api/info"), get("/api/traffic", **self.of_project))
         lists: list[Any] = [[] for _ in HEARD]
         if info["nats"]["connected"]:  # the node can't say any of these without NATS, and answers with an error after a while
             lists = await asyncio.gather(*(get(p, **(self.of_project if p in PLACED else {})) for p in HEARD))

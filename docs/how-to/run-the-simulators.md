@@ -11,7 +11,8 @@ says it is an `exercise`. Update them first, and give Relay every file of `examp
 
 1. **The machine.** 2 cores, 4 GB of memory and 64 GB of disk, with Docker and this repo. Its firewall lets it out only to the hub's machine, on 7422
    (NATS), 8095 (Lattice), 8100 (Dispatch), 8102 (Helm) and 8110 (Conn), and lets only the hub's machine in, on 8086 (their historian), 8830 and 8930 (their
-   equipment and phones). It needs the internet only to build.
+   equipment and phones). It needs the internet only to build. Without it,
+   build the images on another machine and copy them over with `docker save` and `docker load`.
 2. **The keys.** On the hub's machine, in this repo. It shows none of them:
 
     ```bash
