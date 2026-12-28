@@ -23,7 +23,8 @@ import yaml
 
 LAKE = Path(__file__).resolve().parent / "lake"
 SITES = ("northfield", "harbor")
-GROWS = {("topology", "sites"), ("state", "routes"), ("http", "callers"), ("bridges",)}  # lists that take more entries
+# lists that take more entries
+GROWS = {("topology", "sites"), ("state", "routes"), ("http", "callers"), ("bridges",), ("map", "backgrounds")}
 
 
 class Clash(Exception):

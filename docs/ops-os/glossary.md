@@ -29,6 +29,7 @@ kinds:
 | Dispatch | `work` | `work.lake.case.opened` |
 | Helm | `control` | `control.lake.command.approved` |
 | Seer | `agents` | `agents.lake.answer.given` |
+| Dossier | `records` | `records.northfield.document.read` |
 | Conn | none: Conn publishes nothing | |
 | Bridges | the source system's, such as `ha` or `z2m` | `ha.lake.state.changed` |
 
@@ -271,6 +272,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | question | What a person or a task asks Seer. | Seer | | `data.question` | prompt, query |
 | answer | Seer's reply to a question, with the lessons and tool calls it drew on. | Seer | `Answer` | `agents.<site>.answer.given` | response, completion, recommendation |
 | lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
+| method | A calculation that Seer can run, such as a decline or a remaining life: tested code with a standard, a range and a refusal. | Seer | `Method`, `Result` | | formula, model, algorithm, skill |
+| knowledge | What is known about a thing or a kind of thing as it stands now, each statement with its evidence, drafted by Seer and approved by a person. Planned ([#599](https://github.com/areed145/relay/issues/599)). | Seer | | | wiki, notes, lesson (one event) |
 | recalled lesson | A lesson picked for an answer, with why it was picked and whether it applies here. | Seer | `RecalledLesson` | | match, hit |
 | provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
 | tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |
@@ -278,6 +281,19 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | evidence | One fact in an investigation, with the piece it was read from and the record's id there. | Seer | `Evidence` | `data.evidence` | finding, proof |
 | hypothesis | A possible cause Seer posts on a case, with its evidence and a verdict: `validated`, `invalidated` or `inconclusive`. Advice; a person decides. | Seer | `Hypothesis` | `agents.<site>.hypothesis.posted` | theory, diagnosis, suggestion (that is Lattice's) |
 | proposal | Planned: a suggested change waiting for a person (one for equipment becomes a Helm command request). | Seer | | `agents.<site>.proposal.*` (planned) | suggestion (that is Lattice's), recommendation |
+
+## Dossier: what documents say
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| record source | A folder or a database that a site's documents come from. Read, and never written. | Dossier | `RecordSource`, `SourceRule` | | connector, feed, integration |
+| document | One file or one table of a record source. Its `type` is what people call it: drawing, procedure, work order. | Dossier | `Document` | `records.<site>.document.*` | file, asset, attachment |
+| version | A document as it was at one time. One is *current*; one that says far less than the last is *held* until a person lets it through. | Dossier | `Version` | `data.number` | revision (that is what the title block says) |
+| reader | A plug-in that turns a version into facts. It copies, and never guesses. | Dossier | `Reader` | | parser, extractor, OCR |
+| fact | One thing a document says, with its spot. What it says may be wrong. | Dossier | `Fact` | | claim, chunk, extraction |
+| spot | Where in a version a fact is: a page and a box, a line, or a row. | Dossier | `Spot` | | anchor, region, provenance |
+| name | Words in a document that name a thing: *matched* by Lattice, *waiting* for a person, or *unknown*. | Dossier | `Name` | `records.<site>.name.*`, `records.<site>.names.*` | mention, tag (that is a control system's, or a name on a drawing) |
+| connection | Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there. | Dossier | `Connection` | `records.<site>.connection.*` | edge, link, relation (that is Lattice's) |
 
 ## Conn: one screen
 
@@ -392,6 +408,19 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `agents.lesson.removed` | Seer | A lesson was removed | Built |
 | `agents.hypothesis.posted` | Seer | Seer posted a possible cause on a case | Built |
 | `agents.proposal.*` | Seer | Seer proposed a change for a person to approve | Planned |
+| `records.site.set_up` | Dossier | What a site has Dossier read was set or changed | Built |
+| `records.site.taken_down` | Dossier | Dossier stopped reading for a site | Built |
+| `records.document.read` | Dossier | A new version of a document was read, and is the current one | Built |
+| `records.document.held` | Dossier | A new version says far less than the one before, and waits for a person | Built |
+| `records.document.failed` | Dossier | A new version could not be read | Built |
+| `records.document.let_through` | Dossier | A person let a held version through | Built |
+| `records.document.refused` | Dossier | A person refused a held version | Built |
+| `records.document.gone` | Dossier | A source no longer has a document | Built |
+| `records.names.waiting` | Dossier | Names in a document wait for a person to say which things they are | Built |
+| `records.name.decided` | Dossier | A person said which thing a name is, or that it is none | Built |
+| `records.connection.waiting` | Dossier | A drawing joins two things, and Lattice has nothing between them | Built |
+| `records.connection.accepted` | Dossier | A person said that a connection is so, and Lattice has it now | Built |
+| `records.connection.refused` | Dossier | A person left a connection out | Built |
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |

@@ -8,8 +8,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The Ops OS architecture page and the docs menu link to the [product page](https://areed145.github.io/ops-os/) (#603).
+- Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
-  Lattice has to be updated first, since an older one refuses an ontology with `maps`.
+- The eighth piece, Dossier, has a decision record, its words in the glossary and its kinds (`records.*`) in `examples/kinds`. The synthetic sites have a drawing,
+  a procedure and a database table each, and `sim/documents.py` scores how a real Dossier and Lattice read them against a key. `tools/onboard.py` sends a site's
+  `dossier` part, and leaves it out where Dossier doesn't run (#587).
+- The synthetic sites' maps in Conn have a satellite photo under them, from the USGS (#595), when they run beside the homes. A test stand still asks nobody outside. `add.py` adds it for the
+  made-up projects only. Conn has to be updated first, since an older one refuses a config with `map`.
 - The glossary, the alarm philosophy and the architecture say that an alarm still on when its case is closed opens a case again (#564), and `examples/kinds` has what Dispatch says about it.
 - `examples/kinds` has the other pieces' kinds as they are now: a case's `site`, an answer's `namespace` and a command's `call` (#559).
 - The side-by-side drill checks that every piece names the same three projects, and that each alert, case, command and answer is in exactly one (#458).

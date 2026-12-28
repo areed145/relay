@@ -3,7 +3,7 @@
 **Ops OS** is a small operating system for running operations: a **decision system** that sits above a control
 layer and helps people sense, understand, decide, act and learn. The same code serves two houses and an oil and gas
 operations center, and the same shape fits mission control and an airport or airline operations center, because only
-configuration changes. It has seven pieces, and each one owns exactly one question. A new capability goes in the
+configuration changes. It has eight pieces, and each one owns exactly one question. A new capability goes in the
 first piece whose question it answers.
 
 The [product page](https://areed145.github.io/ops-os/) shows it at work: a replayed upset, screens of every piece, diagrams,
@@ -16,7 +16,8 @@ and what it promises with how true each promise is today.
 | **Sigint** (behavior) | What's normal, what changed, why, and what comes next | Understand | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
 | **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
-| **Seer** (reasoning) | Reasoning over the other pieces, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
+| **Seer** (reasoning) | Reasoning over the other pieces, the calculations it needs, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
+| **Dossier** (documents) | What documents and other systems say, and where they say it | Knowledge | Whether it is true, which thing is meant, or what to do about it | Dossier, not public yet ([decision 24](explanation/decisions/0024-the-eighth-piece-dossier.md)) |
 | **Conn** (console) | One screen over all of it | The person's window on every stage | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
 Three more layers are adopted, not built. The **control layer** (Home Assistant at home; the DCS, PLCs and safety
@@ -37,7 +38,7 @@ flowchart TB
   end
   subgraph OPS[Ops OS: the decision layer]
     CONN[Conn: one screen]
-    LAT[Lattice] --- SIG[Sigint] --- DIS[Dispatch] --- HELM[Helm] --- SEER[Seer]
+    LAT[Lattice] --- SIG[Sigint] --- DIS[Dispatch] --- HELM[Helm] --- SEER[Seer] --- DOS[Dossier]
     R{{Relay}}
   end
   subgraph CTRL[Control layer: reflexes, safety, the operating mode]
@@ -86,7 +87,8 @@ Lattice ids join them.
 | **Verbs on people's work** | Claim, accept, decline, merge, shelve, defer, hand over, decide | Dispatch, as typed verbs |
 | **Verbs on the world** | Actions per interface (`lockable.lock`), with typed parameters, preconditions and the effect to confirm; holds | Helm's action catalog |
 | **Advice** | Hypotheses, answers and proposed actions, with evidence | Seer |
-| **Memory** | Lessons, linked documents | Seer, with links in Lattice |
+| **Memory** | Lessons | Seer |
+| **Documents** | What drawings, procedures and other systems' tables say, each with its place | Dossier, with the names matched in Lattice |
 
 An interface is how a piece works with a kind of thing it has never seen. A namespace's ontology in Lattice declares it: the
 signals a thing has and the verbs it takes. Its kinds say which they have, and which reading gives each signal. At the houses
@@ -136,6 +138,9 @@ flowchart TB
   SEER -- answers, hypotheses --> R
   R -- updates, pages --> NOTIFY[Phones, Teams, email]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
+  DOS[Dossier<br/>documents] -- names to match, accepted connections --> LAT
+  DOS -- what a document says --> SEER
+  DOS -- what was read, what waits --> R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
   LAT -- what a failure reaches --> SIG & DIS & SEER
   LAT -- a target's site, its Home Assistant entity --> HELM
@@ -258,6 +263,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. One alarm seen two ways, by a limit and by the site's control system, is `same_as` the first. An alert carries its `loss` when its record says what is lost while it stands. It still publishes every alert. |
 | Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects. One that is `same_as` another joins that one's case. With `settle`, one that comes just after that case closed opens a case only if it lasts. Adds up the `loss` of the case's open alerts |
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too, and was by the time this case began |
+| Seer | Sigint: `GET /ops/history`, for the tags a [method](explanation/decisions/0025-seer-holds-the-methods.md) is given | Works out a decline, a remaining life or how far a machine is off its curve, when asked |
 | Conn | Dispatch: the case's `alerts`, `impact` and `loss`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer. Lists cases by priority, and those of one priority by [what they are losing](explanation/decisions/0021-what-is-lost-orders-one-priority.md) |
 
 A control system's own alarm takes the same path, as a tag that is true while it stands: Relay reads it, the historian keeps it, and Sigint makes the
@@ -311,6 +317,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Dispatch | `work.<site>.update.posted` | Planned ([#86](https://github.com/areed145/relay/issues/86)) |
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given`, with the project it is about (`namespace`) | Built, with `hypothesis.posted`, a possible cause of a case with its evidence ([#67](https://github.com/areed145/relay/issues/67)); `proposal.*` planned ([#79](https://github.com/areed145/relay/issues/79)) |
+| Dossier | `records.<site>.*`, such as `records.<site>.document.read` and `.connection.accepted`, with the site and project it is about | Built ([#587](https://github.com/areed145/relay/issues/587)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `rpc.relay.<hub>.reach.read` (a request, never stored): a site that delivers its own pages asks the hub how people chose to be reached | Built ([#354](https://github.com/areed145/relay/issues/354)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live), with the project the site is part of (`namespace`, `exercise`), which the hub sorts its lists by; `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
@@ -347,7 +354,7 @@ The plan for Ops OS as a whole lives beside this page:
 
 - [Plan](ops-os/plan.md): what Ops OS is for, the releases it's built in, and the decisions already made.
 - [Roadmap](ops-os/roadmap.md): the phases, where each piece stands, and the issues for each phase.
-- [Components](ops-os/components.md): what each of the seven pieces changes, with its issues.
+- [Components](ops-os/components.md): what each of the pieces changes, with its issues.
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
 - [Lessons](ops-os/lessons.md): what operations centers, standards and decision platforms teach Ops OS.
 - [At an oilfield](ops-os/oilfield.md): which concepts hold at a field, and which still assume a house.

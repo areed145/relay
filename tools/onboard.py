@@ -46,7 +46,8 @@ from relay.registry import push_kinds
 
 TOOLS = Path(__file__).resolve().parent
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
-PIECES = ("relay", "lattice", "dispatch", "helm", "sigint", "seer")
+PIECES = ("relay", "lattice", "dispatch", "helm", "sigint", "seer", "dossier")
+OPTIONAL = ("dossier",)  # a site may have a part for it where it doesn't run yet
 HEALTH = {"sigint": "/health"}  # else /healthz
 PARTS = {  # what site.yaml may hold: a file, or the keys of a mapping, the first ones needed
     "lattice": (("namespace",), ("ontology", "register", "loader")),
@@ -54,6 +55,7 @@ PARTS = {  # what site.yaml may hold: a file, or the keys of a mapping, the firs
     "helm": None,
     "sigint": (("assets",), ("alarms", "historian")),  # historian is a name, not a file
     "seer": None,
+    "dossier": None,
 }
 SIGINT_ASSETS = ("tag_scheme", "role_attribute", "refresh", "assets")  # of the assets file, what a setup takes
 
@@ -108,7 +110,7 @@ class Site:
             self._shape(part, self.spec.get(part), keys)
         lat = self.spec.get("lattice") or {}
         self.ns: str | None = lat.get("namespace")
-        for part in ("sigint", "seer"):
+        for part in ("sigint", "seer", "dossier"):
             if self.spec.get(part) and not self.ns:
                 raise OnboardError(f"{part}'s part names things in Lattice: say which namespace in lattice")
         self._exercise()
@@ -174,7 +176,7 @@ class Site:
         return onto, source
 
     def setup(self, piece: str) -> dict[str, Any]:
-        """What Dispatch, Helm or Sigint is sent."""
+        """What Dispatch, Helm, Sigint or Dossier is sent."""
         part = self.spec[piece]
         if piece != "sigint":  # which project the site is part of: its rules are for things of that one
             said: dict[str, Any] = {"namespace": self.ns} if self.ns else {}
@@ -210,7 +212,8 @@ class Onboarding:
     ) -> None:
         self.shrink = shrink  # let the register drop more than half of what Lattice has from it
         self.site, self.say, self.tokens = site, say, tokens or {}
-        self.pieces = [p for p in PIECES if site.has(p)]
+        self.left_out = [p for p in OPTIONAL if site.has(p) and not urls.get(p)]
+        self.pieces = [p for p in PIECES if site.has(p) and p not in self.left_out]
         if missing := [f"{p.upper()}_URL" for p in self.pieces if not urls.get(p)]:
             raise OnboardError(f"set {', '.join(missing)}: {site.dir / 'site.yaml'} has a part for each")
         self.urls = {p: [u.strip().rstrip("/") for u in urls[p].split(",") if u.strip()] for p in self.pieces}
@@ -271,7 +274,7 @@ class Onboarding:
     def check(self) -> list[str]:
         """Find what would stop it before any piece is sent its part. Returns what they warn of.
 
-        Dispatch, Helm and Sigint check their part themselves. Relay, Lattice and Seer have no such check, so this reads
+        Dispatch, Helm, Sigint and Dossier check their part themselves. Relay, Lattice and Seer have no such check, so this reads
         from each with its token, and looks for what is known to be refused."""
         site, warned = self.site, []
         reg = site.register() if site.has("lattice") else None
@@ -285,8 +288,8 @@ class Onboarding:
             self._check_lattice(reg, lessons)
         if site.has("seer"):
             self._lessons()
-        for piece in ("dispatch", "helm", "sigint"):
-            if site.has(piece):
+        for piece in ("dispatch", "helm", "sigint", "dossier"):
+            if piece in self.pieces:
                 warned += [f"{piece.title()}: {w}" for w in self._setup(piece, dry_run=True).get("warnings") or []]
         return warned
 
@@ -297,16 +300,24 @@ class Onboarding:
         if self.site.has("lattice"):
             self._lattice()
         for piece in ("dispatch", "helm"):
-            if self.site.has(piece):
-                got = self._setup(piece, dry_run=False)
-                holds = "; ".join(f"{k.replace('_', ' ')} {', '.join(v)}" for k, v in got["names"].items() if v)
-                self._line(f"{piece.title()}: {holds or 'nothing'}{'' if got['changed'] else ' (as it was)'}")
+            self._holds(piece)
         if self.site.has("sigint"):
             self._sigint()
         if self.site.has("seer"):
             self._seer()
+        self._holds("dossier")
+        for piece in self.left_out:
+            self._line(f"{piece.title()}: left out, {piece.upper()}_URL isn't set")
         self._healthy()
         return self.done
+
+    def _holds(self, piece: str) -> None:
+        """Send a piece its part, and say what it holds of the site now."""
+        if piece not in self.pieces:
+            return
+        got = self._setup(piece, dry_run=False)
+        holds = "; ".join(f"{k.replace('_', ' ')} {', '.join(v)}" for k, v in got["names"].items() if v)
+        self._line(f"{piece.title()}: {holds or 'nothing'}{'' if got['changed'] else ' (as it was)'}")
 
     def _check_lattice(self, reg: tuple[dict[str, Any], dict[str, Any]] | None, lessons: list[dict[str, Any]]) -> None:
         there = None

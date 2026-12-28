@@ -81,7 +81,7 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 
 - **34. Records and documents from elsewhere have no home.** ([#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508)) Work orders, stock, permits, production volumes and drawings are read by several pieces and
-  owned by none. A new piece is proposed.
+  owned by none. Dossier has a first version for drawings, procedures and tables ([#587](https://github.com/areed145/relay/issues/587)), at the synthetic sites only. It reads no scan ([#592](https://github.com/areed145/relay/issues/592)), and Conn doesn't show what it has yet ([#589](https://github.com/areed145/relay/issues/589)).
 - **35. There is no plan of the work ahead.** ([#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)) Dispatch knows what is open, not what happens on Thursday, with whom, or what a job still
   waits for.
 - **36. Nothing starts by the calendar.** ([#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516)) Rounds, maintenance and overdue inspections raise no work.
@@ -89,6 +89,10 @@ From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 - **38. Domain knowledge has nowhere of its own.** ([#512](https://github.com/areed145/relay/issues/512), [#514](https://github.com/areed145/relay/issues/514), [#533](https://github.com/areed145/relay/issues/533)) Methods, equipment classes, skills and playbooks for an industry would be
   spread over every piece.
 - **39. A person can't sign a report, or compare two sites.** ([#529](https://github.com/areed145/relay/issues/529), [#528](https://github.com/areed145/relay/issues/528))
+- **40. Few numbers can be worked out, and none by itself.** ([#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601)) Seer has four of Fuzer's 69 methods. Somebody has to give one its curve and
+  its limit, and nothing alarms on a result.
+- **41. Nothing says what is known about a thing.** ([#599](https://github.com/areed145/relay/issues/599), [#28](https://github.com/areed145/relay/issues/28)) Seer has lessons that people wrote, one event each. It proposes none, and nobody
+  keeps what they add up to.
 
 ## Closed
 

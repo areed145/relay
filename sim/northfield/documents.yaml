@@ -1,0 +1,23 @@
+# What the field has read: its P&ID, its procedure, and its maintenance system's work orders. What they say is made up (documents/).
+names:
+  scheme: element
+  prefix: northfield/
+  patterns: ['W-\d{3}', '[NS]CS(-[ABC]|-GD)?', 'SWD( PUMP|-P)?', 'PAD-\d', 'TWR-[NS]']
+sources:
+  - name: documents
+    type: folder
+    at: northfield
+    documents:
+      - match: "drawings/*.pdf"
+        type: drawing
+        reader: {type: drawing, through: ['(FCV|XV)-\d+'], instruments: ['[LP]T-\d+'], lines: ['\d+"-\w+-\d+-\w+']}
+      - {match: "procedures/*", type: procedure, reader: {type: text}}
+  - name: cmms
+    type: database
+    at: northfield-cmms
+    tables:
+      - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
+connections:          # which relation a line on the drawing is, from what it joins
+  - {start: station, end: well, relation: lift_gas_from, backward: true}
+  - {start: well, end: tank, relation: water_to}
+  - {start: tank, end: pump, relation: emptied_by}

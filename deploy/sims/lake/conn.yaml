@@ -1,4 +1,5 @@
-# What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there.
+# What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there,
+# and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
 http:
   callers:
     - {name: nia, token: "${CREW_NIA}"}
@@ -19,3 +20,11 @@ http:
     - {name: ray, token: "${CREW_RAY}"}
     - {name: max, token: "${CREW_MAX}"}
     - {name: mia, token: "${CREW_MIA}"}
+map:
+  backgrounds:  # the USGS sees which area is looked at, so this is for made-up places only: never add a house
+    - name: Satellite
+      url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
+      attribution: "USDA, USGS The National Map: Orthoimagery"
+      max_zoom: 16
+      photo: true
+      projects: [field, airfield]

@@ -1,0 +1,181 @@
+"""Read the synthetic sites' documents with a real Dossier and a real Lattice, and score it against each site's key.
+
+    python sim/documents.py                 # in relay's .venv, with lattice and dossier beside it, each with a .venv
+
+Both pieces start from nothing in a folder of their own, on ports of their own, and stop at the end. Each site's register goes
+to Lattice and its ``documents.yaml`` to Dossier the way ``tools/onboard.py`` sends them. ``documents/key.yaml`` says what a
+person reading the same documents would say; the reader never sees it. Dossier's rules are also tried: nothing is used before a
+person says so, an agent can't say so, and it can be taken back.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from onboard import Onboarding, Site  # noqa: E402
+
+SITES = {"northfield": "cmms", "airport": "facilities"}  # each site's folder, and its database's name
+PORTS = {"lattice": 18095, "dossier": 18106}
+URLS = {p: f"http://127.0.0.1:{n}" for p, n in PORTS.items()}
+
+
+class Score:
+    def __init__(self) -> None:
+        self.failed = 0
+
+    def check(self, what: str, got: Any, want: Any) -> None:
+        ok = got == want
+        self.failed += not ok
+        print(f"  {'pass' if ok else 'FAIL'}  {what}{'' if ok else f': {got!r}, not {want!r}'}")
+
+
+def start(piece: str, env: dict[str, str], folder: Path) -> subprocess.Popen[bytes]:
+    try:  # what answers must be the one started here, not one that somebody left running
+        httpx.get(f"{URLS[piece]}/healthz", timeout=2)
+    except httpx.HTTPError:
+        pass
+    else:
+        raise SystemExit(f"something already answers at {URLS[piece]}")
+    command = ROOT.parent / piece / ".venv" / "bin" / piece
+    with (folder / f"{piece}.log").open("wb") as log:
+        args = [str(command), "serve", "--port", str(PORTS[piece])]
+        run = subprocess.Popen(
+            args, env={"PATH": os.environ["PATH"], "HOME": str(folder)} | env, cwd=folder, stdout=log, stderr=log
+        )
+    for _ in range(100):
+        try:
+            httpx.get(f"{URLS[piece]}/healthz").raise_for_status()
+            return run
+        except httpx.HTTPError:
+            if run.poll() is not None:
+                break
+            time.sleep(0.2)
+    run.terminate()
+    raise SystemExit(f"{piece} doesn't start:\n{(folder / f'{piece}.log').read_text()[-2000:]}")
+
+
+def node(folder: Path) -> dict[str, Any]:
+    """Dossier's own file: where the two sites' documents and databases are."""
+    folders, databases = {}, {}
+    for name, db in SITES.items():
+        site = Site(ROOT / "sim" / name)
+        folders[site.site] = str(site.dir / "documents")
+        conn = sqlite3.connect(folder / f"{db}.db")
+        conn.executescript((site.dir / "documents" / f"{db}.sql").read_text())
+        conn.close()
+        databases[f"{site.site}-{db}"] = f"sqlite:///{folder / db}.db"
+    return {
+        "store": f"sqlite:///{folder / 'dossier.db'}",
+        "files": str(folder / "files"),
+        "folders": folders,
+        "databases": databases,
+        "lattice": {"url": URLS["lattice"]},
+    }
+
+
+def score(name: str, s: Score) -> None:
+    site = Site(ROOT / "sim" / name)
+    print(f"\n{site.site}")
+    onboarding = Onboarding(site, dict.fromkeys(site.spec.keys() | {"relay"}, "http://nowhere") | URLS, say=lambda line: None)
+    onboarding._lattice()  # the two parts this is about; the tool's own tests cover the rest
+    onboarding._holds("dossier")
+    api = httpx.Client(base_url=URLS["dossier"], timeout=60)
+    lattice = httpx.Client(base_url=URLS["lattice"], timeout=60)
+
+    def get(path: str, **params: Any) -> list[dict[str, Any]]:
+        r = api.get(f"/api/{path}", params={"project": site.ns, "limit": 1000} | params)
+        r.raise_for_status()
+        items: list[dict[str, Any]] = r.json()["items"]
+        return items
+
+    def count() -> Any:
+        return lattice.get(f"/api/ns/{site.ns}").json()["entities"]
+
+    def decide(path: str, **body: Any) -> httpx.Response:
+        return api.post(f"/api/{path}/decide", json={"by": "Sam"} | body)
+
+    def short(entity: str | None) -> str:
+        return (entity or "").removeprefix(f"{site.site}/")
+
+    away = api.post("/api/look").json()["away"]
+    s.check("every source answers", away, {})
+    key = yaml.safe_load((site.dir / "documents" / "key.yaml").read_text())
+    things = count()
+
+    drawn = {f["text"] for f in get("facts", kind="connection")}
+    s.check(f"the {len(key['connections'])} connections drawn, and no other", sorted(drawn), sorted(key["connections"]))
+    names = get("names")
+    sure = {n["text"]: short(n["entity_name"]) for n in names if n["state"] == "matched"}
+    s.check("a name that Lattice was sure of is that thing", {k: v for k, v in sure.items() if k != v}, {})
+    waits = {n["text"]: short(n["could_be"][0]["name"]) for n in names if n["state"] == "waiting"}
+    s.check("the names that wait, with the right thing first", waits, key["waiting"])
+    unknown = {n["text"] for n in names if n["state"] == "unknown"}
+    s.check("the names that are no thing in the register", sorted(unknown), sorted(key["unknown"]))
+    for q, cites in key["found"].items():
+        s.check(f"where “{q}” is said", [f["cite"] for f in get("facts", q=q)], cites)
+
+    one = next(n for n in names if n["state"] == "waiting")
+    s.check(
+        "an agent can't settle a name",
+        decide(f"names/{one['id']}", entity=one["could_be"][0]["id"], by="agent:seer").status_code,
+        403,
+    )
+    for n in names:
+        if n["state"] == "waiting":
+            decide(f"names/{n['id']}", entity=n["could_be"][0]["id"]).raise_for_status()
+    s.check("no new thing came of it", count(), things)
+    new = {
+        f"{short(c['start']['entity_name'])} > {short(c['end']['entity_name'])}": c for c in get("connections", state="waiting")
+    }
+    s.check("the connections that the register lacks", {k: c["relation"] for k, c in new.items()}, key["new"])
+
+    def related(c: dict[str, Any]) -> int:
+        ends = {c["start"]["entity"], c["end"]["entity"]}
+        got = lattice.get(f"/api/ns/{site.ns}/relations", params={"entity": c["start"]["entity"], "limit": 10_000}).json()[
+            "relations"
+        ]
+        return sum({r["from_entity"], r["to_entity"]} == ends for r in got)
+
+    s.check("Lattice has none of them yet", [related(c) for c in new.values()], [0] * len(new))
+    for c in new.values():
+        decide(f"connections/{c['id']}", accept=True).raise_for_status()
+    s.check("and has each once a person says so", [related(c) for c in new.values()], [1] * len(new))
+    for c in new.values():
+        decide(f"connections/{c['id']}", accept=False).raise_for_status()
+    decide(f"names/{one['id']}", entity=None).raise_for_status()
+    s.check("and none after they take it back", [related(c) for c in new.values()], [0] * len(new))
+    s.check("which leaves every thing as it was", count(), things)
+
+
+def main() -> int:
+    folder, running, s = Path(tempfile.mkdtemp(prefix="documents-")), [], Score()
+    try:
+        running.append(start("lattice", {"LATTICE_DATA_DIR": str(folder / "lattice")}, folder))
+        (folder / "dossier.yaml").write_text(yaml.safe_dump(node(folder)))
+        running.append(start("dossier", {"DOSSIER_CONFIG": str(folder / "dossier.yaml")}, folder))
+        for name in SITES:
+            score(name, s)
+    finally:
+        for r in reversed(running):
+            r.terminate()
+            r.wait(20)
+        shutil.rmtree(folder, ignore_errors=True)
+    print(f"\n{'everything passed' if not s.failed else f'{s.failed} failed'}")
+    return min(s.failed, 1)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
