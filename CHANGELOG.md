@@ -280,6 +280,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   between two upsets all at once, when the last of them is in, so Sigint can't read them half written.
 - The weekly exercise no longer fails because a made-up person got a case wrong on purpose (#545). The first step and the commands that
   follow from such a slip are marked `!` in the score. What the slip doesn't explain still fails it.
+- The home's alarm texts no longer write out a limit that is set elsewhere (#569): "The kitchen is too cold", not "below 60 °F". The page gives the reading
+  and the limit as it is set.
 - The simulators no longer stop when a made-up person takes a case for something it can't be (#544), such as a tank for a jammed belt. A
   simulator that runs for good stopped again after every restart, until it was updated.
 - A late knock-on in the synthetic oilfield no longer opens a second case for a failure that is over (#542): its trigger has Dispatch's
