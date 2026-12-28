@@ -88,8 +88,8 @@ The host is an Intel Core Ultra 5 225H (14 cores) with 32 GB of memory and a 1 T
 
 | The simulators' machine | To start with | Why |
 |---|---|---|
-| Memory | 4 GB, fixed | The oilfield with 200 wells, its Relay and NATS took 300 MB. The rest is for the airport and the historian, neither measured yet |
-| Processor | 2 cores, with a lower share than the homes' guests | The oilfield took about 2 % of one core on a quiet day |
+| Memory | 4 GB, fixed | The oilfield with 200 wells and the airport, each with its Relay and NATS, took 600 MB. The rest is for a real InfluxDB, which isn't measured yet |
+| Processor | 2 cores, with a lower share than the homes' guests | Both sites together took under 5 % of one core |
 | Disk | 64 GB, with a limit on its speed | About 1 GB for the day of messages NATS keeps at 200 wells, then a month of history for each site |
 
 The oilfield starts with **200 wells**. It was measured in December 2026 at real speed, for about three minutes of a quiet day on a 4-core test machine:
@@ -104,15 +104,29 @@ The oilfield starts with **200 wells**. It was measured in December 2026 at real
 | Messages stored a day, at the field and the hub together | 0.12 GB | 0.9 GB |
 
 So the simulators' machine has room to spare, and **Ops OS's own machine, with 2 cores and 4 GB, is the one to watch**: Sigint's work grows with the number of
-things. An upset costs more than a quiet day, and that, the airport and the historian's own memory and disk are not measured yet. The load test
-([#459](https://github.com/areed145/relay/issues/459)) covers them before anything is installed. If more memory is ever needed, one of the host's two slots is empty.
+things. If more memory is ever needed, one of the host's two slots is empty.
+
+**What it does to a house's alarm** was measured on December 28, 2026, at real speed: a pretend house of 60 rooms, the oilfield with 200 wells and the airport on one Ops OS, held
+to 2 cores as at the lake ([#459](https://github.com/areed145/relay/issues/459)). Six rooms went cold one after another in each part, and Sigint looked once a minute.
+
+| | From Sigint's next look to the house's alarm, median and worst | A pass over the house | Ops OS's memory and processor |
+|---|---|---|---|
+| The house alone | 0.3 s, 0.4 s | 1.5 s | 0.8 GB, 5 % of a core |
+| A quiet day at both sites | 1.1 s, 1.6 s | 3.7 s | 0.9 GB, 19 % |
+| An upset at both | 2.0 s, 2.7 s | 4.4 s | 0.9 GB, 22 % |
+| Their historian hangs | 0.8 s, 0.9 s | 1.7 s | 0.9 GB, 8 % |
+| The oilfield floods Relay, 500 readings a second | 3.3 s, 3.5 s | 5.2 s | 0.9 GB, 69 % |
+| It floods it as fast as it can, 4,700 a second | 3.2 s, 4.3 s | 4.8 s | 1.2 GB, 144 % |
+
+The hub kept 300,000 of the oilfield's readings in the flood, as its limit said, and every message of the house. Not covered: a real InfluxDB, Seer, and the readings of each well's
+mode, which came to the oilfield later.
 
 **If a simulator misbehaves:**
 
 | It | The homes |
 |---|---|
 | Uses all its memory, processor or disk | Don't notice. All three are capped, which is why it is a virtual machine: Proxmox can cap [how fast one writes](https://pve.proxmox.com/pve-docs/qm.1.html), and a container has no such setting of its own |
-| Floods Relay with readings | Could wait. Each project needs a limit on what it may store and send ([#459](https://github.com/areed145/relay/issues/459)) |
+| Floods Relay with readings | Get an alarm up to 4 s later, and lose nothing. [`max_msgs_per_subject`](../explanation/topology.md#retention) keeps each site to its own share of the hub's room |
 | Fills the historian | Don't notice. The simulators have a historian of their own, written by their own Relays, and Sigint reads each historian on its own ([#471](https://github.com/areed145/relay/issues/471)) |
 | Reaches for a house | Can't. Its network is closed but for the Relay hub's port for sites, and it holds no key to a house |
 | Has to go | One command stops the machine. The homes' pieces see two sites go quiet, which rings nobody who isn't taking part |

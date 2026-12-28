@@ -93,6 +93,7 @@ bridges:
 | `liveness.grace` | `2` | At a hub: how many heartbeats in a row may be missed before it publishes `relay.<hub>.site.quiet` |
 | `liveness.sites` | none | `interval` and `grace` for one site, where they differ |
 | `topology.*.max_bytes` | `-1`, no limit | The most a stream may hold, in bytes or as `500MB`, `3GB` (thousands) or `2GiB` (1024s). NATS sets it aside, so all of them must fit in `max_file_store`. A stream over a new limit drops the excess at once. |
+| `topology.*.max_msgs_per_subject` | `-1`, no limit | The most messages kept of one subject, which is one kind of one site. Past it, that site's own oldest go and no other site's. A limit that is added later is kept to from the site's next message on. |
 | `topology.dead_letters` | none | Retention of `DLQ_<SITE>` and `RELAY_DLQ`. Without it they use `site_buffer` and `defaults`. |
 | `space.path` | `.` | A folder on the disk to watch |
 | `space.min_free` | `1GB` | Less free space than this is low: `/healthz` says so, and the hub publishes `relay.<hub>.space.low`. `0` never is. See [When it runs out of room](../how-to/operate.md#when-it-runs-out-of-room). |
