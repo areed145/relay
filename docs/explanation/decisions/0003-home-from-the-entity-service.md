@@ -29,7 +29,10 @@ links and corrections. Loading the registry alone would ask that person to make 
 
 ## What it costs
 
-- Lattice is as fresh as the last load, until the loader runs on a schedule.
+- Lattice is as fresh as the last load. The loads can run every 10 minutes
+  ([#557](https://github.com/areed145/relay/issues/557)). Nobody watches those, so one that comes back without a kind of thing
+  Lattice has, or with less than 80% of a source, is held for a person instead of retiring what is missing. They leave the
+  ontology alone, so pulling a new one changes nothing until a person sends it.
 - A thing is in every area that either source gives it or one of its devices. Lattice lists each thing in more than one
   area as an issue for a person to settle.
 - A thing in neither house, such as the internet, is wherever Home Assistant has its devices.

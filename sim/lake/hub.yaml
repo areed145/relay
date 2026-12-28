@@ -18,3 +18,5 @@ services:
   ntfy: !reset null
   entity-service: !reset null
   ha-registry: !reset null       # the home file has it too
+  entity-service-sync: !reset null
+  ha-registry-sync: !reset null

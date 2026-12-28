@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -227,6 +228,133 @@ def test_an_export_missing_a_house_is_refused(tmp_path: Path, capsys: pytest.Cap
     assert es.main(["--from", str(saved)]) == 1 and "hewie ha: error: timed out" in capsys.readouterr().err
     assert es.main(["--from", str(saved), "--partial"]) == 0
     assert es.not_read(es.slim({"status": {"sites": {}}, "things": [], "edges": []}))  # the service just started
+
+
+class _Stop(Exception):
+    """Ends a loader that goes on until it is stopped."""
+
+
+class _Lattice:
+    """As much of Lattice as a loader talks to: it keeps each source's last full set."""
+
+    def __init__(self) -> None:
+        self.has: dict[str, list[dict[str, Any]]] | None = {}
+        self.calls: list[tuple[str, str]] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        self.calls.append((req.method, req.url.path))
+        if self.has is None:
+            return httpx.Response(404, json={"error": "no namespace home"})
+        if req.method == "GET":
+            rows, skip = self.has.get(req.url.params["source"], []), int(req.url.params["offset"])
+            return httpx.Response(200, json={"total": len(rows), "records": rows[skip : skip + 3]})  # a few to a page
+        body = json.loads(req.content)
+        assert body["min_ratio"] == 0.8
+        self.has |= {s["source"]: s["records"] for s in body["sources"]}
+        return httpx.Response(200, json={"sources": {s["source"]: {"records": {"added": 1}} for s in body["sources"]}})
+
+
+@pytest.fixture
+def lattice(monkeypatch: pytest.MonkeyPatch) -> _Lattice:
+    there, client = _Lattice(), httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **_: client(transport=httpx.MockTransport(there)))
+    return there
+
+
+def _runs(monkeypatch: pytest.MonkeyPatch, *between: Any) -> list[float]:
+    """Stop the loader after its last run, doing one thing between each run and the next."""
+    waited, todo = [], list(between)
+
+    def sleep(seconds: float) -> None:
+        waited.append(seconds)
+        if not todo:
+            raise _Stop
+        todo.pop(0)()
+
+    monkeypatch.setattr("time.sleep", sleep)
+    return waited
+
+
+def test_a_scheduled_load_that_cant_read_the_entity_service_changes_nothing(
+    lattice: _Lattice, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    es, state = _entity_loader(), _entity_state()
+    state["status"]["last_run"] = time.time()
+    hewie, things, up = state["status"]["sites"]["hewie"], state["things"], [True]
+
+    def get(url: str, **_: Any) -> httpx.Response:
+        if not up[0]:
+            raise httpx.ConnectError("refused")
+        return httpx.Response(200, json=state, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", get)
+    waited = _runs(
+        monkeypatch,
+        lambda: up.__setitem__(0, False),  # it can't be reached
+        lambda: (up.__setitem__(0, True), hewie.update(ha="error: timed out")),  # it couldn't read a house
+        # nor hear from a house's Proxmox for an hour, which it says as if nobody had set that up
+        lambda: (
+            hewie.update(ha="ok: 1", proxmox="nothing in bucket proxmox_hewie yet"),
+            state.update(things=[*things[:2], things[3]]),
+        ),
+        lambda: (state.update(things=things), state["status"].update(last_run=time.time() - 7200)),  # it answers, but is stuck
+        lambda: state["status"].update(last_run=time.time()),  # all is well again
+    )
+    with pytest.raises(_Stop):
+        es.main(["--url", "http://entities", "--lattice", "http://lattice", "--every", "10m"])
+    said = capsys.readouterr()
+    assert waited == [600] * 6 and said.out.count("loaded: entity_service 1 added") == 2
+    assert lattice.calls.count(("POST", "/api/ns/home/sync")) == 2  # the first run and the last
+    for why in ("refused", "hewie ha: error", "entity_members has no proxmox/hewie records, but 1 in Lattice", "2 hours ago"):
+        assert said.err.count(why) == 1, why
+    assert {m for m, path in lattice.calls if not path.endswith("/sync")} == {"GET"}  # and it never sends the ontology
+
+
+def test_a_load_with_a_kind_of_thing_gone_waits_for_a_person(
+    lattice: _Lattice, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ha = _loader()
+    sample = DRILL / "freezer" / "sample" / "ha-lake"
+    for f in sample.iterdir():
+        (tmp_path / f.name).write_text(f.read_text())
+    args = ["--house", "lake", "--from", str(tmp_path), "--lattice", "http://lattice"]
+    lattice.has = None
+    assert ha.main(args) == 1 and "load it once with --ontology" in capsys.readouterr().err
+    lattice.has = {}
+    assert ha.main(args) == 0
+    (tmp_path / "area_registry.json").write_text("[]")
+    before = list(lattice.has["ha_lake"])
+    assert ha.main(args) == 1 and "ha_lake has no area records" in capsys.readouterr().err
+    assert lattice.has["ha_lake"] == before
+    assert ha.main([*args, "--force"]) == 0 and len(lattice.has["ha_lake"]) < len(before)
+
+
+@pytest.mark.parametrize("extra", [["--ontology", "x"], ["--force"], ["--dry-run"], ["--every", "0s"], ["--every", "soon"]])
+def test_a_scheduled_load_takes_no_decisions(extra: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        _loader().main(["--house", "lake", "--from", "x", "--lattice", "http://lattice", "--every", "10m", *extra])
+
+
+async def test_a_home_assistant_that_is_starting_is_not_read() -> None:
+    import websockets
+
+    ha, state = _loader(), "STARTING"
+
+    async def answer(ws: Any) -> None:
+        await ws.send(json.dumps({"type": "auth_required"}))
+        await ws.recv()
+        await ws.send(json.dumps({"type": "auth_ok"}))
+        async for text in ws:
+            ask = json.loads(text)
+            result = {"state": state} if ask["type"] == "get_config" else []
+            await ws.send(json.dumps({"id": ask["id"], "success": True, "result": result}))
+
+    async with websockets.serve(answer, "127.0.0.1", 0) as server:
+        url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        with pytest.raises(ha.NotLoaded, match="STARTING"):
+            await ha.fetch(url, "t")
+        state = "RUNNING"
+        assert set(await ha.fetch(url, "t")) == set(ha.REGISTRIES)
 
 
 def _field_loader():  # type: ignore[no-untyped-def]

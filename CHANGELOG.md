@@ -22,6 +22,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The simulators can run for good beside the homes (#464): `deploy/sims` has their machine, the script that makes their keys and the one that adds both sites
   to the hub's own files, and [Run the simulators beside the homes](docs/how-to/run-the-simulators.md) has the steps, rehearsed in containers with a real InfluxDB.
   In `simulator.yaml` and in a site's Relay, addresses come from the environment, `${NAME:-default}`. An approval page links to its command.
+- The homes can be loaded into Lattice every 10 minutes (#557): `entity-service-sync` and `ha-registry-sync` in the hub's compose file and `ha-registry-sync` in
+  the leaf's, off until `COMPOSE_PROFILES` has `loaders`. A read that fails changes nothing. By hand too, a load is now refused when Home Assistant is
+  still starting, the entity service has stopped refreshing, a kind of thing Lattice has is gone from it, or it has less than 80% of a source's records;
+  `--force` loads what is really gone. The other house writes with a token of its own, which needs Lattice's main.
 - A synthetic site's score leaves out what other projects on its node do meanwhile (#498): a house's case or command counts only when
   the site's crew had a hand in it.
 - Made-up people work where real ones sign in (#492), and do nothing to what is real (#493). Each of a synthetic site's crew has a token of their own at Conn and Helm

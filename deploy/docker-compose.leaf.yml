@@ -35,6 +35,19 @@ services:
                  "--ha", "ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket",
                  "--lattice", "http://${HEWIE_LATTICE_HOST:-lake-nuc}:8095"]
     volumes: ["../drill/freezer:/loader:ro"]
+  # The same load again every 10 minutes. Off until COMPOSE_PROFILES=loaders in leaf.env, with HEWIE_LATTICE_WRITE_TOKEN.
+  ha-registry-sync:
+    build: ..
+    profiles: [loaders]
+    env_file: leaf.env
+    environment: {HA_TOKEN: "${HEWIE_HA_TOKEN}", LATTICE_TOKEN: "${HEWIE_LATTICE_WRITE_TOKEN:-}"}
+    entrypoint: ["python", "/loader/ha_registry.py", "--house", "hewie",
+                 "--ha", "ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket",
+                 "--lattice", "http://${HEWIE_LATTICE_HOST:-lake-nuc}:8095", "--every", "10m"]
+    volumes: ["../drill/freezer:/loader:ro"]
+    healthcheck: {disable: true}   # the image's own asks for Relay's API
+    init: true
+    restart: unless-stopped
 volumes:
   nats-data:
   relay-data:

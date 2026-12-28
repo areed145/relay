@@ -139,6 +139,8 @@ async def websocket(ws: WebSocket) -> None:
                 wants[ask["event_type"]] = ask["id"]
             elif ask["type"] == "get_states":
                 answer["result"] = list(house.states.values())
+            elif ask["type"] == "get_config":
+                answer["result"] = {"state": "RUNNING"}
             elif ask["type"].startswith("config/") and ask["type"].endswith("_registry/list"):
                 answer["result"] = json.loads((SAMPLE / f"{ask['type'].split('/')[1]}.json").read_text())
             else:
