@@ -39,6 +39,7 @@ paging:
       answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
       ref: data.command_id
       to: field-control-room
+      not_to: {person: data.requested_by, unless: {data.own_approval: true}}  # nobody approves what they asked for
       about: command
       title: "Approve a command at {site}"
       message: "{data[action]} on {thing}"
