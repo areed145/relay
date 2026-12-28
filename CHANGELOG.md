@@ -9,7 +9,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
 - The synthetic airport has aircraft, and a made-up ADS-B receiver and approach radar that see them (#597). Its hub needs `tracks` in `topology.domains`, a route for it in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
+- Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
+- The eighth piece, Dossier, has a decision record, its words in the glossary and its kinds (`records.*`) in `examples/kinds`. The synthetic sites have a drawing,
+  a procedure and a database table each, and `sim/documents.py` scores how a real Dossier and Lattice read them against a key. `tools/onboard.py` sends a site's
+  `dossier` part, and leaves it out where Dossier doesn't run (#587).
 - The synthetic sites' maps in Conn have a satellite photo under them, from the USGS (#595), when they run beside the homes. A test stand still asks nobody outside. `add.py` adds it for the
   made-up projects only. Conn has to be updated first, since an older one refuses a config with `map`.
 - The glossary, the alarm philosophy and the architecture say that an alarm still on when its case is closed opens a case again (#564), and `examples/kinds` has what Dispatch says about it.

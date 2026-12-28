@@ -1,0 +1,197 @@
+# The kinds Dossier publishes. Register them at the hub, and add `records` to Relay's `topology.domains`.
+kinds:
+  - kind: records.site.set_up
+    description: What a site has Dossier read was set or changed
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, holds]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          holds: {type: object}
+  - kind: records.site.taken_down
+    description: Dossier stopped reading for a site
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+  - kind: records.document.read
+    description: A new version of a document was read, and is the current one
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type, version_id, number, facts, problems]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+          version_id: {type: string}
+          number: {type: integer}
+          facts: {type: integer}
+          problems: {type: array, items: {type: string}}
+  - kind: records.document.held
+    description: A new version says far less than the one before, and waits for a person
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type, version_id, number, facts, problems, why]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+          version_id: {type: string}
+          number: {type: integer}
+          facts: {type: integer}
+          problems: {type: array, items: {type: string}}
+          why: {type: string}
+  - kind: records.document.failed
+    description: A new version could not be read
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type, version_id, number, facts, problems, why]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+          version_id: {type: string}
+          number: {type: integer}
+          facts: {type: integer}
+          problems: {type: array, items: {type: string}}
+          why: {type: string}
+  - kind: records.document.let_through
+    description: A person let a held version through
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type, version_id, number, by]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+          version_id: {type: string}
+          number: {type: integer}
+          by: {type: string}
+  - kind: records.document.refused
+    description: A person refused a held version
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type, version_id, number, by]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+          version_id: {type: string}
+          number: {type: integer}
+          by: {type: string}
+  - kind: records.document.gone
+    description: A source no longer has a document
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
+  - kind: records.names.waiting
+    description: Names in a document wait for a person to say which things they are
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, names]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          names: {type: array, items: {type: string}}
+  - kind: records.name.decided
+    description: A person said which thing a name is, or that it is none
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, name_id, document_id, title, text, entity, by]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          name_id: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          text: {type: string}
+          entity: {type: [string, "null"]}
+          by: {type: string}
+  - kind: records.connection.waiting
+    description: A drawing joins two things, and Lattice has nothing between them
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, connection_id, document_id, start, end, relation]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          connection_id: {type: string}
+          document_id: {type: string}
+          start: {type: string}
+          end: {type: string}
+          relation: {type: [string, "null"]}
+  - kind: records.connection.accepted
+    description: A person said that a connection is so, and Lattice has it now
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, connection_id, document_id, start, end, relation, by]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          connection_id: {type: string}
+          document_id: {type: string}
+          start: {type: string}
+          end: {type: string}
+          relation: {type: [string, "null"]}
+          by: {type: string}
+  - kind: records.connection.refused
+    description: A person left a connection out
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, connection_id, document_id, start, end, relation, by]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          connection_id: {type: string}
+          document_id: {type: string}
+          start: {type: string}
+          end: {type: string}
+          relation: {type: [string, "null"]}
+          by: {type: string}

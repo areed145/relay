@@ -1,0 +1,20 @@
+# What the airport has read: its power diagram, its procedure, and its facilities system's inspections. All made up (documents/).
+names:
+  scheme: element
+  prefix: harbor/
+  patterns: ['(PWR|CON)-[AB]', 'CONCOURSE [AB]', 'BAG(-| LINE )\d', '(CCR|GS|LOC|RWY)-?28[LR]', '[AB][1-4]', 'DEICE']
+sources:
+  - name: documents
+    type: folder
+    at: harbor
+    documents:
+      - {match: "drawings/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
+      - {match: "procedures/*", type: procedure, reader: {type: text}}
+  - name: facilities
+    type: database
+    at: harbor-facilities
+    tables:
+      - {table: inspections, type: inspection, title: Inspections, key: [id], names: [asset]}
+connections:          # which relation a line on the drawing is, from what it joins
+  - {start: supply, end: concourse, relation: powered_by, backward: true}
+  - {start: concourse, end: bag_line, relation: loaded_by}

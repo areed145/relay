@@ -29,6 +29,7 @@ dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
 sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
 seer: seer/lessons.yaml
+dossier: documents.yaml
 ```
 
 The `namespace` is the site's **project**: Dispatch, Helm and Sigint are all told it, and a rule in this folder is only for alarms, people and
@@ -45,6 +46,7 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 | `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
 | `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
 | `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)) |
+| `dossier` | The [setup Dossier takes](../explanation/decisions/0024-the-eighth-piece-dossier.md): which documents and tables to read, and how things are written in them. Where `DOSSIER_URL` isn't set, this part is left out with a line that says so |
 | `seer` | `lessons`, each with a `title` of its own, a `body`, `tags`, and the `entities` it is about as Lattice references |
 
 ## A site that isn't real

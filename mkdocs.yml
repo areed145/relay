@@ -155,6 +155,8 @@ nav:
           - 21. What is lost orders cases of one priority: explanation/decisions/0021-what-is-lost-orders-one-priority.md
           - 22. A project is a namespace: explanation/decisions/0022-a-project-is-a-namespace.md
           - 23. A console shows one project at a time: explanation/decisions/0023-one-project-at-a-time.md
+          - "24. The eighth piece: Dossier": explanation/decisions/0024-the-eighth-piece-dossier.md
+          - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

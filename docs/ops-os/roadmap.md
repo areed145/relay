@@ -19,15 +19,16 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 
 | Priority | Type | Issue | Lands in | Phase |
 |---|---|---|---|---|
+| P1 | feature | [#28](https://github.com/areed145/relay/issues/28) Propose lessons from closed cases | seer | Phase 6: Seer |
 | P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack | Shared foundations |
-| P1 | feature | [lattice#153](https://github.com/areed145/lattice/issues/153) Say which things words written elsewhere could mean | lattice | - |
 | P1 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide the homes for planning, engineering and skills | dispatch, relay, sigint | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#508](https://github.com/areed145/relay/issues/508) Load records from other systems on a schedule, and hold a bad load | stack | Phase 4: Ops OS replaces Fuzer |
+| P1 | feature | [#514](https://github.com/areed145/relay/issues/514) A register of calculations, each with its standard and its limits | seer | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#562](https://github.com/areed145/relay/issues/562) Install the project picker at the lake | - | Three projects, one Ops OS |
 | P1 | feature | [#586](https://github.com/areed145/relay/issues/586) Load GeoJSON and shapefiles through Dossier | - | Phase 4: Ops OS replaces Fuzer |
-| P1 | feature | [#587](https://github.com/areed145/relay/issues/587) Read drawings, procedures and other systems' tables into facts: Dossier's first version | stack | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#589](https://github.com/areed145/relay/issues/589) Show what the documents say about a case's things | conn, seer, stack | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#596](https://github.com/areed145/relay/issues/596) Copy the key facts that documents say about a thing into Lattice | lattice | Phase 4: Ops OS replaces Fuzer |
+| P1 | feature | [#599](https://github.com/areed145/relay/issues/599) Keep what is known about a thing, drafted by Seer and approved by a person | seer | Phase 6: Seer |
 | P2 | bug | [lattice#61](https://github.com/areed145/lattice/issues/61) Listing a hierarchy's roots is slow on a large namespace | lattice | - |
 | P2 | bug | [helm#87](https://github.com/areed145/helm/issues/87) A command isn't confirmed when the readings of its target are entities of their own | helm | - |
 | P2 | bug | [lattice#89](https://github.com/areed145/lattice/issues/89) A restored export or a renamed key can group records differently, because arrival order is lost | lattice | - |
@@ -118,12 +119,12 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 2: Lattice and Sigint on Relay](https://github.com/areed145/relay/milestone/2) | A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test | 18 of 21 |
 | [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 13 of 27 |
 | [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 9 of 18 |
-| [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 3 of 16 |
+| [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 3 of 19 |
 | [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 9 of 13 |
 | [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 11 of 21 |
 | [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 19 of 45 |
-| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 28 of 41 |
-| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer page is done or dropped by a decision, and Fuzer's repository is archived | 0 of 39 |
+| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 29 of 41 |
+| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer page is done or dropped by a decision, and Fuzer's repository is archived | 1 of 39 |
 
 ## Issues by phase
 
@@ -199,10 +200,13 @@ Open issues in Relay's repo, each phase highest priority first.
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
+| P1 | feature | [#28](https://github.com/areed145/relay/issues/28) Propose lessons from closed cases | seer |
+| P1 | feature | [#599](https://github.com/areed145/relay/issues/599) Keep what is known about a thing, drafted by Seer and approved by a person | seer |
 | P2 | feature | [#82](https://github.com/areed145/relay/issues/82) Documents linked to entities | lattice, seer |
+| P2 | feature | [#600](https://github.com/areed145/relay/issues/600) Raise an alarm on what a method works out | seer, sigint |
+| P2 | feature | [#601](https://github.com/areed145/relay/issues/601) Let a method find its curve, limits and failures by itself | seer |
 | P3 | feature | [#26](https://github.com/areed145/relay/issues/26) Lattice MCP server | lattice |
 | P3 | feature | [#27](https://github.com/areed145/relay/issues/27) Run Seer's tool loop against the real pieces | seer |
-| P3 | feature | [#28](https://github.com/areed145/relay/issues/28) Propose lessons from closed cases | seer |
 | P3 | feature | [#29](https://github.com/areed145/relay/issues/29) Embeddings retrieval and document readers | seer |
 | P3 | feature | [#30](https://github.com/areed145/relay/issues/30) Seer evals | seer |
 | P3 | feature | [#31](https://github.com/areed145/relay/issues/31) Run Seer at home | seer |
@@ -282,7 +286,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | feature | [#464](https://github.com/areed145/relay/issues/464) Put the synthetic oilfield and airport beside the homes at the lake | stack |
 | P2 | feature | [#470](https://github.com/areed145/relay/issues/470) Carry records that start and end, such as a work order or a flight | relay |
 | P2 | gap | [#503](https://github.com/areed145/relay/issues/503) At the synthetic airport nobody can approve what the duty manager asks for | - |
-| P2 | feature | [#595](https://github.com/areed145/relay/issues/595) A satellite photo under the synthetic sites' map | - |
 | P2 | feature | [#597](https://github.com/areed145/relay/issues/597) Fake ADS-B and radar feeds at the synthetic airport | relay, stack |
 | P3 | gap | [#489](https://github.com/areed145/relay/issues/489) A synthetic site can't leave a word out of a step | relay |
 
@@ -292,8 +295,8 @@ Open issues in Relay's repo, each phase highest priority first.
 |---|---|---|---|
 | P1 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide the homes for planning, engineering and skills | dispatch, relay, sigint |
 | P1 | feature | [#508](https://github.com/areed145/relay/issues/508) Load records from other systems on a schedule, and hold a bad load | stack |
+| P1 | feature | [#514](https://github.com/areed145/relay/issues/514) A register of calculations, each with its standard and its limits | seer |
 | P1 | feature | [#586](https://github.com/areed145/relay/issues/586) Load GeoJSON and shapefiles through Dossier | - |
-| P1 | feature | [#587](https://github.com/areed145/relay/issues/587) Read drawings, procedures and other systems' tables into facts: Dossier's first version | stack |
 | P1 | feature | [#589](https://github.com/areed145/relay/issues/589) Show what the documents say about a case's things | conn, seer, stack |
 | P1 | feature | [#596](https://github.com/areed145/relay/issues/596) Copy the key facts that documents say about a thing into Lattice | lattice |
 | P2 | pattern | [#506](https://github.com/areed145/relay/issues/506) Epic: Ops OS replaces Fuzer | relay |
@@ -310,10 +313,9 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#509](https://github.com/areed145/relay/issues/509) Match records to things with a measured confidence | lattice |
 | P3 | feature | [#510](https://github.com/areed145/relay/issues/510) Problems with data arrive as cases | conn, dispatch, lattice |
 | P3 | feature | [#511](https://github.com/areed145/relay/issues/511) Write to another system only what a person approved | conn, dispatch |
-| P3 | feature | [#514](https://github.com/areed145/relay/issues/514) A register of calculations, each with its standard and its limits | seer, sigint |
 | P3 | feature | [#515](https://github.com/areed145/relay/issues/515) Carry over Fuzer's detectors, scored on known upsets | sigint |
 | P3 | feature | [#516](https://github.com/areed145/relay/issues/516) Raise work from a record: a date that passed, or two records that disagree | dispatch, sigint |
-| P3 | feature | [#517](https://github.com/areed145/relay/issues/517) Production, lost production and wells | conn, sigint |
+| P3 | feature | [#517](https://github.com/areed145/relay/issues/517) Production, lost production and wells | conn, seer, sigint |
 | P3 | feature | [#518](https://github.com/areed145/relay/issues/518) Equipment health, reliability and integrity | conn, seer, sigint |
 | P3 | feature | [#520](https://github.com/areed145/relay/issues/520) Crews, shared resources and clashes on the plan | conn, dispatch |
 | P3 | feature | [#521](https://github.com/areed145/relay/issues/521) Say what a job is still waiting for before anyone is sent | conn, dispatch |
@@ -334,7 +336,7 @@ Open issues in Relay's repo, each phase highest priority first.
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
-| P2 | feature | [#571](https://github.com/areed145/relay/issues/571) A product page that says what Ops OS promises | - |
+| P2 | ? | [#603](https://github.com/areed145/relay/issues/603) Link the product page from the Ops OS docs | - |
 | P3 | bug | [#568](https://github.com/areed145/relay/issues/568) Consoles: a tap on the project picker's key does nothing, only one on the name | conn, dispatch, helm, relay, seer, sigint |
 | P3 | bug | [#572](https://github.com/areed145/relay/issues/572) Terminal console: live messages that arrive while it closes raise NoMatches | relay |
 
@@ -344,7 +346,7 @@ Work inside one piece that no Ops OS phase waits on stays in that piece's repo.
 
 | Repo | Open | P0 and P1 | Needs triage |
 |---|---|---|---|
-| [lattice](https://github.com/areed145/lattice/issues) | 37 | 1 | 0 |
+| [lattice](https://github.com/areed145/lattice/issues) | 36 | 0 | 0 |
 | [sigint](https://github.com/areed145/sigint/issues) | 24 | 0 | 0 |
 | [dispatch](https://github.com/areed145/dispatch/issues) | 13 | 0 | 0 |
 | [helm](https://github.com/areed145/helm/issues) | 5 | 0 | 0 |
@@ -356,8 +358,8 @@ Work inside one piece that no Ops OS phase waits on stays in that piece's repo.
 Open issues without a type or a priority (or, in Relay's repo, a phase):
 
 - [#568](https://github.com/areed145/relay/issues/568) Consoles: a tap on the project picker's key does nothing, only one on the name
-- [#571](https://github.com/areed145/relay/issues/571) A product page that says what Ops OS promises
 - [#572](https://github.com/areed145/relay/issues/572) Terminal console: live messages that arrive while it closes raise NoMatches
+- [#603](https://github.com/areed145/relay/issues/603) Link the product page from the Ops OS docs
 
 <!-- backlog:end -->
 
