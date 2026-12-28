@@ -48,7 +48,10 @@ The size is the register's. `grow.py` writes one of 40 wells or more, in pads of
 
 ```sh
 python relay/sim/northfield/grow.py --wells 200 --to /srv/northfield      # a copy of this folder, with 200 wells in it
+python relay/sim/northfield/grow.py --wells 200 --to /srv/northfield --without-seer
 ```
+
+The second leaves out the lessons and the step in each case that Seer does, for a node whose Seer isn't there for the field.
 
 Every five pads bring two more compressor stations and two more towers. The water system is one for the whole field, so when its pump fails,
 every well is shut in, however many there are. Nothing else in the folder changes with the size, and the first 40 wells stay

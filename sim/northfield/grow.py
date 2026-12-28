@@ -2,6 +2,7 @@
 
     python sim/northfield/grow.py --wells 40                         # as it is in the repo
     python sim/northfield/grow.py --wells 200 --to /srv/northfield   # a copy of this folder, with a larger field in it
+    python sim/northfield/grow.py --wells 200 --to /srv/northfield --without-seer   # where Seer has no part in it
 
 The field grows by blocks of five pads: three on the north route and two on the south, each side with a compressor station and a
 radio tower of its own. The first forty wells are the same at every size, and so are their names. The water system is one for the
@@ -91,14 +92,30 @@ def write(folder: Path, wells: int) -> None:
             out.writerows(rows)
 
 
+def without_seer(site: Path) -> None:
+    """Take Seer's part out of a copy: its lessons, and the step that a case would wait at when no Seer works Dispatch's tasks."""
+    for file, starts in ((site / "site.yaml", "seer:"), (site / "setup" / "dispatch.yaml", "- {name: brief,")):
+        lines = file.read_text().splitlines(keepends=True)
+        kept = [x for x in lines if not x.lstrip().startswith(starts)]
+        if len(kept) != len(lines) - 1:
+            raise ValueError(f"{file} has no one line that starts with {starts!r}")
+        file.write_text("".join(kept))
+    shutil.rmtree(site / "seer")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--wells", type=int, required=True, help=f"how many, in pads of {PAD}, and {PAD * BLOCK} at least")
     p.add_argument("--to", type=Path, help="copy the site's folder here first, and leave this one as it is")
+    p.add_argument("--without-seer", action="store_true", help="leave out its lessons and its step in a case; only with --to")
     a = p.parse_args()
+    if a.without_seer and not a.to:
+        p.error("--without-seer changes a copy: say where with --to")
     register(a.wells)  # before anything is written
     if a.to:
         shutil.copytree(HERE, a.to, ignore=shutil.ignore_patterns("__pycache__"))
+    if a.without_seer:
+        without_seer(a.to)
     write((a.to or HERE) / "register", a.wells)
 
 

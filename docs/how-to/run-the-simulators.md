@@ -44,9 +44,14 @@ The hub's pieces have to be from December 28, 2026 or later. Update them first, 
    drawn at the size that `WELLS` in `sims.env` says:
 
     ```bash
-    python sim/northfield/grow.py --wells 200 --to /srv/field
+    python sim/northfield/grow.py --wells 200 --to /srv/field --without-seer
     for site in /srv/field sim/airport; do python tools/onboard.py $site --check && python tools/onboard.py $site; done
     ```
+
+    `--without-seer` leaves out the field's made-up lessons and the step in each case that Seer does. Seer keeps every project's lessons together and also
+    picks them by their words, so the homes' answers could draw on the field's ([#457](https://github.com/areed145/relay/issues/457)). And where Seer
+    doesn't work Dispatch's tasks (`dispatch` in its config), a case would wait at that step for good
+    ([dispatch#152](https://github.com/areed145/dispatch/issues/152)).
 
     [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Dispatch's and Helm's are in `lake/sims.env`.
 

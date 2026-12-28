@@ -10,7 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - [Replacing Fuzer](docs/ops-os/fuzer.md): where each of Fuzer's capabilities goes in Ops OS, what is left behind and the order, with a phase and
   backlog for it (#506).
 - The simulators' added Compose file is two, `compose.relay.yaml` and `compose.pieces.yaml` (#504), since a hub may run NATS and Relay apart from the other pieces, as the
-  lake does. Helm and Dispatch get the name they reach Lattice by.
+  lake does. Helm and Dispatch get the name they reach Lattice by. `grow.py --without-seer` writes the field without
+  its made-up lessons and Seer's step, for a node whose Seer keeps the homes' lessons or doesn't work Dispatch's tasks.
 - The simulators can run for good beside the homes (#464): `deploy/sims` has their machine, the script that makes their keys and the one that adds both sites
   to the hub's own files, and [Run the simulators beside the homes](docs/how-to/run-the-simulators.md) has the steps, rehearsed in containers with a real InfluxDB.
   In `simulator.yaml` and in a site's Relay, addresses come from the environment, `${NAME:-default}`. An approval page links to its command.
