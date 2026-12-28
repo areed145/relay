@@ -22,6 +22,9 @@ the node's project. So the two houses, which share a namespace, go on hearing ea
 
 An **exercise** is a project that isn't real. Its folder says so once, and every piece that could mistake it for real asks.
 
+Every console shows one project at a time. It opens on the node's own, `N` picks another or all of them, and a line at the top still says what is open in another
+real one. An exercise never calls from there.
+
 ## What leaks between projects today
 
 In December 2026 the lake house, the gas lift field and the tower were onboarded from the drills' folders to one set of pieces, and one alarm
@@ -34,10 +37,10 @@ was raised, at the airport.
 | Helm couldn't tell where the glide slope is, and refused the command. The field's routes found nobody | Each piece asks about the project's own namespace | [#452](https://github.com/areed145/relay/issues/452) |
 | The second folder was refused, because both have a trigger called `sigint-alarms` | Each project has names of its own | [#454](https://github.com/areed145/relay/issues/454) |
 | Nothing said it wasn't real | Pages, cases and commands of an exercise are marked, and can't reach a real phone or device | [#455](https://github.com/areed145/relay/issues/455) |
-| Every console listed all three together | One project at a time, picked with `N` | [#550](https://github.com/areed145/relay/issues/550) |
+| Every console listed all three together | One project at a time, picked with `N`: built in December 2026 | [#550](https://github.com/areed145/relay/issues/550) |
 | Conn's measures counted it with the house's alarms | Counted by project | [#457](https://github.com/areed145/relay/issues/457) |
 
-Until the first three and the exercise mark are done, no synthetic site may run beside the homes.
+No synthetic site could run beside the homes until the first three and the exercise mark were done.
 
 ## How a synthetic site runs
 
@@ -74,9 +77,9 @@ for a safety system or a certified one.
 
 ## Where the simulators run
 
-On the lake's Proxmox host, in **one virtual machine of their own**, with both simulators, both small Relays and a historian for them. Nothing of it is
-installed yet: that is [#464](https://github.com/areed145/relay/issues/464), and waits for Adam's yes. [Run the simulators beside the homes](../how-to/run-the-simulators.md)
-has the steps, which were rehearsed in containers in December 2026. With a real InfluxDB, everything on it used 2.1 GB of memory, 1.6 GB of it InfluxDB.
+On the lake's Proxmox host, in **one virtual machine of their own**, with both simulators, both small Relays and a historian for them. It
+runs since December 28, 2026 ([#464](https://github.com/areed145/relay/issues/464)). [Run the simulators beside the homes](../how-to/run-the-simulators.md)
+has the steps, which were rehearsed in containers first. With a real InfluxDB, everything on it used 2.1 GB of memory, 1.6 GB of it InfluxDB.
 
 The host is an Intel Core Ultra 5 225H (14 cores) with 32 GB of memory and a 1 TB disk. From its recorded settings in December 2026:
 
@@ -161,7 +164,7 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
 4. **Living together:** names ([#454](https://github.com/areed145/relay/issues/454)), a project picker in every console
    ([#550](https://github.com/areed145/relay/issues/550), and Conn's [#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
-5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)), once Adam says yes to installing it.
+5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is built and not installed there.
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or
 its measures, and each finding filed.
