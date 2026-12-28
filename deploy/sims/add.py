@@ -64,11 +64,12 @@ def link(conf: str) -> str:
         or not {"user: leaf", "password: $LEAF_NATS_PASSWORD", "account: HOME"} <= {x.strip() for x in was[1].splitlines()}
     ):
         raise Clash("NATS's leafnodes have another authorization than deploy/nats/hub.conf: add the user sims by hand")
+    # Only what the hub needs to copy the sites' streams. Never _INBOX, $JS.ACK or the hub's own $JS.API: in there are the
+    # answers, messages and acknowledgments of every house, and a link that has them can overhear, forge or lose one.
     subjects = [f"*.{s}.*.*" for s in SITES]
-    apis = [f"$JS.{s}.API.>" for s in SITES]  # never the hub's own: with it a link can empty the hub's streams
-    streams = [f"$JS.{x}.>" for x in ("S", "M", "FC", "ACK")]
-    says = [*subjects, *(f"relay.dlq.{s}.>" for s in SITES), "$JSC.>", *streams, "_INBOX.>", *apis]
-    hears = [*subjects, *apis, "$JS.ACK.>", "$JS.FC.>", "_INBOX.>"]
+    says = [*subjects, *(f"relay.dlq.{s}.>" for s in SITES), "$JSC.R.>", "$JS.S.>"]
+    flow = [f"$JS.FC.{stream}_{s.upper()}.>" for s in SITES for stream in ("SITE", "DLQ")]
+    hears = [*subjects, *(f"$JS.{s}.API.>" for s in SITES), *flow]
 
     def quoted(names: list[str]) -> str:
         return ", ".join(f'"{x}"' for x in names)

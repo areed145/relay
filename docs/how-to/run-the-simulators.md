@@ -63,5 +63,5 @@ Something goes wrong at each site about once a week. `docker compose -f deploy/s
 
 ## What the simulators' machine can do
 
-Its keys can't change anything real. On NATS it speaks and hears only as its two sites, so it can't send as a house, read one, or delete a stream of
-the hub's. At Dispatch and Helm it can only read, which includes the houses' cases. At Conn it acts as the made-up people, and Dispatch and Helm refuse them what is real.
+Its keys can't change anything real. On NATS it speaks and hears only as its two sites, so it can't send as a house, read one, overhear or forge what
+the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, which includes the houses' cases. At Conn it acts as the made-up people, and Dispatch and Helm refuse them what is real.
