@@ -79,7 +79,10 @@ class SiteKeeper:
     async def start(self) -> None:
         if self.cfg.topology.role is Role.HUB:
             await self._load()
-            await self.relay.subscribe(f"relay.*.{HEARTBEAT.split('.', 1)[1]}", self.heard)
+            # Each by name: a link that may speak only for its own site never hears that the hub wants every site's.
+            for site in ["*", *self.sites]:
+                heard = self.heard if site != "*" else self._stranger
+                await self.relay.subscribe(f"relay.{site}.{HEARTBEAT.split('.', 1)[1]}", heard)
             self.tasks.append(asyncio.create_task(self._watch(), name="site-watch"))
         self.tasks.append(asyncio.create_task(self._beat(), name="site-heartbeat"))
 
@@ -114,14 +117,15 @@ class SiteKeeper:
             await asyncio.sleep(self.interval)
 
     # -- the hub's watch -------------------------------------------------------------------------------------
+    async def _stranger(self, env: Envelope) -> None:
+        if env.source.site not in self.sites:
+            log.warning("heartbeat from %r, which is not one of this deployment's sites", env.source.site)
+
     async def heard(self, env: Envelope) -> None:
-        """A site's heartbeat arrived."""
+        """The heartbeat of one of the deployment's sites arrived."""
         site, now = env.source.site, utcnow()
         async with self._lock:
-            old = self.sites.get(site)
-            if old is None:
-                log.warning("heartbeat from %r, which is not one of this deployment's sites", site)
-                return
+            old = self.sites[site]
             data = env.data if isinstance(env.data, dict) else {}
             pace = data.get("interval_s")
             interval = float(pace) if isinstance(pace, int | float) and pace > 0 else old.interval

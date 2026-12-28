@@ -96,13 +96,18 @@ class Pair:
 @pytest.fixture
 def hub_and_leaf(tmp_path: Path) -> Iterator[Pair]:
     """A hub (site lake) and a leaf node (site hewie) linked the way deploy/nats/*.conf link them."""
+    yield from linked(tmp_path)
+
+
+def linked(tmp_path: Path, accounts: str = "", user: str = "") -> Iterator[Pair]:
+    """The two, with the hub's ``accounts`` if it has any, and the ``user:password@`` that the leaf links in as."""
     if NATS_BIN is None:
         pytest.skip("nats-server not on PATH (set NATS_SERVER)")
     hub_port, leaf_listen, leaf_port = free_port(), free_port(), free_port()
     hub = Server("hub", write_conf(tmp_path, "hub", hub_port, "lake",
-                                   f"leafnodes {{ listen: 127.0.0.1:{leaf_listen} }}"), hub_port).start()
+                                   f"leafnodes {{ listen: 127.0.0.1:{leaf_listen} }}\n{accounts}"), hub_port).start()
     leaf = Server("leaf", write_conf(tmp_path, "leaf", leaf_port, "hewie",
-                                     f'leafnodes {{ remotes: [{{ url: "nats-leaf://127.0.0.1:{leaf_listen}" }}], '
+                                     f'leafnodes {{ remotes: [{{ url: "nats-leaf://{user}127.0.0.1:{leaf_listen}" }}], '
                                      'reconnect: "1s" }'), leaf_port).start()
     yield Pair(hub, leaf)
     leaf.stop()
