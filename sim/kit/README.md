@@ -16,8 +16,8 @@ flowchart LR
   D & HELM & W --> K[Score, against the key]
 ```
 
-**Never run a synthetic site beside the homes** until projects are kept apart and an exercise is marked as one (#451, #452,
-#453 and #455). Until then its alarms can ring a real phone. `stand.py` starts a copy of every piece of its own, on
+**A synthetic site beside the homes** needs `exercise: true` in its `site.yaml`, and pieces that know what that is, or its alarms can ring a real phone and
+its crew can answer a real one (#451 to #455, #492 and #493). `stand.py` starts a copy of every piece of its own, on
 ports of its own, and only the crew's phones are in it.
 
 ## Live through a month
@@ -94,6 +94,9 @@ A site is a folder. Copy `sim/toy`, and change these:
   process needs a step for them. `finish: tow` completes the process's step `tow`.
 - **Somebody can look again.** Whoever is paged because a step is late reads the case afresh and does what they make of it, instead of the one who
   had it. For that a step needs an `sla` and `escalate_to`.
+- **Each of the crew has a token of their own** where people sign in to Conn, as at the lake: `people` in `simulator.yaml`, `http.callers` in Conn's and in Helm's
+  configuration, with the same `${CREW_<NAME>}`. `sim/toy` has none, so there a request says who it is from. On one set of pieces a name is one person, so no two sites
+  may use the same, and nobody made up may have the name of somebody real.
 - **Orders come only from Helm.** `plugins/` has the adapter; Helm finds it when that folder is on its `PYTHONPATH`. It refuses anything that isn't at its site.
 
 To take somebody's place yourself, write `real: true` beside them in `crew.yaml` and give Dispatch your own way to be reached. The

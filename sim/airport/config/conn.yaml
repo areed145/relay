@@ -1,10 +1,24 @@
 site: ops
 viewer: ivy
-http: {port: 8910}
+http:
+  port: 8910
+  callers:   # the made-up crew, each with a token of their own
+    - {name: ivy, token: "${CREW_IVY}"}
+    - {name: joe, token: "${CREW_JOE}"}
+    - {name: kai, token: "${CREW_KAI}"}
+    - {name: lea, token: "${CREW_LEA}"}
+    - {name: pat, token: "${CREW_PAT}"}
+    - {name: ray, token: "${CREW_RAY}"}
+    - {name: max, token: "${CREW_MAX}"}
+    - {name: mia, token: "${CREW_MIA}"}
+sign_in:     # for real people, and nobody here is one: so the crew works as it would on a node where people sign in
+  issuer: http://127.0.0.1:9
+  client_id: conn
+  url: http://127.0.0.1:8910
 neighbors:
   lattice:  {url: "http://127.0.0.1:8895"}
   relay:    {url: "http://127.0.0.1:8896"}
   dispatch: {url: "http://127.0.0.1:8900"}
   sigint:   {url: "http://127.0.0.1:8906", token: "${SIGINT_API_KEY}"}
-  helm:     {url: "http://127.0.0.1:8902", token: "${HELM_TOKEN}"}
+  helm:     {url: "http://127.0.0.1:8902", token: "${HELM_TOKEN}", sign_in: true}
 panels: [triage, health, sites, sources, state, work, cases, alerts, commands]

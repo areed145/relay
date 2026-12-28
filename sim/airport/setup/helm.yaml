@@ -1,11 +1,12 @@
 # What Harbor adds to Helm: tech ops ask, and the duty manager says yes.
+place: site=harbor         # what the airport itself is in Lattice
 roles:
   ivy: [airport-ops]
   joe: [airport-ops]
   kai: [airport-techops]
   lea: [airport-techops]
   max: [airport-manager]
-  nia: [airport-manager]
+  mia: [airport-manager]
 routes:
   - {match: {action: "navaid.*"}, adapter: harbor}
   - {match: {action: "power.*"}, adapter: harbor}

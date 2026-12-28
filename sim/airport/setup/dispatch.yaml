@@ -7,7 +7,7 @@ roles:
   pat: [airport-tow]
   ray: [airport-tow]
   max: [airport-manager]
-  nia: [airport-manager]
+  mia: [airport-manager]
 on_call:
   rotas:
     airport-ops:
@@ -21,7 +21,7 @@ on_call:
       - {people: [ray], starts: "17:00", ends: "05:00"}
     airport-manager:
       - {people: [max], starts: "05:30", ends: "17:30"}
-      - {people: [nia], starts: "17:30", ends: "05:30"}
+      - {people: [mia], starts: "17:30", ends: "05:30"}
 paging:
   escalation:
     airport-ops: [{to: airport-ops}, {to: airport-manager, after: 15m}]

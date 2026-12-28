@@ -1,11 +1,27 @@
 site: ops
 viewer: omar
-http: {port: 8810}
+http:
+  port: 8810
+  callers:   # the made-up crew, each with a token of their own
+    - {name: nia, token: "${CREW_NIA}"}
+    - {name: ned, token: "${CREW_NED}"}
+    - {name: sol, token: "${CREW_SOL}"}
+    - {name: sue, token: "${CREW_SUE}"}
+    - {name: omar, token: "${CREW_OMAR}"}
+    - {name: opal, token: "${CREW_OPAL}"}
+    - {name: cam, token: "${CREW_CAM}"}
+    - {name: cleo, token: "${CREW_CLEO}"}
+    - {name: fay, token: "${CREW_FAY}"}
+    - {name: finn, token: "${CREW_FINN}"}
+sign_in:     # for real people, and nobody here is one: so the crew works as it would on a node where people sign in
+  issuer: http://127.0.0.1:9
+  client_id: conn
+  url: http://127.0.0.1:8810
 neighbors:
   lattice:  {url: "http://127.0.0.1:8795"}
   relay:    {url: "http://127.0.0.1:8796"}
   dispatch: {url: "http://127.0.0.1:8800"}
   sigint:   {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}"}
   seer:     {url: "http://127.0.0.1:8804"}
-  helm:     {url: "http://127.0.0.1:8802", token: "${HELM_TOKEN}"}
+  helm:     {url: "http://127.0.0.1:8802", token: "${HELM_TOKEN}", sign_in: true}
 panels: [triage, health, sites, sources, state, work, cases, alerts, commands, answers]

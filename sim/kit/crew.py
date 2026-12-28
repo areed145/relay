@@ -54,13 +54,17 @@ _LINK = re.compile(r"/(case|command|handover)/([^/?#]+)$")
 class Pieces:
     """The pieces' HTTP APIs, as whoever stands before Conn has them, and whoever checks afterwards."""
 
-    def __init__(self, urls: dict[str, str], tokens: dict[str, str], namespace: str, site: str) -> None:
+    def __init__(
+        self, urls: dict[str, str], tokens: dict[str, str], namespace: str, site: str, people: dict[str, str] | None = None
+    ) -> None:
         self.urls, self.tokens, self.namespace, self.site = urls, tokens, namespace, site
+        self.people = people or {}  # each one's own token at Conn, where people sign in
         self.http = httpx.Client(timeout=120)  # two seconds, on the fast clock of stand.py
         self._names: dict[str, str] = {}
 
-    def _headers(self, piece: str) -> dict[str, str]:
-        return {"Authorization": f"Bearer {t}"} if (t := self.tokens.get(piece)) else {}
+    def _headers(self, piece: str, who: str | None = None) -> dict[str, str]:
+        token = self.people.get(who or "") or self.tokens.get(piece)
+        return {"Authorization": f"Bearer {token}"} if token else {}
 
     def get(self, piece: str, path: str, **params: Any) -> Any:
         r = self.http.get(f"{self.urls[piece]}{path}", params=params, headers=self._headers(piece))
@@ -70,7 +74,7 @@ class Pieces:
     def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
         """What a person does in Conn."""
         body = {"action": action, "target": target, "viewer": viewer, "fields": fields}
-        r = self.http.post(f"{self.urls['conn']}/api/act", json=body, headers=self._headers("conn"))
+        r = self.http.post(f"{self.urls['conn']}/api/act", json=body, headers=self._headers("conn", viewer))
         r.raise_for_status()
         return r.json()
 

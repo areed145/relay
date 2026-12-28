@@ -6,4 +6,5 @@ lattice:
   loader: ../freezer/ha_registry.py
   register: ../freezer/sample/ha-lake
 dispatch: ../freezer/setup/dispatch.yaml
+helm: setup/helm.yaml
 sigint: {assets: ../freezer/sigint/assets.yaml, alarms: ../freezer/sigint/alarms.yaml}

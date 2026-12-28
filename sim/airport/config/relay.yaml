@@ -41,7 +41,7 @@ bridges:
       pat: [{crew: pats_phone}]
       ray: [{crew: rays_phone}]
       max: [{crew: maxs_phone}]
-      nia: [{crew: nias_phone}]
+      mia: [{crew: mias_phone}]
     everyone: [{others: somebodys_phone}]
     links:
       case: "http://127.0.0.1:8910/m/#/case/{case_id}"

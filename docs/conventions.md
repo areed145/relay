@@ -357,7 +357,8 @@ the owner's API.
       from their groups. What checks the token is one file, `src/<piece>/id_token.py`, the same in every piece they sign in to: its source is
       `tools/devkit/shared/` in Relay's repo, and `tools/sync_devkit.py` copies it. Change it there. What someone may do is
       each piece's own, in its `signin.py` (Sigint's `service/callers.py`).
-    - **Agents and services** each have their own token under `http.callers`, named `agent:<name>` or `service:<name>`.
+    - **Agents and services** each have their own token under `http.callers`, named `agent:<name>` or `service:<name>`. So does a person whom the
+      provider doesn't know, by their plain name: the made-up ones of an exercise. Conn has those too, and passes their token on as it does a sign-in.
     - **A verified caller is only itself**, whatever name the request gives. The shared token says nothing about who is
       asking, so with `sign_in` on it may only read.
 

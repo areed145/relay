@@ -1,12 +1,19 @@
 # Conn for the side-by-side drill on one machine, on the port the pager's links point at.
 site: lake
 viewer: adam
-http: {port: 9110}
+http:
+  port: 9110
+  token: "${CONN_TOKEN}"                # the drill's own reads
+  callers:                              # made-up people, whom the provider doesn't know
+    - {name: jo, token: "${CREW_JO}"}
+    - {name: sam, token: "${CREW_SAM}"}
+    - {name: dee, token: "${CREW_DEE}"}
+sign_in: {issuer: "http://127.0.0.1:9125", client_id: conn, url: "http://127.0.0.1:9110"}
 neighbors:
   lattice:  {url: "http://127.0.0.1:9095"}
   relay:    {url: "http://127.0.0.1:9096"}
   dispatch: {url: "http://127.0.0.1:9100"}
   sigint:   {url: "http://127.0.0.1:9106", token: "${SIGINT_API_KEY}"}
-  helm:     {url: "http://127.0.0.1:9102", token: "${HELM_TOKEN}"}
+  helm:     {url: "http://127.0.0.1:9102", token: "${HELM_TOKEN}", sign_in: true}
   seer:     {url: "http://127.0.0.1:9104"}
 panels: [triage, health, sources, state, work, undecided, cases, alerts, commands, answers]

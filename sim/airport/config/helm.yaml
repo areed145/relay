@@ -10,6 +10,15 @@ http:
   callers:
     - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
     - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
+    - {name: ivy, token: "${CREW_IVY}"}
+    - {name: joe, token: "${CREW_JOE}"}
+    - {name: kai, token: "${CREW_KAI}"}
+    - {name: lea, token: "${CREW_LEA}"}
+    - {name: pat, token: "${CREW_PAT}"}
+    - {name: ray, token: "${CREW_RAY}"}
+    - {name: max, token: "${CREW_MAX}"}
+    - {name: mia, token: "${CREW_MIA}"}
+sign_in: {issuer: "http://127.0.0.1:9", audience: [conn]}   # nobody here signs in; the shared token may only read
 adapters:
   harbor: {type: sim_control, exercise: true, url: "http://127.0.0.1:8930", token: "${SIM_TOKEN}", lattice: "http://127.0.0.1:8895", namespace: airfield,
              site: harbor}
