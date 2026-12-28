@@ -27,6 +27,7 @@ paging:
     airport-ops: [{to: airport-ops}, {to: airport-manager, after: 15m}]
     airport-techops: [{to: airport-techops}, {to: airport-manager, after: 15m}]
     airport-tow: [{to: airport-tow}, {to: airport-manager, after: 15m}]
+    airport-manager: [{to: airport-manager}, {to: airport-manager, after: 1h}, {to: airport-manager, after: 1h}]    # last in line, so rung again while a step stays late
   events:
     - name: airport-approvals
       match: control.*.command.requested
