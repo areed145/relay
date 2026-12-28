@@ -15,7 +15,7 @@ from seer.methods.builtin import as_of
 from seer.methods.comparing import difference, judged, mean
 from seer.methods.stats import LEVEL, median, student_t
 
-from .days import Zone, by_day, counted, whole
+from .days import Zone, average, by_day, counted, hours, whole
 
 HOUR = timedelta(hours=1)
 
@@ -63,7 +63,7 @@ def freeze_time(x: FreezeIn) -> dict[str, Any]:
     while t + HOUR <= end:
         a, b, out = as_of(inside, t, HOUR), as_of(inside, t + HOUR, HOUR), as_of(outside, t + HOUR / 2, HOUR)
         # From an hour after the heating stopped, since before that only the air cools and not the walls. At night, without sun.
-        idle = heat is None or (not any(v > 0 for at, v in heat if t - HOUR <= at <= t + HOUR) and as_of(heat, t, 24 * HOUR) == 0)
+        idle = heat is None or (not any(v > 0 for at, v in heat if t - HOUR <= at <= t + HOUR) and as_of(heat, t, 96 * HOUR) == 0)
         dark = not 8 <= t.astimezone(ZoneInfo(x.zone)).hour < 20
         if a is not None and b is not None and out is not None and idle and dark and a - out >= 10:
             seen.append((a - out, a - b))
@@ -201,11 +201,11 @@ def turning(temps: Sequence[float], hours: Sequence[float], sign: int) -> tuple[
 
 
 def heating_need(x: NeedIn) -> dict[str, Any]:
-    ran, outside = by_day(x.hours, x.zone), by_day(x.outdoor, x.zone)
+    ran, outside = by_day(x.hours, x.zone), hours(x.outdoor, x.zone)
     days = [
-        (d, mean([v for _, v in outside[d]]), counted(ran[d]))
-        for d in sorted(ran)
-        if d in outside and whole(outside[d]) and whole(ran[d])
+        (d, average(outside[d]), counted(ran.get(d, [])))  # a day without a reading is one it didn't run
+        for d in sorted(outside)
+        if ran and min(ran) <= d <= max(ran) and whole(outside[d])
     ]
     sign = 1 if x.mode == "heating" else -1
     word = "colder" if sign > 0 else "hotter"

@@ -4,12 +4,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, Field
 from seer.methods import Series
+from seer.methods.comparing import mean
 
 
 def _known(name: str) -> str:
@@ -23,6 +24,9 @@ def _known(name: str) -> str:
 Zone = Annotated[str, AfterValidator(_known), Field(description="The house's time zone, such as America/Chicago")]
 
 
+HELD = timedelta(hours=18)  # longer than a winter night, when sunlight stays at 0 and says nothing
+
+
 def by_day(s: Series, zone: str) -> dict[str, list[tuple[datetime, float]]]:
     out: dict[str, list[tuple[datetime, float]]] = defaultdict(list)
     for t, v in s.points():
@@ -31,14 +35,39 @@ def by_day(s: Series, zone: str) -> dict[str, list[tuple[datetime, float]]]:
     return out
 
 
-def whole(day: list[tuple[datetime, float]]) -> bool:
-    """Whether a day's readings are spread over it: some in each quarter."""
-    return len({t.hour // 6 for t, _ in day}) == 4
+def hours(s: Series, zone: str, until: datetime | None = None) -> dict[str, list[list[float]]]:
+    """Each day's readings, hour by hour, up to ``until`` or the last one. Home Assistant sends a reading only when it changes,
+    so an hour without any still has the last one, for up to 18 hours."""
+    said: dict[datetime, list[float]] = defaultdict(list)
+    for t, v in s.points():
+        said[t.replace(minute=0, second=0, microsecond=0)].append(v)
+    out: dict[str, list[list[float]]] = defaultdict(list)
+    if not said:
+        return out
+    t, last, held = min(said), min(said), 0.0
+    while t <= max([*said, *([until] if until else [])]):
+        if t in said:
+            last, held = t, said[t][-1]
+        if t - last <= HELD:
+            out[t.astimezone(ZoneInfo(zone)).date().isoformat()].append(said.get(t) or [held])
+        t += timedelta(hours=1)
+    return out
+
+
+def whole(day: list[list[float]]) -> bool:
+    """Whether a day's hours are all known. The day when clocks go forward has 23."""
+    return len(day) >= 22
+
+
+def average(day: list[list[float]]) -> float:
+    """Each hour counts the same, however often it said something."""
+    return mean([mean(h) for h in day])
 
 
 def counted(day: list[tuple[datetime, float]]) -> float:
-    """What a counter that starts again at midnight got to. The day's first reading can still be yesterday's."""
+    """What a counter that starts again at midnight got to: nothing on a day without a reading, since it says only changes. The
+    day's first reading can still be yesterday's."""
     vs = [v for _, v in day]
-    if len(vs) > 2 and vs[0] > vs[1]:
+    if len(vs) > 1 and vs[0] > vs[1]:
         vs = vs[1:]
-    return max(vs)
+    return max(vs, default=0.0)

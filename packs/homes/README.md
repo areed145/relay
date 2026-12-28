@@ -11,12 +11,16 @@ calculations for Seer.
 
 Each refuses when something is missing. They are tested on worked examples and made-up houses, not yet on a real one.
 
+Home Assistant sends a reading only when it changes. So an hour without one still has the last value, for up to 18 hours, and a day on which
+a counter says nothing counts as 0.
+
 - **`freeze_time`** learns only from night hours when the heat was off, and is on the early side. Keep what it finds on an ordinary cold night, and give it as
   `earlier_loss_pct` when the heat has just failed. Read `heating` over 3 days at most: over a month, Sigint gives a reading
   every 45 minutes, which can miss a run. It is about a room. **A pipe in an attic or an outside wall freezes sooner.**
 - **`heating_need`** takes the hours run so far today, as Home Assistant's `history_stats` counts them. A historian gives a month at once, so to compare with last year, keep
   what the method found then and give it as `earlier`.
-- **`watering_need`** needs each zone's rate once: set out cups, run the zone for 15 minutes, and measure what they catch.
+- **`watering_need`** needs each zone's rate once: set out cups, run the zone for 15 minutes, and measure what they catch. `sprinkled` counts minutes so far **today**:
+  a counter for the week gives a wrong answer.
 
 ## Use it
 
