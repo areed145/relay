@@ -62,6 +62,9 @@ If everything is urgent, nothing is. Of a site's alarms, about 80 % should be lo
 repair off to a date and says what must hold until then. It comes back by itself when the time is up. Nobody turns an alarm off because it is in the way: shelving
 the same one again and again says that its repair, or its record, is overdue.
 
+**An alarm still on is heard again.** Closing a case doesn't clear its alarm. Whoever closes one is told that the alarm is still on and can shelve it instead.
+If it is on an hour later, a case opens again and pages as the first did, unless they said why it stays closed ([Dispatch 153](https://github.com/areed145/dispatch/issues/153)).
+
 ## What is good enough
 
 Conn shows each number beside its target at **How alarms are handled**, for the last day, week or month. Sigint counts the alarms,

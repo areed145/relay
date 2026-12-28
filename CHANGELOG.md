@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The glossary, the alarm philosophy and the architecture say that an alarm still on when its case is closed opens a case again (#564).
 - One project at a time in Relay too (#554). A site's config says its `namespace` and whether it is an `exercise`, its heartbeat tells the hub, and `N` in the
   console picks one. `GET /api/projects`, `project=` on messages, the tail, values, sources and sites, and the MCP tool `list_projects`.
 - One picker for projects in every console (#550): `src/relay/projects.py`, copied to the other pieces by `tools/sync_devkit.py`. `N` shows one project at a
