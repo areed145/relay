@@ -63,10 +63,21 @@ def when(text: str) -> float:
 
 def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float | None, holders: list[str],
          crew: list[str]) -> Seen:  # fmt: skip
-    """Ask the pieces. The cases are all of them, whichever site they say they are of."""
-    cases = [c for c in pieces.get("dispatch", "/cases", limit=500) if when(c["opened"]) >= upset.at]
-    commands = [c for c in pieces.get("helm", "/commands", limit=500) if when(c["created"]) >= upset.at]
-    full, astray = [c | pieces.case(c["id"]) for c in cases], []
+    """Ask the pieces. Other projects on the same node have cases and commands of their own, and those count only when the
+    crew had a hand in them."""
+    cases, astray = [], []
+    for c in pieces.get("dispatch", "/cases", limit=500):
+        if when(c["opened"]) < upset.at:
+            continue
+        if pieces.ours(c):
+            cases.append(c)
+        elif (by := _answered_by(pieces.case(c["id"]))[0]) in crew:
+            astray.append(f"case '{c['title']}', which isn't of here, was answered by {by}")
+    asked = [c for c in pieces.get("helm", "/commands", limit=500) if when(c["created"]) >= upset.at]
+    commands = [
+        c for c in asked if pieces.has(c["target"]) or c["requested_by"] in crew or c.get("case_id") in {x["id"] for x in cases}
+    ]
+    full = [c | pieces.case(c["id"]) for c in cases]
     for c in full:
         c["things"] = [pieces.thing(e) for e in c["entities"]]
         astray += [f"case '{c['title']}' is about {e}, which isn't here" for e in c["entities"] if not pieces.has(e)]

@@ -428,6 +428,66 @@ def test_an_upset_nobody_noticed_fails_all_but_the_leaks() -> None:
 
 
 # -- the simulator --------------------------------------------------------------------------------------------------------
+class Shared(Pieces):
+    """A node that a house uses too: a case and a command of the site, and one of each of the house's."""
+
+    def __init__(self, at: float) -> None:
+        super().__init__({}, {}, "toy", "toyfield")
+        self._names = {"lt-pump": "PMP-1", "lt-door": "lt-door", "lt-light": "lt-light"}
+        row = {"state": "open", "opened": iso(at + 60), "pages": [], "history": []}
+        self.mine = row | {"id": "c1", "title": "the pump stopped", "entities": ["lt-pump"], "data": {"site": "toyfield"}}
+        self.house = row | {"id": "c2", "title": "the door is open", "entities": ["lt-door"], "data": {"site": "lake"}}
+        self.command = {"action": "light.turn_off", "target": "lt-light", "requested_by": "adam", "created": iso(at + 90)}
+
+    def get(self, piece: str, path: str, **params: Any) -> Any:
+        return [self.command] if path == "/commands" else [self.mine, self.house]
+
+    def case(self, case_id: str) -> dict[str, Any]:
+        return {"c1": self.mine, "c2": self.house}[case_id]
+
+
+def _by_the_crew(s: Shared) -> None:
+    s.house["history"] = [{"kind": "work.case.triaged", "data": {"by": "ana", "decision": "accepted"}}]
+
+
+def _a_light(s: Shared) -> None:
+    s.command["requested_by"] = "ana"
+
+
+def _a_real_phone(s: Shared) -> None:
+    s.mine["pages"] = [{"paged": ["adam"]}]
+
+
+def _about_the_house(s: Shared) -> None:
+    s.mine["entities"] = ["lt-door"]
+
+
+@pytest.mark.parametrize(
+    ("leak", "says"),
+    [
+        (None, ""),
+        (_by_the_crew, "'the door is open', which isn't of here, was answered by ana"),
+        (_a_light, "light.turn_off on lt-light, which isn't here"),
+        (_a_real_phone, "'the pump stopped' paged adam"),
+        (_about_the_house, "'the pump stopped' is about lt-door, which isn't here"),
+    ],
+)
+def test_what_a_house_on_the_same_node_does_counts_only_when_the_crew_had_a_hand_in_it(leak: Any, says: str) -> None:
+    u = overload()
+    node = Shared(u.at)
+    if leak:
+        leak(node)
+    s = score.seen(u, node, [], None, ["ana"], ["ana", "sam"])
+    assert [c["id"] for c in s.cases] == ["c1"] and len(s.commands) == (leak is _a_light)
+    assert (says in s.astray[0] and len(s.astray) == 1) if leak else not s.astray
+
+
+def test_a_page_here_about_a_case_of_the_house_is_a_leak() -> None:
+    u = overload()
+    page_here = {"at": u.at + 70, "link": "https://conn/m/#/case/c2"}
+    assert "a page here about 'the door is open'" in score.seen(u, Shared(u.at), [page_here], None, [], ["ana"]).astray[0]
+
+
 def test_an_upset_that_was_due_while_it_was_off_is_reported_and_does_not_happen(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

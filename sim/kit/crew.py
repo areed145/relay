@@ -116,6 +116,10 @@ class Pieces:
         """Whether an entity is one of this site's."""
         return self.thing(entity) != entity
 
+    def ours(self, case: dict[str, Any]) -> bool:
+        """Whether a case is of this site: it came from here, or is about something here."""
+        return (case.get("data") or {}).get("site") == self.site or any(self.has(e) for e in case["entities"])
+
 
 Job = dict[str, Any]
 

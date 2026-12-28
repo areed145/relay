@@ -160,7 +160,7 @@ class Site:
         u, s = self.upsets[self.n], None
         if self.on["holders"] is None:
             cases = self.pieces.get("dispatch", "/cases", limit=50)
-            if any(when(c["opened"]) >= u.at for c in cases):
+            if any(when(c["opened"]) >= u.at and self.pieces.ours(c) for c in cases):
                 self.on["holders"] = self.pieces.on_call(u.key.who)
         over = self.on["over"]
         if (over and now >= over + SETTLES) or now >= u.deadline:

@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A synthetic site's score leaves out what other projects on its node do meanwhile (#498): a house's case or command counts only when
+  the site's crew had a hand in it.
 - Made-up people work where real ones sign in (#492), and do nothing to what is real (#493). Each of a synthetic site's crew has a token of their own at Conn and Helm
   (`people` in `simulator.yaml`), and the side-by-side drill has one try the house's case, its light and somebody else's name. It has a stand-in for the provider
   that real people sign in with. The airport's night manager is mia now, since the oilfield has a nia.
