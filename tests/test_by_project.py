@@ -158,8 +158,10 @@ async def test_sources_and_values_are_of_the_project_of_their_site(nats_server: 
             assert (await http.get("/api/state?project=field")).json() == []
             for site in ("lake", "northfield"):
                 svc.traffic.see(Envelope(source=Source(service="scada", site=site), kind="scada.tag.changed", data={}), ok=True)
-            assert [r["source"] for r in (await http.get("/api/traffic?project=home")).json()["publishers"]] == ["scada@lake"]
-            assert [r["source"] for r in (await http.get("/api/traffic?project=field")).json()["publishers"]] == ["scada@northfield"]
+            sent = (await http.get("/api/traffic?project=home")).json()["publishers"]
+            assert [r["source"] for r in sent] == ["scada@lake"]
+            sent = (await http.get("/api/traffic?project=field")).json()["publishers"]
+            assert [r["source"] for r in sent] == ["scada@northfield"]
             assert len((await http.get("/api/traffic")).json()["publishers"]) == 2
             assert (await http.get("/api/sites?project=")).status_code == 422
     finally:
