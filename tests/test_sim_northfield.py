@@ -274,6 +274,20 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
     assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2"}
 
 
+def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map() -> None:
+    things = {e["element"]: e for e in grow.register(400)[0]}
+    assert {n for n, e in things.items() if not e.get("at")} == {"NORTH", "SOUTH", "OIL"}  # these are not anywhere
+    at = {n: [tuple(map(float, p.split())) for p in e["at"].split(",")] for n, e in things.items() if e.get("at")}
+    assert len({tuple(p) for p in at.values()}) == len(at)
+    for name, e in things.items():
+        if e.get("parent"):
+            [(x, y)], outline = at[name], at[e["parent"]]
+            assert outline[0] == outline[-1] and min(p[0] for p in outline) < x < max(p[0] for p in outline)
+            assert min(p[1] for p in outline) < y < max(p[1] for p in outline)
+    pads = [at[n][0] for n, e in things.items() if e["kind"] in ("pad", "station", "tower", "tank", "pump", "weather")]
+    assert all(max(abs(ax - bx), abs(ay - by)) > 300 for i, (ax, ay) in enumerate(pads) for bx, by in pads[:i])
+
+
 def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_path: Path) -> None:
     lean = tmp_path / "lean"
     shutil.copytree(FIELD, lean, ignore=shutil.ignore_patterns("__pycache__"))

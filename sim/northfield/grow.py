@@ -6,7 +6,8 @@
 
 The field grows by blocks of five pads: three on the north route and two on the south, each side with a compressor station and a
 radio tower of its own. The first forty wells are the same at every size, and so are their names. The water system is one for the
-whole field and grows with it, so when it fails every well is shut in. Nothing else in the folder has to change: the world and
+whole field and grows with it, so when it fails every well is shut in. The field's map grows
+with it, a block beside or below the last. Nothing else in the folder has to change: the world and
 Sigint's settings go by what the register has.
 """
 
@@ -14,15 +15,34 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import shutil
 import zlib
 from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+APART = (9000, 6000)  # meters from one block of pads to the next, on the field's map
+# Where things are in a block, in meters from its corner: made up, as the field is
+PADS = ((700, 4300), (500, 2900), (4700, 3900), (3700, 700), (7300, 500))
+SIDES = {"NORTH": {"station": (2500, 3500), "tower": (3200, 4800)}, "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100)}}
 PAD, BLOCK = 8, 5  # wells on a pad, and pads in a block
-COLUMNS = "element kind parent compressed_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route"
+COLUMNS = (
+    "element kind parent compressed_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route at"
+)
 Rows = list[dict[str, str]]
+
+
+def outline(x: int, y: int, wide: int, high: int) -> str:
+    return f"{x} {y}, {x + wide} {y}, {x + wide} {y + high}, {x} {y + high}, {x} {y}"
+
+
+def corner(block: int) -> tuple[int, int]:
+    """Where a block's corner is. Each goes beside or below the ones before, so none moves when the field grows."""
+    side = math.isqrt(block)
+    along = block - side * side
+    column, row = (side, along) if along <= side else (along - side - 1, side)
+    return column * APART[0], -row * APART[1]
 
 
 def register(wells: int) -> tuple[Rows, Rows]:
@@ -41,26 +61,51 @@ def register(wells: int) -> tuple[Rows, Rows]:
 
     add("NORTH", "route", "The north pumper's round")
     add("SOUTH", "route", "The south pumper's round")
-    add("WX", "weather", "The field's weather station", {"temp": "°F"})
+    add("WX", "weather", "The field's weather station", {"temp": "°F"}, at="3600 2500")
     made = {"rate": "bbl/d", "plan": "bbl/d", "of_plan": "%"}
     add("OIL", "production", "What the whole field makes, against the plan for the day", made)
-    add("SWD-P", "pump", "Disposal pump, which puts the field's water down the disposal wells", {"running": "", "fault": ""})
-    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, emptied_by="SWD-P")
+    add(
+        "SWD-P",
+        "pump",
+        "Disposal pump, which puts the field's water down the disposal wells",
+        {"running": "", "fault": ""},
+        at="1900 1300",
+    )
+    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, emptied_by="SWD-P", at="1500 1500")
     pads = range(1, wells // PAD + 1)
     for first in pads[::BLOCK]:
-        block = "" if first == 1 else str(first // BLOCK + 1)
+        block, at = "" if first == 1 else str(first // BLOCK + 1), corner(first // BLOCK)
         for route, units, mine in (("NORTH", "ABC", pads[first - 1 : first + 2]), ("SOUTH", "AB", pads[first + 2 : first + 4])):
             if mine:
-                _side(add, route, f"{route[0]}CS{block}", f"TWR-{route[0]}{block}", units[: len(mine)], mine)
+                _side(add, route, f"{route[0]}CS{block}", f"TWR-{route[0]}{block}", units[: len(mine)], mine, at)
     return things, readings
 
 
-def _side(add: Callable[..., None], route: str, station: str, tower: str, units: str, pads: range) -> None:
+def _side(
+    add: Callable[..., None], route: str, station: str, tower: str, units: str, pads: range, corner: tuple[int, int]
+) -> None:
     side, detector, names = route.lower(), f"{station}-GD", [f"{station}-{u}" for u in units]
-    add(tower, "tower", f"Radio tower for {side} pads", {"link": ""}, on_route=route)
-    add(station, "station", f"Compressor station for {side} pads", {"header_p": "psi"}, compressed_by=";".join(names))
-    add(detector, "detector", "Gas detector in the compressor building", {"gas": "%LEL"}, parent=station)
-    for unit in names:
+    left, low = corner
+    (sx, sy), (tx, ty) = SIDES[route]["station"], SIDES[route]["tower"]
+    sx, sy = left + sx, low + sy
+    add(tower, "tower", f"Radio tower for {side} pads", {"link": ""}, on_route=route, at=f"{left + tx} {low + ty}")
+    add(
+        station,
+        "station",
+        f"Compressor station for {side} pads",
+        {"header_p": "psi"},
+        compressed_by=";".join(names),
+        at=outline(sx, sy, 180, 120),
+    )
+    add(
+        detector,
+        "detector",
+        "Gas detector in the compressor building",
+        {"gas": "%LEL"},
+        parent=station,
+        at=f"{sx + 90} {sy + 100}",
+    )
+    for i, unit in enumerate(names):
         add(
             unit,
             "compressor",
@@ -68,15 +113,20 @@ def _side(add: Callable[..., None], route: str, station: str, tower: str, units:
             {"speed": "rpm", "tripped": ""},
             parent=station,
             tripped_by=detector,
+            at=f"{sx + 30 + 60 * i} {sy + 40}",
         )
     for p in pads:
         pad = f"PAD-{p}"
-        add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, radio_by=tower, on_route=route)
+        px, py = PADS[(p - 1) % BLOCK]
+        px, py = left + px, low + py
+        near = {"radio_by": tower, "on_route": route, "at": outline(px, py, 260, 160)}
+        add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, **near)
         for w in range(1, PAD + 1):
             name = f"W-{p}{w:02}"
             cold = {"exposed_to": "WX"} if zlib.crc32(f"cold/{name}".encode()) % 4 == 0 else {}
             tags = {"casing_p": "psi", "tubing_p": "psi", "flow": "bbl/d", "open": "", "mode": ""}
             where = {"parent": pad, "powered_by": pad, "lift_gas_from": station, "water_to": "SWD", "on_route": route}
+            where["at"] = f"{px + 40 + 60 * ((w - 1) % 4)} {py + (110 if w <= 4 else 50)}"
             add(name, "well", "Gas lift well", tags, **where, **cold)
 
 

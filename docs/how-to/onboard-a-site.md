@@ -10,7 +10,7 @@ run sent, so a second run changes nothing.
 sites/hewie/
   site.yaml             # what there is, and where
   lattice/house.yaml    # the ontology of its namespace
-  register/             # its things: elements.csv and attributes.csv, or your own loader
+  register/             # its things: elements.csv and attributes.csv, or your own loader. A column `at` puts a thing on a map
   setup/dispatch.yaml   # processes, triggers, roles, rotas, escalation and page rules
   setup/helm.yaml       # policies, routes and roles
   sigint/assets.yaml    # what Sigint watches, and the limits

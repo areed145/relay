@@ -4,7 +4,8 @@ its own (the freezer drill reads Home Assistant's registries, the gas lift drill
 The register is two CSV files in a folder:
 
 - ``elements.csv``: ``element, kind, parent, description`` and one column per relation the ontology names (say
-  ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated.
+  ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated. ``at`` and ``map`` say where it is on
+  a map, as Lattice reads them: ``120 45`` for a point, ``0 0, 80 0`` for a line, and an outline ends where it began.
 - ``attributes.csv``: ``element, attribute, tag, unit``: the historian tags on each element. A tag is named
   ``<element>.<attribute>``, so Sigint takes its role from the part after the dot. With ``yes`` in a column ``own`` a tag
   is another name of the element, and not a thing of its own, so what it says is said of the element: its mode, for one.
@@ -20,7 +21,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-FIXED = {"element", "kind", "parent", "description", "name"}
+PLACE = ("map", "at")  # where it is on one of the ontology's maps: Lattice's attributes for that
+FIXED = {"element", "kind", "parent", "description", "name", *PLACE}
 
 
 def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
@@ -39,7 +41,7 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     known = {e["element"] for e in elements}
     for e in elements:
         key = f"element/{e['element']}"
-        attrs = {"description": e["description"]} if e.get("description") else {}
+        attrs = {k: e[k] for k in ("description", *PLACE) if e.get(k)}
         recs.append(
             {
                 "key": key,
