@@ -185,7 +185,7 @@ gone from it.
 - name: harbor-radar
   type: asterix
   listen: 127.0.0.1:8932        # where the radar sends its ASTERIX, over UDP
-  at: [-96.0506, 28.6118]       # its antenna: longitude, latitude
+  at: [-96.1806, 28.6623]       # its antenna: longitude, latitude
   source: 1/2                   # its SAC/SIC; other radars that send here are left out. Default: any
   sensor: RADAR
   entities: *elements

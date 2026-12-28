@@ -44,7 +44,7 @@ $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and lea
 
 ## Its map
 
-`register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is open desert in west Texas, and nothing of
+`register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is ranch land on the coast of Texas, west of Port O'Connor, and nothing of
 the field is there. `gis/` has what isn't a thing in the register, as other systems would export it: `lift-lines.geojson`, `water-lines.zip`, a
 shapefile in feet of a state plane, and `leases.zip`, one that doesn't say which system it is in. `sim/kit/gis.py` writes them.
 

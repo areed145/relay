@@ -46,7 +46,7 @@ bridges:
   - name: harbor-radar
     type: asterix
     listen: 127.0.0.1:8932
-    at: [-96.0506, 28.6118]
+    at: [-96.1806, 28.6623]
     source: 1/2
     sensor: RADAR
     entities: *elements

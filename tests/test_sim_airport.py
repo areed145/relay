@@ -305,7 +305,7 @@ def test_a_storm_holds_arrivals_until_they_go_elsewhere() -> None:
 def test_nobody_uses_a_runway_with_an_aircraft_stuck_on_it() -> None:
     w = world(9)
     w.go_wrong("disabled_aircraft", "RWY-28R")
-    [it] = [c for c in w.moving(w.at) if c.on_ground and c.speed_kt == 0 and abs(c.lat - 28.6195) < 0.001]
+    [it] = [c for c in w.moving(w.at) if c.on_ground and c.speed_kt == 0 and abs(c.lat - 28.67) < 0.001]
     list(w.until(w.at + 10 * 60))  # whoever was on it has gone
     for at, _ in w.until(w.at + 2 * HOUR):
         assert it.address in {c.address for c in w.moving(at)}
