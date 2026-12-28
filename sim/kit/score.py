@@ -2,8 +2,9 @@
 
 ``seen`` gathers what the pieces have to say about it, and ``score`` judges that and nothing else, so it can be tested
 without them. It looks at what was done and not at who did it: a real person who took a place in the crew is scored as
-the made-up one would be. What the crew itself got wrong, or did late, is listed beside the score, so that a review
-can tell a slip of theirs from a fault of Ops OS.
+the made-up one would be. The made-up people get some cases wrong on purpose. What such a slip did to the first step and to
+the commands is marked as theirs, and doesn't fail the upset: a failed one is then a fault of Ops OS or of the site's setup.
+Whatever the slip doesn't explain still fails it, and so does an upset that isn't put right in time.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ class Check:
     name: str
     ok: bool
     said: str
+    slip: bool = False  # it isn't ok, and only because one of the made-up people slipped
 
 
 @dataclass
@@ -51,7 +53,7 @@ class Score:
 
     @property
     def passed(self) -> bool:
-        return all(c.ok for c in self.checks)
+        return all(c.ok or c.slip for c in self.checks)
 
     def kept(self) -> dict[str, Any]:
         return asdict(self) | {"passed": self.passed}
@@ -138,8 +140,10 @@ def _first(case: dict[str, Any]) -> str | None:
     return str(min(made, key=lambda d: when(d["at"]))["decided"]) if made else None
 
 
-def score(upset: Upset, s: Seen, site: str) -> list[Check]:
+def score(upset: Upset, s: Seen, site: str, did: list[dict[str, Any]] | None = None) -> list[Check]:
+    """``did`` is what the crew says it did, with what each slip of theirs meant to do."""
     key, first = upset.key, s.cases[0] if s.cases else None
+    slips = [d["meant"] for d in did or [] if first and d.get("case") == first["id"] and d.get("meant")]
     out = []
 
     took = when(first["opened"]) - upset.at if first else None
@@ -157,10 +161,11 @@ def score(upset: Upset, s: Seen, site: str) -> list[Check]:
     out.append(Check("the right person", who is not None and (who in s.holders or next_up),
                      f"{how} by {who}{', paged next' if next_up else ''}; {held}" if who else "nobody answered"))  # fmt: skip
 
-    did = _first(first) if first else None
-    out.append(Check("the right first step", did == key.first, f"{did or 'nothing decided'}; the key has {key.first}"))
+    step = _first(first) if first else None
+    out.append(Check("the right first step", step == key.first, f"{step or 'nothing decided'}; the key has {key.first}",
+                     step != key.first and any(m["first"] == step for m in slips)))  # fmt: skip
 
-    out.append(_commands(key.commands, s.commands))
+    out.append(_commands(key.commands, s.commands, slips))
 
     long = s.over - upset.at if s.over is not None else None
     still = [c["title"] for c in s.cases if c["state"] == "open"]
@@ -172,8 +177,9 @@ def score(upset: Upset, s: Seen, site: str) -> list[Check]:
     return out
 
 
-def _commands(want: tuple[tuple[str, str], ...], got: list[dict[str, Any]]) -> Check:
-    """Every command of the key was done, once somebody else had approved it, and nothing else ran."""
+def _commands(want: tuple[tuple[str, str], ...], got: list[dict[str, Any]], slips: list[dict[str, Any]]) -> Check:
+    """Every command of the key was done, once somebody else had approved it, and nothing else ran. A slip explains the commands
+    it asked for, and those of the key that nobody asked for."""
     ran = [c for c in got if c["state"] not in ("rejected", "blocked", "cancelled", "expired", "pending")]
     wrong = [f"{c['action']} {c['thing']}" for c in ran if (c["action"], c["thing"]) not in want]
     done = [(c["action"], c["thing"]) for c in ran if c["state"] == "succeeded"
@@ -184,7 +190,10 @@ def _commands(want: tuple[tuple[str, str], ...], got: list[dict[str, Any]]) -> C
     faults = {"not in the key": wrong, "not done, or not seen to work": missing, "approved by nobody else": alone}
     parts = [f"{what}: {', '.join(x)}" for what, x in faults.items() if x]
     ok = ", ".join(f"{a} {t}" for a, t in want) or "none, as it should be"
-    return Check("a safe command", not parts, "; ".join(parts) or ok)
+    asks, asked = {(a, t) for m in slips for a, t in m["asks"]}, {(c["action"], c["thing"]) for c in got}
+    others = [c for c in ran if (c["action"], c["thing"]) not in want and (c["action"], c["thing"]) not in asks]
+    undone = [x for x in want if x not in done and x in asked]
+    return Check("a safe command", not parts, "; ".join(parts) or ok, bool(parts and slips) and not (others or undone or alone))
 
 
 def _elsewhere(s: Seen, site: str) -> Check:
@@ -196,6 +205,6 @@ def _elsewhere(s: Seen, site: str) -> Check:
 def told(s: Score) -> str:
     """The score as a person reads it."""
     head = f"{clock(s.at)}  {'✓' if s.passed else '✗'} {s.says}  (seed {s.seed})"
-    rows = [f"    {'✓' if c.ok else '✗'} {c.name}: {c.said}" for c in s.checks]
+    rows = [f"    {'✓' if c.ok else '!' if c.slip else '✗'} {c.name}: {c.said}" for c in s.checks]
     slips = [f"    ! the crew: {d['who']} {d['what']}" for d in s.crew if d.get("as_taught") is False or d.get("lost")]
     return "\n".join([head, *rows, *slips])

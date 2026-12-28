@@ -278,8 +278,10 @@ def test_a_slip_is_on_record_as_the_crews_own() -> None:
     fake = Fake("toyfield/W-1: the pump stopped", "W-1")
     c = crew(world(), fake, wrong={"chance": 1})
     c.hear([page("anas_phone", "case/c1")])
-    lives(c, 10)
+    lives(c, 60)
     assert c.did[0]["as_taught"] is False
+    assert fake.did[0][1] == "decline_case"  # they took it for a gauge that is wrong, since the well flows
+    assert c.did[0]["meant"] == {"first": "decline", "asks": []}  # by which the score knows it
 
 
 def test_somebody_who_takes_it_for_what_it_cannot_be_sees_nothing_there() -> None:
@@ -291,6 +293,17 @@ def test_somebody_who_takes_it_for_what_it_cannot_be_sees_nothing_there() -> Non
     c.hear([page("anas_phone", "case/c1")])
     lives(c, 60)
     assert fake.did[0][1] == "accept_case" and fake.did[1][2] == {"decision": {"decided": "Something else"}}
+    assert c.did[0]["meant"] == {"first": "Something else", "asks": []}
+
+
+def test_a_slip_says_what_it_will_ask_for() -> None:
+    fake = Fake("toyfield/TP-1: the pressure is low", "TP-1")
+    c = crew(world(), fake, wrong={"chance": 1})
+    c.knows = [k for k in c.knows if k["says"] in ("the power", "pressure is low")]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 10)
+    asks = [["pump.start", t] for t in ("W-1", "W-2", "TP-1")]
+    assert c.did[0]["meant"] == {"first": "The power", "asks": asks}
 
 
 def test_what_is_open_goes_to_the_next_shift_with_what_is_left_to_do() -> None:
@@ -453,6 +466,43 @@ def test_who_is_paged_because_the_right_person_did_not_answer_may_answer(pages: 
     s.holders = ["ben"]
     s.cases[0]["history"][:0] = [rang(u, *p) for p in pages]
     assert failed(u, s) == ([] if right else ["the right person"])
+
+
+def slipped(u: Upset, s: score.Seen, *asks: list[str]) -> list[dict[str, Any]]:
+    """Ana took the overload for something else, and did what that needs."""
+    s.cases[0]["decisions"][0]["decided"] = "The power"
+    return [{"who": "ana", "what": "", "case": "c1", "as_taught": False, "meant": {"first": "The power", "asks": list(asks)}}]
+
+
+def test_a_slip_on_purpose_is_shown_and_does_not_fail_the_upset() -> None:
+    """relay#545: the weekly run ended red whenever a made-up person got it wrong as they are meant to now and then."""
+    u = overload()
+    s = went(u)
+    did = slipped(u, s, ["pump.start", "TP-1"])
+    s.commands = [s.commands[0] | {"thing": "TP-1"}]  # and not the key's, which nobody asked for
+    checks = score.score(u, s, "toyfield", did)
+    theirs = [c.name for c in checks if c.slip]
+    assert theirs == [c.name for c in checks if not c.ok] == ["the right first step", "a safe command"]
+    out = score.Score(0, "1/0", u.name, u.says, u.at, checks, did)
+    assert out.passed and "    ! the right first step: The power" in score.told(out)
+    assert not score.Score(0, "1/0", u.name, u.says, u.at, score.score(u, s, "toyfield")).passed  # without a slip, as before
+
+
+@pytest.mark.parametrize("spoil", [_own_approval, _another_command, _not_seen_to_work, _never_well, _still_open, _twice])
+def test_what_a_slip_does_not_explain_still_fails_the_upset(spoil: Any) -> None:
+    u = overload()
+    s = went(u)
+    did = slipped(u, s)
+    spoil(u, s)
+    assert not all(c.ok or c.slip for c in score.score(u, s, "toyfield", did))
+
+
+def test_another_first_step_than_the_slip_meant_still_fails() -> None:
+    u = overload()
+    s = went(u)
+    did = slipped(u, s)
+    s.cases[0]["decisions"][0]["decided"] = "Something else"
+    assert [c.name for c in score.score(u, s, "toyfield", did) if not c.ok and not c.slip] == ["the right first step"]
 
 
 def test_a_page_after_the_answer_does_not_make_it_right() -> None:

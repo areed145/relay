@@ -32,7 +32,7 @@ $P relay/sim/kit/stand.py relay/sim/toy --seed 7 --start 2026-11-29 --only 2  # 
 $P relay/sim/kit/stand.py relay/sim/toy --only 0 --keep                       # and leave it running, to look at in Conn
 ```
 
-It ends with how each upset went, and with 0 when all of them went as their keys have it. The line at the end says how to
+It ends with how each upset went, and with 0 when all of them went as their keys have it, but for the crew's own slips. The line at the end says how to
 run any of them again: the same seed and start give the same upset, on the same thing, at the same minute, in the same world. The crew's
 delays and slips come from the seed too. What isn't the same to the second is when the pieces notice, so a crew can take
 its turns in another order.
@@ -65,8 +65,10 @@ upset that was due meanwhile is left out and listed as missed. `report.md` there
 | Recovered | all is well in the world within the key's time, and the case is closed |
 | Nothing in another project | no case, page, answer or command of it is anywhere else, and none of another's is here |
 
-A made-up person who was taught one thing and did another is listed below the checks with a `!`. So a check that failed
-beside one is likely their slip, and a check that failed without one is likely a fault of the site's configuration or of a piece.
+The made-up people get about one case in 25 wrong on purpose, and each time is listed below the checks with a `!`. The first step and the
+commands that follow from it have a `!` too, instead of a `✗`, and don't fail the upset. All the rest still does: another command than
+the one they meant to ask for, one that nobody else approved, or trouble that wasn't put right in time. So a `✗` is a fault of the
+site's configuration or of a piece.
 
 ## Make a site
 
