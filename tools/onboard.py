@@ -183,7 +183,9 @@ class Site:
             return self._yaml(part) | said
         assets = self._yaml(part["assets"])
         records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
-        own = {"historian": part["historian"]} if part.get("historian") else {}
+        own: dict[str, Any] = {"historian": part["historian"]} if part.get("historian") else {}
+        if self.exercise:
+            own["exercise"] = True
         return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records} | own
 
     def lessons(self) -> list[dict[str, Any]]:

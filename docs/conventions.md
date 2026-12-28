@@ -131,8 +131,12 @@ A person-facing tool and a remote one use the same calls: the terminal console r
 - **Paths.** Everything a program calls lives under `/api/`: plural nouns in lower case with hyphens
   (`/api/cases`, `/api/cases/{id}/tasks`). An action that isn't a create, read, update or delete is a `POST` to a
   verb under the thing (`/api/commands/{id}/approve`). Lattice scopes everything under a namespace,
-  `/api/ns/{ns}/...`; the other pieces scope by site in the query string. Only `/` (the console), `/web` (the
+  `/api/ns/{ns}/...`; the other pieces scope by site or by [project](ops-os/projects.md) in the query string. Only `/` (the console), `/web` (the
   web page), `/terminal/*` (what the served console runs on), `/m/` (a phone page, where a piece has one), `/healthz`, `/readyz`, `/metrics`, `/docs` and static files sit outside `/api/`.
+- **Projects.** `GET /api/projects` lists the projects a piece has something of, from what its sites say: `name` (the namespace in
+  Lattice), `sites`, `exercise`, `own` (the node's), and `open` and `urgent`, how many things there want a person. A list whose rows
+  belong to a project takes `project=`, and applies it before its `limit`
+  ([decision 23](explanation/decisions/0023-one-project-at-a-time.md)).
 - **Fields** are `snake_case` in JSON. Times and ids follow [Ids and time](#ids-and-time).
 - **Errors** use FastAPI's shape, `{"detail": "..."}`, with a message a person can act on ("kind 'x.y' is not
   registered", not "KeyError"). Status codes:
@@ -295,6 +299,10 @@ and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all s
 - **Lists** put what is wrong first and leave out a column that is empty in every row.
 - **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece. Single letters act on the
   selected row, and the footer shows only the keys that do something to it.
+- **One project at a time.** `N` picks a project where a piece has several, and a line at the top of each tab says which one is shown. A
+  console opens on the node's own, and the line also says what is open in another that isn't an exercise. `src/<piece>/projects.py` is
+  the same in every piece but Lattice, which picks a namespace with the same key: a console extends its `Picking`, which is
+  `Switching` with the picker.
 - **A status line** above the footer: where the console is connected, who it acts as, and the result of the last
   action. On Home it says how many things need a look.
 - **Screen chrome** in the shared dark tokens above, with the accent on the header and the cursor row.

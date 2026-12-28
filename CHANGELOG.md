@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One picker for projects in every console (#550): `src/relay/projects.py`, copied to the other pieces by `tools/sync_devkit.py`. `N` shows one project at a
+  time or all of them, a console opens on the node's own, and what is open in another real one still shows. Onboarding tells Sigint that a site is
+  an exercise, as it tells Dispatch and Helm, so Sigint has to be updated first.
 - [Replacing Fuzer](docs/ops-os/fuzer.md): where each of Fuzer's capabilities goes in Ops OS, what is left behind and the order, with a phase and
   backlog for it (#506).
 - The simulators' added Compose file is two, `compose.relay.yaml` and `compose.pieces.yaml` (#504), since a hub may run NATS and Relay apart from the other pieces, as the
