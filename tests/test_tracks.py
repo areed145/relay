@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sim" / "kit"))
 from sensors import Craft, Radar, aircraft_json, away  # noqa: E402
 
 HERE = (-96.031, 28.6118)
-# The sample in the README of Croatia Control's decoder (github.com/CroatiaControlLtd/asterix), with what that makes of it
+# A record that the kit's own radar didn't write. It is a widely used sample, quoted from memory: its source wasn't found again to check
 SAMPLE = bytes.fromhex("300030fdf70219c9356d4da0c5aff1e0020005283c660c10c236d4182001c0780031bc0000400deb07b9582e410020f5")
 
 
@@ -136,7 +136,7 @@ async def test_a_scan_that_cant_go_out_is_dropped_and_the_next_one_goes(wire: Wi
 
 
 # -- ASTERIX -------------------------------------------------------------------------------------------------------------
-def test_a_record_of_a_real_radar_is_read_as_another_decoder_reads_it() -> None:
+def test_a_record_that_our_own_radar_didnt_write_makes_sense() -> None:
     [(category, r)] = records(SAMPLE)
     assert category == 48 and r["010"] == bytes((25, 201))
     noon = datetime(2026, 12, 28, 12, tzinfo=UTC)
