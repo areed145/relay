@@ -21,6 +21,8 @@ knows:
     does: [{decide: "Gas: keep everyone out"}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
   - says: tripped
     does: [{decide: A unit's shutdown}, {hand: reset}, {ask: compressor.start}]
+  - says: too wet to sell
+    does: [{decide: The dehydrator}, {hand: relight}]
   - says: disposal pump
     does: [{decide: The disposal pump}, {hand: clear}, {ask: pump.start}]
   - says: pad lost its power
@@ -32,7 +34,7 @@ knows:
   - says: isn't flowing
     does: [{decide: "Frost: methanol"}, {hand: methanol}]
   - says: casing pressure is low
-    unless: {reading: "{thing}.flow", above: 25}          # it makes what it should, so the gauge is wrong
+    unless: {reading: "{thing}.gas", above: 350}          # it makes what it should, so the gauge is wrong
     otherwise: [{hand: calibrate}]
     does: [{decide: Something else}]
   - says: header pressure is low|filling up

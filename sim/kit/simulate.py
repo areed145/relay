@@ -92,7 +92,11 @@ class Site:
         self.read = 0  # pages the crew has heard
         self.seed = seed
         if old:
+            parts = set(self.world.state)
             self.world.restore(old["world"])
+            if lacks := parts - set(self.world.state):
+                says = f"{self.file} is of an older version of this world, without {', '.join(sorted(lacks))}"
+                raise SystemExit(f"{says}. Move {state} away to begin this site anew, with its history")
             self.crew.restore(old["crew"])
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)

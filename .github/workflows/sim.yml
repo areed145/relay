@@ -50,7 +50,7 @@ jobs:
       matrix:
         site: [toy, airport, northfield]
         include:
-          - {site: northfield, weeks: 7}         # each of its seven upsets once
+          - {site: northfield, weeks: 8}         # each of its eight upsets once
     permissions:
       contents: read
     env:

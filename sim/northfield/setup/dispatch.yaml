@@ -57,7 +57,7 @@ processes:
         sla: 1h
         escalate_to: field-foreman
         decision:
-          options: ["Gas: keep everyone out", A unit's shutdown, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
+          options: ["Gas: keep everyone out", A unit's shutdown, The dehydrator, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
       - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-foreman}
 triggers:
   - name: field-alarms

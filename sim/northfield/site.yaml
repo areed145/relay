@@ -1,4 +1,4 @@
-# The gas lift field, as tools/onboard.py sends it to each piece.
+# The shale gas field, as tools/onboard.py sends it to each piece.
 site: northfield
 exercise: true
 taking_part: [nia, ned, sol, sue, omar, opal, cam, cleo, fay, finn]      # the made-up crew, whose phones are the simulator's

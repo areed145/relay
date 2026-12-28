@@ -92,6 +92,10 @@ class Kept:
     def add(self, other: Kept) -> None:
         """Take in all that another has."""
         for series, rows in other.rows.items():
+            kept = self.rows.setdefault(series, [])
+            if not kept or rows[0][0] > kept[-1][0]:  # a month at once: on a stand's fast clock the sender won't wait
+                kept += rows
+                continue
             for row in rows:
                 self._put(series, row)
 

@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic oilfield is a shale gas field (#626): wells that flow by themselves or on plunger or gas lift, with a decline, gathering and trunk lines, separators, dehydrators, flares and a sales
+  meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
+  Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
+- `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
+- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
+  approved sequence (#630), and places on several levels (#631).
 - A house has a place on the map: the load from Home Assistant gives its record in Lattice the latitude and longitude that Home Assistant has, and a folder written with
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).

@@ -14,7 +14,8 @@ A **project** is a namespace in Lattice and the sites whose things are in it.
 | Project | Namespace | Sites | Real |
 |---|---|---|---|
 | The homes | `home` | `lake`, `hewie` | Yes |
-| The oilfield | `field` | `northfield` | No, an exercise |
+| The oilfield, a shale gas field near Port O'Connor, Texas | `field` | `northfield` | No, an exercise |
+| An offshore field in Matagorda Bay, planned ([#632](https://github.com/areed145/relay/issues/632)) | its own | its own | No, an exercise |
 | The airport | `airfield` | `harbor` | No, an exercise |
 
 Nothing new keeps a list of projects. A site's setup says its namespace, as Sigint's already does, and a site with no setup of its own is in
@@ -69,8 +70,8 @@ flowchart LR
 
 | | Oilfield | Airport |
 |---|---|---|
-| **Upsets** | A compressor trip at full load; wells that freeze in a cold front; a disposal pump that fails and shuts wells in; a power dip over one pad; a radio tower down; a gas detector; a gauge that drifts, which is a false alarm | A thunderstorm that stops departures; a disabled aircraft on a runway; a baggage jam; a power cut in one concourse; deicing fluid running short; a glide slope out of tolerance; a flight feed that freezes |
-| **What it asks that a house doesn't** | Hundreds of the same thing, routes, a loss in barrels, work on equipment that a hold protects | Things that live for hours, trouble measured against a plan rather than a limit, many teams on one case |
+| **Upsets** | A compressor trip at full load; a dehydrator that goes out, so that the gas is flared; wells that freeze in a cold front; a disposal pump that fails and shuts wells in; a power dip over one pad; a radio tower down; a gas detector; a gauge that drifts, which is a false alarm | A thunderstorm that stops departures; a disabled aircraft on a runway; a baggage jam; a power cut in one concourse; deicing fluid running short; a glide slope out of tolerance; a flight feed that freezes |
+| **What it asks that a house doesn't** | Hundreds of the same thing, routes, a loss in gas, work on equipment that a hold protects | Things that live for hours, trouble measured against a plan rather than a limit, many teams on one case |
 
 The airport's are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them. Neither site stands in
 for a safety system or a certified one.
@@ -139,6 +140,28 @@ mode, which came to the oilfield later.
 Hewie's host is a smaller one, and its link to the lake is the one thing the homes' alarms cross. A rented server would keep the load away from the houses, but not from
 Ops OS, and would cost money each month.
 
+## Then an offshore field
+
+The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)). Once it has run its weekly upsets well, an
+offshore field follows as a site of its own ([#632](https://github.com/areed145/relay/issues/632)): platforms, satellites and small wellhead platforms, with
+gas lift, water injection and lines to shore, set up like Ocant, the made-up field in Fuzer that was once called Okan. It is put in Matagorda Bay, which is a few meters
+deep, so its water depths are made up like the rest.
+
+It asks for things that neither a house nor the field onshore does, and most show at the airport too:
+
+| Need | Also at | Where it stands |
+|---|---|---|
+| Who is on board, and who has reached the muster point | A ramp when lightning is close | [#577](https://github.com/areed145/relay/issues/577), without a headcount yet |
+| A job waits for a boat, a helicopter, a seat or the weather | A stand, a tug | [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521) |
+| Leaving ahead of a storm is decided on a forecast, days before | Cancelling flights | [#581](https://github.com/areed145/relay/issues/581) looks 12 hours ahead |
+| A platform goes on alone when its link drops | A house | [#89](https://github.com/areed145/relay/issues/89) |
+| What a failure reaches depends on which valves are open | A concourse on its second feeder | [#629](https://github.com/areed145/relay/issues/629) |
+| Starting a whole facility again, in order, as one approved thing | Lighting after a power cut | [#630](https://github.com/areed145/relay/issues/630) |
+| Decks one above another | The levels of a terminal | [#631](https://github.com/areed145/relay/issues/631) |
+| A trip that is bypassed, a permit that is open | A navigation aid out for maintenance | [#522](https://github.com/areed145/relay/issues/522) |
+
+Until then nothing in the kit or in a piece may take a pad, a road or a route for granted. Those are words of one site's folder.
+
 ## From an upset to a better Ops OS
 
 Each upset is scored against its key: found in time, one case, the right person, the right first step, a safe command, recovered, and nothing in another
@@ -165,6 +188,8 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
    ([#550](https://github.com/areed145/relay/issues/550), and Conn's [#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is built and not installed there.
+
+6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)), once the shale gas field is solid.
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or
 its measures, and each finding filed.
