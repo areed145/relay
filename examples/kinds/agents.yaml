@@ -14,7 +14,7 @@ kinds:
     versions:
       1: {type: object, required: [lesson_id]}
   - kind: agents.lesson.drafted
-    description: Seer drafted a lesson from a closed case. It counts for nothing until a person accepts it, which is agents.lesson.added
+    description: Seer drafted a lesson from a closed case, or an agent says that it learned something, and then case_id is empty. It counts for nothing until a person accepts it, which is agents.lesson.added
     versions:
       1: {type: object, required: [draft_id, case_id, title], properties: {draft_id: {type: string}, case_id: {type: string}, title: {type: string}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
   - kind: agents.lesson.declined

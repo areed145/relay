@@ -13,7 +13,7 @@ It was checked against Fuzer's code and docs as of December 17, 2026. By then Fu
 - **The middle is built.** Readings, alarms, cases, on call, handover, approvals and a register of things are in Ops OS already.
 - **One new piece, Dossier,** has what other systems and documents say: work orders, stock, permits and production volumes, and also drawings, datasheets,
   manuals and photos ([decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md)). It reads drawings, procedures, maps and tables, from PDF, Word, Excel, CSV and databases ([#587](https://github.com/areed145/relay/issues/587), [#608](https://github.com/areed145/relay/issues/608), [#609](https://github.com/areed145/relay/issues/609)). Most of the rest waits for more of it.
-- **Engineering calculations go in Seer,** as methods that a model may pick and never does itself ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)). The first four of 69 are written ([#514](https://github.com/areed145/relay/issues/514)).
+- **Engineering calculations go in Seer,** as methods that a model may pick and never does itself ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)). Ten are written, against 69 in Fuzer ([#514](https://github.com/areed145/relay/issues/514)).
 - **Planning goes in Dispatch and skills in Seer**, as proposed here. Neither needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
 - **What only an oilfield needs goes in a pack** ([#512](https://github.com/areed145/relay/issues/512)), outside the pieces' code. A piece gains something only when at least two projects need it.
 
@@ -92,9 +92,9 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 | Work raised from a date or a record | Dispatch, and Sigint for a judgment | General | Missing | [#516](https://github.com/areed145/relay/issues/516) |
 | Detectors scored on known upsets, tuned from false alarms | Sigint | General | Labels are built; proposals aren't | [#515](https://github.com/areed145/relay/issues/515) |
 | An agent that watches for what rules miss | Sigint and Seer | General | Missing. Fuzer's got 1 of 3 right in its one test, so it stays off until it is measured | [#515](https://github.com/areed145/relay/issues/515) |
-| Methods with a standard, limits and refusals | Seer, with the pack | Both | The register and four methods: a decline, a machine against its curve, a remaining life, a failure history | [#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601) |
+| Methods with a standard, limits and refusals | Seer, with the pack | Both | The register and ten methods: a decline, a machine against its curve, a remaining life, a failure history, a comparison with a clean baseline, with before a change, with others of its kind and with another instrument, when to replace, and spares | [#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601) |
 | Production, losses, allocation, wells, reservoir, treating, costs, opportunities | The pack, in Seer; Sigint for what it watches | Pack | Lost production and virtual tests, in Sigint | [#517](https://github.com/areed145/relay/issues/517) |
-| Reliability, repeat failures, spares | Seer | General | How often things fail, and whether they wear out | [#518](https://github.com/areed145/relay/issues/518) |
+| Reliability, repeat failures, spares | Seer | General | How often things fail, whether they wear out, when to replace them and how many spares to keep | [#518](https://github.com/areed145/relay/issues/518) |
 | Wall loss, pipeline inspection, leaks, vibration, maker's curves | Seer, with the pack | Both | A machine against its curve and a remaining life; leak and emission estimates in Sigint | [#518](https://github.com/areed145/relay/issues/518) |
 
 ### Work
