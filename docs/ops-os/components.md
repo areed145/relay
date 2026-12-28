@@ -58,7 +58,8 @@ nothing about what anyone does.
 | Mark knock-on alarms with the alert that caused them, from Lattice's `impact` relations | One failure is one cause | Built | [#98](https://github.com/areed145/relay/issues/98) |
 | Lead forecasts with time to threshold | Projection is the product | Built | [#47](https://github.com/areed145/relay/issues/47) |
 | Become a standard piece: service class, `/api/`, MCP tools, health routes | 44 conventions gaps | 2 | [#83](https://github.com/areed145/relay/issues/83) |
-| A register of calculation methods; Fuzer's detectors, scored; production, reliability and integrity through a pack | [Replacing Fuzer](fuzer.md) | 6 | [#514](https://github.com/areed145/relay/issues/514), [#515](https://github.com/areed145/relay/issues/515), [#517](https://github.com/areed145/relay/issues/517), [#518](https://github.com/areed145/relay/issues/518) |
+| Fuzer's detectors, scored | [Replacing Fuzer](fuzer.md) | 6 | [#515](https://github.com/areed145/relay/issues/515) |
+| Watch what a method of Seer's works out | One place that alarms ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)) | 6 | [#600](https://github.com/areed145/relay/issues/600) |
 
 ## Dispatch: decide, and act through people
 
@@ -105,7 +106,7 @@ retrying on its own.
 
 ## Seer: advise and learn
 
-**Keeps:** lessons, answers with citations, providers as plug-ins, the tool loop over the pieces' MCP servers. It
+**Keeps:** lessons, answers with citations, calculation methods, providers as plug-ins, the tool loop over the pieces' MCP servers. It
 never decides and never approves.
 
 | Change | Why | Release | Issue |
@@ -118,6 +119,8 @@ never decides and never approves.
 | Lessons from closed cases; reviews; document readers and links; evals | Learn by retrieval | 3 | [#28](https://github.com/areed145/relay/issues/28), [#59](https://github.com/areed145/relay/issues/59), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82), [#30](https://github.com/areed145/relay/issues/30) |
 | Recall lessons by entity and relationship, not only words | A lesson about a trip isn't about a valve | Built | [#104](https://github.com/areed145/relay/issues/104) |
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
+| Methods: tested calculations that a model may pick and never does itself; production, reliability and integrity through a pack | [decision 25](../explanation/decisions/0025-seer-holds-the-methods.md) | 6 | [#514](https://github.com/areed145/relay/issues/514), [#517](https://github.com/areed145/relay/issues/517), [#518](https://github.com/areed145/relay/issues/518), [#601](https://github.com/areed145/relay/issues/601) |
+| What is known about a thing, drafted by Seer and approved by a person | A lesson is one event; this is what they add up to | 6 | [#599](https://github.com/areed145/relay/issues/599) |
 | Skills with scores; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
 ## Dossier: what documents say
