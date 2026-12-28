@@ -233,6 +233,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   shows them all on its case and says which alarm starts them.
 - `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
   sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
+- The Ops OS architecture page and the docs menu link to the [product page](https://areed145.github.io/ops-os/) (#603).
 
 ### Changed
 

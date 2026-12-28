@@ -88,6 +88,7 @@ nav:
   - Home: index.md
   - Ops OS:
       - Architecture: ops-os.md
+      - Product page: https://areed145.github.io/ops-os/
       - Plan: ops-os/plan.md
       - Roadmap: ops-os/roadmap.md
       - Components: ops-os/components.md
