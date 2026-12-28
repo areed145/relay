@@ -1,14 +1,15 @@
 """A site's asset register as one Lattice source: the generic loader the drills use when the site has no loader of
 its own (the freezer drill reads Home Assistant's registries, the gas lift drill a PI AF export).
 
-The register is two CSV files in a folder:
+The register is a folder of files:
 
 - ``elements.csv``: ``element, kind, parent, description`` and one column per relation the ontology names (say
-  ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated. ``at`` and ``map`` say where it is on
-  a map, as Lattice reads them: ``120 45`` for a point, ``0 0, 80 0`` for a line, and an outline ends where it began.
+  ``serves`` or ``powered_by``), each holding the element(s) it points at, ``;``-separated.
 - ``attributes.csv``: ``element, attribute, tag, unit``: the historian tags on each element. A tag is named
   ``<element>.<attribute>``, so Sigint takes its role from the part after the dot. With ``yes`` in a column ``own`` a tag
   is another name of the element, and not a thing of its own, so what it says is said of the element: its mode, for one.
+- ``places.geojson``, when the site has a map: a point, line or area for each element that has a place, in longitude and latitude.
+  Each feature names its element in the property ``element``.
 
 Identifiers: the site (``site=<site>``), each element qualified with the site (``element=<site>/<element>``), and
 each tag by the historian's own name (``tag=<tag>``). Elements without a parent are part of the site.
@@ -17,12 +18,25 @@ each tag by the historian's own name (``tag=<tag>``). Elements without a parent 
 from __future__ import annotations
 
 import csv
+import json
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-PLACE = ("map", "at")  # where it is on one of the ontology's maps: Lattice's attributes for that
-FIXED = {"element", "kind", "parent", "description", "name", *PLACE}
+FIXED = {"element", "kind", "parent", "description", "name"}
+
+
+def places(file: Path) -> dict[str, Any]:
+    """Each element's GeoJSON geometry, by its name; none when the site has no such file."""
+    if not file.exists():
+        return {}
+    out: dict[str, Any] = {}
+    for f in json.loads(file.read_text())["features"]:
+        name = (f.get("properties") or {}).get("element")
+        if not name or name in out:
+            raise ValueError(f"{file.name}: " + (f"{name} has two places" if name else "a feature names no element"))
+        out[name] = f["geometry"]
+    return out
 
 
 def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
@@ -39,9 +53,14 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
 
     own: dict[str, list[str]] = defaultdict(list)
     known = {e["element"] for e in elements}
+    at = places(folder / "places.geojson")
+    if strays := at.keys() - known:
+        raise ValueError(f"places.geojson: {', '.join(sorted(strays))} not in elements.csv")
     for e in elements:
         key = f"element/{e['element']}"
-        attrs = {k: e[k] for k in ("description", *PLACE) if e.get(k)}
+        attrs: dict[str, Any] = {k: e[k] for k in ("description",) if e.get(k)}
+        if e["element"] in at:
+            attrs["geometry"] = at[e["element"]]
         recs.append(
             {
                 "key": key,

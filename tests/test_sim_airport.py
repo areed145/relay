@@ -176,11 +176,10 @@ def test_the_register_fits_the_ontology_and_the_world() -> None:
 
 
 def test_everything_at_the_airport_has_a_place_on_its_map() -> None:
-    onto, source = onboard.Site(AIRPORT).register() or ({}, {})
+    _, source = onboard.Site(AIRPORT).register() or ({}, {})
     things = [r for r in source["records"] if "element" in r["identifiers"]]
-    assert list(onto["maps"]) == ["airfield"]
-    points = {"concourse": 5, "ramp": 5, "runway": 2}
-    assert all(r["attributes"]["at"].count(",") + 1 == points.get(r["kind"], 1) for r in things)
+    shapes = {"concourse": "Polygon", "ramp": "Polygon", "runway": "LineString"}
+    assert all(r["attributes"]["geometry"]["type"] == shapes.get(r["kind"], "Point") for r in things)
 
 
 def test_every_alarm_reaches_a_team_that_knows_what_to_do() -> None:

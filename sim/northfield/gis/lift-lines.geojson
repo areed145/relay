@@ -1,0 +1,7 @@
+{"type": "FeatureCollection", "features": [
+{"type": "Feature", "properties": {"name": "LL-1", "service": "gas lift", "from": "NCS", "to": "PAD-1", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-103.572593, 31.832015], [-103.591217, 31.832015], [-103.591217, 31.839391]]}},
+{"type": "Feature", "properties": {"name": "LL-2", "service": "gas lift", "from": "NCS", "to": "PAD-2", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-103.572593, 31.832015], [-103.593333, 31.832015], [-103.593333, 31.826799]]}},
+{"type": "Feature", "properties": {"name": "LL-3", "service": "gas lift", "from": "NCS", "to": "PAD-3", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-103.572593, 31.832015], [-103.548891, 31.832015], [-103.548891, 31.835793]]}},
+{"type": "Feature", "properties": {"name": "LL-4", "service": "gas lift", "from": "SCS", "to": "PAD-4", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-103.541907, 31.814929], [-103.559472, 31.814929], [-103.559472, 31.807015]]}},
+{"type": "Feature", "properties": {"name": "LL-5", "service": "gas lift", "from": "SCS", "to": "PAD-5", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-103.541907, 31.814929], [-103.521378, 31.814929], [-103.521378, 31.805217]]}}
+]}

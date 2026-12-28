@@ -29,8 +29,6 @@ relations:
   exposed_to:    {label: Exposed to, description: This well's line freezes in a hard frost, from: [well], to: [weather], impact: upstream}
   radio_by:      {label: Heard by, description: The tower this pad's readings come over, from: [pad], to: [tower]}
   on_route:      {label: On route, from: [pad, well, tower], to: [route]}
-maps:
-  field: {label: The field, description: Made up. x goes east and y north, unit: m}
 identifiers:
   element: {match: exact, unique: true}       # northfield/W-101
   site:    {match: exact, unique: true}       # northfield

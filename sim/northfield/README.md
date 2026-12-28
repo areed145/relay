@@ -42,6 +42,12 @@ $P relay/sim/kit/stand.py relay/sim/northfield --weeks 7          # each upset o
 $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and leave it running, to look at in Conn
 ```
 
+## Its map
+
+`register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is open desert in west Texas, and nothing of
+the field is there. `gis/` has what isn't a thing in the register, as other systems would export it: `lift-lines.geojson`, `water-lines.zip`, a
+shapefile in feet of a state plane, and `leases.zip`, one that doesn't say which system it is in. `sim/kit/gis.py` writes them.
+
 ## Its size
 
 The size is the register's. `grow.py` writes one of 40 wells or more, in pads of 8:

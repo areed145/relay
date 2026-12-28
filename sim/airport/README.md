@@ -37,6 +37,11 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 
+## Its map
+
+`register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The
+place is made up:** it is marsh on the coast of Texas, and no airport is there.
+
 ## What it can't show yet
 
 - **A flight isn't a thing of its own.** It lives inside the world, and only its gate is in Lattice. A work order at the oilfield needs the same

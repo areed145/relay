@@ -544,3 +544,20 @@ def test_the_generic_register_refuses_a_relation_to_nothing(tmp_path: Path) -> N
     (tmp_path / "attributes.csv").write_text("element,attribute,tag,unit\n")
     with pytest.raises(ValueError, match="NOPE"):
         reg.load("x", tmp_path)
+
+
+def test_a_register_says_where_its_things_are(tmp_path: Path) -> None:
+    reg = _load(DRILL.parent / "tools" / "register.py")
+    (tmp_path / "elements.csv").write_text("element,kind,parent\nA,shed,\nB,pump,A\n")
+    (tmp_path / "attributes.csv").write_text("element,attribute,tag,unit\n")
+    point = {"type": "Point", "coordinates": [-103.5, 31.8]}
+
+    def says(*elements: str | None) -> dict[str, Any]:
+        found = [{"type": "Feature", "properties": {"element": e}, "geometry": point} for e in elements]
+        (tmp_path / "places.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": found}))
+        return {r["name"]: r.get("attributes") for r in reg.load("s", tmp_path)["records"]}
+
+    assert says("B") == {"S": None, "s/A": {}, "s/B": {"geometry": point}}
+    for wrong, why in ((["B", "B"], "two places"), ([None], "names no element"), (["C"], "C not in elements.csv")):
+        with pytest.raises(ValueError, match=why):
+            says(*wrong)
