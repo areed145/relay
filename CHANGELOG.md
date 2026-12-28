@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A site can say which historian its readings are in (#471): `historian` under `sigint` in `site.yaml`, a name from Sigint's own file. The synthetic
+  oilfield and airport each have one of their own, written by their own Relay, and a test run fails if a reading of theirs is written to the node's.
 - A synthetic oilfield on the simulation kit, `sim/northfield` (#461): gas lift wells on pads, compressor stations, water disposal, power, radio and weather,
   with seven upsets and their answer keys. `grow.py` writes it at any size from 40 wells up.
   One well a week is worked on as planned, and raises no alarm. Its simulator also starts in an empty folder (#494).

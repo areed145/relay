@@ -35,7 +35,7 @@ from drillkit import RELAY, Stack, section, step  # noqa: E402
 from upsets import WEEK, Upsets  # noqa: E402
 from world import clock  # noqa: E402
 
-REAL = ("nats", "nats-leaf", "historian")  # these keep real time: Go doesn't use the C library's clock
+REAL = ("nats", "nats-leaf", "historian", "node-historian")  # these keep real time: Go doesn't use the C library's clock
 BEFORE = 1.5 * 3600  # simulated seconds from when the pieces start to an upset, to read the days between
 
 
@@ -73,8 +73,11 @@ class Stand(Stack):
 
     def start(self) -> None:
         port = self.spec["historian"]
-        self._run("historian", [sys.executable, str(HERE / "historian.py"), "--port", str(port)])
-        self._wait("historian", f"http://127.0.0.1:{port}/health")
+        for name in ("historian", "node_historian"):
+            if name in self.spec:
+                run = name.replace("_", "-")
+                self._run(run, [sys.executable, str(HERE / "historian.py"), "--port", str(self.spec[name])])
+                self._wait(run, f"http://127.0.0.1:{self.spec[name]}/health")
         self._run("simulator", [*self.simulator, "--history-only"])
         self._ends("simulator", 120)
         said = self.http.get(f"http://127.0.0.1:{port}/health").json()
@@ -82,9 +85,13 @@ class Stand(Stack):
         super().start()
 
     def _serve_sigint(self, *more: str) -> None:
-        site = self.onboarding.site
+        site, source = self.onboarding.site, "influx+http://127.0.0.1:{}?org=home&bucket=readings"
+        if own := self.onboarding.spec["sigint"].get("historian"):  # the site's readings are in one of its own
+            file = self.state / "historians.yaml"
+            file.write_text(json.dumps({"historians": {own: {"url": source.format(self.spec["historian"])}}}))
+            more = ("--historians", str(file), *more)
         super()._serve_sigint(
-            *("--source", f"influx+http://127.0.0.1:{self.spec['historian']}?org=home&bucket=readings", "--every", "1min"),
+            *("--source", source.format(self.spec["node_historian" if own else "historian"]), "--every", "1min"),
             *("--first-lookback", "30D", "--max-lookback", "40D", "--max-window", "2D"),
             *("--sink", f"relay+nats://127.0.0.1:{self.ports['nats']}?site={site}"),
             *more,
@@ -190,6 +197,10 @@ def judged_quiet(s: Stand, scores: list[dict[str, Any]]) -> list[str]:
     """What happened that belongs to no upset: an alarm in a quiet week, or a page to somebody who isn't in the crew."""
     mine = {c for x in scores for c in x["cases"]}
     strays = [f"a case that belongs to no upset: '{c['title']}', {c['opened']}" for c in s.cases() if c["id"] not in mine]
+    if port := s.spec.get("node_historian"):
+        said = s.http.get(f"http://127.0.0.1:{port}/health").json()
+        if said["readings"]:
+            strays.append(f"{said['readings']:,} of the site's readings were written to the node's own historian")
     return strays + [f"somebody outside the crew was paged: '{x['title']}'" for x in s.pager.pages]
 
 

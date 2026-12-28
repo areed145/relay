@@ -125,6 +125,16 @@ def test_each_piece_gets_its_part_in_order(folder: Path, kinds: list[Any]) -> No
     assert p.lessons[0]["entities"][0].startswith("lt-element=harbor/") and list(done.lessons) == ["gs-rain"]
 
 
+def test_sigint_hears_which_historian_the_site_is_in(folder: Path) -> None:
+    p = Pieces()
+    _at(folder, p).run()
+    assert "historian" not in p.sent["sigint"]  # the node's: a Sigint that has only one takes the setup too
+    parts = yaml.safe_load((folder / "site.yaml").read_text())["sigint"]
+    _edit(folder / "site.yaml", sigint=parts | {"historian": "exercise"})
+    _at(folder, p).run()
+    assert p.sent["sigint"]["historian"] == "exercise"
+
+
 def test_dispatch_and_helm_hear_which_project_the_site_is_part_of(folder: Path) -> None:
     p = Pieces()
     _at(folder, p).run()
@@ -210,7 +220,7 @@ def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:
         ("{site: a, seer: x}", "which namespace"),
         ("[a]", "must be a mapping"),
         ("{site: a, lattice: airfield}", "lattice takes namespace"),
-        ("{site: a, lattice: {namespace: x}, sigint: {alarms: x}}", "sigint takes assets, alarms, and needs assets"),
+        ("{site: a, lattice: {namespace: x}, sigint: {alarms: x}}", "sigint takes assets, alarms, historian, and needs assets"),
         ("{site: a, lattice: {namespace: x, register: r}}", "needs its ontology"),
         ("{site: a, dispatch: {file: x}}", "must name a file"),
         ("{site: a, lattice: {namespace: x}, exercise: sure}", "true or false"),

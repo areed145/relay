@@ -1,4 +1,5 @@
-# The field's own small Relay: it reads the control system, and passes everything on to the hub.
+# The field's own small Relay: it reads the control system, writes its readings to the field's historian, and passes everything
+# on to the hub.
 deployment: sim
 site: northfield
 service: relay
@@ -16,6 +17,7 @@ topology:
     control: {max_age: 30d}
     agents: {max_age: 7d}
     scada: {max_age: 1d}
+    ha: {max_age: 1d}
   site_buffer: {max_age: 14d}
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
@@ -29,3 +31,10 @@ bridges:
     reread_every: 5m
     catch_up: 40d                  # so that a mode that changed while the simulator was off is heard of
     entities: {lattice: "http://127.0.0.1:8795", namespace: field, scheme: tag}
+  - name: historian
+    type: influxdb
+    url: http://127.0.0.1:8886
+    org: home
+    bucket: readings
+    routes:
+      - {match: "scada.*.tag.changed", measurement: "{component}", ref: tag, value: value, unit: attributes.unit_of_measurement, quality: quality}

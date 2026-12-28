@@ -5,5 +5,5 @@ taking_part: [nia, ned, sol, sue, omar, opal, cam, cleo, fay, finn]      # the m
 lattice: {namespace: field, ontology: lattice/field.yaml, register: register}
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
-sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}   # never the homes' one
 seer: seer/lessons.yaml

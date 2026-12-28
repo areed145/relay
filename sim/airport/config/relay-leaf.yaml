@@ -1,4 +1,5 @@
-# The airport's own small Relay: it reads the control system, and passes everything on to the hub.
+# The airport's own small Relay: it reads the control system, writes its readings to the airport's historian, and passes everything
+# on to the hub.
 deployment: sim
 site: harbor
 service: relay
@@ -15,6 +16,7 @@ topology:
     work: {max_age: 7d}
     control: {max_age: 30d}
     scada: {max_age: 1d}
+    ha: {max_age: 1d}
   site_buffer: {max_age: 14d}
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
@@ -27,3 +29,10 @@ bridges:
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
     entities: {lattice: "http://127.0.0.1:8895", namespace: airfield, scheme: tag}
+  - name: historian
+    type: influxdb
+    url: http://127.0.0.1:8986
+    org: home
+    bucket: readings
+    routes:
+      - {match: "scada.*.tag.changed", measurement: "{component}", ref: tag, value: value, unit: attributes.unit_of_measurement, quality: quality}

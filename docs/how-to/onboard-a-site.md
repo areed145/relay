@@ -44,7 +44,7 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 | `lattice` | `register` is a folder of two CSV files, described in [`tools/register.py`](https://github.com/areed145/relay/blob/main/tools/register.py). For any other source, `loader` names a Python file in the folder with `load(site, path)` that returns one Lattice source. Leave out `register` when something else already fills the namespace |
 | `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
 | `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
-| `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent |
+| `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)) |
 | `seer` | `lessons`, each with a `title` of its own, a `body`, `tags`, and the `entities` it is about as Lattice references |
 
 ## A site that isn't real
@@ -60,6 +60,20 @@ Then its namespace has to be its own: Dispatch and Helm refuse one that a real s
 `exercise: true`, so it can't reach real equipment. Dispatch marks its cases, and its pages begin with "Exercise:" and make no sound, but for the
 people in `taking_part`. Relay sends such a page only to the people it names, and never to `everyone`'s phones. Say it in `site.yaml` and not in
 the setups, so that no piece is missed. Anything unclear there is refused, since a site taken for real can ring real phones.
+
+## A historian of its own
+
+A second field often has its readings in a historian of its own, and a made-up site's should never be in the real sites' one. Write them there with the
+[`influxdb` bridge](../explanation/bridges.md#historian) of the site's own Relay, name it in
+[Sigint's file of historians](https://areed145.github.io/sigint/how-to/connect-data-sources/#a-historian-of-its-own-for-a-site), and say so in `site.yaml`:
+
+```yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}
+```
+
+Sigint reads each historian on its own, so one that is slow or away keeps only its own sites' alarms waiting. It refuses a name that its file doesn't have. At the
+hub, check that no route of the `influxdb` bridge matches the site: `ha.*.state.changed` takes no reading that comes as `scada.<site>.tag.changed`. To hear
+when that historian is away, have Relay [watch](../reference/configuration.md) Sigint's `/readyz?historian=exercise`.
 
 ## What each node needs first
 

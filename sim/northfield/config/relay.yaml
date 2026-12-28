@@ -1,4 +1,5 @@
-# The hub's Relay on the field's test setup. It has the pager, whose phones are the simulator's, and writes the historian.
+# The hub's Relay on the field's test setup. It has the pager, whose phones are the simulator's, and writes the readings of houses
+# to the historian, as the lake does. The field's go into one of its own, from its own Relay.
 deployment: sim
 site: ops
 service: relay
@@ -15,6 +16,7 @@ topology:
     control: {max_age: 30d}
     agents: {max_age: 7d}
     scada: {max_age: 1d}
+    ha: {max_age: 1d}
   site_buffer: {max_age: 14d}
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
@@ -24,11 +26,11 @@ http: {port: 8796}
 bridges:
   - name: historian
     type: influxdb
-    url: http://127.0.0.1:8886
+    url: http://127.0.0.1:8887
     org: home
     bucket: readings
     routes:
-      - {match: "scada.*.tag.changed", measurement: "{component}", ref: tag, value: value, unit: attributes.unit_of_measurement, quality: quality}
+      - {match: "ha.*.state.changed", measurement: "{component}", ref: entity_id, value: new_state.state, unit: new_state.attributes.unit_of_measurement, quality: quality}
   - name: pager
     type: notify
     channels:

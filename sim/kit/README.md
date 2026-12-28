@@ -78,7 +78,7 @@ A site is a folder. Copy `sim/toy`, and change these:
 | `upsets.yaml` | What goes wrong, and the answer key |
 | `crew.yaml` | The made-up people, how slow and how wrong they are, and what they do about a case, by its title |
 | `simulator.yaml` | Where the historian and the pieces are, the ports, and how much history to write |
-| `scenario.yaml` | The ports and the configuration files of the test setup |
+| `scenario.yaml` | The ports and the configuration files of the test setup. With `historian` under `sigint` in `site.yaml`, `node_historian` is a second one, which must stay empty |
 | `site.yaml`, `lattice/`, `register/`, `setup/`, `sigint/` | What the site adds to each piece, as `tools/onboard.py` reads it for a real one |
 | `config/` | Each piece's own configuration, on the test setup |
 

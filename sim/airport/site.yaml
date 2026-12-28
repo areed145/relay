@@ -5,4 +5,4 @@ taking_part: [ivy, joe, kai, lea, pat, ray, max, nia] # the made-up crew, whose 
 lattice: {namespace: airfield, ontology: lattice/airfield.yaml, register: register}
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
-sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}   # never the homes' one
