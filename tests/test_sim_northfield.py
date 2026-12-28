@@ -274,6 +274,20 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
     assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2"}
 
 
+def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_path: Path) -> None:
+    lean = tmp_path / "lean"
+    shutil.copytree(FIELD, lean, ignore=shutil.ignore_patterns("__pycache__"))
+    grow.without_seer(lean)
+    site = onboard.Site(lean)
+    assert not site.has("seer")
+    was, now = read("setup/dispatch.yaml"), yaml.safe_load((lean / "setup" / "dispatch.yaml").read_text())
+    steps = was["processes"]["field-alarm"]["steps"]
+    was["processes"]["field-alarm"]["steps"] = [s for s in steps if "agent" not in s]
+    assert now == was and len(steps) == 4
+    with pytest.raises(ValueError, match="site.yaml has no one line"):
+        grow.without_seer(lean)
+
+
 def test_a_field_is_made_of_whole_pads() -> None:
     for wells in (0, 32, 41):
         with pytest.raises(ValueError, match="in pads of 8"):
