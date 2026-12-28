@@ -272,6 +272,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | question | What a person or a task asks Seer. | Seer | | `data.question` | prompt, query |
 | answer | Seer's reply to a question, with the lessons and tool calls it drew on. | Seer | `Answer` | `agents.<site>.answer.given` | response, completion, recommendation |
 | lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
+| method | A calculation that Seer can run, such as a decline or a remaining life: tested code with a standard, a range and a refusal. | Seer | `Method`, `Result` | | formula, model, algorithm, skill |
+| knowledge | What is known about a thing or a kind of thing as it stands now, each statement with its evidence, drafted by Seer and approved by a person. Planned ([#599](https://github.com/areed145/relay/issues/599)). | Seer | | | wiki, notes, lesson (one event) |
 | recalled lesson | A lesson picked for an answer, with why it was picked and whether it applies here. | Seer | `RecalledLesson` | | match, hit |
 | provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
 | tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |

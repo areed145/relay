@@ -13,7 +13,8 @@ It was checked against Fuzer's code and docs as of December 17, 2026. By then Fu
 - **The middle is built.** Readings, alarms, cases, on call, handover, approvals and a register of things are in Ops OS already.
 - **One new piece, Dossier,** has what other systems and documents say: work orders, stock, permits and production volumes, and also drawings, datasheets,
   manuals and photos ([decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md)). A first version reads drawings, procedures and tables ([#587](https://github.com/areed145/relay/issues/587)). Most of the rest waits for more of it.
-- **Planning goes in Dispatch, engineering in Sigint and skills in Seer**, as proposed here. None needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
+- **Engineering calculations go in Seer,** as methods that a model may pick and never does itself ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)). The first four of 69 are written ([#514](https://github.com/areed145/relay/issues/514)).
+- **Planning goes in Dispatch and skills in Seer**, as proposed here. Neither needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
 - **What only an oilfield needs goes in a pack** ([#512](https://github.com/areed145/relay/issues/512)), outside the pieces' code. A piece gains something only when at least two projects need it.
 
 ```mermaid
@@ -21,11 +22,12 @@ flowchart LR
   EXT[SAP, Maximo, P6, permits,<br/>lab, production accounting] --> REC[Dossier<br/>what the sources say]
   DOC[Drawings, datasheets, maps,<br/>manuals, photos] --> REC
   REC -- tags, names, connections --> LAT[Lattice]
-  HIST[(Historian)] --> SIG[Sigint<br/>detection, engineering]
+  HIST[(Historian)] --> SIG[Sigint<br/>detection, forecasts]
   REC --> SIG & DIS[Dispatch<br/>cases, plan, routines]
   SIG -- alerts --> DIS
   LAT -.- SIG & DIS
-  REC -- text to cite --> SEER[Seer<br/>skills, advice]
+  REC -- text to cite, curves --> SEER[Seer<br/>methods, skills, advice]
+  SIG -- readings --> SEER
   SEER -- proposes --> DIS
   DIS -- approved changes --> EXT
   DIS --> CONN[Conn<br/>office and field]
@@ -55,8 +57,8 @@ A P&ID shows where the lines are:
 **Reading isn't reasoning.** Dossier reads a drawing from a drawing program without a model, and will need one only for scans. Reading happens once for each version of a file, is scored against an answer key, and is never told what it ought
 to find. Seer works on a question, with everything known. Its scope also rules out keeping a file.
 
-**Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method in
-Sigint, so an alarm and an answer use the same number, and the oil and gas skills come in the pack.
+**Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method, also
+in Seer. An alarm on a method's result will be Sigint's, from the same number ([#600](https://github.com/areed145/relay/issues/600)). The oil and gas skills and methods come in the pack.
 
 ## Every capability, and where it goes
 
@@ -90,10 +92,10 @@ Sigint, so an alarm and an answer use the same number, and the oil and gas skill
 | Work raised from a date or a record | Dispatch, and Sigint for a judgment | General | Missing | [#516](https://github.com/areed145/relay/issues/516) |
 | Detectors scored on known upsets, tuned from false alarms | Sigint | General | Labels are built; proposals aren't | [#515](https://github.com/areed145/relay/issues/515) |
 | An agent that watches for what rules miss | Sigint and Seer | General | Missing. Fuzer's got 1 of 3 right in its one test, so it stays off until it is measured | [#515](https://github.com/areed145/relay/issues/515) |
-| Methods with a standard, limits and refusals | Sigint, with the pack | Both | Missing | [#514](https://github.com/areed145/relay/issues/514) |
-| Production, losses, allocation, wells, reservoir, treating, costs, opportunities | The pack, in Sigint | Pack | Lost production and virtual tests | [#517](https://github.com/areed145/relay/issues/517) |
-| Reliability, repeat failures, spares | Sigint | General | Missing | [#518](https://github.com/areed145/relay/issues/518) |
-| Wall loss, pipeline inspection, leaks, vibration, maker's curves | The pack, in Sigint | Pack | Leak and emission estimates | [#518](https://github.com/areed145/relay/issues/518) |
+| Methods with a standard, limits and refusals | Seer, with the pack | Both | The register and four methods: a decline, a machine against its curve, a remaining life, a failure history | [#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601) |
+| Production, losses, allocation, wells, reservoir, treating, costs, opportunities | The pack, in Seer; Sigint for what it watches | Pack | Lost production and virtual tests, in Sigint | [#517](https://github.com/areed145/relay/issues/517) |
+| Reliability, repeat failures, spares | Seer | General | How often things fail, and whether they wear out | [#518](https://github.com/areed145/relay/issues/518) |
+| Wall loss, pipeline inspection, leaks, vibration, maker's curves | Seer, with the pack | Both | A machine against its curve and a remaining life; leak and emission estimates in Sigint | [#518](https://github.com/areed145/relay/issues/518) |
 
 ### Work
 
@@ -121,7 +123,7 @@ Sigint, so an alarm and an answer use the same number, and the oil and gas skill
 | A brief on each new case | Seer | General | Built, not tried with a real model | [#67](https://github.com/areed145/relay/issues/67), [#31](https://github.com/areed145/relay/issues/31) |
 | Asking questions about a thing or a case | Seer and Conn | General | Built | [#27](https://github.com/areed145/relay/issues/27) |
 | Eight disciplines of skills | Seer, with the pack | Both | Missing | [#533](https://github.com/areed145/relay/issues/533) |
-| Lessons | Seer | General | Built, written by people | [#28](https://github.com/areed145/relay/issues/28) |
+| Lessons, and what is known about a thing | Seer | General | Lessons are built, written by people | [#28](https://github.com/areed145/relay/issues/28), [#599](https://github.com/areed145/relay/issues/599) |
 | Test questions, versions and a score to pass | Seer | General | Missing | [#30](https://github.com/areed145/relay/issues/30), [#533](https://github.com/areed145/relay/issues/533) |
 | What an agent may do, its spending, what it couldn't tell | Seer, Helm and Dispatch | General | Scopes in part | [#80](https://github.com/areed145/relay/issues/80), [#74](https://github.com/areed145/relay/issues/74), [#533](https://github.com/areed145/relay/issues/533) |
 | Tools for outside agents | Each piece's MCP server | General | Built but for Lattice's | [#26](https://github.com/areed145/relay/issues/26) |

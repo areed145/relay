@@ -13,7 +13,7 @@ first piece whose question it answers.
 | **Sigint** (behavior) | What's normal, what changed, why, and what comes next | Understand | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
 | **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
-| **Seer** (reasoning) | Reasoning over the other pieces, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
+| **Seer** (reasoning) | Reasoning over the other pieces, the calculations it needs, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
 | **Dossier** (documents) | What documents and other systems say, and where they say it | Knowledge | Whether it is true, which thing is meant, or what to do about it | Dossier, not public yet ([decision 24](explanation/decisions/0024-the-eighth-piece-dossier.md)) |
 | **Conn** (console) | One screen over all of it | The person's window on every stage | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
@@ -260,6 +260,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Sigint | Lattice: what is upstream of each asset | Marks an alert that opens while something upstream is alerting: `consequence_of`, `root_entity` and `root_correlation` name the first alert in the chain. One alarm seen two ways, by a limit and by the site's control system, is `same_as` the first. An alert carries its `loss` when its record says what is lost while it stands. It still publishes every alert. |
 | Dispatch | `root_entity` on the alert; Lattice: what is downstream of the case | With `group_by: data.root_entity`, puts the knock-on in its root's open case with no page of its own unless it is more urgent than the case, and lists what the case affects. One that is `same_as` another joins that one's case. With `settle`, one that comes just after that case closed opens a case only if it lasts. Adds up the `loss` of the case's open alerts |
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too, and was by the time this case began |
+| Seer | Sigint: `GET /ops/history`, for the tags a [method](explanation/decisions/0025-seer-holds-the-methods.md) is given | Works out a decline, a remaining life or how far a machine is off its curve, when asked |
 | Conn | Dispatch: the case's `alerts`, `impact` and `loss`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer. Lists cases by priority, and those of one priority by [what they are losing](explanation/decisions/0021-what-is-lost-orders-one-priority.md) |
 
 A control system's own alarm takes the same path, as a tag that is true while it stands: Relay reads it, the historian keeps it, and Sigint makes the
