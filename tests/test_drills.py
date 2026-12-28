@@ -349,7 +349,7 @@ async def test_a_home_assistant_that_is_starting_is_not_read() -> None:
         await ws.send(json.dumps({"type": "auth_ok"}))
         async for text in ws:
             ask = json.loads(text)
-            result = {"state": state} if ask["type"] == "get_config" else []
+            result = {"state": state, "latitude": 12.5, "longitude": -34.5} if ask["type"] == "get_config" else []
             await ws.send(json.dumps({"id": ask["id"], "success": True, "result": result}))
 
     async with websockets.serve(answer, "127.0.0.1", 0) as server:
@@ -357,7 +357,26 @@ async def test_a_home_assistant_that_is_starting_is_not_read() -> None:
         with pytest.raises(ha.NotLoaded, match="STARTING"):
             await ha.fetch(url, "t")
         state = "RUNNING"
-        assert set(await ha.fetch(url, "t")) == set(ha.REGISTRIES)
+        reg, at = await ha.fetch(url, "t")
+    assert set(reg) == set(ha.REGISTRIES) and at == {"latitude": 12.5, "longitude": -34.5}
+    [site] = ha.records("lake", reg, at=at)["records"]
+    assert site["attributes"] == at
+    assert ha.place({"latitude": 0, "longitude": 0}) == ha.place({"latitude": 12.5}) == ha.place({}) == {}, "nobody has set it"
+
+
+def test_a_saved_folder_doesnt_say_where_the_house_is(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ha = _loader()
+
+    async def fetch(url: str, token: str) -> Any:
+        at = {"latitude": 12.5, "longitude": -34.5}
+        zone = {"entity_id": "zone.home", "state": "1", "attributes": {"friendly_name": "Home", **at}}
+        return dict.fromkeys(ha.REGISTRIES, []) | {"states": [zone]}, at
+
+    monkeypatch.setattr(ha, "fetch", fetch)
+    monkeypatch.setenv("HA_TOKEN", "t")
+    assert ha.main(["--house", "lake", "--ha", "ws://ha", "--save", str(tmp_path)]) == 0
+    assert {p.stem for p in tmp_path.iterdir()} == set(ha.REGISTRIES)
+    assert not any("12.5" in p.read_text() for p in tmp_path.iterdir())
 
 
 def _field_loader():  # type: ignore[no-untyped-def]

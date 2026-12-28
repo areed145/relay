@@ -22,6 +22,9 @@ change; it is a full set, so a device removed from HA retires in Lattice.
 Every key and identifier is qualified with the house (``lake/sensor.chest_freezer_temperature``), so the two
 houses never mix. The ontology is ``drill/freezer/lattice/home.yaml``; ``--ontology`` creates the namespace with it first.
 
+The house itself gets the latitude and longitude that Home Assistant has for it, for Conn's map. They go to Lattice and nowhere
+else: ``--save`` leaves them out, so that a saved folder doesn't say where someone lives.
+
 A read that fails changes nothing in Lattice, and neither does one that comes back with too little: Home Assistant still
 starting, every device or area of a kind gone, or a fifth of the records. ``--force`` loads the last two when they are true.
 
@@ -54,15 +57,26 @@ READ_TIMEOUT = 120  # seconds for all of it: a Home Assistant that takes the con
 MIN_RATIO = 0.8  # Lattice refuses a load with less than this share of the records the source has there
 
 
+Registries = dict[str, list[dict[str, Any]]]
+
+
 class NotLoaded(Exception):
     """Nothing was sent to Lattice, and why."""
 
 
-async def fetch(url: str, token: str) -> dict[str, list[dict[str, Any]]]:
-    """The four registries and the states, from Home Assistant's WebSocket API."""
+def place(config: dict[str, Any]) -> dict[str, float]:
+    """Where Home Assistant says the house is. Empty when it doesn't, or when nobody has set it: that is 0, 0."""
+    at = {k: config.get(k) for k in ("latitude", "longitude")}
+    said = {k: float(v) for k, v in at.items() if isinstance(v, int | float)}
+    return said if len(said) == 2 and any(said.values()) else {}
+
+
+async def fetch(url: str, token: str) -> tuple[Registries, dict[str, float]]:
+    """The four registries and the states, from Home Assistant's WebSocket API, and the house's place."""
     import websockets
 
-    out: dict[str, list[dict[str, Any]]] = {}
+    out: Registries = {}
+    at: dict[str, float] = {}
     async with asyncio.timeout(READ_TIMEOUT), websockets.connect(url, max_size=64 * 2**20) as ws:
         hello = json.loads(await ws.recv())
         if hello.get("type") != "auth_required":
@@ -83,7 +97,9 @@ async def fetch(url: str, token: str) -> dict[str, list[dict[str, Any]]]:
                 out[name] = msg["result"]
             elif (state := msg["result"].get("state", "RUNNING")) != "RUNNING":  # its entities aren't all there yet
                 raise NotLoaded(f"Home Assistant is {state}, not RUNNING")
-    return out
+            else:
+                at = place(msg["result"])
+    return out, at
 
 
 def read_dir(path: str | Path) -> dict[str, list[dict[str, Any]]]:
@@ -92,7 +108,7 @@ def read_dir(path: str | Path) -> dict[str, list[dict[str, Any]]]:
     return {name: json.loads((p / f"{name}.json").read_text()) if (p / f"{name}.json").exists() else [] for name in REGISTRIES}
 
 
-def records(house: str, reg: dict[str, list[dict[str, Any]]], label: str | None = None) -> dict[str, Any]:
+def records(house: str, reg: Registries, label: str | None = None, at: dict[str, float] | None = None) -> dict[str, Any]:
     """One Lattice source (``ha_<house>``) with every floor, area, device and entity, and how they connect."""
     src = f"ha_{house}"
     recs: list[dict[str, Any]] = []
@@ -104,7 +120,8 @@ def records(house: str, reg: dict[str, list[dict[str, Any]]], label: str | None 
     def rel(rtype: str, a: str, b: str) -> None:
         rels.append({"type": rtype, "from": ref(a), "to": ref(b)})
 
-    recs.append({"key": "site", "kind": "site", "name": label or house.title(), "identifiers": {"ha_site": house}})
+    site = {"key": "site", "kind": "site", "name": label or house.title(), "identifiers": {"ha_site": house}}
+    recs.append(site | ({"attributes": at} if at else {}))
     for f in reg.get("floor_registry", []):
         key = f"floor/{f['floor_id']}"
         recs.append(
@@ -353,12 +370,15 @@ def main(argv: list[str] | None = None) -> int:
         p.error("set HA_TOKEN to a long-lived access token")
 
     def read() -> list[dict[str, Any]]:
-        reg = asyncio.run(fetch(a.ha, token)) if a.ha else read_dir(a.from_dir)
+        reg, at = asyncio.run(fetch(a.ha, token)) if a.ha else (read_dir(a.from_dir), {})
         if a.save:
             Path(a.save).mkdir(parents=True, exist_ok=True)
             for name, rows in reg.items():
+                if name == "states":  # Home Assistant's home zone and trackers say where the house is too
+                    hide = ("latitude", "longitude")
+                    rows = [s | {"attributes": {k: v for k, v in (s.get("attributes") or {}).items() if k not in hide}} for s in rows]
                 (Path(a.save) / f"{name}.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
-        return [records(a.house, reg, a.label)]
+        return [records(a.house, reg, a.label, at)]
 
     if a.lattice or a.every:
         return run(p, a, read)
