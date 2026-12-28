@@ -59,8 +59,9 @@ SETTLES = 15 * 60  # how long after all is well an upset is still watched
 
 
 def settings(folder: Path) -> dict[str, Any]:
+    """``simulator.yaml``, with ``${VAR}`` and ``${VAR:-default}`` from the environment, as Relay's own files have them."""
     text = (folder / "simulator.yaml").read_text()
-    got: dict[str, Any] = yaml.safe_load(re.sub(r"\$\{(\w+)\}", lambda m: os.environ.get(m[1], ""), text))
+    got: dict[str, Any] = yaml.safe_load(re.sub(r"\$\{(\w+)(?::-([^}]*))?\}", lambda m: os.environ.get(m[1]) or m[2] or "", text))
     return got
 
 

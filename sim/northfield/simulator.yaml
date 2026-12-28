@@ -1,16 +1,17 @@
-# Where the simulator finds things, on the test setup of sim/kit/stand.py.
+# Where the simulator finds things: on the test setup of sim/kit/stand.py, or wherever the environment says (deploy/sims).
 site: northfield
 namespace: field
 history: 30d
 ports: {opcua: 8831, door: 8830}
+host: "${SIM_HOST:-127.0.0.1}"    # who can reach the door: Helm with its orders, and the pager
 token: "${SIM_TOKEN}"
-historian: {url: "http://127.0.0.1:8886", org: home, bucket: readings}
+historian: {url: "${HISTORIAN_URL:-http://127.0.0.1:8886}", org: home, bucket: readings, token: "${HISTORIAN_TOKEN:-}"}
 pieces:
-  conn: http://127.0.0.1:8810
-  dispatch: http://127.0.0.1:8800
-  helm: http://127.0.0.1:8802
-  lattice: http://127.0.0.1:8795
-tokens: {helm: "${HELM_TOKEN}"}
+  conn: "${CONN_URL:-http://127.0.0.1:8810}"
+  dispatch: "${DISPATCH_URL:-http://127.0.0.1:8800}"
+  helm: "${HELM_URL:-http://127.0.0.1:8802}"
+  lattice: "${LATTICE_URL:-http://127.0.0.1:8795}"
+tokens: {helm: "${HELM_TOKEN}", dispatch: "${DISPATCH_TOKEN:-}"}    # each of them may only read
 people:   # what each of the crew comes to Conn with, since people sign in there
   nia: "${CREW_NIA}"
   ned: "${CREW_NED}"

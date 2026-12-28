@@ -29,8 +29,8 @@ class SimControl:
     def __init__(
         self, name: str, url: str, lattice: str, namespace: str, site: str, token: str = "", lattice_token: str = ""
     ) -> None:
-        self.name, self.url, self.site = name, url.rstrip("/"), site
-        self.entities = f"{lattice.rstrip('/')}/api/ns/{namespace}/entities"
+        self.name, self.url, self.site = name, _env(url).rstrip("/"), site
+        self.entities = f"{_env(lattice).rstrip('/')}/api/ns/{namespace}/entities"
         self.token, self.lattice_token = _env(token), _env(lattice_token)
 
     async def _call(self, method: str, url: str, token: str, **kw: Any) -> Any:

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The simulators can run for good beside the homes (#464): `deploy/sims` has their machine, the script that makes their keys and the one that adds both sites
+  to the hub's own files, and [Run the simulators beside the homes](docs/how-to/run-the-simulators.md) has the steps, rehearsed in containers with a real InfluxDB.
+  In `simulator.yaml` and in a site's Relay, addresses come from the environment, `${NAME:-default}`. An approval page links to its command.
 - A synthetic site's score leaves out what other projects on its node do meanwhile (#498): a house's case or command counts only when
   the site's crew had a hand in it.
 - Made-up people work where real ones sign in (#492), and do nothing to what is real (#493). Each of a synthetic site's crew has a token of their own at Conn and Helm

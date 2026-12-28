@@ -1,0 +1,3 @@
+# The synthetic sites' historian, for the hub's Sigint (SIGINT_HISTORIANS). Each site's setup says its readings are there.
+historians:
+  exercise: {url: "influx+${SIMS_URL}:8086?org=home&bucket=readings", token_env: SIMS_INFLUX_TOKEN}
