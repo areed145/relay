@@ -1,7 +1,7 @@
 """Draws the airport's one-line diagram, and writes its deicing instruction: ``python make.py``.
 
-It needs what the field's does (sim/northfield/documents/make.py). The other procedure is a Markdown file and the list of spares a CSV file,
-both kept as they are.
+It needs what the field's does (sim/northfield/documents/make.py). The other procedure is a Markdown file and
+the list of spares a CSV file, both kept as they are.
 
 What is on it agrees with ``register/``, but for what a real drawing gets wrong or knows better. One concourse and the bag lines
 are written as people say them, and the tie between the feeders, which can feed concourse A from B, is on no register.
