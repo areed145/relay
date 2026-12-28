@@ -1,4 +1,4 @@
-"""Write the field's register at any size: ``register/elements.csv`` and ``attributes.csv``.
+"""Write the field's register at any size: ``elements.csv``, ``attributes.csv`` and ``places.geojson`` in ``register/``.
 
     python sim/northfield/grow.py --wells 40                         # as it is in the repo
     python sim/northfield/grow.py --wells 200 --to /srv/northfield   # a copy of this folder, with a larger field in it
@@ -15,22 +15,32 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import shutil
 import zlib
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
+ORIGIN = (-103.6, 31.8)  # where the field's corner is said to be: open desert in west Texas. Nothing of it is there
 APART = (9000, 6000)  # meters from one block of pads to the next, on the field's map
 # Where things are in a block, in meters from its corner: made up, as the field is
 PADS = ((700, 4300), (500, 2900), (4700, 3900), (3700, 700), (7300, 500))
 SIDES = {"NORTH": {"station": (2500, 3500), "tower": (3200, 4800)}, "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100)}}
 PAD, BLOCK = 8, 5  # wells on a pad, and pads in a block
-COLUMNS = (
-    "element kind parent compressed_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route at"
-)
+COLUMNS = "element kind parent compressed_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route"
 Rows = list[dict[str, str]]
+
+
+def geometry(at: str) -> dict[str, Any]:
+    """A place in meters from the field's corner, as GeoJSON: one point, or an area's outline."""
+    degree = math.radians(1) * 6_371_000
+    lon, lat = ORIGIN
+    across = degree * math.cos(math.radians(lat))
+    ring = [[round(lon + float(x) / across, 6), round(lat + float(y) / degree, 6)] for x, y in (p.split() for p in at.split(","))]
+    return {"type": "Polygon", "coordinates": [ring]} if len(ring) > 1 else {"type": "Point", "coordinates": ring[0]}
 
 
 def outline(x: int, y: int, wide: int, high: int) -> str:
@@ -137,9 +147,15 @@ def write(folder: Path, wells: int) -> None:
         ("attributes", ["element", "attribute", "tag", "unit", "own"], readings),
     ):
         with (folder / f"{name}.csv").open("w", newline="") as f:
-            out = csv.DictWriter(f, columns, restval="", lineterminator="\n")
+            out = csv.DictWriter(f, columns, restval="", extrasaction="ignore", lineterminator="\n")
             out.writeheader()
             out.writerows(rows)
+    shapes = [
+        json.dumps({"type": "Feature", "properties": {"element": t["element"]}, "geometry": geometry(t["at"])})
+        for t in things
+        if t.get("at")
+    ]
+    (folder / "places.geojson").write_text('{"type": "FeatureCollection", "features": [\n' + ",\n".join(shapes) + "\n]}\n")
 
 
 def without_seer(site: Path) -> None:

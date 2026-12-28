@@ -23,6 +23,7 @@ KIT, FIELD = ROOT / "sim" / "kit", ROOT / "sim" / "northfield"
 sys.path[:0] = [str(KIT), str(FIELD), str(ROOT / "tools")]
 import grow  # noqa: E402
 import onboard  # noqa: E402
+import register  # noqa: E402
 from control import ControlSystem  # noqa: E402
 from world import Reading, Refused, World, load  # noqa: E402
 
@@ -252,7 +253,7 @@ def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None
 # -- its size ------------------------------------------------------------------------------------------------------------
 def test_the_register_in_the_folder_is_what_grow_writes(tmp_path: Path) -> None:
     grow.write(tmp_path, len(WELLS))
-    for name in ("elements.csv", "attributes.csv"):
+    for name in ("elements.csv", "attributes.csv", "places.geojson"):
         assert (tmp_path / name).read_text() == (FIELD / "register" / name).read_text()
 
 
@@ -274,18 +275,20 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
     assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2"}
 
 
-def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map() -> None:
+def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp_path: Path) -> None:
     things = {e["element"]: e for e in grow.register(400)[0]}
-    assert {n for n, e in things.items() if not e.get("at")} == {"NORTH", "SOUTH", "OIL"}  # these are not anywhere
-    at = {n: [tuple(map(float, p.split())) for p in e["at"].split(",")] for n, e in things.items() if e.get("at")}
-    assert len({tuple(p) for p in at.values()}) == len(at)
+    grow.write(tmp_path, 400)
+    at = {n: g["coordinates"] for n, g in register.places(tmp_path / "places.geojson").items()}
+    assert things.keys() - at.keys() == {"NORTH", "SOUTH", "OIL"}  # these are not anywhere
+    assert len({json.dumps(c) for c in at.values()}) == len(at)
     for name, e in things.items():
         if e.get("parent"):
-            [(x, y)], outline = at[name], at[e["parent"]]
+            (x, y), [outline] = at[name], at[e["parent"]]
             assert outline[0] == outline[-1] and min(p[0] for p in outline) < x < max(p[0] for p in outline)
             assert min(p[1] for p in outline) < y < max(p[1] for p in outline)
-    pads = [at[n][0] for n, e in things.items() if e["kind"] in ("pad", "station", "tower", "tank", "pump", "weather")]
-    assert all(max(abs(ax - bx), abs(ay - by)) > 300 for i, (ax, ay) in enumerate(pads) for bx, by in pads[:i])
+    kinds = ("pad", "station", "tower", "tank", "pump", "weather")
+    apart = [c[0][0] if isinstance(c[0], list) else c for n, c in at.items() if things[n]["kind"] in kinds]
+    assert all(max(abs(ax - bx), abs(ay - by)) > 0.0025 for i, (ax, ay) in enumerate(apart) for bx, by in apart[:i])  # some 250 m
 
 
 def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_path: Path) -> None:

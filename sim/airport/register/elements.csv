@@ -1,27 +1,27 @@
-element,kind,parent,serves,powered_by,loaded_by,departs_from,deiced_from,worked_on,weather_at,at,description
-RWY-28R,runway,,,,,,,,,"200 2350, 3700 1950",Runway 28 right
-RWY-28L,runway,,,,,,,,,"200 550, 3700 150",Runway 28 left
-LOC-28R,navaid,,RWY-28R,,,,,,,60 2370,ILS 28R localizer
-GS-28R,navaid,,RWY-28R,,,,,,,3300 2170,ILS 28R glide slope
-CCR-28R,lighting,,RWY-28R,,,,,,,2300 2290,Runway 28R edge lights regulator
-LOC-28L,navaid,,RWY-28L,,,,,,,60 570,ILS 28L localizer
-GS-28L,navaid,,RWY-28L,,,,,,,3200 380,ILS 28L glide slope
-CCR-28L,lighting,,RWY-28L,,,,,,,500 300,Runway 28L edge lights regulator
-PWR-A,supply,,,,,,,,,330 1500,Feeder of concourse A with a standby
-BAG-1,bag_line,,,,,,,,,1330 960,Bag line of concourse A
-PWR-B,supply,,,,,,,,,3250 1500,Feeder of concourse B with a standby
-BAG-2,bag_line,,,,,,,,,2400 960,Bag line of concourse B
-DEICE,tank,,,,,,,,,330 1150,Deicing fluid
-WX,weather,,,,,,,,,3300 900,Weather station with lightning detection
-RAMP,ramp,,,,,,,,WX,"700 820, 3000 820, 3000 1800, 700 1800, 700 820",Where aircraft are loaded
-FEED,feed,,,,,,,,,330 1800,Flight times from the airlines
-CON-A,concourse,,,PWR-A,BAG-1,RWY-28R;RWY-28L,DEICE,RAMP,WX,"900 1080, 1680 1080, 1680 1500, 900 1500, 900 1080",Concourse A
-A1,gate,CON-A,,,,,,,,1010 1380,Gate A1
-A2,gate,CON-A,,,,,,,,1410 1380,Gate A2
-A3,gate,CON-A,,,,,,,,1010 1200,Gate A3
-A4,gate,CON-A,,,,,,,,1410 1200,Gate A4
-CON-B,concourse,,,PWR-B,BAG-2,RWY-28R;RWY-28L,DEICE,RAMP,WX,"2000 1080, 2780 1080, 2780 1500, 2000 1500, 2000 1080",Concourse B
-B1,gate,CON-B,,,,,,,,2110 1380,Gate B1
-B2,gate,CON-B,,,,,,,,2510 1380,Gate B2
-B3,gate,CON-B,,,,,,,,2110 1200,Gate B3
-B4,gate,CON-B,,,,,,,,2510 1200,Gate B4
+element,kind,parent,serves,powered_by,loaded_by,departs_from,deiced_from,worked_on,weather_at,description
+RWY-28R,runway,,,,,,,,,Runway 28 right
+RWY-28L,runway,,,,,,,,,Runway 28 left
+LOC-28R,navaid,,RWY-28R,,,,,,,ILS 28R localizer
+GS-28R,navaid,,RWY-28R,,,,,,,ILS 28R glide slope
+CCR-28R,lighting,,RWY-28R,,,,,,,Runway 28R edge lights regulator
+LOC-28L,navaid,,RWY-28L,,,,,,,ILS 28L localizer
+GS-28L,navaid,,RWY-28L,,,,,,,ILS 28L glide slope
+CCR-28L,lighting,,RWY-28L,,,,,,,Runway 28L edge lights regulator
+PWR-A,supply,,,,,,,,,Feeder of concourse A with a standby
+BAG-1,bag_line,,,,,,,,,Bag line of concourse A
+PWR-B,supply,,,,,,,,,Feeder of concourse B with a standby
+BAG-2,bag_line,,,,,,,,,Bag line of concourse B
+DEICE,tank,,,,,,,,,Deicing fluid
+WX,weather,,,,,,,,,Weather station with lightning detection
+RAMP,ramp,,,,,,,,WX,Where aircraft are loaded
+FEED,feed,,,,,,,,,Flight times from the airlines
+CON-A,concourse,,,PWR-A,BAG-1,RWY-28R;RWY-28L,DEICE,RAMP,WX,Concourse A
+A1,gate,CON-A,,,,,,,,Gate A1
+A2,gate,CON-A,,,,,,,,Gate A2
+A3,gate,CON-A,,,,,,,,Gate A3
+A4,gate,CON-A,,,,,,,,Gate A4
+CON-B,concourse,,,PWR-B,BAG-2,RWY-28R;RWY-28L,DEICE,RAMP,WX,Concourse B
+B1,gate,CON-B,,,,,,,,Gate B1
+B2,gate,CON-B,,,,,,,,Gate B2
+B3,gate,CON-B,,,,,,,,Gate B3
+B4,gate,CON-B,,,,,,,,Gate B4

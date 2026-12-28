@@ -1,0 +1,6 @@
+{"type": "FeatureCollection", "features": [
+{"type": "Feature", "properties": {"name": "Taxiway A", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.047951, 28.621134], [-96.047951, 28.619534], [-96.012101, 28.615937], [-96.012101, 28.617537]]}},
+{"type": "Feature", "properties": {"name": "Taxiway A1", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.03105, 28.617838], [-96.03105, 28.611781]]}},
+{"type": "Feature", "properties": {"name": "Taxiway B", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.047951, 28.604946], [-96.047951, 28.606546], [-96.012101, 28.602949], [-96.012101, 28.601349]]}},
+{"type": "Feature", "properties": {"name": "Taxiway B1", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.03105, 28.60485], [-96.03105, 28.611781]]}}
+]}

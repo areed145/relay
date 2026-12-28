@@ -101,8 +101,10 @@ Conn shows where things are with what they last said: it reads each hierarchy fr
 /api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
 readings, Relay still doesn't know what is in which room, and Conn keeps neither.
 
-Conn draws a map of each site: where things are from Lattice (`GET /api/ns/<ns>/maps`), the open cases with their next step from Dispatch, what is
-alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold from Helm. It uses no map service, so nobody outside learns where a site is.
+Conn draws a map of each site: where things are from Lattice (`GET /api/ns/<ns>/map`, GeoJSON in longitude and latitude), the open cases with their next step from Dispatch, what is
+alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold from Helm. Dossier will read map files,
+GeoJSON and shapefiles, and serve what in them isn't a thing, such as roads ([#586](https://github.com/areed145/relay/issues/586)). A background from a map service shows that
+service which area is looked at, so Conn asks one only for the projects its config names, and for none by default.
 
 Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
 person or an agent, is typed: named parameters, who may, the checks that must pass, its side effects and a log entry
