@@ -274,6 +274,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The home's alarm texts no longer write out a limit that is set elsewhere (#569): "The kitchen is too cold", not "below 60 °F". The page gives the reading
   and the limit as it is set.
+- At the synthetic sites, the page to approve a command no longer rings whoever asked for it (#561). Their approval rules leave that person out
+  (`not_to`), and somebody who has the role is asked, on shift or off. A power dip at the toy site had left its pumps off for good. The sites
+  need Dispatch with its #146 and Helm with its #99.
 - The weekly exercise no longer raises an alarm about planned work that ended days ago (#548). The test setup's historian shows the days
   between two upsets all at once, when the last of them is in, so Sigint can't read them half written.
 - The weekly exercise no longer fails because a made-up person got a case wrong on purpose (#545). The first step and the commands that
