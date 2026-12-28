@@ -21,3 +21,6 @@ people:   # what each of the crew comes to Conn with, since people sign in there
   ray: "${CREW_RAY}"
   max: "${CREW_MAX}"
   mia: "${CREW_MIA}"
+sensors:  # what sees the aircraft. Relay reads them as it would read real ones (config/relay-leaf.yaml)
+  adsb: {at: [-96.0165, 28.6162], range: 150}                                                    # at this door, /adsb/data/aircraft.json
+  radar: {at: [-96.0506, 28.6118], range: 60, turn: 5s, to: "127.0.0.1:8932", source: 1/2}

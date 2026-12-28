@@ -15,6 +15,8 @@ DEICE,tank,,,,,,,,,Deicing fluid
 WX,weather,,,,,,,,,Weather station with lightning detection
 RAMP,ramp,,,,,,,,WX,Where aircraft are loaded
 FEED,feed,,,,,,,,,Flight times from the airlines
+ADSB,sensor,,,,,,,,,ADS-B receiver
+RADAR,sensor,,,,,,,,,Approach radar
 CON-A,concourse,,,PWR-A,BAG-1,RWY-28R;RWY-28L,DEICE,RAMP,WX,Concourse A
 A1,gate,CON-A,,,,,,,,Gate A1
 A2,gate,CON-A,,,,,,,,Gate A2

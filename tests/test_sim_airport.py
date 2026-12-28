@@ -4,6 +4,7 @@ its folder fits together. The whole of it, with every piece, is run by ``sim/kit
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from datetime import UTC, datetime
@@ -14,10 +15,13 @@ from typing import Any
 import pytest
 import yaml
 
+from relay.bridges.asterix import records
+
 ROOT = Path(__file__).resolve().parents[1]
 AIRPORT = ROOT / "sim" / "airport"
 sys.path[:0] = [str(ROOT / "sim" / "kit"), str(ROOT / "tools")]
 import onboard  # noqa: E402
+from sensors import Radar, aircraft_json, away  # noqa: E402
 from world import Refused, World, load  # noqa: E402
 
 HOUR, DAY = 3600, 86400
@@ -252,3 +256,94 @@ def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None
         hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))
         assert set(hosts) <= {"127.0.0.1"}, (file, hosts)
     assert {a["type"] for a in read("config/helm.yaml")["adapters"].values()} == {"sim_control"}
+
+
+# -- the aircraft ----------------------------------------------------------------------------------------------------------
+def hops(w: World, hours: float) -> list[float]:
+    """How fast each aircraft went between two moments ten seconds apart, in knots."""
+    out, was = [], dict[str, Any]()
+    for at, _ in w.until(w.at + hours * HOUR):
+        for t in range(int(at), int(at) + 60, 10):
+            now = {c.address: c for c in w.moving(t)}
+            out += [away((was[a].lon, was[a].lat), c.lon, c.lat)[0] * 360 for a, c in now.items() if a in was]
+            was = now
+    return out
+
+
+def own(w: World, way: str) -> list[Any]:
+    return [m for m in w.state["moves"] if m["way"] == way]
+
+
+def test_aircraft_fly_all_day_and_none_jumps() -> None:
+    w = world()
+    speeds = hops(w, 24)
+    assert len(speeds) > 20000 and max(speeds) < 520
+    assert all(c.address.startswith("f8") for c in w.moving(w.at))  # no country's do
+
+
+def test_each_flight_has_an_aircraft_that_comes_before_it_and_goes_after_it() -> None:
+    w, came, went = world(4), set(), set()
+    for _ in w.until(START + 23 * HOUR):
+        came |= {m["flight"] for m in own(w, "in")}
+        went |= {m["flight"] for m in own(w, "out")}
+    assert went and went <= came and len(went) == 77  # all that the day has
+
+
+def test_a_storm_holds_arrivals_until_they_go_elsewhere() -> None:
+    w = world(9)
+    w.go_wrong("storm", "WX", minutes=120)
+    landed = {m["flight"] for m in own(w, "in") if m["at"] > 11}  # on their final already
+    levels, left = set(), False
+    for _ in w.until(w.at + 2 * HOUR - 60):
+        assert {m["flight"] for m in own(w, "in") if m["at"] > 11} <= landed
+        levels |= {m["level"] for m in own(w, "in") if m.get("held")}
+        left = left or bool(own(w, "elsewhere"))
+    assert levels and left
+    assert max(hops(w, 2)) < 520
+
+
+def test_nobody_uses_a_runway_with_an_aircraft_stuck_on_it() -> None:
+    w = world(9)
+    w.go_wrong("disabled_aircraft", "RWY-28R")
+    [it] = [c for c in w.moving(w.at) if c.on_ground and c.speed_kt == 0 and abs(c.lat - 28.6195) < 0.001]
+    list(w.until(w.at + 10 * 60))  # whoever was on it has gone
+    for at, _ in w.until(w.at + 2 * HOUR):
+        assert it.address in {c.address for c in w.moving(at)}
+        assert all(m["runway"] == "28L" for m in w.state["moves"] if 12 <= m["at"] < 18 and m["way"] == "in")
+    w.hand("tow", "RWY-28R")
+    assert it.address not in {c.address for c in w.moving(w.at)}
+
+
+def test_a_world_kept_before_there_were_aircraft_goes_on() -> None:
+    w = world(9)
+    kept = w.kept()
+    del kept["state"]["moves"], kept["state"]["used"]
+    for g in kept["state"]["gates"].values():
+        g.pop("came", None)
+    again = load(AIRPORT)("1", START)
+    again.restore(json.loads(json.dumps(kept)))
+    list(again.until(again.at + 3 * HOUR))
+    assert again.state["moves"] and again.moving(again.at)
+
+
+def test_the_two_sensors_see_what_a_real_one_would() -> None:
+    """Each has some that the other hasn't: the receiver those on the ground, the radar those that don't say where they are."""
+    w, cfg = world(10), read("simulator.yaml")["sensors"]
+    heard, echoes, silent = set(), 0, 0
+    for at, _ in w.until(w.at + 6 * HOUR):
+        air = aircraft_json(w, cfg["adsb"], at)["aircraft"]
+        heard |= {a["alt_baro"] == "ground" for a in air if "lat" in a}
+        silent += sum("lat" not in a for a in air)
+        dish = Radar(w, tuple(cfg["radar"]["at"]), cfg["radar"]["range"])
+        said = [r for d in dish.scan(at) for c, r in records(d) if c == 48]
+        echoes += sum("220" not in r for r in said)
+    assert heard == {True, False} and silent and echoes
+
+
+def test_the_sensors_stand_where_the_register_and_the_relay_have_them() -> None:
+    places = {f["properties"]["element"]: f["geometry"]["coordinates"] for f in read("register/places.geojson")["features"]}
+    cfg, bridges = read("simulator.yaml"), {b["name"]: b for b in read("config/relay-leaf.yaml")["bridges"]}
+    radar, sensors = bridges["harbor-radar"], cfg["sensors"]
+    assert (radar["at"], radar["listen"], radar["source"]) == tuple(sensors["radar"][k] for k in ("at", "to", "source"))
+    assert places["RADAR"] == radar["at"] and places["ADSB"] == sensors["adsb"]["at"]
+    assert f":{cfg['ports']['door']}/adsb/" in bridges["harbor-adsb"]["url"]
