@@ -167,6 +167,28 @@ def test_the_stand_in_answers_what_was_written_as_influxdb_does() -> None:
     assert api.get("/health").json()["readings"] == 8
 
 
+def test_what_is_written_in_several_goes_shows_all_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """relay#548: Sigint read while a week was being written, and took a stop in the middle of it for how things are."""
+    app, seen = historian.app(), []
+
+    class Client(TestClient):
+        def __init__(self, base_url: str, headers: dict[str, str], timeout: float) -> None:
+            super().__init__(app, headers=headers)
+
+        def post(self, *args: Any, **kwargs: Any) -> Any:
+            answer = super().post(*args, **kwargs)
+            seen.append(TestClient(app).get("/health").json()["readings"])
+            return answer
+
+    monkeypatch.setattr(historian.httpx, "Client", Client)
+    monkeypatch.setattr(historian, "BATCH", 3)
+    rows = [(START + 60 * i, {"W-1.running": i != 2}) for i in range(6)]
+    assert historian.write("http://h", "toyfield", {}, rows, "home", "readings") == 6
+    assert seen == [0, 6]  # and nothing is left waiting when the last go is a full one
+    assert historian.write("http://h", "toyfield", {}, [(START + 600, {"W-1.running": True})], "home", "readings") == 1
+    assert seen == [0, 6, 7]
+
+
 # -- the control system ----------------------------------------------------------------------------------------------------
 def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
     w, phones = world(), control.Phones()

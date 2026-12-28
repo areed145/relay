@@ -260,6 +260,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The weekly exercise no longer raises an alarm about planned work that ended days ago (#548). The test setup's historian shows the days
+  between two upsets all at once, when the last of them is in, so Sigint can't read them half written.
 - The weekly exercise no longer fails because a made-up person got a case wrong on purpose (#545). The first step and the commands that
   follow from such a slip are marked `!` in the score. What the slip doesn't explain still fails it.
 - The simulators no longer stop when a made-up person takes a case for something it can't be (#544), such as a tank for a jammed belt. A
