@@ -14,7 +14,8 @@ another.
    take the house's case or turn on its light. Adam can do both, and take a case at the airport too.
 5. ana's command at the airport is pending under the airport's policy, and nobody of the oilfield's or the house's may approve it.
    The oilfield's crew works its case from the page to the approval, each with their own token.
-6. The oilfield's alarm clears and it is taken away. The house and the airport are as they were, and the house's next
+6. Every piece lists the three projects, and each alert, case, command and answer is in exactly one.
+7. The oilfield's alarm clears and it is taken away. The house and the airport are as they were, and the house's next
    alarm rings Adam.
 
 Exit 0 when every step passed.
@@ -219,7 +220,40 @@ def drill(s: Stack) -> int:
     assert (done := s.settled(cmd["id"]))["state"] == "succeeded", done
     step("jo took the case and asked, and sam approved, each with their own token")
 
-    # -- 6. one is taken away ------------------------------------------------------------------------------------------
+    # -- 6. one project at a time --------------------------------------------------------------------------------------
+    section("One project at a time")
+    named = {"home": light}
+    for ns, ref in (("field", "af_element=northfield/GLC-C"), ("airfield", "element=harbor/GS-28R")):
+        found = http.get(f"{s.url('lattice')}/api/ns/{ns}/lookup", params={"ref": ref}).json()
+        named[ns] = found["entities"][0]
+    for project, thing in named.items():
+        body = {"question": f"What is it, at {project}?", "entities": [thing]}
+        http.post(f"{s.url('seer')}/ask", json=body).raise_for_status()
+    ops = {"X-API-Key": TOKEN}
+    owner = {"Authorization": f"Bearer {ONBOARD}"}
+    lists: dict[str, tuple[str, dict[str, str], tuple[str, ...]]] = {
+        "sigint": ("/ops/projects", ops, ("/ops/events",)),
+        "dispatch": ("/api/projects", {}, ("/cases",)),
+        "helm": ("/api/projects", owner, ("/commands",)),
+        "seer": ("/api/projects", {}, ("/answers",)),
+        "conn": ("/api/projects", {}, ("/api/panels/cases?viewer=adam",)),
+    }
+    for piece, (path, headers, its) in lists.items():
+        rows = http.get(f"{s.url(piece)}{path}", headers=headers).raise_for_status().json()
+        assert {r["name"]: r["exercise"] for r in rows} == {"home": False, "field": True, "airfield": True}, (piece, rows)
+        assert rows[0]["name"] == "home" and rows[0]["own"], (piece, rows)
+        for its_path in its:
+
+            def ids(project: str | None, url: str = f"{s.url(piece)}{its_path}", head: dict[str, str] = headers) -> set[str]:
+                got = http.get(url, params={"project": project} if project else {}, headers=head).raise_for_status().json()
+                return {str(r["id"]) for r in (got["rows"] if isinstance(got, dict) else got)}
+
+            parts = [ids(p) for p in ("home", "field", "airfield")]
+            assert all(parts) and sum(map(len, parts)) == len(ids(None)) == len(set().union(*parts)), (piece, its_path, parts)
+    step("Sigint, Dispatch, Helm, Seer and Conn each name all three, the house's first, and say which are exercises")
+    step("Alerts, cases, commands and answers: each is in exactly one of them")
+
+    # -- 7. one is taken away ------------------------------------------------------------------------------------------
     section("The oilfield is taken away")
     r = httpx.delete(f"{s.url('dispatch')}/api/setups/northfield", timeout=30)
     assert r.status_code == 409, r.text

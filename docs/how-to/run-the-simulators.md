@@ -4,7 +4,8 @@ The synthetic oilfield and airport, for good, on the Ops OS that the homes use. 
 [the simulation kit](https://github.com/areed145/relay/tree/main/sim/kit) what each one is. The simulators, their two small Relays and their historian run on a
 machine of their own, from `deploy/sims`. At the hub, `deploy/sims/lake` is what each piece gains.
 
-The hub's pieces have to be from December 28, 2026 or later. Update them first, and give Relay every file of `examples/kinds`.
+The hub's pieces have to have the project picker ([#550](https://github.com/areed145/relay/issues/550)), Sigint above all: an older one refuses a folder that
+says it is an `exercise`. Update them first, and give Relay every file of `examples/kinds`.
 
 ## Set it up
 
