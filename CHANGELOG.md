@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The glossary, the alarm philosophy and the architecture say that an alarm still on when its case is closed opens a case again (#564), and `examples/kinds` has what Dispatch says about it.
 - `examples/kinds` has the other pieces' kinds as they are now: a case's `site`, an answer's `namespace` and a command's `call` (#559).
 - The side-by-side drill checks that every piece names the same three projects, and that each alert, case, command and answer is in exactly one (#458).
 - One project at a time in Relay too (#554). A site's config says its `namespace` and whether it is an `exercise`, its heartbeat tells the hub, and `N` in the

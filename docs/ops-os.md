@@ -224,7 +224,8 @@ Dispatch withdraws it with `POST /commands/{id}/cancel`. Helm's policy alone say
    command confirmed. Anyone on watch can call a hold.
 6. **Conn** shows all of it on one phone screen, with the case's timeline built from every event that shares its
    `correlation`. Status updates go to the household on the severity's cadence.
-7. When Sigint publishes `sigint.<site>.alert.closed`, the case closes. If it was a big one, Dispatch asks whoever worked it to
+7. When Sigint publishes `sigint.<site>.alert.closed`, the case closes. A person can close it sooner, and an alarm that is still on
+   an hour later opens a case again. If it was a big one, Dispatch asks whoever worked it to
    look back: it has written what happened from the case itself, and the person adds the lesson, why, and what is left to
    do, which becomes cases of its own. Seer remembers the lesson, and Conn shows it on the next case like it. A declined triage would
    instead have told Sigint the alarm was false. A monitoring status before the close, and a model that drafts the look back,
