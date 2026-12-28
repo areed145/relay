@@ -398,7 +398,7 @@ The main things that are built, and how far each one is:
 
 | What | Built | Installed | On | What is left |
 |---|---|---|---|---|
-| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes | Yes | Yes: both lights work; the thermostat hasn't been used yet | A lock behind an approval, and the checks before Helm is reached from outside the house ([#265](https://github.com/areed145/relay/issues/265)) |
+| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes | Yes | Yes: both lights work; the thermostat hasn't been used yet | A lock behind an approval, and the test from outside the house, where Conn's own sign-in is what guards Helm ([#265](https://github.com/areed145/relay/issues/265)) |
 | Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#650](https://github.com/areed145/relay/issues/650)); Seer citing the steps isn't built |
 | A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | Yes | Yes, and not asked for yet: no big case has closed since | A model that drafts it |
 | What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | Yes | Yes | Nothing |
@@ -437,7 +437,7 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
     then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Steps 1 to 7 and 9 are on at the lake, apart from a few alarms of step 3 and the operating mode of step 4, which the lake's setup doesn't name yet. Seer's
+Steps 1 to 7 and 9 are on at the lake, with parts left: a pull of the real link (step 1), a few alarms (step 3), the operating mode, which the lake's setup doesn't name yet (step 4), and a lock (step 7). Seer's
 investigations (step 8) wait for a model, and the three real days (step 10) haven't been run: see
 [Where each piece stands](#where-each-piece-stands).
 

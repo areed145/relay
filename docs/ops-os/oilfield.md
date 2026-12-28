@@ -3,9 +3,9 @@
 Ops OS runs at a house first. This page checks its concepts against an oilfield: which hold as they are, which still
 assume a house, and what to build first. It isn't a plan to install it at one.
 
-In short, **the loop holds and the rules about place don't**. A failure that fans out to hundreds of wells is one case with
-one page, and a person approves what changes equipment. But a house is one place, with one on-call person, one mode and one set of
-rules, and a field is many places with their own.
+In short, **the loop holds, and since the first check so do most rules about place**. A failure that fans out to hundreds of wells is one case with
+one page, and a person approves what changes equipment. A house is one place, with one on-call person, one mode and one set of
+rules. A field is many places with their own, and each can now have them. Shared sign-in and working alone are the main things left.
 
 ## What was run
 
