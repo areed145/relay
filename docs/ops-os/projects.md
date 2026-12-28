@@ -34,6 +34,7 @@ was raised, at the airport.
 | Helm couldn't tell where the glide slope is, and refused the command. The field's routes found nobody | Each piece asks about the project's own namespace | [#452](https://github.com/areed145/relay/issues/452) |
 | The second folder was refused, because both have a trigger called `sigint-alarms` | Each project has names of its own | [#454](https://github.com/areed145/relay/issues/454) |
 | Nothing said it wasn't real | Pages, cases and commands of an exercise are marked, and can't reach a real phone or device | [#455](https://github.com/areed145/relay/issues/455) |
+| Every console listed all three together | One project at a time, picked with `N` | [#550](https://github.com/areed145/relay/issues/550) |
 | Conn's measures counted it with the house's alarms | Counted by project | [#457](https://github.com/areed145/relay/issues/457) |
 
 Until the first three and the exercise mark are done, no synthetic site may run beside the homes.
@@ -157,8 +158,8 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
 2. **The simulation kit** ([#460](https://github.com/areed145/relay/issues/460)). It can start at once, on a machine of its own.
 3. **The oilfield** ([#461](https://github.com/areed145/relay/issues/461)) **and the airport** ([#462](https://github.com/areed145/relay/issues/462)), each on its
    own, with the weekly review ([#463](https://github.com/areed145/relay/issues/463)).
-4. **Living together:** names ([#454](https://github.com/areed145/relay/issues/454)), a project picker in Conn
-   ([#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
+4. **Living together:** names ([#454](https://github.com/areed145/relay/issues/454)), a project picker in every console
+   ([#550](https://github.com/areed145/relay/issues/550), and Conn's [#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)), once Adam says yes to installing it.
 

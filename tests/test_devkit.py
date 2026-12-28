@@ -53,7 +53,8 @@ def test_the_workflow_runs_when_any_source_changes() -> None:
     text = WORKFLOW.read_text()
     paths = re.findall(r"^      - (\S+/\S+)$", text.split("paths:")[1].split("schedule:")[0], re.M)
     kit = load()
-    sources = [f"src/relay/{f}" for f in kit.TERMINAL] + [f"tools/devkit/shared/{kit.SIGN_IN}", "tools/sync_devkit.py"]
+    copies = (*kit.TERMINAL, kit.PICKER)
+    sources = [f"src/relay/{f}" for f in copies] + [f"tools/devkit/shared/{kit.SIGN_IN}", "tools/sync_devkit.py"]
     for source in sources:
         assert (ROOT / source).exists()
         assert any(fnmatch.fnmatch(source, p) for p in paths), source
