@@ -257,6 +257,27 @@ def test_durations() -> None:
 
 
 @pytest.mark.parametrize(("role", "house"), [("hub", "lake"), ("leaf", "hewie")])
+def test_the_scheduled_loaders_are_the_ones_run_by_hand(role: str, house: str) -> None:
+    """The same command as the one-shot, every 10 minutes and without the ontology, and only once somebody asks for it."""
+    import yaml
+
+    deploy = Path(__file__).parent.parent / "deploy"
+    services = yaml.safe_load((deploy / f"docker-compose.{role}.yml").read_text())["services"]
+    names = ["ha-registry", "entity-service"] if role == "hub" else ["ha-registry"]
+    assert {f"{n}-sync" for n in names} == {n for n, s in services.items() if s.get("profiles") == ["loaders"]}
+    for name in names:
+        by_hand, sync = services[name]["entrypoint"], services[f"{name}-sync"]
+        if "--ontology" in by_hand:
+            at = by_hand.index("--ontology")
+            by_hand = by_hand[:at] + by_hand[at + 2 :]
+        assert sync["entrypoint"] == [*by_hand, "--every", "10m"]
+        assert sync["volumes"] == services[name]["volumes"] and sync["restart"] == "unless-stopped"
+        assert sync["healthcheck"] == {"disable": True}  # the image's asks for Relay's API, which isn't there
+    example = (deploy / f"{role}.env.example").read_text()
+    assert "\nCOMPOSE_PROFILES=\n" in example and "loaders" in example
+
+
+@pytest.mark.parametrize(("role", "house"), [("hub", "lake"), ("leaf", "hewie")])
 def test_registry_loader_uses_its_houses_addresses(role: str, house: str) -> None:
     """The one-shot loader asks the Home Assistant and writes to the Lattice that the house's bridge uses."""
     import yaml

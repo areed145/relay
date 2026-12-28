@@ -17,7 +17,12 @@ takes that answer as it is and sends it to Lattice as two sources:
     python drill/freezer/entity_service.py --url http://entities.local:8095 --save entities.json
     python drill/freezer/entity_service.py --from entities.json --lattice http://localhost:8095 --dry-run
 
-Run it again whenever the entity service changes; each run is the full set. ``ha_registry.py`` can be loaded too, before
+    # keep it loaded: again every 10 minutes, until stopped (what deploy/'s entity-service-sync runs)
+    python drill/freezer/entity_service.py --url http://entities.local:8095 --lattice http://lake-nuc:8095 --every 10m
+
+Run it again whenever the entity service changes; each run is the full set. A run changes nothing in Lattice when the
+service can't be read, couldn't read one of its own sources, has stopped refreshing, or has nothing left of a house's
+devices or guests (``--force`` when they are really gone). ``ha_registry.py`` can be loaded too, before
 or after: its records join these on ``ha_entity`` and ``ha_device``, and add the device classes and units Sigint needs.
 
 Only reads the entity service; writes only to Lattice. What things are doing (states, online or offline) is left out,
@@ -28,17 +33,18 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import httpx
-from ha_registry import send
+from ha_registry import NotLoaded, lattice_args, run
 
 THINGS, MEMBERS = "entity_service", "entity_members"
 SHARED = "shared"  # in neither house: the internet, a cloud service
+STUCK = 3600  # seconds since the service last read its own sources, which it does every 10 minutes
 FIRST_HOUSE = "lake"  # its entity ids carry no house in the export; the others' do ("hewie:sensor.x")
 
 THING_FIELDS = ("id", "label", "kind", "site", "area", "floor", "floor_level", "integration", "manufacturer", "model")
@@ -169,33 +175,40 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--url", help="the entity service's URL")
     src.add_argument("--from", dest="from_file", help="an export saved with --save")
     p.add_argument("--save", help="save the export to this file")
-    p.add_argument("--lattice", help="Lattice's URL; the token comes from LATTICE_TOKEN (omit to print the records)")
-    p.add_argument("--ns", default="home", help="the namespace (default home)")
-    p.add_argument("--ontology", help="create or update the namespace with this ontology first")
-    p.add_argument("--dry-run", action="store_true", help="ask Lattice what would change, and change no records")
     p.add_argument("--partial", action="store_true", help="load even if the service could not read one of its sources")
+    lattice_args(p)
     a = p.parse_args(argv)
     if a.url == "":
         p.error("the entity service's URL is empty: set ENTITY_SERVICE_URL")
-    if a.url:
-        r = httpx.get(f"{a.url.rstrip('/')}/api/state", timeout=60)
-        r.raise_for_status()
-        export = slim(r.json())
-    else:
-        export = json.loads(Path(a.from_file).read_text())
-    failed = not_read(export)
-    if failed and not a.partial:
-        print("not loaded, the entity service has not read everything:\n  " + "\n  ".join(failed), file=sys.stderr)
+
+    def read() -> dict[str, Any]:
+        if a.url:
+            r = httpx.get(f"{a.url.rstrip('/')}/api/state", timeout=60)
+            r.raise_for_status()
+            state = r.json()
+            last = (state.get("status") or {}).get("last_run")
+            if last and time.time() - last > STUCK:  # it answers, but with what it knew then
+                raise NotLoaded(f"the entity service last read its sources {(time.time() - last) / 3600:.0f} hours ago")
+            export = slim(state)
+        else:
+            export = json.loads(Path(a.from_file).read_text())
+        failed = not_read(export)
+        if failed and not a.partial:
+            raise NotLoaded("the entity service has not read everything:\n  " + "\n  ".join(failed))
+        if a.save:
+            Path(a.save).write_text(json.dumps(export, indent=1, ensure_ascii=False))
+        return export
+
+    if a.lattice or a.every:
+        return run(p, a, lambda: records(read()))
+    try:
+        export = read()
+    except NotLoaded as e:
+        print(f"not loaded: {e}", file=sys.stderr)
         return 1
-    if a.save:
-        Path(a.save).write_text(json.dumps(export, indent=1, ensure_ascii=False))
-    if not a.lattice:
-        if not a.save:
-            json.dump(records(export), sys.stdout, indent=1, ensure_ascii=False)
-            print()
-        return 0
-    out = send(a.lattice, a.ns, records(export), os.environ.get("LATTICE_TOKEN"), dry_run=a.dry_run, ontology=a.ontology)
-    print(json.dumps({k: out[k] for k in ("sources", "resolve", "entities", "events", "shrinks") if k in out}, indent=1))
+    if not a.save:
+        json.dump(records(export), sys.stdout, indent=1, ensure_ascii=False)
+        print()
     return 0
 
 

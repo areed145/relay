@@ -104,7 +104,7 @@ runs, keep `LAKE_LATTICE=false` in `hub.env`, so the bridge doesn't look ids up 
     ```
 
     It reads Home Assistant at `LAKE_HA_HOST` and `LAKE_HA_PORT`. Both write only to Lattice, and their records join on
-    Home Assistant's ids. Run them again whenever devices change; a second run with no changes adds nothing. A house
+    Home Assistant's ids. A second run with no changes adds nothing. A house
     without the entity service can load the registry alone.
 
     The other house's registry is loaded from its leaf, which can reach its Home Assistant:
@@ -126,6 +126,51 @@ for 10 minutes, so a device added later gets its id within 10 minutes of the nex
 The leaf asks the same Lattice, at `HEWIE_LATTICE_HOST`. Looking up an id needs no token unless Lattice protects its reads, so
 Lattice's admin token stays out of `leaf.env`. While the link is down its messages go out
 with the last ids it knew, or with none, and it tries Lattice again every 30 seconds.
+
+### Load it every 10 minutes
+
+Loaded by hand, Lattice is as fresh as the last time somebody did it. Once each load has run by hand, have it run by itself:
+
+1. At the hub, put `loaders` in `COMPOSE_PROFILES` in `hub.env` (`ntfy,loaders` if ntfy is there), and start the two:
+
+    ```bash
+    docker compose -f docker-compose.hub.yml --env-file hub.env up -d --build --no-deps entity-service-sync ha-registry-sync
+    docker compose -f docker-compose.hub.yml --env-file hub.env logs --tail 5 entity-service-sync ha-registry-sync
+    ```
+
+2. For the other house, give it a token that writes to the `home` namespace and nothing else, never the admin token: put
+   `openssl rand -hex 24` in `LATTICE_HEWIE_TOKEN` in Lattice's `lake.env`, and restart Lattice with `up -d`. At the leaf, put
+   the same value in `HEWIE_LATTICE_WRITE_TOKEN` in `leaf.env`, with `COMPOSE_PROFILES=loaders`, then:
+
+    ```bash
+    docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d --build --no-deps ha-registry-sync
+    docker compose -f docker-compose.leaf.yml --env-file leaf.env logs --tail 5 ha-registry-sync
+    ```
+
+Each run logs one line: `loaded:` with what changed, or `not loaded` with why. A run that isn't loaded changes nothing in Lattice,
+and the next one tries again. That is so when:
+
+- the entity service, Home Assistant or Lattice doesn't answer, or Home Assistant is still starting;
+- the entity service couldn't read one of its own sources, or hasn't refreshed for an hour;
+- Lattice has things of a kind from this source, such as Hewie's Proxmox guests or the lake's areas, and the load has none;
+- the load has less than 80% of the records Lattice has from that source.
+
+The last two can be true: a house's last area deleted, or an integration with many entities removed. They wait for a person, who
+looks with `--dry-run` and then loads it once with `--force`:
+
+```bash
+docker compose -f docker-compose.hub.yml --env-file hub.env run --rm ha-registry --dry-run
+docker compose -f docker-compose.hub.yml --env-file hub.env run --rm ha-registry --force
+```
+
+While loads keep failing, Lattice's console says on Home that the source hasn't synced for a day. Nothing pages about it yet
+([#508](https://github.com/areed145/relay/issues/508)).
+
+The scheduled loads leave the ontology as it is. After a change to `drill/freezer/lattice/home.yaml`, run `entity-service` once by
+hand, which sends it. To stop the schedule, stop the services and take `loaders` out of `COMPOSE_PROFILES`.
+
+A machine in Proxmox that is off for over an hour is not in the entity service's export, so it retires in Lattice
+until it is back, with the same id.
 
 ## Checking the link-drop promise
 
