@@ -13,6 +13,7 @@ connections:
 waiting: {SWD PUMP: SWD-P, DISPOSAL PUMP: SWD-P}
 unknown: [W-109, PUMP HOUSE, FCV-101, FCV-102, FCV-103, FCV-104, XV-210, XV-301, LT-301, PT-210]
 new: {SCS > W-104: lift_gas_from}
+maps: {lift-lines: 5, water-lines: 5, leases: 2}      # how many features each has
 found:
   strainer:
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “2 Before you start”

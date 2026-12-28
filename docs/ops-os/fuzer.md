@@ -134,7 +134,7 @@ Sigint, so an alarm and an answer use the same number, and the oil and gas skill
 | One page for a thing | Conn | General | Built in part | [#32](https://github.com/areed145/relay/issues/32) |
 | Trends by kind of equipment, event lanes, studies | Conn and Sigint | General | Trends are built | [#530](https://github.com/areed145/relay/issues/530) |
 | Map, with open work and layers | Conn, with Lattice and Dossier | General | Built: a pan-and-zoom map in latitude and longitude | [conn#251](https://github.com/areed145/conn/issues/251) |
-| Map files: GeoJSON and shapefiles, in any coordinate system | Dossier reads them, Lattice keeps a thing's shape | General | Being built | [#586](https://github.com/areed145/relay/issues/586) |
+| Map files: GeoJSON and shapefiles, in any coordinate system | Dossier reads them, Lattice keeps a thing's shape | General | Built | [#586](https://github.com/areed145/relay/issues/586) |
 | Network and drawings with live work on them | Conn, with Lattice and Dossier | General | Lattice draws its network, and Dossier shows a drawing | [#531](https://github.com/areed145/relay/issues/531) |
 | Measures and scorecards across sites | Each owner, shown by Conn | General | Measures of the loop | [#528](https://github.com/areed145/relay/issues/528), [#457](https://github.com/areed145/relay/issues/457) |
 | Daily, regulatory and custom reports | Dispatch, Seer, Conn | General | Missing | [#529](https://github.com/areed145/relay/issues/529), [#93](https://github.com/areed145/relay/issues/93) |
