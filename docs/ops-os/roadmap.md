@@ -121,8 +121,8 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 9 of 13 |
 | [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 11 of 21 |
 | [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 19 of 45 |
-| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 28 of 39 |
-| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer page is done or dropped by a decision, and Fuzer's repository is archived | 0 of 38 |
+| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 28 of 40 |
+| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer page is done or dropped by a decision, and Fuzer's repository is archived | 0 of 39 |
 
 ## Issues by phase
 
@@ -281,6 +281,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | feature | [#464](https://github.com/areed145/relay/issues/464) Put the synthetic oilfield and airport beside the homes at the lake | stack |
 | P2 | feature | [#470](https://github.com/areed145/relay/issues/470) Carry records that start and end, such as a work order or a flight | relay |
 | P2 | gap | [#503](https://github.com/areed145/relay/issues/503) At the synthetic airport nobody can approve what the duty manager asks for | - |
+| P2 | feature | [#595](https://github.com/areed145/relay/issues/595) A satellite photo under the synthetic sites' map | - |
 | P3 | gap | [#489](https://github.com/areed145/relay/issues/489) A synthetic site can't leave a word out of a step | relay |
 
 ### Phase 4: Ops OS replaces Fuzer

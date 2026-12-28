@@ -21,6 +21,10 @@ that nobody asked for.
   the historian and Sigint. Work that people of a site do now is Dispatch's.
 - **Lattice says which thing a name is.** `GET /api/ns/<ns>/match` suggests, a person answers in Dossier, where they can see the drawing, and
   the answer is kept in Lattice.
+- **Lattice holds the mapping between sources and a copy of the key facts; Dossier holds the documents and tables.** A fact is copied only for a
+  matched thing, and only when the site's setup names it: its maker, its serial number, its shape on a map. The copy keeps its source and date.
+  Where sources differ, Lattice picks by its source priority and lists the conflict, and Dossier keeps every claim. Limits and readings aren't
+  copied. So far names, accepted connections and, next, shapes go; the other key facts are [#596](https://github.com/areed145/relay/issues/596).
 - **Nothing unsure is used before a person says so,** and an agent can't say it.
 - **Drawings are read by their geometry,** with no model. A model for scans comes later, with a limit in money
   ([#592](https://github.com/areed145/relay/issues/592)).
