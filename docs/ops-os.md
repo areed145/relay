@@ -6,6 +6,9 @@ operations center, and the same shape fits mission control and an airport or air
 configuration changes. It has seven pieces, and each one owns exactly one question. A new capability goes in the
 first piece whose question it answers.
 
+The [product page](https://areed145.github.io/ops-os/) shows it at work: a replayed upset, screens of every piece, diagrams,
+and what it promises with how true each promise is today.
+
 | Piece | Owns | Loop stage | Owns nothing about | Docs |
 |---|---|---|---|---|
 | **Lattice** (identity) | What things exist, which records are the same thing, and how they connect | Knowledge | What things do over time | [Lattice](https://areed145.github.io/lattice/) |
