@@ -123,7 +123,7 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 | A brief on each new case | Seer | General | Built, not tried with a real model | [#67](https://github.com/areed145/relay/issues/67), [#31](https://github.com/areed145/relay/issues/31) |
 | Asking questions about a thing or a case | Seer and Conn | General | Built | [#27](https://github.com/areed145/relay/issues/27) |
 | Eight disciplines of skills | Seer, with the pack | Both | Missing | [#533](https://github.com/areed145/relay/issues/533) |
-| Lessons, and what is known about a thing | Seer | General | Lessons are built, written by people | [#28](https://github.com/areed145/relay/issues/28), [#599](https://github.com/areed145/relay/issues/599) |
+| Lessons, and what is known about a thing | Seer | General | Lessons are built, written by people or drafted by Seer from a closed case for a person to accept | [#28](https://github.com/areed145/relay/issues/28), [#599](https://github.com/areed145/relay/issues/599) |
 | Test questions, versions and a score to pass | Seer | General | Missing | [#30](https://github.com/areed145/relay/issues/30), [#533](https://github.com/areed145/relay/issues/533) |
 | What an agent may do, its spending, what it couldn't tell | Seer, Helm and Dispatch | General | Scopes in part | [#80](https://github.com/areed145/relay/issues/80), [#74](https://github.com/areed145/relay/issues/74), [#533](https://github.com/areed145/relay/issues/533) |
 | Tools for outside agents | Each piece's MCP server | General | Built but for Lattice's | [#26](https://github.com/areed145/relay/issues/26) |

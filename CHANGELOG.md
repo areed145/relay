@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
 - The synthetic airport has aircraft, and a made-up ADS-B receiver and approach radar that see them (#597). Its hub needs `tracks` in `topology.domains`, a route for it in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
 - Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
