@@ -101,7 +101,7 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 |---|---|---|---|
 | P1 | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | 1 of 3 | Drill fixes |
 | P1 | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | 3 of 5 | Drill fixes |
-| P1 | [#450](https://github.com/areed145/relay/issues/450) Epic: Several projects on one Ops OS, kept apart | 13 of 16 | Three projects, one Ops OS |
+| P1 | [#450](https://github.com/areed145/relay/issues/450) Epic: Several projects on one Ops OS, kept apart | 13 of 15 | Three projects, one Ops OS |
 | P2 | [#506](https://github.com/areed145/relay/issues/506) Epic: Ops OS replaces Fuzer | 0 of 30 | Phase 4: Ops OS replaces Fuzer |
 
 ## Phases
@@ -316,7 +316,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
 | P2 | bug | [#561](https://github.com/areed145/relay/issues/561) At the synthetic sites the page to approve a command goes to whoever asked for it | - |
-| P2 | ? | [#564](https://github.com/areed145/relay/issues/564) Say on the Ops OS pages that an alarm still on is heard again | relay |
 
 ## Each piece's own backlog
 
@@ -336,7 +335,6 @@ Work inside one piece that no Ops OS phase waits on stays in that piece's repo.
 Open issues without a type or a priority (or, in Relay's repo, a phase):
 
 - [#561](https://github.com/areed145/relay/issues/561) At the synthetic sites the page to approve a command goes to whoever asked for it
-- [#564](https://github.com/areed145/relay/issues/564) Say on the Ops OS pages that an alarm still on is heard again
 
 <!-- backlog:end -->
 
@@ -407,9 +405,9 @@ are built and not installed: see
 
 ## Beside the homes
 
-Two synthetic projects, an oilfield and an airport, will run on the same pieces as the homes, with an upset at each about once a week. Keeping the projects
-apart comes first, because today an alarm at one would ring the phones of all three. [Three projects, one Ops OS](projects.md) has the plan and its order. Nothing of
-it is installed.
+Two synthetic projects, an oilfield and an airport, run on the same pieces as the homes since December 28, 2026, with an upset at each about once a week.
+[Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), which is built and not
+installed at the lake yet.
 
 ## After that: Fuzer
 
