@@ -57,9 +57,23 @@ def step(text: str) -> None:
     print(f"  ✓ {time.strftime('%H:%M:%S')}  {text}", flush=True)
 
 
-def pages() -> list[dict[str, Any]]:
+def _sent() -> list[dict[str, Any]]:
     got: list[dict[str, Any]] = get(f"{HOUSE}/sim/pages", HA)
     return got
+
+
+def _takes_back(sent: dict[str, Any]) -> bool:
+    return bool(sent.get("message") == "clear_notification")  # Home Assistant's word for it; it has a tag and no title
+
+
+def pages() -> list[dict[str, Any]]:
+    """What the phone showed, also what was taken off it since."""
+    return [p for p in _sent() if not _takes_back(p)]
+
+
+def taken_back() -> list[dict[str, Any]]:
+    """Each time a page was taken off the phone, by its ``data.tag``: the case it was about."""
+    return [p for p in _sent() if _takes_back(p)]
 
 
 def quiet(page: dict[str, Any]) -> bool:

@@ -421,6 +421,37 @@ def test_one_thing_that_goes_otherwise_fails_its_own_check(spoil: Any, check: st
     assert failed(u, s) == [check]
 
 
+def rang(u: Upset, minutes: float, who: str, reason: str) -> dict[str, Any]:
+    return {"kind": "work.page.requested", "at": iso(u.at + 60 * minutes), "data": {"to": [who], "reason": reason}}
+
+
+@pytest.mark.parametrize(
+    ("pages", "right"),
+    [
+        ([(2, "ben", "new"), (17, "ana", "unanswered")], True),  # ben had his time, and Dispatch asked the next
+        ([(2, "ben", "new"), (32, "ana", "overdue")], True),
+        ([(2, "ana", "new"), (17, "ben", "unanswered")], False),  # it went to the wrong one first
+        ([(2, "ben", "new"), (2, "ana", "new")], False),  # and here to both at once
+        ([(2, "ben", "new")], False),  # nobody asked her
+        ([(2, "ana", "new"), (17, "ana", "unanswered")], False),
+    ],
+)
+def test_who_is_paged_because_the_right_person_did_not_answer_may_answer(pages: list[Any], right: bool) -> None:
+    u = overload()
+    s = went(u)
+    s.holders = ["ben"]
+    s.cases[0]["history"][:0] = [rang(u, *p) for p in pages]
+    assert failed(u, s) == ([] if right else ["the right person"])
+
+
+def test_a_page_after_the_answer_does_not_make_it_right() -> None:
+    u = overload()
+    s = went(u)
+    s.holders = ["ben"]
+    s.cases[0]["history"] = [rang(u, 2, "ben", "new"), *s.cases[0]["history"], rang(u, 90, "ana", "unanswered")]
+    assert failed(u, s) == ["the right person"]
+
+
 def test_an_upset_nobody_noticed_fails_all_but_the_leaks() -> None:
     u = overload()
     nothing = score.Seen([], [], [], None, [], ["ana"])
