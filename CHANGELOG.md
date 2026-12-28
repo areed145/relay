@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Made-up people work where real ones sign in (#492), and do nothing to what is real (#493). Each of a synthetic site's crew has a token of their own at Conn and Helm
+  (`people` in `simulator.yaml`), and the side-by-side drill has one try the house's case, its light and somebody else's name. It has a stand-in for the provider
+  that real people sign in with. The airport's night manager is mia now, since the oilfield has a nia.
 - A limit on what one site may keep in a domain at the hub (#459): `max_msgs_per_subject` in `topology.domains`. A site that floods it pushes out its own
   oldest messages and nobody else's.
 - A site can say which historian its readings are in (#471): `historian` under `sigint` in `site.yaml`, a name from Sigint's own file. The synthetic

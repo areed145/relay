@@ -11,3 +11,12 @@ pieces:
   helm: http://127.0.0.1:8902
   lattice: http://127.0.0.1:8895
 tokens: {helm: "${HELM_TOKEN}"}
+people:   # what each of the crew comes to Conn with, since people sign in there
+  ivy: "${CREW_IVY}"
+  joe: "${CREW_JOE}"
+  kai: "${CREW_KAI}"
+  lea: "${CREW_LEA}"
+  pat: "${CREW_PAT}"
+  ray: "${CREW_RAY}"
+  max: "${CREW_MAX}"
+  mia: "${CREW_MIA}"

@@ -10,6 +10,17 @@ http:
   callers:
     - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
     - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
+    - {name: nia, token: "${CREW_NIA}"}
+    - {name: ned, token: "${CREW_NED}"}
+    - {name: sol, token: "${CREW_SOL}"}
+    - {name: sue, token: "${CREW_SUE}"}
+    - {name: omar, token: "${CREW_OMAR}"}
+    - {name: opal, token: "${CREW_OPAL}"}
+    - {name: cam, token: "${CREW_CAM}"}
+    - {name: cleo, token: "${CREW_CLEO}"}
+    - {name: fay, token: "${CREW_FAY}"}
+    - {name: finn, token: "${CREW_FINN}"}
+sign_in: {issuer: "http://127.0.0.1:9", audience: [conn]}   # nobody here signs in; the shared token may only read
 adapters:
   northfield: {type: sim_control, exercise: true, url: "http://127.0.0.1:8830", token: "${SIM_TOKEN}",
                lattice: "http://127.0.0.1:8795", namespace: field, site: northfield}

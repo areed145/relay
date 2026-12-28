@@ -13,8 +13,15 @@ and the airport are exercises.
 | File | What it is |
 |---|---|
 | `scenario.yaml` | The node's site and its ports (the freezer drill's + 1000) |
-| `config/` | The pieces' files. Relay knows Adam's phone, ana's, and one for everyone, which must stay quiet. Helm's two adapters are marked for exercises |
+| `config/` | The pieces' files. Relay knows Adam's phone, ana's, and one for everyone, which must stay quiet. Two of Helm's adapters are marked for exercises. Conn and Helm ask people to sign in |
+| `setup/helm.yaml` | The house's light, which an owner approves |
 | `drill.py` | The drill |
+
+## Who is who
+
+Adam, jean and ana sign in, with a stand-in for the provider in `drill/kit`. jo, sam and dee are made up: each has a token of their own at
+Conn and Helm, and works with it. The drill has them try to act as somebody else, take the house's case and turn on its light, and each time a
+piece says no.
 
 ## Run it
 

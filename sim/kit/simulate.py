@@ -21,6 +21,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     historian: {url: "http://127.0.0.1:8786", org: home, bucket: readings, token: "${INFLUX_TOKEN}"}
     pieces: {conn: "http://127.0.0.1:8710", dispatch: ..., helm: ..., lattice: ...}
     tokens: {helm: "${HELM_TOKEN}"}
+    people: {ana: "${CREW_ANA}"}           # each one's own token at Conn, where people sign in (its http.callers)
 """
 
 from __future__ import annotations
@@ -77,7 +78,10 @@ class Site:
         self.start: float = old["start"] if old else now - now % STEP  # when the site began, and its history ends
         self.world = load(folder)(seed, self.start - seconds(self.cfg.get("history", "30d")))
         self.upsets = Upsets.read(folder, seed, self.start)
-        self.pieces = Pieces(self.cfg["pieces"], self.cfg.get("tokens") or {}, self.cfg["namespace"], self.name)
+        people = self.cfg.get("people") or {}
+        if locked := [p for p, token in people.items() if not token]:
+            raise SystemExit(f"{folder / 'simulator.yaml'} names a token for {', '.join(locked)}, and it isn't set")
+        self.pieces = Pieces(self.cfg["pieces"], self.cfg.get("tokens") or {}, self.cfg["namespace"], self.name, people)
         self.crew = Crew(yaml.safe_load((folder / "crew.yaml").read_text()), self.world, self.pieces, seed)
         self.phones = Phones()
         self.n = 0  # the next upset, or the one that is on

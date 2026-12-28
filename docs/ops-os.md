@@ -149,7 +149,8 @@ the person's own approval is enough ([Helm's decision 1](https://areed145.github
 While a command waits, Helm says what it is checked for and why whoever looks couldn't approve it, and Conn shows that beside the
 equipment's latest readings from Sigint and the title of its case from Dispatch.
 
-Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider.
+Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider. Somebody made up for an
+exercise has a token of their own at Conn and at those two instead, and Dispatch and Helm refuse them anything outside exercises.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
 
 One alarm can be saved without sending the whole site: Sigint takes what it watches and means, and Dispatch who hears about

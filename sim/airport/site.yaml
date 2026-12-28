@@ -1,7 +1,7 @@
 # The airport, as tools/onboard.py sends it to each piece.
 site: harbor
 exercise: true                                        # it isn't real, so its pages say so and Helm reaches nothing real for it
-taking_part: [ivy, joe, kai, lea, pat, ray, max, nia] # the made-up crew, whose phones are the simulator's. For the others a page is silent
+taking_part: [ivy, joe, kai, lea, pat, ray, max, mia] # the made-up crew, whose phones are the simulator's. For the others a page is silent
 lattice: {namespace: airfield, ontology: lattice/airfield.yaml, register: register}
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml

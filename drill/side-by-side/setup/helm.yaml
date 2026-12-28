@@ -1,0 +1,5 @@
+# What the house adds to Helm: a light, once one of its owners says yes. Who is an owner comes from their sign-in.
+policies:
+  - {name: house-light, match: {action: light.turn_on}, approvals: 1, approvers: [owners]}
+routes:
+  - {match: {action: light.turn_on}, adapter: house}

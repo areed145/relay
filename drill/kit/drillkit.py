@@ -170,6 +170,46 @@ class Pager:
             self.smtp.shutdown()
 
 
+class Provider:
+    """Stands in for the OpenID Connect provider that people sign in with, such as Pocket ID: its addresses, its key, and the
+    token each person gets."""
+
+    def __init__(self, port: int) -> None:
+        import jwt  # Sigint's, for its own sign-in; only a drill where people sign in needs it
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        self.issuer, self._jwt = f"http://127.0.0.1:{port}", jwt
+        self._key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(self._key.public_key())) | {"kid": "drill", "alg": "RS256"}
+        says = {
+            "/.well-known/openid-configuration": {"issuer": self.issuer, "jwks_uri": f"{self.issuer}/jwks"},
+            "/jwks": {"keys": [jwk]},
+        }
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802 - the stdlib's name
+                found = says.get(self.path)
+                self.send_response(200 if found else 404)
+                self.send_header("content-type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(found or {}).encode())
+
+            def log_message(self, *args: Any) -> None:
+                pass
+
+        self.srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def token(self, name: str, groups: list[str]) -> str:
+        t = int(time.time())
+        claims = {"iss": self.issuer, "aud": "conn", "sub": f"id-{name}", "iat": t, "exp": t + 3600}
+        claims |= {"preferred_username": name, "groups": groups}
+        return str(self._jwt.encode(claims, self._key, algorithm="RS256", headers={"kid": "drill"}))
+
+    def stop(self) -> None:
+        self.srv.shutdown()
+
+
 def _mail_server(port: int, pages: list[dict[str, Any]]) -> socketserver.BaseServer:
     """Just enough SMTP to take a page: no sign-in, no TLS, nothing sent on."""
 
@@ -299,15 +339,24 @@ class Stack:
         self.radio: Link | None = None  # to the field's control system, when the drill has one
         self.report: dict[str, Any] = {"scenario": folder.name, "site": self.site}
         self.sigint: Sigint | None = None
+        # where people sign in, what each comes with: a real person's sign-in, a made-up one's own token
+        self.provider: Provider | None = None
+        self.people = {p: f"drill-{p}" for p in self.spec.get("callers", [])}
 
     # urls
     def url(self, piece: str) -> str:
         return f"http://127.0.0.1:{self.ports[piece]}"
 
     def _sign(self, r: httpx.Request) -> None:
-        """Helm has callers and Sigint a key, so both ask everyone for one: the drill's calls carry what Conn has."""
-        if r.url.port in (self.ports.get("helm"), self.ports.get("sigint")):
-            r.headers["Authorization"] = f"Bearer {TOKEN}"
+        """Helm has callers and Sigint a key, so both ask everyone for one, and so does a Conn that people sign in to. The drill's
+        calls carry what Conn has, unless somebody makes them."""
+        asks = [self.ports.get("helm"), self.ports.get("sigint"), self.ports.get("conn") if self.people else None]
+        if r.url.port in asks:
+            r.headers.setdefault("Authorization", f"Bearer {TOKEN}")
+
+    def _as(self, who: str) -> dict[str, str]:
+        """What somebody's own requests carry, where people sign in."""
+        return {"Authorization": f"Bearer {self.people[who]}"} if who in self.people else {}
 
     # lifecycle -------------------------------------------------------------------------------------------------
     def __enter__(self) -> Stack:
@@ -405,7 +454,11 @@ class Stack:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
         tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "DISPATCH_HELM_TOKEN": "drill-dispatch"}
-        tokens |= {"SIGINT_API_KEY": TOKEN}
+        tokens |= {"SIGINT_API_KEY": TOKEN, "CONN_TOKEN": TOKEN if self.people else ""}
+        tokens |= {f"CREW_{p.upper()}": token for p, token in self.people.items()}
+        if "id" in self.ports:
+            self.provider = Provider(self.ports["id"])
+            self.people |= {p: self.provider.token(p, groups) for p, groups in self.spec["signed_in"].items()}
         if "dispatch" in (leaf or {}):  # the leaf works its own cases
             self.ports["dispatch-leaf"] = leaf["dispatch"]
             self._run("dispatch-leaf", [_bin("dispatch"), "-c", str(self.render("dispatch-leaf.yaml")), "serve"])
@@ -481,6 +534,8 @@ class Stack:
             self.link.close()
         if self.radio:
             self.radio.close()
+        if self.provider:
+            self.provider.stop()
         with contextlib.suppress(Exception):
             self.pager.stop()
         if self.leaf_pager:
@@ -590,11 +645,10 @@ class Stack:
         return wide.set_axis(wide.index + shift), shift
 
     # each piece's API ------------------------------------------------------------------------------------------
-    def act(self, action: str, target: str, viewer: str, **fields: Any) -> httpx.Response:
+    def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> httpx.Response:
         """What a person does in Conn (``POST /api/act``), forwarded to the owner."""
-        return self.http.post(
-            f"{self.url('conn')}/api/act", json={"action": action, "target": target, "viewer": viewer, "fields": fields}
-        )
+        body = {"action": action, "target": target, "viewer": viewer, "fields": fields}
+        return self.http.post(f"{self.url('conn')}/api/act", json=body, headers=self._as(viewer))
 
     def cases(self, dispatch: str = "dispatch", **q: Any) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = self.http.get(f"{self.url(dispatch)}/cases", params={"limit": 500, **q}).json()
@@ -662,7 +716,7 @@ class Stack:
         body: dict[str, Any] = {"target": target, "action": action, "params": params, "requested_by": by, "reason": reason}
         if case:
             body |= {"case_id": case["id"], "correlation": case["correlation"]}
-        r = self.http.post(f"{self.url('helm')}/commands", json=body)
+        r = self.http.post(f"{self.url('helm')}/commands", json=body, headers=self._as(by))
         r.raise_for_status()
         out: dict[str, Any] = r.json()
         return out

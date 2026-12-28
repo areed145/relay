@@ -8,7 +8,7 @@ people:
   pat: {phone: pats_phone, role: airport-tow}          # days
   ray: {phone: rays_phone, role: airport-tow}          # nights
   max: {phone: maxs_phone, role: airport-manager}      # days
-  nia: {phone: nias_phone, role: airport-manager}      # nights
+  mia: {phone: mias_phone, role: airport-manager}      # nights
 habits:
   answers: [1m, 6m]
   works: [3m, 10m]

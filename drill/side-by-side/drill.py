@@ -10,9 +10,11 @@ another.
 2. An alarm in each project opens one case, under its own project's process.
 3. Adam's phone rings for the house and nothing else. The airport's page rings ana and says "Exercise:". The oilfield's people
    are made up, so their page rings nobody: not the phone for everyone either.
-4. ana's command at the airport is pending under the airport's policy, and nobody of the oilfield's or the house's may approve it.
-   jo's at the oilfield is pending under the oilfield's.
-5. The oilfield's alarm clears and it is taken away. The house and the airport are as they were, and the house's next
+4. People sign in to Conn and Helm, and the made-up ones come with a token of their own. None of them can act as anybody else,
+   take the house's case or turn on its light. Adam can do both, and take a case at the airport too.
+5. ana's command at the airport is pending under the airport's policy, and nobody of the oilfield's or the house's may approve it.
+   The oilfield's crew works its case from the page to the approval, each with their own token.
+6. The oilfield's alarm clears and it is taken away. The house and the airport are as they were, and the house's next
    alarm rings Adam.
 
 Exit 0 when every step passed.
@@ -47,6 +49,8 @@ class Exercise(onboard.Site):
     def setup(self, piece: str) -> dict[str, Any]:
         """Its names, made the node's only ones: two projects can't yet use the same one (relay#454)."""
         body = super().setup(piece)
+        if piece == "helm":  # the house calls a site by another scheme
+            return {"place": f"site={self.site}"} | body
         if piece != "dispatch":
             return body
         for rule in [*body["triggers"], *body["paging"]["events"]]:
@@ -157,7 +161,38 @@ def drill(s: Stack) -> int:
     step(f"Adam's, for '{heard['adams_phone']['title']}'; ana's, for '{heard['anas_phone']['title']}'")
     step("The oilfield's page went to nobody: its people are made up, and the phone for everyone stayed quiet")
 
-    # -- 4. a command at the airport -----------------------------------------------------------------------------------
+    # -- 4. who may touch what ------------------------------------------------------------------------------------------
+    section("Made-up people keep to what is made up")
+    for viewer in ("adam", "sam"):
+        body = {"action": "accept_case", "target": cases[well.id]["id"], "viewer": viewer, "fields": {}}
+        r = http.post(f"{s.url('conn')}/api/act", json=body, headers={"Authorization": f"Bearer {s.people['jo']}"})
+        assert r.status_code == 403 and "you are signed in as jo" in r.text, (viewer, r.status_code, r.text)
+    r = http.post(f"{s.url('conn')}/api/act", json=body)
+    assert r.status_code == 403, (r.status_code, r.text)
+    step("jo comes to Conn with a token of jo's own, and can't act as Adam or as sam. Without anybody's token nothing is done")
+    mine, light = cases[lake.id]["id"], s.entity("ha_entity=lake/light.kitchen")
+    later = {"until": (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=1)).isoformat(), "reason": "Noise"}
+    why = {"decided": "Leave it", "why": "It is fine"}
+    for action, fields in (("accept_case", {}), ("decline_case", {}), ("shelve_case", later), ("decide_case", why)):
+        r = s.act(action, mine, "sam", **fields)
+        assert r.status_code == 409 and "sam is made up for the exercise at northfield" in r.text, (action, r.status_code, r.text)
+    assert s.case(mine)["triage"] == "pending", s.case(mine)
+    step(f"sam can't accept, decline, shelve or decide the house's case: '{r.json()['detail']}'")
+    asked = s.act("request_command", light, "sam", action="light.turn_on", reason="a mistake").json()
+    assert asked["state"] == "blocked" and "sam is made up" in asked["reasons"][0], asked
+    step(f"Nor turn on its light: '{asked['reasons'][0]}'")
+    asked = s.act("request_command", light, "jean", action="light.turn_on", reason="It is dark").json()
+    assert asked["state"] == "pending" and asked["policy"] == "house-light", asked
+    r = s.act("approve_command", asked["id"], "sam")
+    assert r.status_code == 409 and "sam is made up" in r.text, (r.status_code, r.text)
+    s.act("approve_command", asked["id"], "adam").raise_for_status()
+    assert (done := s.settled(asked["id"]))["state"] == "succeeded", done
+    step("jean, a real person whom no setup names, asks for it. sam can't approve that. Adam, an owner by sign-in, does")
+    s.act("accept_case", mine, "adam").raise_for_status()
+    s.act("accept_case", cases[slope.id]["id"], "adam").raise_for_status()
+    step("Adam signs in and takes the house's case, and one at the airport to help out there")
+
+    # -- 5. a command at the airport -----------------------------------------------------------------------------------
     section("A command at the airport")
     r = http.get(f"{s.url('lattice')}/api/ns/airfield/lookup", params={"ref": "element=harbor/GS-28R"})
     cmd = s.request(r.json()["entities"][0], "navaid.transfer", "ana", "the glide slope walked", cases[slope.id], to="standby")
@@ -176,12 +211,15 @@ def drill(s: Stack) -> int:
 
     section("A command at the oilfield")
     r = http.get(f"{s.url('lattice')}/api/ns/field/lookup", params={"ref": "af_element=northfield/GLC-C"})
+    s.act("accept_case", cases[well.id]["id"], "jo").raise_for_status()
     cmd = s.request(r.json()["entities"][0], "compressor.start", "jo", "tripped", cases[well.id])
     assert cmd["state"] == "pending" and cmd["policy"] == "compressor-start" and cmd["site"] == "northfield", cmd
     step("jo's start of a compressor waits for the oilfield's control room, though its equipment is on routes as well")
-    s.act("reject_command", cmd["id"], "sam", note="only a drill").raise_for_status()
+    s.act("approve_command", cmd["id"], "sam", note="go ahead").raise_for_status()
+    assert (done := s.settled(cmd["id"]))["state"] == "succeeded", done
+    step("jo took the case and asked, and sam approved, each with their own token")
 
-    # -- 5. one is taken away ------------------------------------------------------------------------------------------
+    # -- 6. one is taken away ------------------------------------------------------------------------------------------
     section("The oilfield is taken away")
     r = httpx.delete(f"{s.url('dispatch')}/api/setups/northfield", timeout=30)
     assert r.status_code == 409, r.text
