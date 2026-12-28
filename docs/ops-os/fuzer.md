@@ -12,7 +12,7 @@ It was checked against Fuzer's code and docs as of December 17, 2026. By then Fu
 
 - **The middle is built.** Readings, alarms, cases, on call, handover, approvals and a register of things are in Ops OS already.
 - **One new piece, Dossier,** has what other systems and documents say: work orders, stock, permits and production volumes, and also drawings, datasheets,
-  manuals and photos ([decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md)). A first version reads drawings, procedures and tables ([#587](https://github.com/areed145/relay/issues/587)). Most of the rest waits for more of it.
+  manuals and photos ([decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md)). It reads drawings, procedures, maps and tables, from PDF, Word, Excel, CSV and databases ([#587](https://github.com/areed145/relay/issues/587), [#608](https://github.com/areed145/relay/issues/608), [#609](https://github.com/areed145/relay/issues/609)). Most of the rest waits for more of it.
 - **Engineering calculations go in Seer,** as methods that a model may pick and never does itself ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)). The first four of 69 are written ([#514](https://github.com/areed145/relay/issues/514)).
 - **Planning goes in Dispatch and skills in Seer**, as proposed here. Neither needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
 - **What only an oilfield needs goes in a pack** ([#512](https://github.com/areed145/relay/issues/512)), outside the pieces' code. A piece gains something only when at least two projects need it.
@@ -68,7 +68,7 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 
 | In Fuzer | Goes to | Kind | Today in Ops OS | Work |
 |---|---|---|---|---|
-| Loading from other systems: connections, mappings, schedules, quality checks, held loads, source scores | Dossier | General | Tables, versions and held loads are built ([#587](https://github.com/areed145/relay/issues/587)) | [#508](https://github.com/areed145/relay/issues/508) |
+| Loading from other systems: connections, mappings, schedules, quality checks, held loads, source scores | Dossier | General | Databases, Excel, CSV, versions and held loads are built ([#587](https://github.com/areed145/relay/issues/587)) | [#508](https://github.com/areed145/relay/issues/508) |
 | Records with a start and an end, such as work orders and permits | Relay, as a message | General | Agreed, not built | [#470](https://github.com/areed145/relay/issues/470) |
 | PI Web API and ADX readings | Sigint | General | Built | |
 | Matching records to one thing, golden values, review, history | Lattice | General | Built; how sure a match is isn't measured | [#509](https://github.com/areed145/relay/issues/509) |
@@ -76,7 +76,7 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 | Which reading plays which part on a thing | Lattice and Sigint | General | Built in part: interfaces and tag maps | [sigint#22](https://github.com/areed145/sigint/issues/22) |
 | What is missing about a thing, and criticality | Lattice | General | Missing | [#509](https://github.com/areed145/relay/issues/509) |
 | Data problems as work for a data steward | Dispatch | General | Missing | [#510](https://github.com/areed145/relay/issues/510) |
-| Drawings, datasheets, curves and manuals | Dossier, confirmed in Lattice | General | Drawings and procedures are built, without a model ([#587](https://github.com/areed145/relay/issues/587)) | [#592](https://github.com/areed145/relay/issues/592), [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
+| Drawings, datasheets, curves and manuals | Dossier, confirmed in Lattice | General | Drawings and procedures, as PDF or Word, are built, without a model ([#587](https://github.com/areed145/relay/issues/587)) | [#592](https://github.com/areed145/relay/issues/592), [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
 | Well trajectories, completions and logs | Dossier, and Lattice for the parts | Pack | Missing | [#508](https://github.com/areed145/relay/issues/508), [#512](https://github.com/areed145/relay/issues/512) |
 | Export to a lakehouse model | Lattice's export | General | JSON and CSV; RDF is open | [lattice#30](https://github.com/areed145/lattice/issues/30) |
 

@@ -9,5 +9,10 @@ waiting: {BAG LINE 1: BAG-1, BAG LINE 2: BAG-2, CONCOURSE B: CON-B, CCR28L: CCR-
 unknown: [52-A1, 52-B1, 52-T1]
 new: {PWR-B > CON-A: powered_by}
 maps: {taxiways: 4}      # how many features each has
+problems:
+  Critical spares: ["it isn't UTF-8, and was read as Windows text: look at letters such as é and °"]
 found:
   path angle: ["Inspections, version 1, row I-2201"]
+  5 °C: ["Critical spares, version 1, row SP-1208"]
+  "3. Send away": ["HB-OP-011 Deice at the gate, version 1, “Before the first truck”"]
+  freezing rain: ["HB-OP-011 Deice at the gate, version 1, “How long the fluid holds”, row 3"]

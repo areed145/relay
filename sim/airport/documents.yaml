@@ -1,4 +1,4 @@
-# What the airport has read: its power diagram, its procedure, its facilities system's inspections and its
+# What the airport has read: its power diagram, its procedures, its spares, its facilities system's inspections and its
 # taxiways. All made up (documents/, gis/).
 names:
   scheme: element
@@ -11,6 +11,7 @@ sources:
     documents:
       - {match: "drawings/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
       - {match: "procedures/*", type: procedure, reader: {type: text}}
+      - {match: "lists/Critical spares.csv", type: spare part, reader: {type: rows, key: [Part], names: [Fits]}}
   - name: facilities
     type: database
     at: harbor-facilities

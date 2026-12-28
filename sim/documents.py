@@ -149,6 +149,8 @@ def score(name: str, s: Score) -> None:
     maps(site, s, api, key["maps"])
     drawn = {f["text"] for f in get("facts", kind="connection")}
     s.check(f"the {len(key['connections'])} connections drawn, and no other", sorted(drawn), sorted(key["connections"]))
+    told = {d["title"]: api.get(f"/api/documents/{d['id']}").json()["versions"][0]["problems"] for d in get("documents")}
+    s.check("every document is read, and says what wasn't", {k: v for k, v in told.items() if v}, key["problems"])
     names = get("names")
     sure = {n["text"]: short(n["entity_name"]) for n in names if n["state"] == "matched"}
     s.check("a name that Lattice was sure of is that thing", {k: v for k, v in sure.items() if k != v}, {})

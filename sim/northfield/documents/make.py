@@ -1,15 +1,19 @@
-"""Draws the field's P&ID and its restart procedure: ``python make.py``, with reportlab installed.
+"""Draws the field's P&ID and its restart procedure, and writes its list of permits and how to shut in a well by hand.
+
+``python make.py``, with reportlab, python-docx and openpyxl installed.
 
 What is on them agrees with ``register/``, but for what a real drawing gets wrong or knows better. The pump is written as people
 say it, a well that was never drilled is still on the sheet, and a crossover from the south station is on no register.
 """
 
 import sys
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "kit"))
 from draw import Sheet, procedure  # noqa: E402
+from office import instruction, workbook  # noqa: E402
 
 s = Sheet(HERE / "drawings" / "NF-PID-003.pdf", "NF-PID-003", "Pad 1 lift gas and water", "C")
 s.box((90, 470), "NCS", "NORTH STATION")
@@ -99,6 +103,78 @@ procedure(
         (
             "Afterwards",
             ["Stay until the level has fallen for ten minutes. Write down the strainer's state in the work order."],
+        ),
+    ],
+)
+
+columns = ["Permit", "Covers", "What for", "Limit", "Unit", "Until", "Remark"]
+workbook(
+    HERE / "lists" / "Permits.xlsx",
+    "Northfield permits and what they allow",
+    {
+        "In force": [
+            columns,
+            [
+                "NF-D-07",
+                "SWD-P",
+                "Water put down the disposal wells",
+                9000,
+                "bbl/d",
+                date(2027, 6, 30),
+                "Counted by the month",
+            ],
+            ["NF-D-08", "SWD-P", "Pressure at the disposal wells", 1450, "psi", date(2027, 6, 30), None],
+            ["NF-A-02", "NCS", "Run hours of the three engines together", 20000, "h", date(2028, 1, 31), "NCS-C counts double"],
+            ["NF-A-03", "SCS", "Run hours of the engines", 14000, "h", date(2028, 1, 31), None],
+            ["NF-F-01", "PAD-2", "Flaring when the lift gas is down", 24, "h", date(2027, 3, 31), "Tell the state first"],
+            [],
+            [None, None, "Look at this list every January"],
+        ],
+        "Ended": [columns, ["NF-D-03", "SWD-P", "Water put down the disposal wells", 6000, "bbl/d", date(2025, 6, 30), None]],
+    },
+)
+
+instruction(
+    HERE / "procedures" / "NF-OP-021 Shut in a well by hand.docx",
+    "NF-OP-021 Shut in a well by hand",
+    "2",
+    [
+        (
+            "When to use this",
+            ["The control room can't shut a well in, because TWR-N or TWR-S is down or the pad has no power."],
+        ),
+        (
+            "Which wells first",
+            [
+                "Take the wells in this order when SWD is above 85 %.",
+                (
+                    ("Order", "Well", "Why"),
+                    ("1", "W-103", "Makes the most water"),
+                    ("2", "W-101", "Makes the second most"),
+                    ("3", "W-104", "Its line freezes when it stands: only if the others weren't enough"),
+                ),
+            ],
+        ),
+        (
+            "Shut in the well",
+            [
+                [
+                    "Tell the control room which well, and wait for their yes.",
+                    "Shut the lift gas first:",
+                    ["at the pad, shut the well's FCV by its handwheel;", "read the casing pressure, and wait until it falls."],
+                    "Shut the wing valve, and count the turns.",
+                    "Hang the card on the wing valve, with your name and the time.",
+                ]
+            ],
+        ),
+        (
+            "Bring it back",
+            [
+                [
+                    "Take off your own card only.",
+                    "Open the wing valve, then the lift gas, and stay until the well flows.",
+                ]
+            ],
         ),
     ],
 )
