@@ -69,6 +69,20 @@ def test_nothing_is_written_when_one_file_clashes(tmp_path: Path) -> None:
     assert r.returncode == 1 and "Nothing was written" in r.stderr and not (tmp_path / "out").exists()
 
 
+def test_each_compose_file_names_only_what_runs_together_and_reaches_what_its_settings_name() -> None:
+    adds = {f: read(SIMS / "lake" / f"compose.{f}.yaml")["services"] for f in ("relay", "pieces")}
+    hub = read(ROOT / "deploy" / "docker-compose.hub.yml")["services"]
+    assert set(adds["relay"]) == {"nats", "relay"} <= set(hub)  # Compose refuses an addition to a service that isn't there
+    assert set(adds["pieces"]) == {"sigint", "helm", "dispatch", "conn"}
+    for name, service in (adds["relay"] | adds["pieces"]).items():
+        mine = SIMS / "lake" / f"{name}.yaml"
+        if name != "relay" and mine.exists() and "host.docker.internal" in mine.read_text():
+            assert service["extra_hosts"] == ["host.docker.internal:host-gateway"], name
+        if name in ("nats", "relay"):  # the new file takes the place of the hub's own
+            theirs = {v.split(":")[1] for v in hub[name]["volumes"]}
+            assert {v.split(":")[1] for v in service["volumes"]} <= theirs
+
+
 # -- the crews and the keys ---------------------------------------------------------------------------------------------
 def test_every_one_of_the_crews_can_come_in_and_be_reached() -> None:
     crews = {who: site for site, folder in SITES.items() for who in read(ROOT / "sim" / folder / "crew.yaml")["people"]}

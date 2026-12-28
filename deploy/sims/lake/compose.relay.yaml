@@ -1,0 +1,11 @@
+# What NATS and Relay gain for the synthetic sites, as an addition to the file they start from: docker compose -f <yours> -f <this> up -d.
+# The other pieces' is compose.pieces.yaml. Paths are absolute: LAKE_CONFIGS is where add.py wrote each piece's file, and RELAY_REPO this repo.
+x-sims: &sims
+  env_file: ["${RELAY_REPO}/deploy/sims/lake/sims.env"]
+services:
+  nats:
+    <<: *sims
+    volumes: ["${LAKE_CONFIGS}/hub.conf:/etc/nats/hub.conf:ro"]
+  relay:
+    <<: *sims
+    volumes: ["${LAKE_CONFIGS}/relay.yaml:/etc/relay/relay.yaml:ro"]
