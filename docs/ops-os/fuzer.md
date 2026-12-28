@@ -49,6 +49,7 @@ A P&ID shows where the lines are:
 |---|---|
 | Keep the drawing and its versions. Read its tags, lines, trip table and notes, each with its place on the sheet | Dossier |
 | Say which pump `P-101` is, and keep "feeds V-200" once a person confirms it | Lattice |
+| Keep a copy of its maker, model, serial number and rating, from the documents and tables that the site's setup names | Lattice |
 | Compare the trip setting on the drawing with the one in the control system ([#591](https://github.com/areed145/relay/issues/591)) | Sigint |
 | Give a disagreement to somebody | Dispatch |
 | Use the drawing to work out why the pump tripped | Seer |

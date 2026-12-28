@@ -138,7 +138,7 @@ flowchart TB
   SEER -- answers, hypotheses --> R
   R -- updates, pages --> NOTIFY[Phones, Teams, email]
   CONN[Conn<br/>one screen] -. reads every API .-> LAT & SIG & DIS & HELM & SEER & R
-  DOS[Dossier<br/>documents] -- names to match, accepted connections --> LAT
+  DOS[Dossier<br/>documents] -- names to match, accepted connections, key facts --> LAT
   DOS -- what a document says --> SEER
   DOS -- what was read, what waits --> R
   LAT -. entity ids .- SIG & DIS & HELM & SEER

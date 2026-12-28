@@ -11,3 +11,12 @@ INSERT INTO work_orders VALUES
   (40303, 'TWR-S', 'Battery low at the south tower', 'open', 2, '2026-11-20', NULL, 'New batteries ordered, due in January'),
   (40319, 'DISPOSAL PUMP', 'Seal weeping, watch it', 'open', 3, '2026-12-03', NULL, 'About 5 drops a minute'),
   (40322, 'PUMP HOUSE', 'Door does not close', 'open', 4, '2026-12-05', NULL, NULL);
+CREATE TABLE equipment (
+  tag TEXT PRIMARY KEY, what TEXT, maker TEXT, model TEXT, serial TEXT, motor_power TEXT, installed TEXT, cost_center TEXT
+);
+INSERT INTO equipment VALUES
+  ('SWD-P', 'Disposal pump', 'Brazos Pump Works', 'TX-900', 'BPW-88-0141', '250 hp', '2021-05-11', '4410'),
+  ('NCS-A', 'Lift gas compressor', 'Llano Compression', 'LC-3400', 'LC34-2207', '1340 hp', '2019-02-20', '4420'),
+  ('NCS-B', 'Lift gas compressor', 'Llano Compression', 'LC-3400', 'LC34-2208', '1340 hp', '2019-02-20', '4420'),
+  ('TWR-S', 'Radio tower', 'Caprock Tower', '80 ft guyed', 'CT-5519', NULL, '2018-08-02', '4470'),
+  ('PUMP HOUSE', 'Building', NULL, NULL, NULL, NULL, '2017-01-15', '4410');

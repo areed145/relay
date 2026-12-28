@@ -13,13 +13,25 @@ sources:
         type: drawing
         reader: {type: drawing, through: ['(FCV|XV)-\d+'], instruments: ['[LP]T-\d+'], lines: ['\d+"-\w+-\d+-\w+']}
       - {match: "procedures/*", type: procedure, reader: {type: text}}
-      - {match: "scans/*.pdf", type: datasheet, reader: {type: drawing}}
+      - match: "scans/*.pdf"
+        type: datasheet
+        reader: {type: drawing}
+        copies:       # what Lattice gets a copy of: the pump's motor, as large as the datasheet lets it be
+          - {title: "datasheet$", where: {ITEM: Motor power}, take: {motor_power: [LARGEST, UNIT]}, pictures: true}
       - {match: "lists/Permits.xlsx", type: permit, reader: {type: rows, sheet: In force, key: [Permit], names: [Covers]}}
   - name: cmms
     type: database
     at: northfield-cmms
     tables:
       - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
+      - table: equipment
+        type: equipment
+        title: Equipment list
+        key: [tag]
+        columns: [tag, what, maker, model, serial, motor_power, installed]
+        names: [tag]
+        copies:
+          - {thing: tag, take: {manufacturer: maker, model: model, serial_number: serial, installed: installed, motor_power: motor_power}}
   - name: maps
     type: folder
     at: northfield-maps
