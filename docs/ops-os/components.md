@@ -117,7 +117,7 @@ never decides and never approves.
 | Lessons from closed cases; reviews; document readers and links; evals | Learn by retrieval | 3 | [#28](https://github.com/areed145/relay/issues/28), [#59](https://github.com/areed145/relay/issues/59), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82), [#30](https://github.com/areed145/relay/issues/30) |
 | Recall lessons by entity and relationship, not only words | A lesson about a trip isn't about a valve | Built | [#104](https://github.com/areed145/relay/issues/104) |
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
-| Skills with scores; drawings and curves; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#532](https://github.com/areed145/relay/issues/532), [#525](https://github.com/areed145/relay/issues/525) |
+| Skills with scores; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
 ## Conn: the person's window
 
@@ -135,6 +135,11 @@ empties only its panels.
 | Forms | Complete tasks and request commands | Built | [#33](https://github.com/areed145/relay/issues/33) |
 | Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
 | Field jobs offline; grouped trends; maps; measures across sites; signed reports | [Replacing Fuzer](fuzer.md) | 6 | [#523](https://github.com/areed145/relay/issues/523), [#530](https://github.com/areed145/relay/issues/530), [#531](https://github.com/areed145/relay/issues/531), [#528](https://github.com/areed145/relay/issues/528), [#529](https://github.com/areed145/relay/issues/529) |
+
+## A piece for what other systems and documents say (proposed)
+
+Not decided: [#507](https://github.com/areed145/relay/issues/507). It would load records from other systems ([#508](https://github.com/areed145/relay/issues/508)), and keep and read drawings, datasheets, manuals and photos
+([#532](https://github.com/areed145/relay/issues/532)). [Replacing Fuzer](fuzer.md#the-new-piece) has why, and where it stops.
 
 ## Everyone
 

@@ -11,23 +11,52 @@ It was checked against Fuzer's code and docs as of December 17, 2026. By then Fu
 ## In short
 
 - **The middle is built.** Readings, alarms, cases, on call, handover, approvals and a register of things are in Ops OS already.
-- **One thing has no home: records from other systems**, such as work orders, stock, permits and production volumes. Most of the rest waits for it.
-- **Planning goes in Dispatch and engineering goes in Sigint**, as proposed here. Neither needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
+- **One new piece is proposed**, for what other systems and documents say: work orders, stock, permits and production volumes, and also drawings, datasheets,
+  manuals and photos. Most of the rest waits for it.
+- **Planning goes in Dispatch, engineering in Sigint and skills in Seer**, as proposed here. None needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
 - **What only an oilfield needs goes in a pack** ([#512](https://github.com/areed145/relay/issues/512)), outside the pieces' code. A piece gains something only when at least two projects need it.
 
 ```mermaid
 flowchart LR
-  EXT[SAP, Maximo, P6, permits,<br/>lab, production accounting] --> REC[(Records<br/>home not decided)]
-  EXT -- names of things --> LAT[Lattice]
+  EXT[SAP, Maximo, P6, permits,<br/>lab, production accounting] --> REC[New piece<br/>what the sources say]
+  DOC[Drawings, datasheets,<br/>manuals, photos] --> REC
+  REC -- tags, names, connections --> LAT[Lattice]
   HIST[(Historian)] --> SIG[Sigint<br/>detection, engineering]
   REC --> SIG & DIS[Dispatch<br/>cases, plan, routines]
   SIG -- alerts --> DIS
   LAT -.- SIG & DIS
-  SEER[Seer<br/>skills, drawings] -- proposes --> DIS
+  REC -- text to cite --> SEER[Seer<br/>skills, advice]
+  SEER -- proposes --> DIS
   DIS -- approved changes --> EXT
   DIS --> CONN[Conn<br/>office and field]
   PACK[Oil and gas pack] -. configures .-> LAT & SIG & DIS & SEER
 ```
+
+## The new piece
+
+**It would own what a source says, and nothing about whether that is right, which thing it is, or what to do about it.** A working name is Scribe. Whether to have
+it is [#507](https://github.com/areed145/relay/issues/507).
+
+It takes tables from other systems and files such as drawings, and gives facts, each with where it came from and how sure the reading is. A row in SAP
+and a tag on a drawing are the same kind of thing: a claim by a source that has to be matched and may be wrong. So one piece holds bad loads, keeps old versions
+and sends corrections back, for both.
+
+A P&ID shows where the lines are:
+
+| Step | Piece |
+|---|---|
+| Keep the drawing and its versions. Read its tags, lines, trip table and notes, each with its place on the sheet | The new piece |
+| Say which pump `P-101` is, and keep "feeds V-200" once a person confirms it | Lattice |
+| Compare the trip setting on the drawing with the one in the control system | Sigint |
+| Give a disagreement to somebody | Dispatch |
+| Use the drawing to work out why the pump tripped | Seer |
+| Show the drawing, with each tag to tap | Conn |
+
+**Reading isn't reasoning,** though both use a model. Reading happens once for each version of a file, is scored against an answer key, and is never told what it ought
+to find. Seer works on a question, with everything known. Its scope also rules out keeping a file.
+
+**Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method in
+Sigint, so an alarm and an answer use the same number, and the oil and gas skills come in the pack.
 
 ## Every capability, and where it goes
 
@@ -37,7 +66,7 @@ flowchart LR
 
 | In Fuzer | Goes to | Kind | Today in Ops OS | Work |
 |---|---|---|---|---|
-| Loading from other systems: connections, mappings, schedules, quality checks, held loads, source scores | To be decided | General | Missing | [#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508) |
+| Loading from other systems: connections, mappings, schedules, quality checks, held loads, source scores | The new piece | General | Missing | [#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508) |
 | Records with a start and an end, such as work orders and permits | Relay, as a message | General | Agreed, not built | [#470](https://github.com/areed145/relay/issues/470) |
 | PI Web API and ADX readings | Sigint | General | Built | |
 | Matching records to one thing, golden values, review, history | Lattice | General | Built; how sure a match is isn't measured | [#509](https://github.com/areed145/relay/issues/509) |
@@ -45,8 +74,8 @@ flowchart LR
 | Which reading plays which part on a thing | Lattice and Sigint | General | Built in part: interfaces and tag maps | [sigint#22](https://github.com/areed145/sigint/issues/22) |
 | What is missing about a thing, and criticality | Lattice | General | Missing | [#509](https://github.com/areed145/relay/issues/509) |
 | Data problems as work for a data steward | Dispatch | General | Missing | [#510](https://github.com/areed145/relay/issues/510) |
-| Drawings, datasheets and curves read by a model | Seer, confirmed in Lattice | General | Missing | [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
-| Well trajectories, completions and logs | Records, and Lattice for the parts | Pack | Missing | [#508](https://github.com/areed145/relay/issues/508), [#512](https://github.com/areed145/relay/issues/512) |
+| Drawings, datasheets, curves and manuals read by a model | The new piece, confirmed in Lattice | General | Missing | [#532](https://github.com/areed145/relay/issues/532), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82) |
+| Well trajectories, completions and logs | The new piece, and Lattice for the parts | Pack | Missing | [#508](https://github.com/areed145/relay/issues/508), [#512](https://github.com/areed145/relay/issues/512) |
 | Export to a lakehouse model | Lattice's export | General | JSON and CSV; RDF is open | [lattice#30](https://github.com/areed145/lattice/issues/30) |
 
 ### Detection and engineering
@@ -83,7 +112,7 @@ flowchart LR
 | Messages and "report a problem" | Relay, Seer, Dispatch, Conn | General | Missing | [#526](https://github.com/areed145/relay/issues/526) |
 | Close-out with a cause, and a check that the fix held | Dispatch | General | Reviews of big cases are built | [#527](https://github.com/areed145/relay/issues/527), [#85](https://github.com/areed145/relay/issues/85) |
 | Changes to other systems, approved first | Dispatch | General | Missing | [#39](https://github.com/areed145/relay/issues/39), [#511](https://github.com/areed145/relay/issues/511) |
-| Safeguards, bypasses, permits and management of change | Records, shown by Conn, checked by Helm | General | Holds are built | [#522](https://github.com/areed145/relay/issues/522), [#102](https://github.com/areed145/relay/issues/102) |
+| Safeguards, bypasses, permits and management of change | The new piece, shown by Conn, checked by Helm | General | Holds are built | [#522](https://github.com/areed145/relay/issues/522), [#102](https://github.com/areed145/relay/issues/102) |
 
 ### Agents and learning
 

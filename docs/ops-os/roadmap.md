@@ -35,6 +35,7 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 | P2 | bug | [#376](https://github.com/areed145/relay/issues/376) Gas lift field: one failed well is said to take down the whole field | - | - |
 | P2 | bug | [#414](https://github.com/areed145/relay/issues/414) A signed-in person's token crosses the broker when Dispatch passes a step to a site | - | - |
 | P2 | bug | [#448](https://github.com/areed145/relay/issues/448) A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day | - | - |
+| P2 | bug | [#537](https://github.com/areed145/relay/issues/537) The automatic review finds nothing, may not say so, and fails | relay | Shared foundations |
 | P3 | bug | [seer#21](https://github.com/areed145/seer/issues/21) A draft stops looking after eight things Sigint can't read, though it answers for others | seer | - |
 | P3 | bug | [seer#23](https://github.com/areed145/seer/issues/23) A restated place on a changed step can shift another step | seer | - |
 | P3 | bug | [dispatch#28](https://github.com/areed145/dispatch/issues/28) Two Dispatch processes on one Postgres can both complete, release or hand off the same step | dispatch | - |
@@ -109,7 +110,7 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 3 of 15 |
 | [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 9 of 11 |
 | [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 10 of 19 |
-| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 18 of 34 |
+| [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 18 of 35 |
 | [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 14 of 24 |
 | [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer page is done or dropped by a decision, and Fuzer's repository is archived | 0 of 31 |
 
@@ -216,6 +217,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack |
 | P2 | bug | [#131](https://github.com/areed145/relay/issues/131) make lint fails on main in all seven repos: ruff format --check | conn, dispatch, helm, lattice, relay, seer, sigint |
 | P2 | bug | [#210](https://github.com/areed145/relay/issues/210) Pager: a service that takes the connection and then goes silent | relay |
+| P2 | bug | [#537](https://github.com/areed145/relay/issues/537) The automatic review finds nothing, may not say so, and fails | relay |
 | P3 | bug | [#204](https://github.com/areed145/relay/issues/204) A push to any branch cancels the docs publish for main | relay |
 | P3 | feature | [#39](https://github.com/areed145/relay/issues/39) Connectors to systems of record | dispatch |
 | P3 | feature | [#75](https://github.com/areed145/relay/issues/75) Person actions as typed verbs | conn, relay |
@@ -250,7 +252,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
 | P2 | pattern | [#506](https://github.com/areed145/relay/issues/506) Epic: Ops OS replaces Fuzer | relay |
-| P2 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide where records from other systems live, and what planning belongs to | dispatch, relay, sigint |
+| P2 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide the homes for records and documents, planning, engineering and skills | dispatch, relay, sigint |
 | P2 | feature | [#508](https://github.com/areed145/relay/issues/508) Load records from other systems on a schedule, and hold a bad load | stack |
 | P2 | feature | [#512](https://github.com/areed145/relay/issues/512) An oil and gas pack, outside the pieces | dispatch, lattice, seer, sigint |
 | P2 | feature | [#513](https://github.com/areed145/relay/issues/513) Give the synthetic oilfield the records Fuzer's made-up facilities have | relay, stack |
@@ -276,7 +278,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#529](https://github.com/areed145/relay/issues/529) Reports that a person signs | conn, dispatch, seer |
 | P3 | feature | [#530](https://github.com/areed145/relay/issues/530) An engineer's view of a thing: grouped trends, events beneath, and studies | conn, sigint |
 | P3 | feature | [#531](https://github.com/areed145/relay/issues/531) Maps, networks and drawings with live work on them | conn, lattice |
-| P3 | feature | [#532](https://github.com/areed145/relay/issues/532) Read drawings, datasheets and curves | lattice, seer |
+| P3 | feature | [#532](https://github.com/areed145/relay/issues/532) Read drawings, datasheets and curves | lattice, stack |
 | P3 | feature | [#533](https://github.com/areed145/relay/issues/533) Skills for Seer, each with a score | seer |
 | P3 | feature | [#534](https://github.com/areed145/relay/issues/534) One standard way of working for several sites, with named differences | conn, dispatch, helm, relay, sigint |
 | P3 | feature | [#535](https://github.com/areed145/relay/issues/535) Close every kind of work Fuzer closes, then retire Fuzer | relay, stack |

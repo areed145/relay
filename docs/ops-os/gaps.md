@@ -80,8 +80,8 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 
 From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 
-- **34. Records from other systems have no home.** ([#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508)) Work orders, stock, permits and production volumes are read by several pieces and
-  owned by none.
+- **34. Records and documents from elsewhere have no home.** ([#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508)) Work orders, stock, permits, production volumes and drawings are read by several pieces and
+  owned by none. A new piece is proposed.
 - **35. There is no plan of the work ahead.** ([#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)) Dispatch knows what is open, not what happens on Thursday, with whom, or what a job still
   waits for.
 - **36. Nothing starts by the calendar.** ([#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516)) Rounds, maintenance and overdue inspections raise no work.
