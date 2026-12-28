@@ -23,7 +23,7 @@ the node's project. So the two houses, which share a namespace, go on hearing ea
 An **exercise** is a project that isn't real. Its folder says so once, and every piece that could mistake it for real asks.
 
 Every console shows one project at a time. It opens on the node's own, `N` picks another or all of them, and a line at the top still says what is open in another
-real one. An exercise never calls from there.
+real one. An exercise never calls from there. In Conn the choice is one setting for all its pages, the map and its console, and it stays until another is picked.
 
 ## What leaks between projects today
 
