@@ -7,7 +7,7 @@
 The field grows by blocks of five pads: three on the north route and two on the south, each side with a compressor station and a
 radio tower of its own. The first forty wells are the same at every size, and so are their names. The water system is one for the
 whole field and grows with it, so when it fails every well is shut in. The field's map grows
-with it, a block beside or below the last. Nothing else in the folder has to change: the world and
+with it, a block beside or above the last, on dry land. Nothing else in the folder has to change: the world and
 Sigint's settings go by what the register has.
 """
 
@@ -24,8 +24,10 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-ORIGIN = (-103.6, 31.8)  # where the field's corner is said to be: open desert in west Texas. Nothing of it is there
+ORIGIN = (-96.562, 28.41)  # where the field's corner is said to be: ranch land west of Port O'Connor, Texas, with no such field
 APART = (9000, 6000)  # meters from one block of pads to the next, on the field's map
+# Where the blocks go, in columns to the east and rows to the north of the first: around Powderhorn Lake, and never in it
+BLOCKS = ((0, 0), (-1, 0), (-2, 0), (-2, 1), (-2, 2), (-1, 2))
 # Where things are in a block, in meters from its corner: made up, as the field is
 PADS = ((700, 4300), (500, 2900), (4700, 3900), (3700, 700), (7300, 500))
 SIDES = {"NORTH": {"station": (2500, 3500), "tower": (3200, 4800)}, "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100)}}
@@ -48,11 +50,10 @@ def outline(x: int, y: int, wide: int, high: int) -> str:
 
 
 def corner(block: int) -> tuple[int, int]:
-    """Where a block's corner is. Each goes beside or below the ones before, so none moves when the field grows."""
-    side = math.isqrt(block)
-    along = block - side * side
-    column, row = (side, along) if along <= side else (along - side - 1, side)
-    return column * APART[0], -row * APART[1]
+    """Where a block's corner is. None moves when the field grows: after the ones named, they go inland, three to a row."""
+    more = block - len(BLOCKS)
+    column, row = BLOCKS[block] if more < 0 else (-2 - more % 3, 3 + more // 3)
+    return column * APART[0], row * APART[1]
 
 
 def register(wells: int) -> tuple[Rows, Rows]:

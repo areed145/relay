@@ -3,8 +3,8 @@ them with the bridges it would read real ones with (``adsb`` and ``asterix``), a
 
 A world that has something moving says so in ``moving(at)``. Then ``simulator.yaml`` has, under ``sensors``::
 
-    adsb: {at: [-96.031, 28.612], range: 150}         # served by the simulator's door, at /adsb/data/aircraft.json
-    radar: {at: [-96.031, 28.612], range: 60, turn: 5s, to: "127.0.0.1:8932", source: 1/2}    # sent there over UDP
+    adsb: {at: [-96.161, 28.662], range: 150}         # served by the simulator's door, at /adsb/data/aircraft.json
+    radar: {at: [-96.161, 28.662], range: 60, turn: 5s, to: "127.0.0.1:8932", source: 1/2}    # sent there over UDP
 
 Each sees only what a real one would. The receiver hears whatever says where it is, on the ground too. The radar sees what flies
 above its horizon, says nothing of what stands or taxis, and measures from where it stands, not quite exactly. ``range`` is in

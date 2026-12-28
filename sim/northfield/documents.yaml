@@ -25,7 +25,7 @@ sources:
     documents:
       - {match: lift-lines.geojson, type: pipelines, reader: {type: map, label: name, names: [from, to]}}
       - {match: water-lines.zip, type: pipelines, reader: {type: map, label: NAME, names: [FROM_, TO_]}}
-      - {match: leases.zip, type: leases, reader: {type: map, label: LEASE, system: "EPSG:2277"}}   # the file doesn't say its system
+      - {match: leases.zip, type: leases, reader: {type: map, label: LEASE, system: "EPSG:2278"}}   # the file doesn't say its system
 connections:          # which relation a line on the drawing is, from what it joins
   - {start: station, end: well, relation: lift_gas_from, backward: true}
   - {start: well, end: tank, relation: water_to}
