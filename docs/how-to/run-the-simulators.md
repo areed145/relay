@@ -29,11 +29,13 @@ The hub's pieces have to be from December 28, 2026 or later. Update them first, 
 
     Run it again whenever one of those files changes.
 
-5. **Start the hub's pieces with it.** `lake/compose.yaml` is an override that has each piece read its new file:
+5. **Start the hub's pieces with it.** Two files in `deploy/sims/lake` have each piece read its new one: `compose.relay.yaml` for NATS and
+   Relay, `compose.pieces.yaml` for Sigint, Helm, Dispatch and Conn. Add each to the Compose file those run from, or both when that is the same file:
 
     ```bash
     export LAKE_CONFIGS=/srv/sims RELAY_REPO=/srv/relay
-    docker compose -f compose.yaml -f $RELAY_REPO/deploy/sims/lake/compose.yaml up -d
+    docker compose -f docker-compose.hub.yml -f $RELAY_REPO/deploy/sims/lake/compose.relay.yaml --env-file hub.env up -d
+    docker compose -f compose.yaml -f $RELAY_REPO/deploy/sims/lake/compose.pieces.yaml up -d
     ```
 
     NATS and Relay restart, so no alarm gets through for a moment. Then check that the other houses are online.
@@ -59,7 +61,7 @@ Something goes wrong at each site about once a week. `docker compose -f deploy/s
   the world catches up.
 - **Away:** stop it, take both setups out of Helm (`DELETE /api/setups/<site>`, with `ONBOARD_HELM_TOKEN`)
   and Sigint (`DELETE /ops/setups/<site>`, with its own key), and start the hub's pieces without
-  the override. Remove the setups first, since Helm takes that only from a caller the override adds. Leave Dispatch's: they mark the old cases as an exercise.
+  the two added files. Remove the setups first, since Helm takes that only from a caller they add. Leave Dispatch's: they mark the old cases as an exercise.
 
 ## What the simulators' machine can do
 

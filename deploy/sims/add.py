@@ -4,7 +4,7 @@
         conn=conn.yaml
 
 Each file named is read, what ``lake/`` has for that piece is added, and the result is written to ``--to`` under the
-piece's own name (``hub.conf`` for NATS). ``lake/compose.yaml`` has the pieces read those. So taking the synthetic sites
+piece's own name (``hub.conf`` for NATS). ``lake/compose.*.yaml`` have the pieces read those. So taking the synthetic sites
 away is starting the pieces without that file.
 
 It only adds. Where the hub's file has something else under the same name, such as a real person called ``mia``, it says
@@ -101,7 +101,7 @@ def main() -> int:
             text = Path(file).read_text()
             if piece == "nats":
                 out["hub.conf"] = link(text)
-            elif (LAKE / f"{piece}.yaml").exists() and piece not in ("compose", "historians"):
+            elif (LAKE / f"{piece}.yaml").exists() and piece != "historians":
                 new = added(yaml.safe_load(text), yaml.safe_load((LAKE / f"{piece}.yaml").read_text()))
                 out[f"{piece}.yaml"] = f"# Written by add.py from {file}: change that file, and run it again.\n" + yaml.safe_dump(
                     new, sort_keys=False, allow_unicode=True, width=130

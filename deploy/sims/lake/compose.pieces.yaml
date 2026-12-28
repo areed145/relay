@@ -1,26 +1,22 @@
-# What the hub's compose file gains for the synthetic sites, as an override: docker compose -f <yours> -f <this> up -d.
-# Paths are from the hub's own compose file: LAKE_CONFIGS is where add.py wrote each piece's file, and RELAY_REPO this repo.
+# What Sigint, Helm, Dispatch and Conn gain for the synthetic sites, as an addition to the file they start from: docker compose -f <yours> -f <this>
+# up -d. NATS's and Relay's is compose.relay.yaml. Paths are absolute: LAKE_CONFIGS is where add.py wrote each piece's file, and RELAY_REPO this repo.
 x-sims: &sims
   env_file: ["${RELAY_REPO}/deploy/sims/lake/sims.env"]
+x-lattice: &lattice
+  extra_hosts: ["host.docker.internal:host-gateway"]   # where Helm's and Dispatch's files have Lattice
 services:
-  nats:
-    <<: *sims
-    volumes: ["${LAKE_CONFIGS}/hub.conf:/etc/nats/hub.conf:ro"]
-  relay:
-    <<: *sims
-    volumes: ["${LAKE_CONFIGS}/relay.yaml:/etc/relay/relay.yaml:ro"]
   sigint:
     <<: *sims
     environment: {SIGINT_HISTORIANS: /etc/sims/historians.yaml}
     volumes: ["${RELAY_REPO}/deploy/sims/lake/historians.yaml:/etc/sims/historians.yaml:ro"]
   helm:
-    <<: *sims
+    <<: [*sims, *lattice]
     environment: {PYTHONPATH: /etc/sims/plugins}
     volumes:
       - "${LAKE_CONFIGS}/helm.yaml:/etc/helm/helm.yaml:ro"
       - "${RELAY_REPO}/sim/kit/plugins:/etc/sims/plugins:ro"
   dispatch:
-    <<: *sims
+    <<: [*sims, *lattice]
     volumes: ["${LAKE_CONFIGS}/dispatch.yaml:/etc/dispatch/dispatch.yaml:ro"]
   conn:
     <<: *sims
