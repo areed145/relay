@@ -298,6 +298,8 @@ class SiteStatus:
     space: str | None = None  # what the site last said of its room, while that is low
     space_event: str | None = None  # the relay.space.low message, while low
     space_low: tuple[str, ...] = ()  # which parts it said that of: disk, store
+    namespace: str | None = None  # the project it says it is part of; one that doesn't say is part of the hub's own
+    exercise: bool = False  # it says that it isn't real
 
     def encode(self) -> bytes:
         return json.dumps(
@@ -312,6 +314,8 @@ class SiteStatus:
                 "space": self.space,
                 "space_event": self.space_event,
                 "space_low": list(self.space_low),
+                "namespace": self.namespace,
+                "exercise": self.exercise,
             }
         ).encode()
 
@@ -329,6 +333,8 @@ class SiteStatus:
             space=d.get("space"),
             space_event=d.get("space_event"),
             space_low=tuple(d.get("space_low") or ()),
+            namespace=d.get("namespace"),
+            exercise=bool(d.get("exercise")),
         )
 
     @property
@@ -355,6 +361,8 @@ class SiteStatus:
             "grace": self.grace,
             "reason": reason,
             "low_space": self.space,
+            "namespace": self.namespace,
+            "exercise": self.exercise,
         }
 
 

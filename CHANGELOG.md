@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   the leaf's, off until `COMPOSE_PROFILES` has `loaders`. A read that fails changes nothing. By hand too, a load is now refused when Home Assistant is
   still starting, the entity service has stopped refreshing, a kind of thing Lattice has is gone from it, or it has less than 80% of a source's records;
   `--force` loads what is really gone. The other house writes with a token of its own, which needs Lattice's main.
+- One project at a time in Relay too (#554). A site's config says its `namespace` and whether it is an `exercise`, its heartbeat tells the hub, and `N` in the
+  console picks one. `GET /api/projects`, `project=` on messages, the tail, values, sources and sites, and the MCP tool `list_projects`.
 - One picker for projects in every console (#550): `src/relay/projects.py`, copied to the other pieces by `tools/sync_devkit.py`. `N` shows one project at a
   time or all of them, a console opens on the node's own, and what is open in another real one still shows. Onboarding tells Sigint that a site is
   an exercise, as it tells Dispatch and Helm, so Sigint has to be updated first.

@@ -65,17 +65,25 @@ def build_server(service: RelayService) -> Any:
         return await svc.entity_state(entity, site)
 
     @mcp.tool
-    async def sources(site: str | None = None) -> list[dict[str, Any]]:
-        """Each source's liveness (online or offline, since when). Values from an offline source are uncertain."""
+    async def list_projects() -> list[dict[str, Any]]:
+        """The projects whose sites this Relay hears: the namespace in Lattice (name), its sites, whether it is an exercise (not
+        real), and how many of its sites and sources aren't heard or are nearly out of room (open)."""
         await _ready()
-        return await svc.sources(site)
+        return await svc.projects()
 
     @mcp.tool
-    async def sites() -> list[dict[str, Any]]:
+    async def sources(site: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
+        """Each source's liveness (online or offline, since when), optionally only of one project from list_projects. Values
+        from an offline source are uncertain."""
+        await _ready()
+        return await svc.sources(site, project)
+
+    @mcp.tool
+    async def sites(project: str | None = None) -> list[dict[str, Any]]:
         """Each site's liveness as this hub hears it: online, quiet (heartbeats stopped, so there is no news from it,
         not good news) or unknown (never heard)."""
         await _ready()
-        return await svc.sites()
+        return await svc.sites(project)
 
     @mcp.tool
     def pieces() -> list[dict[str, Any]]:
@@ -113,10 +121,14 @@ def build_server(service: RelayService) -> Any:
         return {"id": env.id, "subject": str(env.subject)}
 
     @mcp.tool
-    async def recent_messages(subject: str = ">", limit: int = 20, since: str | None = None) -> list[dict[str, Any]]:
-        """Stored messages matching a subject pattern, newest last. since is an ISO 8601 time."""
+    async def recent_messages(
+        subject: str = ">", limit: int = 20, since: str | None = None, project: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Stored messages matching a subject pattern, newest last. since is an ISO 8601 time, and project keeps only what is
+        about one of list_projects."""
         await _ready()
-        return await svc.messages(subject, since=datetime.fromisoformat(since) if since else None, limit=max(1, min(limit, 500)))
+        start = datetime.fromisoformat(since) if since else None
+        return await svc.messages(subject, since=start, limit=max(1, min(limit, 500)), project=project)
 
     @mcp.tool
     def reachable(people: list[str] | None = None) -> list[dict[str, Any]]:

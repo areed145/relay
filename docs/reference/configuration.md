@@ -6,6 +6,7 @@ One YAML file per node, named by `-c` or `RELAY_CONFIG`. Every node of a deploym
 ```yaml
 deployment: home
 site: lake                       # this node's site
+namespace: home                  # the project it is part of: its namespace in Lattice
 service: relay                   # the source service for Relay's own messages
 nats:
   servers: ["nats://nats:4222"]  # this site's NATS server
@@ -72,6 +73,8 @@ bridges:
 | Key | Default | Meaning |
 |---|---|---|
 | `site` | `local` | This node's site: the second token of every subject it publishes |
+| `namespace` | what the bridges' `entities` name, when that is one | The [project](../ops-os/projects.md) this site is part of: its namespace in Lattice. Its heartbeat says it, so the hub can show [one project at a time](../how-to/operate.md#more-than-one-project) |
+| `exercise` | `false` | The site isn't real. What isn't heard there doesn't call from another project |
 | `topology.role` | `standalone` | `hub` keeps per-domain streams sourced from every site; `leaf` keeps only its own; `standalone` is a hub with one site |
 | `topology.domains` | none | The domains this deployment carries. A domain not listed has no stream, and durable publishes to it fail. |
 | `topology.hub_site` | this site at a hub | At a leaf, the hub's site. Needed with `from_hub`. |

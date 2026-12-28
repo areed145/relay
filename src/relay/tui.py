@@ -29,7 +29,7 @@ from textual.widgets import DataTable, Footer, Header, Input, Static, TabbedCont
 
 from . import console as C
 from .console import ACCENT, ACCENT_SOFT, BAD, CANVAS, DIM, GOOD, INK, LINE, PANEL, WARN, Node, Row, Unreachable
-from .switcher import Switching
+from .projects import Picking
 
 THEME = Theme(
     name="areed145-dark",
@@ -66,6 +66,8 @@ HELP = f"""[b {ACCENT}]Keys[/]
 [b]/[/]      filter this tab
 [b]esc[/]    clear the filter
 [b]r[/]      refresh now
+[b]N[/]      another project, or all of them,
+       when there is more than one
 [b]0[/]      go to another piece, when it is set up
 [b]q[/]      quit
 
@@ -161,6 +163,7 @@ LISTS: dict[str, List] = {
     ),
 }
 TABS = ["home", *LISTS]
+OF_NODE = ("delivery", "kinds")  # the node's own workings, the same whichever project is shown
 MOVED = {  # tabs there used to be, and what has their rows now
     "streams": "delivery",
     "consumers": "delivery",
@@ -227,7 +230,11 @@ class MessageRows(Rows):
 HEARD = ("/api/sites", "/api/sources", "/api/deadletters", "/api/streams", "/api/consumers")  # what Home reads from NATS
 
 
-class RelayConsole(Switching[None]):
+PLACED = ("/api/sites", "/api/sources", "/api/state")  # what a project has its own of
+
+
+class RelayConsole(Picking[None]):
+    OPEN_SAYS = ("site or source needs a look", "sites and sources need a look")
     TITLE = "relay"
     ENABLE_COMMAND_PALETTE = False
     CSS = f"""
@@ -283,10 +290,13 @@ class RelayConsole(Switching[None]):
         yield Header(icon="")
         with TabbedContent(initial=self.first_tab, id="tabs"):
             with TabPane("1 Home", id="home"):
+                yield Static(classes="choices")
                 with VerticalScroll(classes="page", id="home-page"):
                     yield Static(C.dim("reading the node"), id="home-view")
             for i, (tid, spec) in enumerate(LISTS.items(), 2):
                 with TabPane(f"{i} {spec.label}", id=tid):
+                    if tid not in OF_NODE:
+                        yield Static(classes="choices")
                     with Vertical():
                         yield (MessageRows if tid == "messages" else Rows)(
                             id=f"{tid}-rows", cursor_type="row", cursor_foreground_priority="renderable"
@@ -335,6 +345,7 @@ class RelayConsole(Switching[None]):
         self.call_after_refresh(self._redraw)
 
     def _redraw(self) -> None:
+        self.draw_choices()
         if self.home:
             view = self._base("#home-view", Static)
             view.update(self.home(self.size.width - 4))
@@ -349,6 +360,7 @@ class RelayConsole(Switching[None]):
             while True:
                 if not self.sub_title:
                     await self._read_name()
+                await self._read_projects()
                 await self._read(self.tab)
                 await asyncio.sleep(self.every)
 
@@ -360,11 +372,30 @@ class RelayConsole(Switching[None]):
                 return
             else:
                 spec = LISTS[tid]
-                self.rows[tid] = spec.rows(*await asyncio.gather(*map(self.node.get, spec.paths)))
+                self.rows[tid] = spec.rows(
+                    *await asyncio.gather(*(self.node.get(p, **(self.of_project if p in PLACED else {})) for p in spec.paths))
+                )
                 self._draw(tid)
             self._summary(tid)
         except Unreachable as e:
             self.say(str(e), BAD)
+
+    async def _read_projects(self) -> None:
+        """Which projects there are. An older Relay has none, and shows everything."""
+        with contextlib.suppress(Unreachable):  # the tab's own read says why
+            before = self.of_project
+            self.projects_read(await self.node.get("/api/projects"))
+            if self.of_project != before:  # the messages began before it was known which are this project's
+                self.follow()
+
+    def project_changed(self) -> None:
+        self.rows = {t: [] for t in LISTS}  # the other project's
+        self.shown.clear()
+        self.correlation = None
+        if self.tab in LISTS:
+            self._draw(self.tab)
+        self.follow()
+        self.poll()
 
     async def _read_name(self) -> None:
         with contextlib.suppress(Unreachable):  # the tab's own read says why
@@ -377,8 +408,8 @@ class RelayConsole(Switching[None]):
         info, traffic = await asyncio.gather(get("/api/info"), get("/api/traffic"))
         lists: list[Any] = [[] for _ in HEARD]
         if info["nats"]["connected"]:  # the node can't say any of these without NATS, and answers with an error after a while
-            lists = await asyncio.gather(*map(get, HEARD))
-        sites, sources, dead, streams, consumers = lists
+            lists = await asyncio.gather(*(get(p, **(self.of_project if p in PLACED else {})) for p in HEARD))
+        sites, sources, dead, streams, consumers = lists  # what delivers the messages is the same for every project
         self.needs = needs = C.attention(info, sites, sources, dead, streams, consumers)
         self.home = lambda width: C.home_view(width, info, traffic, sites, sources, needs)
         self._base("#home-view", Static).update(self.home(self.size.width - 4))
@@ -389,11 +420,12 @@ class RelayConsole(Switching[None]):
         self.live.clear()
         self.fresh = True
         wait = 1.0
+        only = {} if self.correlation else self.of_project  # a chain is followed wherever it goes
         while True:
             try:
-                async for m in self.node.tail(self.pattern):
+                async for m in self.node.tail(self.pattern, **only):
                     if m is None:  # listening: now the stored ones, so that none falls in between
-                        ask = {"subject": self.pattern, "limit": 200, "correlation": self.correlation}
+                        ask = {"subject": self.pattern, "limit": 200, "correlation": self.correlation, **only}
                         stored = await self.node.get("/api/messages", **ask)
                         self.live.update((m["id"], m) for m in stored)
                         self.fresh, wait = True, 1.0
@@ -489,8 +521,9 @@ class RelayConsole(Switching[None]):
             what = f"following {self.pattern}" if not self.correlation else f"correlation {self.correlation}"
             return self.say(f"paused on {self.pattern}: space carries on" if self.paused else what, WARN if self.paused else "")
         shown, total = len(self._visible(tid)), len(self.rows[tid])
+        of = ", of every project" if tid in OF_NODE and len(self.projects) > 1 else ""
         what = f"{shown:,} of {total:,} match {self.filters[tid]!r}" if self.filters[tid] else f"{total:,}"
-        self.say(f"{LISTS[tid].label.lower()}: {what}")
+        self.say(f"{LISTS[tid].label.lower()}: {what}{of}")
 
     # -- keys --
     def _focus(self) -> None:

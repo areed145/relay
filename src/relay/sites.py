@@ -12,6 +12,8 @@ The heartbeat also carries what the site finds of its own room (``space.py``), a
     relay.<hub>.space.low     the site's disk or store is nearly full: {site, summary, low, free, min_free, used, max_store}
     relay.<hub>.space.ok      it has room again: {site, summary, ...}, answering the ``low`` as ``back`` does ``quiet``
 
+and which project the site is part of, its ``namespace``, and whether that is an ``exercise`` (``by_project.py``).
+
 A heartbeat is not stored, so a site whose store is already full can still say so.
 
 ``back`` carries the ``quiet`` message's id as its correlation and causation, so whatever was opened on one is closed
@@ -110,7 +112,9 @@ class SiteKeeper:
             if self.relay.connected:  # a heartbeat queued while cut off would be a lie when it arrives
                 try:
                     room = await self.space.look()
-                    said = {"interval_s": self.interval, "space": room.view()} | (self.pieces.beat() if self.pieces else {})
+                    said = {"interval_s": self.interval, "space": room.view(), "exercise": self.cfg.exercise}
+                    said |= {"namespace": self.cfg.namespace} if self.cfg.namespace else {}
+                    said |= self.pieces.beat() if self.pieces else {}
                     await self.relay.publish(HEARTBEAT, said, durable=False)
                 except Exception as e:  # a missed heartbeat must never stop the node
                     log.warning("heartbeat not sent: %s", e)
@@ -130,6 +134,8 @@ class SiteKeeper:
             pace = data.get("interval_s")
             interval = float(pace) if isinstance(pace, int | float) and pace > 0 else old.interval
             st = replace(old, status="online", last_seen=now, interval=interval, event=None)
+            said = data.get("namespace")
+            st = replace(st, namespace=said if isinstance(said, str) and said else None, exercise=data.get("exercise") is True)
             if old.status != "online":
                 st = replace(st, since=now)
             if old.status == "quiet":

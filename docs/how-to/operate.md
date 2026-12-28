@@ -57,6 +57,24 @@ the hub publishes `relay.<hub>.space.low`, for itself and for each leaf, which a
 
 A changed `max_bytes` takes a restart of Relay; `max_file_store` takes one of NATS.
 
+## More than one project
+
+A hub that hears sites of several [projects](../ops-os/projects.md) shows one at a time. `N` in the console picks another, or all of them. It
+opens on the hub's own project, and a site or source of another real one that isn't heard still shows, on the line at the top.
+
+Each site's Relay says which project the site is part of, in its own config, and the hub hears it within one heartbeat:
+
+```yaml
+namespace: field      # its namespace in Lattice; left out, the one its bridges look things up in
+exercise: true        # it isn't real
+```
+
+- A site that doesn't say, such as one with an older Relay, is part of the hub's own project.
+- A message is part of the project of the site it is about. The pieces at the hub name that in the payload, as `site` or `namespace`; what a
+  leaf sends is always its own project's. What nobody can place is part of the hub's.
+- What the hub's pieces say about another project is looked for in the newest 2,000 messages of each domain.
+- Streams, consumers, dead letters and kinds are the node's own workings, the same for every project.
+
 ## When a piece stops
 
 Silence reads as all clear, so Relay looks at every piece named under `pieces.watch` in its
