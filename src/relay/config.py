@@ -380,6 +380,8 @@ class Config(Model):
     deployment: str = "relay"
     site: str = "local"
     service: str = "relay"
+    namespace: str | None = None  # the project this site is part of: a namespace in Lattice
+    exercise: bool = False  # the site isn't real
     nats: NatsConfig = Field(default_factory=NatsConfig)
     store: str = "sqlite:///relay.db"
     registry: RegistryConfig = Field(default_factory=RegistryConfig)
@@ -399,6 +401,14 @@ class Config(Model):
 
     def _pager(self) -> BridgeConfig | None:
         return next((b for b in self.bridges if b.pages), None)
+
+    @model_validator(mode="after")
+    def _project(self) -> Config:
+        """Left out, it is the namespace that the bridges look things up in, when that is one."""
+        named = {b.options["entities"].get("namespace") for b in self.bridges if isinstance(b.options.get("entities"), dict)}
+        if not self.namespace and len(named - {None, ""}) == 1:
+            self.namespace = str((named - {None, ""}).pop())
+        return self
 
     @model_validator(mode="after")
     def _topology(self) -> Config:

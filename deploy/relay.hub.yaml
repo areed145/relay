@@ -1,6 +1,7 @@
 # Relay on the lake NUC: the hub of the home deployment.
 deployment: home
 site: lake
+namespace: home         # the project this site is part of: its namespace in Lattice
 service: relay
 nats:
   servers: ["nats://nats:4222"]

@@ -21,6 +21,7 @@ from nats.errors import TimeoutError as NatsTimeout
 from nats.js import api as js_api
 from nats.js.errors import NotFoundError, ServiceUnavailableError
 
+from .by_project import ByProject
 from .client import Reject, Relay, RelayError, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
@@ -264,13 +265,19 @@ class RelayService:
         limit: int = 100,
         last: bool = True,
         correlation: str | None = None,
+        project: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Stored messages on ``pattern``. With ``correlation``, only one chain: the messages that carry it, and the
-        one whose id started it (an alert, its case, its page and its commands). It looks through each domain's
+        """Stored messages on ``pattern``, of one ``project`` if that is given. With ``correlation``, only one chain, whatever
+        the project: the messages that carry it, and the one whose id started it (an alert, its case, its page and its
+        commands). It looks through each domain's
         ``CHAIN_NEWEST``, and the ``CHAIN_SCAN`` from ``since``, or from when the chain's id was made, however old that is.
 
         It has everything that was asked for, or it raises ``RelayError``: a part is never given as the whole."""
         try:
+            if project and not correlation:
+                of = await self.by_project()
+                if of.names != {project}:
+                    return [_row(e) for e in await of.messages(project, pattern, since, limit, last)]
             return await self._messages(pattern, since, limit, last, correlation)
         except (NatsError, TimeoutError) as e:
             raise RelayError(f"NATS didn't answer as it should ({type(e).__name__}): ask again in a moment") from e
@@ -285,14 +292,14 @@ class RelayService:
                 since = born - timedelta(minutes=5)  # the clocks of two machines differ a little
             # one after the other, so that several at once don't all take too long; a queue nobody waits for any more ends
             async with asyncio.timeout(CHAIN_WAIT_S), self._chains:
-                got = await asyncio.gather(*(self._chain(p, correlation, since, asked) for p in self._by_domain(pattern)))
+                got = await asyncio.gather(*(self._chain(p, correlation, since, asked) for p in self.by_domain(pattern)))
             chain = sorted((e for some in got for e in some), key=lambda e: e.id)
             return [_row(e) for e in (chain[-limit:] if last else chain[:limit])]
         check_pattern(pattern)
         if pattern.split(".")[0] in ("*", ">"):
             newest = last and since is None
             got = await asyncio.gather(
-                *(self.relay.replay(p, since=since, limit=limit, last=newest) for p in self._by_domain(pattern))
+                *(self.relay.replay(p, since=since, limit=limit, last=newest) for p in self.by_domain(pattern))
             )
             envs = sorted((e for some in got for e in some), key=lambda e: e.id)
             envs = envs[-limit:] if last else envs[:limit]
@@ -300,7 +307,7 @@ class RelayService:
             envs = await self.relay.replay(pattern, since=since, limit=limit, last=last and since is None)
         return [_row(e) for e in envs]
 
-    def _by_domain(self, pattern: str) -> list[str]:
+    def by_domain(self, pattern: str) -> list[str]:
         """``pattern`` once for each domain it covers, because each has a stream of its own."""
         first, _, rest = pattern.partition(".")
         if first not in ("*", ">"):
@@ -454,16 +461,28 @@ class RelayService:
         """One entity's live components (and stale ones), by Lattice id or by the source's own name for it."""
         return await self.state.entity(entity, site)
 
-    async def entities_state(self, site: str | None = None) -> list[dict[str, Any]]:
-        return await self.state.entities(site)
+    async def by_project(self) -> ByProject:
+        """Which project each site is part of, as it is now."""
+        return await ByProject.read(self)
 
-    async def sources(self, site: str | None = None) -> list[dict[str, Any]]:
+    async def projects(self) -> list[dict[str, Any]]:
+        """The projects whose sites this node hears, its own first: with their sites, whether it is an exercise, and how many
+        sites and sources of it are ``open``: not heard, or nearly out of room."""
+        return await (await self.by_project()).listed()
+
+    async def entities_state(self, site: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
+        rows = await self.state.entities(site)
+        return (await self.by_project()).rows(project, rows) if project else rows
+
+    async def sources(self, site: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
         """Every source's liveness: online or offline, since when, and its last heartbeat."""
-        return await self.state.sources(site)
+        rows = await self.state.sources(site)
+        return (await self.by_project()).rows(project, rows) if project else rows
 
-    async def sites(self) -> list[dict[str, Any]]:
+    async def sites(self, project: str | None = None) -> list[dict[str, Any]]:
         """Every site's liveness as this hub hears it: online, quiet or unknown, since when, and its last heartbeat."""
-        return await self.state.sites()
+        rows = await self.state.sites()
+        return (await self.by_project()).rows(project, rows) if project else rows
 
     def piece_rows(self) -> list[dict[str, Any]]:
         """Every watch on a piece of Ops OS: whether it is up, who is told when it stops, and what a person changed."""

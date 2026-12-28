@@ -2,6 +2,7 @@
 # the hub's console shows both houses.
 deployment: home
 site: hewie
+namespace: home         # the project this site is part of: its namespace in Lattice
 service: relay
 nats:
   servers: ["nats://nats:4222"]

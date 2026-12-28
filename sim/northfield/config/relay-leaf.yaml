@@ -2,6 +2,8 @@
 # on to the hub.
 deployment: "${DEPLOYMENT:-sim}"
 site: northfield
+namespace: field                # the project it is part of, which the hub sorts it by
+exercise: true                  # it isn't real
 service: relay
 nats: {servers: ["nats://127.0.0.1:4243"]}
 store: "sqlite:///${STATE}/relay-leaf.db"
