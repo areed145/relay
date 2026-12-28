@@ -200,7 +200,8 @@ def _holds(m: Move, minute: float) -> tuple[float, float, float]:
     """In the hold: a circle that begins and ends at the fix, each aircraft on a level of its own, a thousand feet apart."""
     x, y = _fix(m["bearing"])
     turn = math.tau * minute / CIRCLE
-    return x + 1.5 * math.sin(turn), y + 1.5 * (1 - math.cos(turn)), 6000 + 1000.0 * m["level"] * min(1.0, max(0.0, minute / 2))
+    wide = 1.5 + 0.4 * m["level"]  # the higher ones fly wider, so that a map shows each
+    return x + wide * math.sin(turn), y + wide * (1 - math.cos(turn)), 6000 + 1000.0 * m["level"] * min(1.0, max(0.0, minute / 2))
 
 
 # where they are ------------------------------------------------------------------------------------------------------------
