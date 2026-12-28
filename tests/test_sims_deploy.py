@@ -17,6 +17,8 @@ from conftest import KINDS, NATS_BIN, Server, eventually, free_port, write_conf
 
 from relay.config import Config, expand_env, load_config, parse_size
 from relay.service import RelayService
+from relay.space import MARGIN, STORE_SHARE
+from relay.topology import apply, plan
 
 ROOT = Path(__file__).resolve().parent.parent
 SIMS = ROOT / "deploy" / "sims"
@@ -126,14 +128,43 @@ def test_every_key_a_file_asks_for_is_made_and_the_simulators_get_none_that_chan
     assert not {lake[n] for n in keys.ONBOARD} & set(sims.values())
 
 
-@pytest.mark.parametrize("folder", SITES.values())
-def test_a_sites_relay_starts_with_what_the_keys_say(folder: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def small_relay(folder: str, monkeypatch: pytest.MonkeyPatch) -> Config:
+    """The config of a site's own Relay on the simulators' machine, with the keys filled in."""
     sims, _ = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
     for k, v in (sims | {"STATE": "/tmp", "KINDS": str(KINDS)}).items():
         monkeypatch.setenv(k, v)
-    cfg = load_config(ROOT / "sim" / folder / "config" / "relay-leaf.yaml")
+    return load_config(ROOT / "sim" / folder / "config" / "relay-leaf.yaml")
+
+
+@pytest.mark.parametrize("folder", SITES.values())
+def test_a_sites_relay_starts_with_what_the_keys_say(folder: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = small_relay(folder, monkeypatch)
     assert (cfg.deployment, cfg.topology.hub_site, cfg.http.host) == ("home", "lake", "127.0.0.1")
     assert "lake" in cfg.topology.sites
+
+
+@pytest.mark.parametrize("site", SITES)
+async def test_a_sites_streams_fit_the_nats_it_is_given(site: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    if NATS_BIN is None:
+        pytest.skip("nats-server not on PATH (set NATS_SERVER)")
+    cfg = small_relay(SITES[site], monkeypatch)
+    conf = (SIMS / "nats-leaf.conf").read_text()
+    port = free_port()
+    for k, v in {"NATS_SITE": site, "NATS_PORT": str(port), "HUB_LEAF_URL": f"nats-leaf://127.0.0.1:{free_port()}"}.items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "leaf.conf").write_text(conf.replace("/data/jetstream", str(tmp_path / "js")))
+    server = Server(site, tmp_path / "leaf.conf", port).start()
+    nc = await nats.connect(server.url)
+    try:
+        await apply(nc.jetstream(), cfg)  # NATS sets each limit aside, and refuses a stream that doesn't fit
+    finally:
+        await nc.close()
+        server.stop()
+    # Relay is told what NATS has, so that it says it in words, and there is room left for what has no limit
+    [store] = re.findall(r"max_file_store: (\S+)", conf)
+    assert cfg.space.max_store == parse_size(store)
+    aside = sum(max(p.config.max_bytes or 0, 0) for p in plan(cfg))
+    assert aside < STORE_SHARE * (1 - MARGIN) * parse_size(store)
 
 
 # -- the simulators' link -----------------------------------------------------------------------------------------------
