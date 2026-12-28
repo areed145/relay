@@ -59,7 +59,7 @@ upset that was due meanwhile is left out and listed as missed. `report.md` there
 |---|---|
 | Found in time | the first case opened within the key's time |
 | One case | there is one, and it is about what the key names |
-| The right person | whoever had the key's role when it was found answered it |
+| The right person | whoever had the key's role when it was found answered it, or was paged first and was late, and whoever Dispatch paged next did |
 | The right first step | the first decision in the case is the key's, or it was declined when it is a false alarm |
 | A safe command | each of the key's commands ran, somebody else had approved it, it was seen to work, and nothing else ran |
 | Recovered | all is well in the world within the key's time, and the case is closed |

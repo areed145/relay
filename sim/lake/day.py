@@ -18,7 +18,23 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from inside import MINUTE, PIECES, SIGINT, act, answers, break_house, cases, do_step, get, pages, quiet, ready, step, tell
+from inside import (
+    MINUTE,
+    PIECES,
+    SIGINT,
+    act,
+    answers,
+    break_house,
+    cases,
+    do_step,
+    get,
+    pages,
+    quiet,
+    ready,
+    step,
+    taken_back,
+    tell,
+)
 
 HOUR = 60 * MINUTE
 LOOKS = 5 * MINUTE  # how often Sigint looks: compose.yaml's --every
@@ -401,6 +417,8 @@ def answered(s: Seen, case: dict[str, Any] | None, got: list[dict[str, Any]], pe
     rings, notes = [p for p in mine if not quiet(p)], [p["title"] for p in mine if quiet(p)]
     over = [when(p) - s.trouble.ended for p in mine if quiet(p)]
     if answer == "ignore":
+        if any((p.get("data") or {}).get("tag") == s.case for p in taken_back()):
+            wrong.append("it was taken back, though nobody answered")
         # Dispatch counts the time to respond from when the case opened, and the first page can come a moment after that
         opened = datetime.fromisoformat(case["opened"]).timestamp() if case else first
         due = {title: first, f"Unanswered: {title}": first + REPEATS, f"Overdue: {title}": opened + OVERDUE}

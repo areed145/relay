@@ -115,6 +115,21 @@ def _answered_by(case: dict[str, Any]) -> tuple[str | None, str | None]:
     return None, None
 
 
+def _asked_next(case: dict[str, Any], who: str | None, holders: list[str]) -> bool:
+    """Whether Dispatch paged the holders first, and ``who`` later because they hadn't answered in time. That is how it should
+    go when somebody is late, and not when the first page went to the wrong person."""
+    paged = []
+    for h in case.get("history") or []:
+        if h["kind"].endswith("case.triaged"):
+            break
+        if h["kind"].endswith("page.requested"):
+            paged.append((set(h["data"].get("to") or []), h["data"].get("reason")))
+    if not paged or not paged[0][0] or not paged[0][0] <= set(holders):
+        return False
+    first = next((why for to, why in paged if who in to), None)
+    return first in ("unanswered", "overdue")
+
+
 def _first(case: dict[str, Any]) -> str | None:
     """The first thing that was decided about a case."""
     if _answered_by(case)[1] == "declined":
@@ -137,8 +152,10 @@ def score(upset: Upset, s: Seen, site: str) -> list[Check]:
                      titles if about or not first else f"{titles}, about {', '.join(first['things'])}"))  # fmt: skip
 
     who, how = _answered_by(first) if first else (None, None)
-    out.append(Check("the right person", who is not None and who in s.holders,
-                     f"{how} by {who}; {key.who}: {', '.join(s.holders) or 'nobody'}" if who else "nobody answered"))  # fmt: skip
+    held = f"{key.who}: {', '.join(s.holders) or 'nobody'}"
+    next_up = first is not None and who not in s.holders and _asked_next(first, who, s.holders)
+    out.append(Check("the right person", who is not None and (who in s.holders or next_up),
+                     f"{how} by {who}{', paged next' if next_up else ''}; {held}" if who else "nobody answered"))  # fmt: skip
 
     did = _first(first) if first else None
     out.append(Check("the right first step", did == key.first, f"{did or 'nothing decided'}; the key has {key.first}"))

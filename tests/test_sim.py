@@ -19,6 +19,8 @@ import httpx
 import pytest
 import yaml
 
+from relay.bridges.channels import HomeAssistant, Page
+
 ROOT = Path(__file__).resolve().parents[1]
 SIM = ROOT / "sim" / "lake"
 DAY = 86400
@@ -149,6 +151,13 @@ def test_an_answer_counts_when_conn_heard_nothing_back_and_dispatch_took_it(
             day.act("decline_case", "c1")
 
 
+def back(case: str, at: float) -> dict[str, Any]:
+    """What Relay has Home Assistant do to take a page off a phone."""
+    page = Page(title="x", message="y", link="", tag=case, priority="high", withdraw=True)
+    body = HomeAssistant.body(None, page)  # type: ignore[arg-type]
+    return body | {"at": datetime.fromtimestamp(at, UTC).isoformat()}
+
+
 def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> list[str]:
     """What the day's judge says of three faults that all went as they should, but for ``spoil``."""
     start = time.time() - DAY
@@ -208,8 +217,17 @@ def lived(day: ModuleType, monkeypatch: pytest.MonkeyPatch, spoil: str = "") -> 
         events[0]["label"] = "false"
     if spoil == "a loud note":
         pages[0]["data"] = {}
+    if spoil == "taken back unanswered":
+        pages.append(back("c1", start + 3.1 * day.HOUR))
+    pages.append(back("c0", start + 2 * day.HOUR))  # it was answered, so it goes from the phone
     did: list[tuple[str, str]] = []
-    monkeypatch.setattr(day, "pages", lambda: pages)
+
+    def get(url: str, *_: Any, **__: Any) -> list[dict[str, Any]]:
+        if url.endswith("/sim/pages"):
+            return pages
+        raise httpx.ConnectError("away")
+
+    monkeypatch.setattr(sys.modules["inside"], "get", get)
     monkeypatch.setattr(day, "cases", lambda: cases)
     monkeypatch.setattr(day, "get", lambda *a, **k: events)
     monkeypatch.setattr(day, "act", lambda action, case, **fields: did.append((action, case)))
@@ -241,6 +259,10 @@ def test_a_day_where_everything_was_handled_passes(day: ModuleType, monkeypatch:
         ("closed late", "'Front Door has been left open': its case closed 30 minutes after it was over"),
         ("a lost answer", "Sigint should have heard that it was true, and heard nothing"),
         ("a wrong answer", "Sigint should have heard that it was true, and heard false"),
+        (
+            "taken back unanswered",
+            "'The power is out: the UPS is on battery': it was taken back, though nobody answered",
+        ),
         ("a loud note", "'Front Door opened': it made a sound, and is only a note"),
     ],
 )
@@ -304,8 +326,9 @@ def test_an_alarm_that_rings_on_after_its_answer_fails(day: ModuleType) -> None:
     assert day.answered(seen, case, [*got, page(2100)], person) == ["it rang 1 more times once it was answered"]
 
 
-def test_an_overdue_page_is_timed_from_when_the_case_opened(day: ModuleType) -> None:
+def test_an_overdue_page_is_timed_from_when_the_case_opened(day: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     """Dispatch counts the time to respond from there, so a first page held up a moment doesn't make a right one early."""
+    monkeypatch.setattr(day, "taken_back", list)
     t = day.warm(1, 60, day.Alarm("Kitchen Fridge is warm", 20 * day.MINUTE, answer="ignore"))
     t.began, t.ended = 1000.0, 5000.0
     title = t.expect[0].title

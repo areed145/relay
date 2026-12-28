@@ -260,6 +260,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A synthetic site's score no longer calls it the wrong person when whoever had the role was paged first, was late, and the one Dispatch paged next
+  answered (#540). A case that goes to the wrong person first still fails.
+- The lake's simulated day no longer stops when Dispatch takes a page off the phone (#539), and fails when that happens to a page nobody answered.
 - The hub hears a site whose link may speak only for itself (#500). It asks for each site's heartbeats by name, so a site that links in as a
   NATS user of its own is online or quiet like any other, where before it stayed unknown.
 - The simulator no longer stops when someone takes over a case whose next step is due at that moment (#483).
