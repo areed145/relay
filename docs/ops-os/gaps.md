@@ -91,8 +91,8 @@ From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 - **39. A person can't sign a report, or compare two sites.** ([#529](https://github.com/areed145/relay/issues/529), [#528](https://github.com/areed145/relay/issues/528))
 - **40. Few numbers can be worked out, and none by itself.** ([#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601)) Seer has four of Fuzer's 69 methods. Somebody has to give one its curve and
   its limit, and nothing alarms on a result.
-- **41. Nothing says what is known about a thing.** ([#599](https://github.com/areed145/relay/issues/599), [#28](https://github.com/areed145/relay/issues/28)) Seer has lessons that people wrote, one event each. It proposes none, and nobody
-  keeps what they add up to.
+- **41. Nothing says what is known about a thing.** ([#599](https://github.com/areed145/relay/issues/599), [#28](https://github.com/areed145/relay/issues/28)) Seer has lessons, one event each, that people wrote or accepted from
+  its drafts. Nobody keeps what they add up to, and no real model has drafted one yet.
 
 ## Closed
 

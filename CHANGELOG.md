@@ -7,11 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The synthetic sites have a list as Excel or CSV and an instruction in Word, and `sim/documents.py` scores how Dossier reads them (#608, #609).
+- A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
 - The synthetic airport has aircraft, and a made-up ADS-B receiver and approach radar that see them (#597). Its hub needs `tracks` in `topology.domains`, a route for it in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
 - Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
+- The synthetic sites have a list as Excel or CSV and an instruction in Word, and `sim/documents.py` scores how Dossier reads them (#608, #609).
 - The synthetic sites have Dossier read their map files too, and `sim/documents.py` checks that the lines land where the things they join are (#586).
 - The eighth piece, Dossier, has a decision record, its words in the glossary and its kinds (`records.*`) in `examples/kinds`. The synthetic sites have a drawing,
   a procedure and a database table each, and `sim/documents.py` scores how a real Dossier and Lattice read them against a key. `tools/onboard.py` sends a site's
