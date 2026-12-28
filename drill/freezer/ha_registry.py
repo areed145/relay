@@ -375,8 +375,9 @@ def main(argv: list[str] | None = None) -> int:
             Path(a.save).mkdir(parents=True, exist_ok=True)
             for name, rows in reg.items():
                 if name == "states":  # Home Assistant's home zone and trackers say where the house is too
-                    hide = ("latitude", "longitude")
-                    rows = [s | {"attributes": {k: v for k, v in (s.get("attributes") or {}).items() if k not in hide}} for s in rows]
+                    said = [s.get("attributes") or {} for s in rows]
+                    kept = [{k: v for k, v in x.items() if k not in ("latitude", "longitude")} for x in said]
+                    rows = [s | {"attributes": x} for s, x in zip(rows, kept, strict=True)]
                 (Path(a.save) / f"{name}.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
         return [records(a.house, reg, a.label, at)]
 
