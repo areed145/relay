@@ -78,7 +78,6 @@ PHASES = [
         "to end in the stack test",
     ),
     Phase("Phase 3: Dispatch", "A Sigint alert opens a triage case at home, and the case closes when the alert clears"),
-    Phase("Phase 4: Fuzer onto the shared pieces", "Fuzer's tests pass with its own workflow engine removed"),
     Phase("Phase 5: Helm", "A light and a lock at the lake house change through Helm, the lock only after an approval"),
     Phase("Phase 6: Seer", "Seer works a `diagnose` step on a real alert case at home, citing lessons"),
     Phase("Phase 7: Conn", "The person on shift handles an alert, its case and a command from Conn at home"),
@@ -95,6 +94,11 @@ PHASES = [
         "Three projects, one Ops OS",
         "A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site "
         "every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed",
+    ),
+    Phase(
+        "Phase 4: Ops OS replaces Fuzer",
+        "Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer "
+        "page is done or dropped by a decision, and Fuzer's repository is archived",
     ),
 ]
 

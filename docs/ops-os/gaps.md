@@ -1,8 +1,9 @@
 # Ops OS gaps
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
-from [what proven operations centers do](lessons.md), and 23 to 28 from
-[checking the concepts against an oilfield](oilfield.md), and 29 to 33 from [three projects on one node](projects.md). The numbers stay when a gap closes, because issues point at them.
+from [what proven operations centers do](lessons.md), 23 to 28 from
+[checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), and 34 to 39 from
+[replacing Fuzer](fuzer.md). The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
 ## Open
@@ -74,6 +75,20 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 - **32. Everything is counted and listed together.** ([#456](https://github.com/areed145/relay/issues/456), [#457](https://github.com/areed145/relay/issues/457)) Conn has no way to
   show one project, and the measures add them all up.
 - **33. No site runs by itself for weeks.** ([#460](https://github.com/areed145/relay/issues/460)) The drills last minutes and the simulated day a day.
+
+**What Fuzer does that Ops OS can't**
+
+From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
+
+- **34. Records from other systems have no home.** ([#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508)) Work orders, stock, permits and production volumes are read by several pieces and
+  owned by none.
+- **35. There is no plan of the work ahead.** ([#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)) Dispatch knows what is open, not what happens on Thursday, with whom, or what a job still
+  waits for.
+- **36. Nothing starts by the calendar.** ([#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516)) Rounds, maintenance and overdue inspections raise no work.
+- **37. A field job needs a signal, and takes no photo.** ([#523](https://github.com/areed145/relay/issues/523))
+- **38. Domain knowledge has nowhere of its own.** ([#512](https://github.com/areed145/relay/issues/512), [#514](https://github.com/areed145/relay/issues/514), [#533](https://github.com/areed145/relay/issues/533)) Methods, equipment classes, skills and playbooks for an industry would be
+  spread over every piece.
+- **39. A person can't sign a report, or compare two sites.** ([#529](https://github.com/areed145/relay/issues/529), [#528](https://github.com/areed145/relay/issues/528))
 
 ## Closed
 
