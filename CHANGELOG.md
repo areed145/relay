@@ -272,6 +272,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- "Who publishes most" on Home lists only the chosen project's sources (#573). `GET /api/traffic` takes `project=`.
 - At the synthetic sites, the page to approve a command no longer rings whoever asked for it (#561). Their approval rules leave that person out
   (`not_to`), and somebody who has the role is asked, on shift or off. A power dip at the toy site had left its pumps off for good. The sites
   need Dispatch with its #146 and Helm with its #99.
