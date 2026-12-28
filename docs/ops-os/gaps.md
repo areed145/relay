@@ -89,7 +89,7 @@ From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 - **38. Domain knowledge has nowhere of its own.** ([#512](https://github.com/areed145/relay/issues/512), [#514](https://github.com/areed145/relay/issues/514), [#533](https://github.com/areed145/relay/issues/533)) Methods, equipment classes, skills and playbooks for an industry would be
   spread over every piece.
 - **39. A person can't sign a report, or compare two sites.** ([#529](https://github.com/areed145/relay/issues/529), [#528](https://github.com/areed145/relay/issues/528))
-- **40. Few numbers can be worked out, and none by itself.** ([#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601)) Seer has ten methods and the oil and gas pack seven, against 69 in Fuzer; the homes pack has three and the airport none. Somebody has to give one its curve and
+- **40. Few numbers can be worked out, and none by itself.** ([#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601)) Seer has ten methods and the oil and gas pack seven, against 69 in Fuzer; the homes pack has three and the airport pack two. Somebody has to give one its curve and
   its limit, and nothing alarms on a result.
 - **41. What is known stops at single things.** ([#599](https://github.com/areed145/relay/issues/599), [#28](https://github.com/areed145/relay/issues/28)) Seer drafts lessons, and what is known about each thing, and a
   person accepts them. Nothing holds what is true of every thing of a kind, and no real model has drafted either yet.
