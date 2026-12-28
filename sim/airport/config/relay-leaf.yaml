@@ -20,9 +20,12 @@ topology:
     records: {max_age: 7d}
     scada: {max_age: 1d, max_bytes: 1GB}
     ha: {max_age: 1d}
-  site_buffer: {max_age: 14d, max_bytes: 1GB}
+    tracks: {max_age: 1h, max_bytes: 100MB}
+  site_buffer: {max_age: 14d, max_bytes: 3GB}   # the scans of the two sensors are most of it
 state:
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+  routes:
+    - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
+    - {match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic, stale_after: 1m, expire_after: 10m}
 http: {host: 127.0.0.1, port: 8897}
 bridges:
   - name: harbor-scada
@@ -32,6 +35,19 @@ bridges:
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
     entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, scheme: tag}
+  - name: harbor-adsb                   # both of these are made up, as is all that they see (sim/kit/sensors.py)
+    type: adsb
+    url: http://127.0.0.1:8930/adsb/data/aircraft.json
+    every: 5s
+    sensor: ADSB
+    entities: &elements {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, scheme: element, ref: "harbor/{ref}"}
+  - name: harbor-radar
+    type: asterix
+    listen: 127.0.0.1:8932
+    at: [-96.0506, 28.6118]
+    source: 1/2
+    sensor: RADAR
+    entities: *elements
   - name: historian
     type: influxdb
     url: "${HISTORIAN_URL:-http://127.0.0.1:8986}"

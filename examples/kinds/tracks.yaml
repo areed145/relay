@@ -1,0 +1,44 @@
+# Kinds the adsb and asterix bridges publish: what a sensor that follows moving things sees.
+kinds:
+  - kind: tracks.scan.taken
+    description: A sensor looked at everything it sees, such as one turn of a radar
+    versions:
+      1:
+        type: object
+        required: [sensor, count, picture]
+        properties:
+          sensor: {type: string, description: "The site's own name for the sensor, which the message is about"}
+          count: {type: integer, minimum: 0, description: "How many tracks are in the picture"}
+          picture:
+            type: object
+            description: "A GeoJSON FeatureCollection, with a Point for each track. What isn't in it any more has gone"
+            required: [type, features]
+            properties:
+              type: {const: FeatureCollection}
+              features:
+                type: array
+                items:
+                  type: object
+                  required: [type, geometry, properties]
+                  properties:
+                    type: {const: Feature}
+                    geometry:
+                      type: object
+                      required: [type, coordinates]
+                      properties:
+                        type: {const: Point}
+                        coordinates: {type: array, items: {type: number}, minItems: 2, maxItems: 3}
+                    properties:
+                      type: object
+                      required: [track]
+                      properties:
+                        track: {type: string, description: "The sensor's own name for it, for as long as it follows it"}
+                        address: {type: string, description: "What it says it is, such as an aircraft's ICAO address. Two sensors that give the same one see the same thing"}
+                        label: {type: string, description: "What people call it, such as a callsign"}
+                        altitude_ft: {type: number}
+                        on_ground: {type: boolean}
+                        speed_kt: {type: number, description: "Over the ground"}
+                        heading_deg: {type: number, description: "Which way it moves, clockwise from true north"}
+                        climb_fpm: {type: number, description: "Below zero when it descends"}
+                        squawk: {type: string}
+                        seen_s: {type: number, description: "How old its position was when the scan was taken"}

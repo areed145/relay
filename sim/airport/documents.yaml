@@ -1,4 +1,5 @@
-# What the airport has read: its power diagram, its procedure, and its facilities system's inspections. All made up (documents/).
+# What the airport has read: its power diagram, its procedure, its facilities system's inspections and its
+# taxiways. All made up (documents/, gis/).
 names:
   scheme: element
   prefix: harbor/
@@ -15,6 +16,11 @@ sources:
     at: harbor-facilities
     tables:
       - {table: inspections, type: inspection, title: Inspections, key: [id], names: [asset]}
+  - name: maps
+    type: folder
+    at: harbor-maps
+    documents:
+      - {match: taxiways.geojson, type: taxiways, reader: {type: map, label: name, names: [runway]}}
 connections:          # which relation a line on the drawing is, from what it joins
   - {start: supply, end: concourse, relation: powered_by, backward: true}
   - {start: concourse, end: bag_line, relation: loaded_by}

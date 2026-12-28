@@ -10,6 +10,7 @@ person says so, an agent can't say so, and it can be taken back.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sqlite3
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from onboard import Onboarding, Site  # noqa: E402
 
+NEAR = 0.00001  # degrees: a meter
 SITES = {"northfield": "cmms", "airport": "facilities"}  # each site's folder, and its database's name
 PORTS = {"lattice": 18095, "dossier": 18106}
 URLS = {p: f"http://127.0.0.1:{n}" for p, n in PORTS.items()}
@@ -73,6 +76,7 @@ def node(folder: Path) -> dict[str, Any]:
     for name, db in SITES.items():
         site = Site(ROOT / "sim" / name)
         folders[site.site] = str(site.dir / "documents")
+        folders[f"{site.site}-maps"] = str(site.dir / "gis")
         conn = sqlite3.connect(folder / f"{db}.db")
         conn.executescript((site.dir / "documents" / f"{db}.sql").read_text())
         conn.close()
@@ -84,6 +88,33 @@ def node(folder: Path) -> dict[str, Any]:
         "databases": databases,
         "lattice": {"url": URLS["lattice"]},
     }
+
+
+def points(c: Any) -> Iterator[list[float]]:
+    if isinstance(c[0], list):
+        for x in c:
+            yield from points(x)
+    else:
+        yield c
+
+
+def maps(site: Site, s: Score, api: httpx.Client, features: dict[str, int]) -> None:
+    """Each map is a layer, and its lines pass where the register has the things that they name."""
+    layers = api.get("/api/layers", params={"project": site.ns}).json()["items"]
+    s.check("every map is a layer", {x["name"]: x["features"] for x in layers}, features)
+    rows = json.loads((site.dir / "register" / "places.geojson").read_text())["features"]
+    places = {f["properties"]["element"]: list(points(f["geometry"]["coordinates"])) for f in rows}
+    ends, off = 0, []
+    for x in layers:
+        for f in api.get(f"/api/layers/{x['id']}").json()["features"]:
+            line = list(points(f["geometry"]["coordinates"]))
+            for n in f["properties"]["names"]:
+                xs, ys = zip(*places[n["text"]], strict=True)
+                near = any(min(xs) - NEAR <= a <= max(xs) + NEAR and min(ys) - NEAR <= b <= max(ys) + NEAR for a, b in line)
+                ends += 1
+                if not (n["entity"] and near):
+                    off.append(f"{f['properties']['cite']}: {n['text']}")
+    s.check(f"what the {ends} ends of lines name is in Lattice, and is there", (ends > 0, off), (True, []))
 
 
 def score(name: str, s: Score) -> None:
@@ -115,6 +146,7 @@ def score(name: str, s: Score) -> None:
     key = yaml.safe_load((site.dir / "documents" / "key.yaml").read_text())
     things = count()
 
+    maps(site, s, api, key["maps"])
     drawn = {f["text"] for f in get("facts", kind="connection")}
     s.check(f"the {len(key['connections'])} connections drawn, and no other", sorted(drawn), sorted(key["connections"]))
     names = get("names")

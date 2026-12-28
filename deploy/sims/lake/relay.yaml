@@ -4,8 +4,11 @@ topology:
   domains:
     # a site that floods it pushes out its own oldest readings and nobody else's
     scada: {max_age: 1d, max_bytes: 1GB, max_msgs_per_subject: 300000}
+    tracks: {max_age: 1h, max_bytes: 100MB}   # what the airport's sensors see: only the newest scan matters
 state:
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+  routes:
+    - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
+    - {match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic, stale_after: 1m, expire_after: 10m}
 modes:
   northfield: {things: [{ref: "*.mode", names: [producing, workover]}]}
 bridges:
