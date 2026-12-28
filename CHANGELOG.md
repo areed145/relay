@@ -8,10 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
-  Lattice has to be updated first, since an older one refuses an ontology with `maps`.
 - The eighth piece, Dossier, has a decision record, its words in the glossary and its kinds (`records.*`) in `examples/kinds`. The synthetic sites have a drawing,
   a procedure and a database table each, and `sim/documents.py` scores how a real Dossier and Lattice read them against a key. `tools/onboard.py` sends a site's
   `dossier` part, and leaves it out where Dossier doesn't run (#587).
+- The synthetic sites' maps in Conn have a satellite photo under them, from the USGS (#595), when they run beside the homes. A test stand still asks nobody outside. `add.py` adds it for the
+  made-up projects only. Conn has to be updated first, since an older one refuses a config with `map`.
 - The glossary, the alarm philosophy and the architecture say that an alarm still on when its case is closed opens a case again (#564), and `examples/kinds` has what Dispatch says about it.
 - `examples/kinds` has the other pieces' kinds as they are now: a case's `site`, an answer's `namespace` and a command's `call` (#559).
 - The side-by-side drill checks that every piece names the same three projects, and that each alert, case, command and answer is in exactly one (#458).
@@ -277,6 +278,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- At the synthetic sites, a step that stays late rings the last person in line again, twice, an hour apart (#576). They were rung once, so when the oilfield's
+  foreman misjudged a gas leak, the compressors stayed down and nobody heard.
 - "Who publishes most" on Home lists only the chosen project's sources (#573). `GET /api/traffic` takes `project=`.
 - At the synthetic sites, the page to approve a command no longer rings whoever asked for it (#561). Their approval rules leave that person out
   (`not_to`), and somebody who has the role is asked, on shift or off. A power dip at the toy site had left its pumps off for good. The sites
