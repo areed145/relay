@@ -555,7 +555,8 @@ def test_helms_way_to_the_control_system_reaches_only_its_own_site(monkeypatch: 
 
     client = httpx.AsyncClient
     monkeypatch.setattr(adapter.httpx, "AsyncClient", lambda **kw: client(transport=Both(), **kw))
-    way = adapter.SimControl("toy", "http://door", "http://lattice", "toy", "toyfield", token="let-me")
+    monkeypatch.setenv("SIMS_URL", "http://door")
+    way = adapter.SimControl("toy", "${SIMS_URL}:8730", "http://lattice", "toy", "toyfield", token="let-me")
 
     def command(target: str, **more: Any) -> SimpleNamespace:
         return SimpleNamespace(**{"target": target, "acts_on": None, "action": "pump.start", "params": {}} | more)
@@ -738,7 +739,7 @@ def test_the_readings_of_a_made_up_site_go_to_a_historian_of_its_own(site: str) 
     ports = read("scenario.yaml")
     bridges = {node: read(f"config/{node}.yaml")["bridges"] for node in ("relay", "relay-leaf")}
     of = {node: next(b for b in found if b["name"] == "historian") for node, found in bridges.items()}
-    assert of["relay-leaf"]["url"].endswith(f":{ports['historian']}")
+    assert of["relay-leaf"]["url"] == f"${{HISTORIAN_URL:-http://127.0.0.1:{ports['historian']}}}"
     assert of["relay"]["url"].endswith(f":{ports['node_historian']}")
     assert not any(r["match"].startswith("scada.") for r in of["relay"]["routes"])
     assert read("simulator.yaml")["historian"]["url"] == of["relay-leaf"]["url"] and read("site.yaml")["sigint"]["historian"]

@@ -1,0 +1,87 @@
+# The synthetic oilfield and airport, on a machine of their own: for each, a control system, its simulator, a NATS and a Relay
+# that link in to a hub; and one historian for both. docs/how-to/run-the-simulators.md has the steps.
+#   python3 deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20     # once: writes sims.env here and lake/sims.env for the hub
+#   docker compose -f deploy/sims/compose.yaml up -d
+# Everything uses this machine's own network. Only the historian (8086) and the simulators' doors (8830 and 8930) answer the
+# outside, each with a token, and a firewall in front should let only the hub's machine reach them.
+name: ops-os-sims
+
+x-ours: &ours
+  image: ops-os-sims
+  build: ../..
+  env_file: sims.env
+  network_mode: "${SIMS_NETWORK:-host}"
+  restart: unless-stopped
+  logging: &log {options: {max-size: 10m, max-file: "3"}}
+
+x-nats: &nats
+  image: nats:2.12-alpine
+  command: ["-c", "/etc/nats/leaf.conf"]
+  env_file: sims.env
+  network_mode: "${SIMS_NETWORK:-host}"
+  restart: unless-stopped
+  logging: *log
+
+services:
+  historian:
+    image: influxdb:2.7-alpine
+    env_file: sims.env      # INFLUX_PASSWORD and HISTORIAN_TOKEN, which its first start takes
+    entrypoint: ["/bin/sh", "-c", "export DOCKER_INFLUXDB_INIT_PASSWORD=$$INFLUX_PASSWORD DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=$$HISTORIAN_TOKEN; exec /entrypoint.sh influxd"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: readings
+      DOCKER_INFLUXDB_INIT_RETENTION: 120d
+    volumes: [historian:/var/lib/influxdb2]
+    network_mode: "${SIMS_NETWORK:-host}"
+    restart: unless-stopped
+    logging: *log
+
+  northfield-nats:
+    <<: *nats
+    environment: {NATS_SITE: northfield, NATS_PORT: "4243"}
+    volumes: ["./nats-leaf.conf:/etc/nats/leaf.conf:ro", "northfield-nats:/data"]
+  northfield-relay:
+    <<: *ours
+    environment: {RELAY_CONFIG: /relay/sim/northfield/config/relay-leaf.yaml, STATE: /var/lib/relay, KINDS: /relay/examples/kinds}
+    volumes: ["../..:/relay:ro", "northfield-relay:/var/lib/relay"]
+    depends_on: [northfield-nats]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8797/healthz')"]}
+  northfield-sim:            # with a field of the size that WELLS says, which is drawn again at each start
+    <<: *ours
+    command:
+      - sh
+      - -c
+      - >-
+        rm -rf /tmp/site && python /relay/sim/northfield/grow.py --wells "$$WELLS" --to /tmp/site
+        && exec python /relay/sim/kit/simulate.py /tmp/site --state /var/lib/relay --seed "$$SEED"
+    volumes: ["../..:/relay:ro", "northfield-sim:/var/lib/relay"]
+    depends_on: [historian, northfield-relay]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8830/healthz')"]}
+
+  harbor-nats:
+    <<: *nats
+    environment: {NATS_SITE: harbor, NATS_PORT: "4253"}
+    volumes: ["./nats-leaf.conf:/etc/nats/leaf.conf:ro", "harbor-nats:/data"]
+  harbor-relay:
+    <<: *ours
+    environment: {RELAY_CONFIG: /relay/sim/airport/config/relay-leaf.yaml, STATE: /var/lib/relay, KINDS: /relay/examples/kinds}
+    volumes: ["../..:/relay:ro", "harbor-relay:/var/lib/relay"]
+    depends_on: [harbor-nats]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8897/healthz')"]}
+  harbor-sim:
+    <<: *ours
+    command: ["sh", "-c", "exec python /relay/sim/kit/simulate.py /relay/sim/airport --state /var/lib/relay --seed \"$$SEED\""]
+    volumes: ["../..:/relay:ro", "harbor-sim:/var/lib/relay"]
+    depends_on: [historian, harbor-relay]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8930/healthz')"]}
+
+volumes:
+  historian:
+  northfield-nats:
+  northfield-relay:
+  northfield-sim:
+  harbor-nats:
+  harbor-relay:
+  harbor-sim:

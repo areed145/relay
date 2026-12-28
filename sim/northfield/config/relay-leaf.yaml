@@ -1,27 +1,27 @@
 # The field's own small Relay: it reads the control system, writes its readings to the field's historian, and passes everything
 # on to the hub.
-deployment: sim
+deployment: "${DEPLOYMENT:-sim}"
 site: northfield
 service: relay
 nats: {servers: ["nats://127.0.0.1:4243"]}
 store: "sqlite:///${STATE}/relay-leaf.db"
-registry: {mode: strict, paths: []}
+registry: {mode: strict, paths: ["${KINDS}"]}
 topology:
   role: leaf
-  hub_site: ops
-  sites: [ops, northfield]
+  hub_site: "${HUB_SITE:-ops}"
+  sites: ["${HUB_SITE:-ops}", northfield]
   domains:
     sigint: {max_age: 7d}
     lattice: {max_age: 7d}
     work: {max_age: 7d}
     control: {max_age: 30d}
     agents: {max_age: 7d}
-    scada: {max_age: 1d}
+    scada: {max_age: 1d, max_bytes: 1GB}
     ha: {max_age: 1d}
-  site_buffer: {max_age: 14d}
+  site_buffer: {max_age: 14d, max_bytes: 1GB}
 state:
   routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
-http: {port: 8797}
+http: {host: 127.0.0.1, port: 8797}
 bridges:
   - name: northfield-scada
     type: opcua
@@ -30,10 +30,11 @@ bridges:
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
     catch_up: 40d                  # so that a mode that changed while the simulator was off is heard of
-    entities: {lattice: "http://127.0.0.1:8795", namespace: field, scheme: tag}
+    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8795}", namespace: field, scheme: tag}
   - name: historian
     type: influxdb
-    url: http://127.0.0.1:8886
+    url: "${HISTORIAN_URL:-http://127.0.0.1:8886}"
+    token: "${HISTORIAN_TOKEN:-}"
     org: home
     bucket: readings
     routes:

@@ -74,7 +74,8 @@ for a safety system or a certified one.
 ## Where the simulators run
 
 On the lake's Proxmox host, in **one virtual machine of their own**, with both simulators, both small Relays and a historian for them. Nothing of it is
-installed yet: that is [#464](https://github.com/areed145/relay/issues/464), and waits for Adam's yes.
+installed yet: that is [#464](https://github.com/areed145/relay/issues/464), and waits for Adam's yes. [Run the simulators beside the homes](../how-to/run-the-simulators.md)
+has the steps, which were rehearsed in containers in December 2026. With a real InfluxDB, everything on it used 2.1 GB of memory, 1.6 GB of it InfluxDB.
 
 The host is an Intel Core Ultra 5 225H (14 cores) with 32 GB of memory and a 1 TB disk. From its recorded settings in December 2026:
 
@@ -88,7 +89,7 @@ The host is an Intel Core Ultra 5 225H (14 cores) with 32 GB of memory and a 1 T
 
 | The simulators' machine | To start with | Why |
 |---|---|---|
-| Memory | 4 GB, fixed | The oilfield with 200 wells and the airport, each with its Relay and NATS, took 600 MB. The rest is for a real InfluxDB, which isn't measured yet |
+| Memory | 4 GB, fixed | The oilfield with 200 wells and the airport, each with its Relay and NATS, took 600 MB. A real InfluxDB took 1.6 GB more |
 | Processor | 2 cores, with a lower share than the homes' guests | Both sites together took under 5 % of one core |
 | Disk | 64 GB, with a limit on its speed | About 1 GB for the day of messages NATS keeps at 200 wells, then a month of history for each site |
 

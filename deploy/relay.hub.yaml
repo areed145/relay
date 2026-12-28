@@ -111,6 +111,8 @@ bridges:
     links:   # from anywhere, through Cloudflare Access; at home http://lake-nuc:8110/m/ is the same page
       case: "https://conn.kk6gpv.net/m/#/case/{case_id}"
       triage: "https://conn.kk6gpv.net/m/#/"
+      command: "https://conn.kk6gpv.net/m/#/command/{command_id}"
+      handover: "https://conn.kk6gpv.net/m/#/handover/{handover_id}"
       reach: "https://conn.kk6gpv.net/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}

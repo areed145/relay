@@ -1,0 +1,37 @@
+# What the hub's Relay gains for the two synthetic sites. The crews' phones are the simulators' own.
+topology:
+  sites: [northfield, harbor]
+  domains:
+    # a site that floods it pushes out its own oldest readings and nobody else's
+    scada: {max_age: 1d, max_bytes: 1GB, max_msgs_per_subject: 300000}
+state:
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+modes:
+  northfield: {things: [{ref: "*.mode", names: [producing, workover]}]}
+bridges:
+  - name: pager
+    channels:
+      field: {type: ntfy, url: "${SIMS_URL}:8830/phones"}
+      air: {type: ntfy, url: "${SIMS_URL}:8930/phones"}
+    people:
+      nia: [{field: nias_phone}]
+      ned: [{field: neds_phone}]
+      sol: [{field: sols_phone}]
+      sue: [{field: sues_phone}]
+      omar: [{field: omars_phone}]
+      opal: [{field: opals_phone}]
+      cam: [{field: cams_phone}]
+      cleo: [{field: cleos_phone}]
+      fay: [{field: fays_phone}]
+      finn: [{field: finns_phone}]
+      ivy: [{air: ivys_phone}]
+      joe: [{air: joes_phone}]
+      kai: [{air: kais_phone}]
+      lea: [{air: leas_phone}]
+      pat: [{air: pats_phone}]
+      ray: [{air: rays_phone}]
+      max: [{air: maxs_phone}]
+      mia: [{air: mias_phone}]
+    links:   # what a manager is asked to approve, and what the next shift is handed
+      command: "https://conn.kk6gpv.net/m/#/command/{command_id}"
+      handover: "https://conn.kk6gpv.net/m/#/handover/{handover_id}"

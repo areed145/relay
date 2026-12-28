@@ -1,0 +1,21 @@
+# What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there.
+http:
+  callers:
+    - {name: nia, token: "${CREW_NIA}"}
+    - {name: ned, token: "${CREW_NED}"}
+    - {name: sol, token: "${CREW_SOL}"}
+    - {name: sue, token: "${CREW_SUE}"}
+    - {name: omar, token: "${CREW_OMAR}"}
+    - {name: opal, token: "${CREW_OPAL}"}
+    - {name: cam, token: "${CREW_CAM}"}
+    - {name: cleo, token: "${CREW_CLEO}"}
+    - {name: fay, token: "${CREW_FAY}"}
+    - {name: finn, token: "${CREW_FINN}"}
+    - {name: ivy, token: "${CREW_IVY}"}
+    - {name: joe, token: "${CREW_JOE}"}
+    - {name: kai, token: "${CREW_KAI}"}
+    - {name: lea, token: "${CREW_LEA}"}
+    - {name: pat, token: "${CREW_PAT}"}
+    - {name: ray, token: "${CREW_RAY}"}
+    - {name: max, token: "${CREW_MAX}"}
+    - {name: mia, token: "${CREW_MIA}"}

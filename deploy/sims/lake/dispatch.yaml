@@ -1,0 +1,6 @@
+# What the hub's Dispatch gains: who may send it a site's setup, the simulators, which only read there, and where Lattice is.
+http:
+  callers:
+    - {name: "service:onboard", token: "${ONBOARD_DISPATCH_TOKEN}", may: [setup]}
+    - {name: "service:simulators", token: "${SIMS_DISPATCH_TOKEN}", may: []}
+lattice: {url: "http://host.docker.internal:8095", namespace: home}   # the oilfield pages by area; reading needs no token
