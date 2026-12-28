@@ -110,3 +110,35 @@ def test_nats_takes_a_password_made_as_the_example_says(tmp_path: Path, house: s
     check = [str(NATS_BIN), "-t", "-c", str(deploy / "nats" / f"{house}.conf")]
     checked = subprocess.run(check, env=env, capture_output=True, text=True)
     assert checked.returncode == 0, checked.stderr
+
+
+def capped(site: str, role: str, url: str) -> Config:
+    raw = cfg(site, role, url).model_dump(mode="json")
+    raw["topology"]["domains"]["ha"] |= {"max_msgs_per_subject": 50}
+    return Config.model_validate(raw)
+
+
+@needs_nats
+async def test_a_site_that_floods_the_hub_pushes_out_only_its_own_messages(hub_and_leaf: Pair) -> None:
+    reg = Registry(MemoryStore())
+    reg.load_files([KINDS])
+    hub_cfg, leaf_cfg = capped("lake", "hub", hub_and_leaf.hub.url), cfg("hewie", "leaf", hub_and_leaf.leaf.url)
+    lake = await Relay.from_config(hub_cfg, reg, service="ha-bridge").connect()
+    hewie = await Relay.from_config(leaf_cfg, reg, service="ha-bridge").connect()
+    await apply(hewie.js, leaf_cfg)
+    await apply(lake.js, cfg("lake", "hub", hub_and_leaf.hub.url))
+    for n in range(5):
+        await lake.publish("ha.state.changed", {"entity_id": f"sensor.quiet_{n}"})
+    for n in range(300):
+        await hewie.publish("ha.state.changed", {"entity_id": f"sensor.loud_{n}"})
+    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 305), timeout=15)
+
+    await apply(lake.js, hub_cfg)  # one that comes later is kept to from the site's next message on
+    for n in range(20):
+        await hewie.publish("ha.state.changed", {"entity_id": f"sensor.more_{n}"})
+    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 55), timeout=15)
+    got = await lake.replay("ha.*.state.changed")
+    assert [e.source.site for e in got].count("lake") == 5
+    assert got[-1].data["entity_id"] == "sensor.more_19"
+    await lake.close()
+    await hewie.close()

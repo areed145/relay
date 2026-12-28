@@ -79,7 +79,16 @@ class NatsConfig(Model):
 class Retention(Model):
     max_age: str = "7d"
     max_bytes: int = -1  # no limit; past it the stream drops its own oldest messages. A size such as 3GB is fine
+    # Messages kept of each subject, which is one kind of one site: past it, that site's own oldest go and nobody else's
+    max_msgs_per_subject: int = -1
     replicas: int = 1
+
+    @field_validator("max_msgs_per_subject")
+    @classmethod
+    def _count(cls, v: int) -> int:
+        if v < 1 and v != -1:
+            raise ValueError("max_msgs_per_subject must be more than zero, or -1 for no limit")
+        return v
 
     @field_validator("max_bytes", mode="before")
     @classmethod

@@ -75,6 +75,10 @@ Each domain has its own `max_age` and `max_bytes` at the hub (`topology.domains`
 `topology.site_buffer` (14 days by default), which is how long a site can be cut off without losing anything.
 Past its `max_bytes` a stream drops its oldest messages, however new they are. Without one, only age limits it.
 
+The sites share a domain's stream, so one site that says far too much would push out what the others said. `max_msgs_per_subject` stops that: it is how many
+messages are kept of each kind from each site, and a site past it loses only its own oldest. Give it to a domain that carries readings, above what the busiest site
+says in `max_age`. A reading from a control system takes about a kilobyte, so a million of them are about 1 GB.
+
 The two houses' deploy files keep what happened for five years, and the readings it was about for much less:
 
 | Domain | Kept at the hub | Why |

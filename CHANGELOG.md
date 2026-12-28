@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A limit on what one site may keep in a domain at the hub (#459): `max_msgs_per_subject` in `topology.domains`. A site that floods it pushes out its own
+  oldest messages and nobody else's.
 - A site can say which historian its readings are in (#471): `historian` under `sigint` in `site.yaml`, a name from Sigint's own file. The synthetic
   oilfield and airport each have one of their own, written by their own Relay, and a test run fails if a reading of theirs is written to the node's.
 - A synthetic oilfield on the simulation kit, `sim/northfield` (#461): gas lift wells on pads, compressor stations, water disposal, power, radio and weather,

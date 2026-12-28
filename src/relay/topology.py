@@ -84,7 +84,8 @@ class Planned:
 def _limits(r: Retention) -> dict[str, object]:
     from .config import parse_duration
 
-    return {"max_age": parse_duration(r.max_age).total_seconds(), "max_bytes": r.max_bytes, "num_replicas": r.replicas,
+    return {"max_age": parse_duration(r.max_age).total_seconds(), "max_bytes": r.max_bytes,
+            "max_msgs_per_subject": r.max_msgs_per_subject, "num_replicas": r.replicas,
             "storage": js_api.StorageType.FILE, "duplicate_window": DUPLICATE_WINDOW}
 
 
