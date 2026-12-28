@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- [Replacing Fuzer](docs/ops-os/fuzer.md): where each of Fuzer's capabilities goes in Ops OS, what is left behind and the order, with a phase and
+  backlog for it (#506).
 - The simulators' added Compose file is two, `compose.relay.yaml` and `compose.pieces.yaml` (#504), since a hub may run NATS and Relay apart from the other pieces, as the
   lake does. Helm and Dispatch get the name they reach Lattice by.
 - The simulators can run for good beside the homes (#464): `deploy/sims` has their machine, the script that makes their keys and the one that adds both sites

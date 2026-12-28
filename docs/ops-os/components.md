@@ -20,6 +20,7 @@ nouns, not of live state.
 | Become a standard piece: service class, `/api/`, health routes, outbox | 42 conventions gaps, the most of any piece | 2 | [#83](https://github.com/areed145/relay/issues/83) |
 | Positions and installed equipment, with history; an ISA-95 and ISO 14224 pack | Cognite's core model and how plants keep assets | Built | [#77](https://github.com/areed145/relay/issues/77) |
 | Accept document links proposed by Seer in the review queue | Cognite's diagram annotations | 3 | [#82](https://github.com/areed145/relay/issues/82) |
+| Matches with a measured confidence; what is missing about a thing | Records from many systems | 6 | [#509](https://github.com/areed145/relay/issues/509) |
 
 ## Relay: sense
 
@@ -37,6 +38,7 @@ nouns, not of live state.
 | Readings into the home historian | Sigint reads history at home | Built | [#38](https://github.com/areed145/relay/issues/38) |
 | A simulation site that replays history and injected faults | Drills, and the stack test | Built | [#63](https://github.com/areed145/relay/issues/63) |
 | Conventions: typed verbs, agent identities | One rule for every piece | 2, 3 | [#75](https://github.com/areed145/relay/issues/75), [#80](https://github.com/areed145/relay/issues/80) |
+| Messages in plain words, from mail, chat and radio | Most field work starts as a sentence | 6 | [#526](https://github.com/areed145/relay/issues/526) |
 
 ## Sigint: understand
 
@@ -56,6 +58,7 @@ nothing about what anyone does.
 | Mark knock-on alarms with the alert that caused them, from Lattice's `impact` relations | One failure is one cause | Built | [#98](https://github.com/areed145/relay/issues/98) |
 | Lead forecasts with time to threshold | Projection is the product | Built | [#47](https://github.com/areed145/relay/issues/47) |
 | Become a standard piece: service class, `/api/`, MCP tools, health routes | 44 conventions gaps | 2 | [#83](https://github.com/areed145/relay/issues/83) |
+| A register of calculation methods; Fuzer's detectors, scored; production, reliability and integrity through a pack | [Replacing Fuzer](fuzer.md) | 6 | [#514](https://github.com/areed145/relay/issues/514), [#515](https://github.com/areed145/relay/issues/515), [#517](https://github.com/areed145/relay/issues/517), [#518](https://github.com/areed145/relay/issues/518) |
 
 ## Dispatch: decide, and act through people
 
@@ -77,7 +80,9 @@ the new work lands here, because most of an operations center's work is deciding
 | One task status vocabulary shared with Helm; capability catalogs for routing | Anduril's Tasks API | 2 | [#90](https://github.com/areed145/relay/issues/90) |
 | Intent on playbooks and cases; critical information requirements; a battle rhythm of briefs | Mission command | 2 | [#91](https://github.com/areed145/relay/issues/91), [#92](https://github.com/areed145/relay/issues/92), [#93](https://github.com/areed145/relay/issues/93) |
 | After-action reviews | Learn on purpose | 3 | [#59](https://github.com/areed145/relay/issues/59) |
-| BPMN; Fuzer's processes; systems of record | Work at scale | 4 | [#16](https://github.com/areed145/relay/issues/16), [#18](https://github.com/areed145/relay/issues/18), [#39](https://github.com/areed145/relay/issues/39) |
+| BPMN; Fuzer's processes; systems of record | Work at scale | 5, 6 | [#16](https://github.com/areed145/relay/issues/16), [#18](https://github.com/areed145/relay/issues/18), [#39](https://github.com/areed145/relay/issues/39) |
+| A plan on the cases, with crews, resources and what each job waits for | [Replacing Fuzer](fuzer.md) | 6 | [#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521) |
+| Rounds and routines; work from a date or a record; close-out with a cause; approved changes to other systems | [Replacing Fuzer](fuzer.md) | 6 | [#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516), [#527](https://github.com/areed145/relay/issues/527), [#511](https://github.com/areed145/relay/issues/511) |
 
 ## Helm: act on equipment
 
@@ -94,7 +99,8 @@ retrying on its own.
 | Anyone on watch can call a hold | Stopping is cheap, going needs agreement | Built | [#69](https://github.com/areed145/relay/issues/69) |
 | Report commands in the shared status vocabulary (acknowledged, executing, done) | One way to follow any work | 2 | [#90](https://github.com/areed145/relay/issues/90) |
 | Approvals as Dispatch tasks and in Conn | The decision record stays in Helm | 3 | [#23](https://github.com/areed145/relay/issues/23) |
-| The safety line, requests over Relay, OPC UA at work | Before anything writes at work | 4 | [#24](https://github.com/areed145/relay/issues/24), [#22](https://github.com/areed145/relay/issues/22), [#25](https://github.com/areed145/relay/issues/25) |
+| The safety line, requests over Relay, OPC UA at work | Before anything writes at work | 5 | [#24](https://github.com/areed145/relay/issues/24), [#22](https://github.com/areed145/relay/issues/22), [#25](https://github.com/areed145/relay/issues/25) |
+| Safeguards and permits seen before a command | Protection out of service changes what is safe | 6 | [#522](https://github.com/areed145/relay/issues/522) |
 
 ## Seer: advise and learn
 
@@ -111,6 +117,7 @@ never decides and never approves.
 | Lessons from closed cases; reviews; document readers and links; evals | Learn by retrieval | 3 | [#28](https://github.com/areed145/relay/issues/28), [#59](https://github.com/areed145/relay/issues/59), [#29](https://github.com/areed145/relay/issues/29), [#82](https://github.com/areed145/relay/issues/82), [#30](https://github.com/areed145/relay/issues/30) |
 | Recall lessons by entity and relationship, not only words | A lesson about a trip isn't about a valve | Built | [#104](https://github.com/areed145/relay/issues/104) |
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
+| Skills with scores; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
 ## Conn: the person's window
 
@@ -127,6 +134,12 @@ empties only its panels.
 | The loop's measures | Learn on purpose | Built | [#64](https://github.com/areed145/relay/issues/64) |
 | Forms | Complete tasks and request commands | Built | [#33](https://github.com/areed145/relay/issues/33) |
 | Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
+| Field jobs offline; grouped trends; maps; measures across sites; signed reports | [Replacing Fuzer](fuzer.md) | 6 | [#523](https://github.com/areed145/relay/issues/523), [#530](https://github.com/areed145/relay/issues/530), [#531](https://github.com/areed145/relay/issues/531), [#528](https://github.com/areed145/relay/issues/528), [#529](https://github.com/areed145/relay/issues/529) |
+
+## A piece for what other systems and documents say (proposed)
+
+Not decided: [#507](https://github.com/areed145/relay/issues/507). It would load records from other systems ([#508](https://github.com/areed145/relay/issues/508)), and keep and read drawings, datasheets, manuals and photos
+([#532](https://github.com/areed145/relay/issues/532)). [Replacing Fuzer](fuzer.md#the-new-piece) has why, and where it stops.
 
 ## Everyone
 

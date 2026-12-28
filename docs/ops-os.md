@@ -342,14 +342,15 @@ The plan for Ops OS as a whole lives beside this page:
 - [Gaps](ops-os/gaps.md): what the design doesn't cover yet, as seams between pieces and jobs no piece owns.
 - [Lessons](ops-os/lessons.md): what operations centers, standards and decision platforms teach Ops OS.
 - [At an oilfield](ops-os/oilfield.md): which concepts hold at a field, and which still assume a house.
+- [Replacing Fuzer](ops-os/fuzer.md): where each of Fuzer's capabilities goes, and what it takes to retire it.
 
 Each piece's docs have the same three pages under Project, for its own share of the work.
 
 ## Roadmap
 
 One [milestone](https://github.com/areed145/relay/milestones) per phase in Relay's repo, with an issue for each
-piece of work, labeled with the repo where it lands. The phases come together in four releases: a thin loop at home,
-deciding well, the home on Ops OS, and work. See the [plan](ops-os/plan.md#releases) and the
+piece of work, labeled with the repo where it lands. The phases come together in six releases: a thin loop at home,
+deciding well, the home on Ops OS, three projects, work, and Fuzer retired. See the [plan](ops-os/plan.md#releases) and the
 [roadmap](ops-os/roadmap.md).
 
 ## Gaps
