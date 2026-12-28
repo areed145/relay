@@ -14,6 +14,8 @@ waiting: {SWD PUMP: SWD-P, DISPOSAL PUMP: SWD-P}
 unknown: [W-109, PUMP HOUSE, FCV-101, FCV-102, FCV-103, FCV-104, XV-210, XV-301, LT-301, PT-210]
 new: {SCS > W-104: lift_gas_from}
 maps: {lift-lines: 5, water-lines: 5, leases: 2}      # how many features each has
+problems:
+  Permits: ["In force: row 11 left out, with no Permit"]
 found:
   strainer:
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “2 Before you start”
@@ -21,3 +23,8 @@ found:
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “5 Afterwards”
     - Work orders, version 1, row 40112
     - Work orders, version 1, row 40155
+  disposal wells 1450: ["Permits, version 1, “In force”, row NF-D-08"]
+  b) read the casing: ["NF-OP-021 Shut in a well by hand, version 1, “Shut in the well”"]
+  most water:
+    - NF-OP-012 Restart the disposal pump, version 1, page 1, “4 If it will not run”
+    - NF-OP-021 Shut in a well by hand, version 1, “Which wells first”, row 1
