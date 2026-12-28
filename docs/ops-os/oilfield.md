@@ -27,7 +27,7 @@ A synthetic field that goes on for weeks, with something going wrong in each, is
 | Concept | At a field | Verdict |
 |---|---|---|
 | **Things and relations** (Lattice) | The site's ontology names wells, units and headers, and says which way a failure travels | Holds |
-| **One failure, one case** (Sigint, Dispatch) | A trip that takes down 600 wells is one case with one page | Holds. A knock-on more urgent than the case now rings. One as urgent, such as gas during an urgent trip, needs listing under `apart` ([#340](https://github.com/areed145/relay/issues/340)) |
+| **One failure, one case** (Sigint, Dispatch) | A trip that takes down 600 wells is one case with one page | Holds. A knock-on more urgent than the case now rings. One as urgent, such as gas during an urgent trip, needs listing under `apart` ([#340](https://github.com/areed145/relay/issues/340)). A well may go low when its unit already runs again: with `settle`, it gets a case only if it stays low ([#542](https://github.com/areed145/relay/issues/542)) |
 | **Silence is a signal** (Relay) | A quiet source or site is an event of its own, and its cases say there is no news | Holds |
 | **Cases, triage, steps, handover** (Dispatch) | Accept, decline or merge; steps with time limits; a shift hands over and the next one accepts | Holds |
 | **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |

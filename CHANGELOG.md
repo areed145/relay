@@ -260,6 +260,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A late knock-on in the synthetic oilfield no longer opens a second case for a failure that is over (#542): its trigger has Dispatch's
+  `settle: 30m`, so a well that goes low after its unit runs again gets a case only if it stays low. Update Dispatch before you send it
+  the field's setup, since an older one refuses the setting.
 - A synthetic site's score no longer calls it the wrong person when whoever had the role was paged first, was late, and the one Dispatch paged next
   answered (#540). A case that goes to the wrong person first still fails.
 - The lake's simulated day no longer stops when Dispatch takes a page off the phone (#539), and fails when that happens to a page nobody answered.
