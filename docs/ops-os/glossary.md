@@ -147,6 +147,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | registry | Where kinds and their schema versions are kept and checked. | Relay | `Registry` | | catalog (that is Helm's: *action catalog*) |
 | bridge | A plug-in that translates another protocol (Home Assistant, MQTT, a webhook, a pager) to and from Relay. It never writes to equipment. | Relay | `Bridge` | the source's own domain | connector (that is Sigint's word), adapter (that is Helm's word), integration |
 | control system | What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change. | Relay | `OpcUaBridge`, `HomeAssistantBridge` | `scada.<site>.tag.changed`, `ha.<site>.>` | SCADA (for any of them), PLC, DCS |
+| traffic sensor | Something that follows what moves around a site: an ADS-B receiver, a radar. It is a thing in Lattice; what it sees isn't. | Relay | `AdsbBridge`, `AsterixBridge` | `tracks.<site>.scan.taken` | tracker, surveillance source, feed |
+| scan | One look of a traffic sensor at everything it sees, such as one turn of a radar. | Relay | | `tracks.<site>.scan.taken` | sweep, snapshot, frame |
+| track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
@@ -395,6 +398,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
+| `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 
 ## Names any piece may use

@@ -316,7 +316,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
 | Relay | `relay.<hub>.entity_mode.changed` from the hub, stored there, when the operating mode of one thing changes, such as a well's. Sigint goes by it before the site's | Built ([#344](https://github.com/areed145/relay/issues/344)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; `tracks.<site>.scan.taken` from ADS-B receivers and radars, which Conn's map is to draw ([conn#254](https://github.com/areed145/conn/issues/254)); out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

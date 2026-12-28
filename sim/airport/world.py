@@ -6,7 +6,8 @@ work on. Then it needs a runway that is open. Whatever stops one of these makes 
 next one from its gate, so a delay outlives what caused it. That is what a house and a field don't have: trouble that is
 measured against a plan, and goes on after its cause is over.
 
-It has no aircraft to command, and nothing here stands in for a certified system.
+Its aircraft can be seen by the made-up ADS-B receiver and radar (``moving``, from ``traffic.py``). They follow all this and
+change nothing in it. It has none to command, and nothing here stands in for a certified system.
 """
 
 from __future__ import annotations
@@ -17,7 +18,9 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "kit")]
+import traffic  # noqa: E402
+from sensors import Craft  # noqa: E402
 from world import Reading, Refused, World  # noqa: E402
 
 HERE = ZoneInfo("America/Chicago")  # the clock the schedule is written on
@@ -93,7 +96,16 @@ class Airport(World):
             "frozen": False,
             "age": 0,
             "board": {},  # what the flight feed said last
+            "moves": [],  # the airport's own aircraft that are on their way (traffic.py)
+            "used": {},  # when each runway was last given to one of them, in minutes
         }
+
+    def restore(self, kept: dict[str, Any]) -> None:
+        super().restore(kept)
+        for name, empty in (("moves", []), ("used", {})):  # one that was kept before there were any
+            self.state.setdefault(name, empty)
+        for g in self.state["gates"].values():
+            g.setdefault("came", self.at >= g["due"] - 60 * AT_GATE)
 
     # the schedule -------------------------------------------------------------------------------------------------------
     @staticmethod
@@ -109,7 +121,7 @@ class Airport(World):
 
     def _turn(self, due: float) -> dict[str, Any]:
         """A flight on time: what is left to do can be done by when it is due."""
-        return {"due": due, "left": min(TURN, int((due - self.at) / 60))}
+        return {"due": due, "left": min(TURN, int((due - self.at) / 60)), "came": self.at >= due - 60 * traffic.AHEAD}
 
     def _behind(self, gate: str) -> float:
         """How late the flight at a gate will leave, if all goes well from now on."""
@@ -122,7 +134,7 @@ class Airport(World):
 
     def _flights(self) -> None:
         s = self.state
-        open_runways = sum(not s["blocked"][r] and not s["unseen"][r] for r in RUNWAYS) if not s["storm"] else 0
+        open_runways = len(self._open())
         s["slots"] = min(1.0, s["slots"] + open_runways / SLOT)
         ready = []
         for c, gates in GATES.items():
@@ -142,7 +154,31 @@ class Airport(World):
             if s["slots"] < 1:
                 break
             s["slots"] -= 1
+            shortest = min(self._open() or RUNWAYS, key=lambda r: s["used"].get(r, 0))
+            s["moves"].append(traffic.leaves(name, self._flight(name), self.seed, shortest))
             self._next(name)
+
+    def _open(self) -> list[str]:
+        s = self.state
+        return [r for r in RUNWAYS if not s["blocked"][r] and not s["unseen"][r] and not s["storm"]]
+
+    def _flight(self, gate: str) -> str:
+        return f"{gate}/{int(self.state['gates'][gate]['due'])}"
+
+    def _aircraft(self) -> None:
+        """Move those that are on their way, and let those come that have a flight soon."""
+        s = self.state
+        s["moves"] = traffic.step(s["moves"], s["used"], self._open(), self.at / 60)
+        for name, g in s["gates"].items():
+            if not g.get("came") and self.at >= g["due"] - 60 * traffic.AHEAD:
+                g["came"] = True
+                s["moves"].append(traffic.comes(name, self._flight(name), self.seed, RUNWAYS[len(s["moves"]) % 2]))
+
+    def moving(self, at: float) -> list[Craft]:
+        s, part = self.state, min(1.0, max(0.0, (at - self.at) / 60))
+        light = 7 <= datetime.fromtimestamp(at, HERE).hour < 19 and not s["storm"]
+        held = [traffic.stuck(r, int(self.at // 60) - n, self.seed) for r, n in s["blocked"].items() if n]
+        return [*traffic.own(s["moves"], self.seed, part), *held, *traffic.passing(self.seed, at, light)]
 
     def _next(self, gate: str) -> None:
         self.state["gates"][gate] = {"due": self._after(gate, self.state["gates"][gate]["due"]), "left": TURN}
@@ -175,6 +211,7 @@ class Airport(World):
             if not s["truck"]:
                 s["fluid"] = min(FULL, s["fluid"] + TRUCK)
         self._flights()
+        self._aircraft()
         s["age"] = s["age"] + 1 if s["frozen"] else 0
         if not s["frozen"]:
             s["board"] = {g: round(self._behind(g)) for g in s["gates"]}

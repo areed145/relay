@@ -16,9 +16,12 @@ topology:
     control: {max_age: 30d}
     scada: {max_age: 1d}
     ha: {max_age: 1d}
+    tracks: {max_age: 1h, max_bytes: 100MB}
   site_buffer: {max_age: 14d}
 state:
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+  routes:
+    - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
+    - {match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic, stale_after: 1m, expire_after: 10m}
 http: {port: 8896}
 bridges:
   - name: historian

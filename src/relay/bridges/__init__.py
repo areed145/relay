@@ -90,6 +90,8 @@ def available() -> dict[str, type[Bridge]]:
             continue
         found[ep.name] = cls
     if not found:  # running from a source tree without installed metadata
+        from .adsb import AdsbBridge
+        from .asterix import AsterixBridge
         from .homeassistant import HomeAssistantBridge
         from .influxdb import InfluxDbBridge
         from .mqtt import MqttBridge
@@ -104,6 +106,8 @@ def available() -> dict[str, type[Bridge]]:
             "influxdb": InfluxDbBridge,
             "notify": NotifyBridge,
             "opcua": OpcUaBridge,
+            "adsb": AdsbBridge,
+            "asterix": AsterixBridge,
         }
     return found
 

@@ -169,6 +169,62 @@ What it can't do:
 - It reads values only. An alarm that has no tag, only an OPC UA condition or a line in a journal, isn't read yet ([#412](https://github.com/areed145/relay/issues/412)).
 - A tag that is a well's [operating mode](state.md#operating-modes) needs `of` with the well's id ([#378](https://github.com/areed145/relay/issues/378)).
 
+## ADS-B receivers and radars
+
+Two bridges read sensors that follow moving things, and both publish one kind, `tracks.scan.taken` (`examples/kinds/tracks.yaml`). A scan is
+one look at everything the sensor sees, sent whole as a GeoJSON picture. So the newest one is what is there now, and what has gone is
+gone from it.
+
+```yaml
+- name: harbor-adsb
+  type: adsb
+  url: http://receiver.example/data/aircraft.json   # what readsb, dump1090 and tar1090 serve
+  every: 5s
+  sensor: ADSB
+  entities: &elements {lattice: "http://lattice:8095", namespace: airfield, scheme: element, ref: "harbor/{ref}"}
+- name: harbor-radar
+  type: asterix
+  listen: 127.0.0.1:8932        # where the radar sends its ASTERIX, over UDP
+  at: [-96.0506, 28.6118]       # its antenna: longitude, latitude
+  source: 1/2                   # its SAC/SIC; other radars that send here are left out. Default: any
+  sensor: RADAR
+  entities: *elements
+```
+
+| Option | Default | Means |
+|---|---|---|
+| `sensor` | the bridge's name | The sensor's name at its site, which `entities` turns into its Lattice id |
+| `silent_after` | `30s` | The source is offline when no new scan came for so long |
+| `every` (`adsb`) | `5s` | How often it reads the receiver's file |
+| `older_than` (`adsb`) | `30s` | An aircraft whose position is older is left out |
+
+Each track is a point with `track`, the sensor's own name for it, and what the sensor knows of the rest: `address`, `label`, `altitude_ft`, `on_ground`, `speed_kt`,
+`heading_deg`, `climb_fpm`, `squawk`, and `seen_s`, how old its position was.
+
+**What is a thing.** The sensor is one in Lattice, and the message is about it. An aircraft isn't: it is there for minutes. Two sensors that give the same
+`address` see the same aircraft, and joining them is for whoever shows them. A radar's echo from something without a transponder has no address.
+
+**Set up around it.** Add `tracks` to `topology.domains` with a short `max_age`, since only the newest scan matters, and a route to `state.routes`:
+
+```yaml
+topology: {domains: {tracks: {max_age: 1h, max_bytes: 100MB}}}
+state:
+  routes: [{match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic,
+            stale_after: 1m, expire_after: 10m}]
+```
+
+`GET /api/state` then has each sensor's `traffic`: how many tracks as its value, and the picture as its attributes. A site's own stream keeps scans as long as
+the rest: two sensors that see ten aircraft every five seconds are about 100 MB a day.
+
+**When it goes quiet.** An empty sky is sent, as a scan with no tracks. A sensor that says nothing sends none, and its last picture turns `uncertain`. A
+receiver that hangs leaves its last file standing, so a file whose time doesn't move counts as silence.
+
+What they can't do:
+
+- Of ASTERIX, only categories 048 and 034, from one radar for each bridge. A tracker's own output (062) and ADS-B ground stations (021) aren't read.
+- UDP doesn't say who sent it, so listen on an address that only the radar's network reaches.
+- They are for a picture of the traffic, never for keeping aircraft apart.
+
 ## Webhooks
 
 Each webhook is served at `POST /hooks/<name>` and turns a body into one envelope:
