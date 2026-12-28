@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import KINDS, Pair, Server, eventually
+from conftest import KINDS, Pair, Server, eventually, linked
 from nats.js.errors import NotFoundError
 
 from relay import Envelope, Registry, Relay
@@ -212,3 +214,24 @@ async def test_triage_reaches_a_leaf_and_waits_out_a_dead_link(hub_and_leaf: Pai
 
 async def _is(c: Any, want: str) -> bool:
     return bool(await c == want)
+
+
+@pytest.fixture
+def limited(tmp_path: Path) -> Iterator[Pair]:
+    """A hub that a leaf links in to as a user who may speak only for its own site."""
+    may = '{ publish: { allow: ["*.hewie.*.*", "$JS.hewie.API.>", "$JSC.>", "$JS.S.>", "$JS.FC.>", "$JS.ACK.>", "_INBOX.>"] }'
+    may += ', subscribe: { allow: ["*.hewie.*.*", "$JS.hewie.API.>", "$JS.ACK.>", "$JS.FC.>", "_INBOX.>"] } }'
+    users = f"{{ user: relay, password: x }}, {{ user: link, password: y, permissions: {may} }}"
+    yield from linked(tmp_path, f"no_auth_user: relay\naccounts {{ HOME {{ jetstream: enabled, users: [{users}] }} }}", "link:y@")
+
+
+async def test_the_hub_hears_a_site_whose_link_may_speak_only_for_itself(limited: Pair) -> None:
+    hub = RelayService(cfg("lake", "hub", limited.hub.url))
+    leaf = RelayService(cfg("hewie", "leaf", limited.leaf.url, hub_site="lake"))
+    await hub.start(guard=False)
+    try:
+        await leaf.start(guard=False)
+        await eventually(lambda: _is(status(hub), "online"))
+    finally:
+        await leaf.stop()
+        await hub.stop()

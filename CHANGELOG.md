@@ -252,6 +252,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The hub hears a site whose link may speak only for itself (#500). It asks for each site's heartbeats by name, so a site that links in as a
+  NATS user of its own is online or quiet like any other, where before it stayed unknown.
 - The simulator no longer stops when someone takes over a case whose next step is due at that moment (#483).
 - One week of a synthetic site, run again alone, has the crew's delays and slips from its whole month (#473). They came from a count that began at
   the month's start, and come from the upset's own seed now.
