@@ -7,13 +7,16 @@ off. Everything since goes the way a real reading goes, through the control syst
     python sim/kit/historian.py --port 8086        # the stand-in
 
 The stand-in keeps readings in memory. It takes InfluxDB's writes, and answers only the one question Sigint asks of
-it. It has no clock, so it serves a simulated site at any time and speed.
+it. It has no clock, so it serves a simulated site at any time and speed. What ``write`` sends in several goes shows there all
+at once, when the last is in. Else Sigint, which reads every second on a fast clock, could find a pump that stood still for an
+hour last week as the newest thing there is, and say that it still does.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
+import uuid
 from bisect import bisect_left, insort
 from collections.abc import Iterable
 from datetime import UTC, datetime
@@ -23,6 +26,7 @@ import httpx
 from fastapi import FastAPI, Request, Response
 
 BATCH = 5000  # points in one write
+LOAD, MORE = "X-Sim-Load", "X-Sim-More"  # which writes belong together, and that this isn't the last of them
 Row = tuple[float, dict[str, float | bool]]
 
 
@@ -41,23 +45,25 @@ def lines(site: str, units: dict[str, str], rows: Iterable[Row]) -> Iterable[str
 
 
 def write(url: str, site: str, units: dict[str, str], rows: Iterable[Row], org: str, bucket: str, token: str = "") -> int:
-    """Send readings, oldest first; returns how many."""
+    """Send readings, oldest first; returns how many. The headers that say what belongs together are for the stand-in: an
+    InfluxDB passes over them."""
     n, batch = 0, []
-    headers = {"Authorization": f"Token {token}"} if token else {}
+    headers = {LOAD: uuid.uuid4().hex} | ({"Authorization": f"Token {token}"} if token else {})
     params = {"org": org, "bucket": bucket, "precision": "ns"}
     with httpx.Client(base_url=url, headers=headers, timeout=60) as http:
 
-        def send() -> None:
-            http.post("/api/v2/write", params=params, content="\n".join(batch)).raise_for_status()
+        def send(more: bool) -> None:
+            goes_on = {MORE: "yes"} if more else {}
+            http.post("/api/v2/write", params=params, content="\n".join(batch), headers=goes_on).raise_for_status()
             batch.clear()
 
         for line in lines(site, units, rows):
+            if len(batch) >= BATCH:
+                send(more=True)
             batch.append(line)
             n += 1
-            if len(batch) >= BATCH:
-                send()
         if batch:
-            send()
+            send(more=False)
     return n
 
 
@@ -79,17 +85,26 @@ class Kept:
             series, value, at = re.split(r"(?<!\\) ", line)
             tags = {k: re.sub(r"\\(.)", r"\1", v) for k, v in (t.split("=", 1) for t in _TAG.split(series)[1:])}
             row = (int(at) / 1e9, float(dict(f.split("=", 1) for f in value.split(","))["value"].rstrip("i")))
-            kept = self.rows.setdefault((tags["site"], tags["ref"]), [])
-            if not kept or row[0] > kept[-1][0]:
-                kept.append(row)
-            else:
-                i = bisect_left(kept, (row[0],))
-                if i < len(kept) and kept[i][0] == row[0]:
-                    kept[i] = row  # the same moment again: the last one counts
-                else:
-                    insort(kept, row)
+            self._put((tags["site"], tags["ref"]), row)
             n += 1
         return n
+
+    def add(self, other: Kept) -> None:
+        """Take in all that another has."""
+        for series, rows in other.rows.items():
+            for row in rows:
+                self._put(series, row)
+
+    def _put(self, series: tuple[str, str], row: tuple[float, float]) -> None:
+        kept = self.rows.setdefault(series, [])
+        if not kept or row[0] > kept[-1][0]:
+            kept.append(row)
+            return
+        i = bisect_left(kept, (row[0],))
+        if i < len(kept) and kept[i][0] == row[0]:
+            kept[i] = row  # the same moment again: the last one counts
+        else:
+            insort(kept, row)
 
     def answer(self, flux: str) -> str:
         found = _RANGE.search(flux)
@@ -115,6 +130,7 @@ def _iso(at: float) -> str:
 
 def app() -> FastAPI:
     api, kept = FastAPI(), Kept()
+    coming: dict[str, Kept] = {}  # what is still being sent, by its load
 
     @api.get("/health")
     async def health() -> dict[str, Any]:
@@ -122,7 +138,14 @@ def app() -> FastAPI:
 
     @api.post("/api/v2/write")
     async def written(request: Request) -> Response:
-        kept.take((await request.body()).decode())
+        body, load = (await request.body()).decode(), request.headers.get(LOAD)
+        if load is None:
+            kept.take(body)
+            return Response(status_code=204)
+        part = coming.setdefault(load, Kept())
+        part.take(body)
+        if MORE not in request.headers:
+            kept.add(coming.pop(load))
         return Response(status_code=204)
 
     @api.post("/api/v2/query")
