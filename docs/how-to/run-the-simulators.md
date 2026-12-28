@@ -45,8 +45,12 @@ The hub's pieces have to be from December 28, 2026 or later. Update them first, 
 
     ```bash
     python sim/northfield/grow.py --wells 200 --to /srv/field
+    sed -i '/^seer:/d' /srv/field/site.yaml
     for site in /srv/field sim/airport; do python tools/onboard.py $site --check && python tools/onboard.py $site; done
     ```
+
+    The second line leaves out the field's made-up lessons. Seer keeps every project's lessons together and also picks them by their words, so the homes'
+    answers could draw on them ([#457](https://github.com/areed145/relay/issues/457)). Seer still answers the field's cases, a few a week.
 
     [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Dispatch's and Helm's are in `lake/sims.env`.
 
