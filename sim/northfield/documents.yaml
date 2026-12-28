@@ -1,4 +1,5 @@
-# What the field has read: its P&ID, its procedure, and its maintenance system's work orders. What they say is made up (documents/).
+# What the field has read: its P&ID, its procedure, its maintenance system's work orders, and
+# its maps. What they say is made up (documents/, gis/).
 names:
   scheme: element
   prefix: northfield/
@@ -17,6 +18,13 @@ sources:
     at: northfield-cmms
     tables:
       - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
+  - name: maps
+    type: folder
+    at: northfield-maps
+    documents:
+      - {match: lift-lines.geojson, type: pipelines, reader: {type: map, label: name, names: [from, to]}}
+      - {match: water-lines.zip, type: pipelines, reader: {type: map, label: NAME, names: [FROM_, TO_]}}
+      - {match: leases.zip, type: leases, reader: {type: map, label: LEASE, system: "EPSG:2277"}}   # the file doesn't say its system
 connections:          # which relation a line on the drawing is, from what it joins
   - {start: station, end: well, relation: lift_gas_from, backward: true}
   - {start: well, end: tank, relation: water_to}

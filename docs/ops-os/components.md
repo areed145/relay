@@ -131,7 +131,7 @@ never decides and never approves.
 | Change | Why | Release | Issue |
 |---|---|---|---|
 | Drawings, procedures and tables read into facts, matched with Lattice | What several pieces read had no owner | Built | [#587](https://github.com/areed145/relay/issues/587) |
-| GeoJSON and shapefiles | A map of the real place | 6 | [#586](https://github.com/areed145/relay/issues/586) |
+| GeoJSON and shapefiles | A map of the real place | Built | [#586](https://github.com/areed145/relay/issues/586) |
 | Key facts copied into Lattice, with their source and date | A thing's maker and serial number belong where the thing is | 6 | [#596](https://github.com/areed145/relay/issues/596) |
 | What documents say, on a case and a thing | A procedure helps only where the work is | 6 | [#589](https://github.com/areed145/relay/issues/589) |
 | A document's limits beside Sigint's | They differ, and nobody is told | 6 | [#591](https://github.com/areed145/relay/issues/591) |
