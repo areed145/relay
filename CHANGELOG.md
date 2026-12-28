@@ -260,6 +260,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The simulators no longer stop when a made-up person takes a case for something it can't be (#544), such as a tank for a jammed belt. A
+  simulator that runs for good stopped again after every restart, until it was updated.
 - A late knock-on in the synthetic oilfield no longer opens a second case for a failure that is over (#542): its trigger has Dispatch's
   `settle: 30m`, so a well that goes low after its unit runs again gets a case only if it stays low. Update Dispatch before you send it
   the field's setup, since an older one refuses the setting.

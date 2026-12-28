@@ -282,6 +282,17 @@ def test_a_slip_is_on_record_as_the_crews_own() -> None:
     assert c.did[0]["as_taught"] is False
 
 
+def test_somebody_who_takes_it_for_what_it_cannot_be_sees_nothing_there() -> None:
+    """relay#544: a deicing tank was taken for a jammed belt, has no speed to look at, and stopped the simulator."""
+    fake = Fake("toyfield/PWR: the power is out", "PWR")
+    c = crew(world(), fake, wrong={"chance": 1})
+    assert "PWR.flow" not in c.world.readings()
+    c.knows = [k for k in c.knows if k["says"] in ("the power", "pressure is low")]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert fake.did[0][1] == "accept_case" and fake.did[1][2] == {"decision": {"decided": "Something else"}}
+
+
 def test_what_is_open_goes_to_the_next_shift_with_what_is_left_to_do() -> None:
     w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
     w.go_wrong("overload", "W-1")
