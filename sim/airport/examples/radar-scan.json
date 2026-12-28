@@ -1,0 +1,197 @@
+{
+ "specversion": "1.0",
+ "id": "01MAAKVX4ZAHA57QPZE2HR6CMD",
+ "source": "/relay/harbor/harbor-radar",
+ "type": "tracks.scan.taken",
+ "time": "2026-12-20T20:56:35.023438+00:00",
+ "dataschema": "relay:tracks.scan.taken/v1",
+ "datacontenttype": "application/json",
+ "subject": "tracks.harbor.scan.taken",
+ "data": {
+  "sensor": "RADAR",
+  "count": 9,
+  "picture": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.652173,
+       28.651927
+      ]
+     },
+     "properties": {
+      "track": "115",
+      "address": "f860d9",
+      "label": "HARBG32",
+      "altitude_ft": 4000,
+      "speed_kt": 105,
+      "heading_deg": 341.3,
+      "squawk": "1200",
+      "seen_s": 3.8
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.780177,
+       28.62406
+      ]
+     },
+     "properties": {
+      "track": "95",
+      "address": "f825c5",
+      "label": "HARB211",
+      "altitude_ft": 12275,
+      "speed_kt": 295,
+      "heading_deg": 91.3,
+      "squawk": "3124",
+      "seen_s": 3.8
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.803831,
+       28.554069
+      ]
+     },
+     "properties": {
+      "track": "117",
+      "address": "f8f1ce",
+      "label": "HARB716",
+      "altitude_ft": 4475,
+      "speed_kt": 184,
+      "heading_deg": 319.4,
+      "squawk": "6341",
+      "seen_s": 3.5
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.68687,
+       28.507692
+      ]
+     },
+     "properties": {
+      "track": "120",
+      "address": "f8c2b0",
+      "label": "HARB841",
+      "altitude_ft": 38000,
+      "speed_kt": 450,
+      "heading_deg": 15.8,
+      "squawk": "5754",
+      "seen_s": 3.5
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -95.529012,
+       28.138067
+      ]
+     },
+     "properties": {
+      "track": "107",
+      "address": "f84e2f",
+      "label": "HARBG15",
+      "altitude_ft": 1500,
+      "speed_kt": 105,
+      "heading_deg": 124.7,
+      "squawk": "1200",
+      "seen_s": 3.1
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.735813,
+       28.125474
+      ]
+     },
+     "properties": {
+      "track": "118",
+      "address": "f8d5cb",
+      "label": "HARB206",
+      "altitude_ft": 33000,
+      "speed_kt": 450,
+      "heading_deg": 252.5,
+      "squawk": "4346",
+      "seen_s": 1.8
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.396732,
+       28.449666
+      ]
+     },
+     "properties": {
+      "track": "121",
+      "address": "f873a9",
+      "label": "HARB775",
+      "altitude_ft": 10675,
+      "speed_kt": 320,
+      "heading_deg": 85.5,
+      "squawk": "1162",
+      "seen_s": 1.6
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.634019,
+       28.838147
+      ]
+     },
+     "properties": {
+      "track": "119",
+      "speed_kt": 105,
+      "heading_deg": 156.7,
+      "seen_s": 0.9
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -96.613394,
+       29.282434
+      ]
+     },
+     "properties": {
+      "track": "122",
+      "address": "f81d09",
+      "label": "HARB141",
+      "altitude_ft": 30000,
+      "speed_kt": 450,
+      "heading_deg": 117.2,
+      "squawk": "2672",
+      "seen_s": 0.5
+     }
+    }
+   ]
+  }
+ },
+ "relayentities": "lt-3824eb811f",
+ "relaysent": "2026-12-20T20:56:35.280169+00:00"
+}

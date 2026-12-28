@@ -15,6 +15,8 @@
 {"type": "Feature", "properties": {"element": "WX"}, "geometry": {"type": "Point", "coordinates": [-96.016198, 28.608094]}},
 {"type": "Feature", "properties": {"element": "RAMP"}, "geometry": {"type": "Polygon", "coordinates": [[[-96.04283, 28.607374], [-96.019271, 28.607374], [-96.019271, 28.616188], [-96.04283, 28.616188], [-96.04283, 28.607374]]]}},
 {"type": "Feature", "properties": {"element": "FEED"}, "geometry": {"type": "Point", "coordinates": [-96.04662, 28.616188]}},
+{"type": "Feature", "properties": {"element": "ADSB"}, "geometry": {"type": "Point", "coordinates": [-96.0165, 28.6162]}},
+{"type": "Feature", "properties": {"element": "RADAR"}, "geometry": {"type": "Point", "coordinates": [-96.0506, 28.6118]}},
 {"type": "Feature", "properties": {"element": "CON-A"}, "geometry": {"type": "Polygon", "coordinates": [[[-96.040781, 28.609713], [-96.032792, 28.609713], [-96.032792, 28.61349], [-96.040781, 28.61349], [-96.040781, 28.609713]]]}},
 {"type": "Feature", "properties": {"element": "A1"}, "geometry": {"type": "Point", "coordinates": [-96.039655, 28.612411]}},
 {"type": "Feature", "properties": {"element": "A2"}, "geometry": {"type": "Point", "coordinates": [-96.035557, 28.612411]}},

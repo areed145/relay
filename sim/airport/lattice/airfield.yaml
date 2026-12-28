@@ -15,9 +15,10 @@ kinds:
   ramp:      {label: Ramp, description: Where aircraft are loaded and fueled}
   weather:   {label: Weather station}
   feed:      {label: Data feed}
+  sensor:    {label: Traffic sensor, description: An ADS-B receiver or a radar. What it sees is on Relay and not in here}
   tag:       {label: Reading}
 relations:
-  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, site]}
+  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
   serves:       {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
   powered_by:   {label: Powered by, from: [concourse], to: [supply], impact: upstream}
   loaded_by:    {label: Loaded by, description: The line that brings its bags, from: [concourse], to: [bag_line], impact: upstream}
@@ -34,7 +35,7 @@ hierarchies:
     label: Facilities
     relations: [part_of]
     kinds:
-      tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed], required: true}
+      tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor], required: true}
       runway:    {parents: [site], required: true}
       navaid:    {parents: [site], required: true}
       lighting:  {parents: [site], required: true}
@@ -46,3 +47,4 @@ hierarchies:
       ramp:      {parents: [site], required: true}
       weather:   {parents: [site], required: true}
       feed:      {parents: [site], required: true}
+      sensor:    {parents: [site], required: true}
