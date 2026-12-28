@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import os
 import re
 import sys
 from datetime import UTC, datetime
@@ -857,3 +858,17 @@ def test_the_readings_of_a_made_up_site_go_to_a_historian_of_its_own(site: str) 
     assert of["relay"]["url"].endswith(f":{ports['node_historian']}")
     assert not any(r["match"].startswith("scada.") for r in of["relay"]["routes"])
     assert read("simulator.yaml")["historian"]["url"] == of["relay-leaf"]["url"] and read("site.yaml")["sigint"]["historian"]
+
+
+def test_a_pack_is_found_as_if_it_were_installed(tmp_path: Path) -> None:
+    """Seer finds a pack's methods by their entry points, and the synthetic site doesn't install anything to have that."""
+    from importlib.metadata import distributions
+
+    from packs import beside
+
+    paths = beside(["oil-and-gas"], tmp_path).split(os.pathsep)
+    (its,) = [d for d in distributions(path=paths) if d.name == "ops-os-oil-gas"]
+    named = {e.name: e.value for e in its.entry_points if e.group == "seer.methods"}
+    assert named["liquid_loading"] == "ops_os_oil_gas.wells:LIQUID_LOADING" and len(named) >= 7
+    assert (Path(paths[0]) / "ops_os_oil_gas" / "wells.py").is_file()
+    assert beside([], tmp_path) == ""
