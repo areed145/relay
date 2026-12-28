@@ -27,7 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sim" / "kit"))
 from sensors import Craft, Radar, aircraft_json, away  # noqa: E402
 
 HERE = (-96.031, 28.6118)
-# A record that the kit's own radar didn't write. It is a widely used sample, quoted from memory: its source wasn't found again to check
+# A record that the kit's own radar didn't write. It is a widely used sample, quoted from memory: its source
+# wasn't found again to check.
 SAMPLE = bytes.fromhex("300030fdf70219c9356d4da0c5aff1e0020005283c660c10c236d4182001c0780031bc0000400deb07b9582e410020f5")
 
 
