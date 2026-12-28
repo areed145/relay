@@ -44,6 +44,7 @@ API: dict[str, Any] = {
     "/api/info": {"deployment": "home", "site": "lake", "role": "hub", "sites": ["lake", "hewie"], "domains": ["ha", "sigint"],
                   "registry_mode": "strict", "kinds": 2, "nats": {"servers": [], "connected": True}, "uptime_s": 7300,
                   "rate_per_s": 0.4, "version": "0.1.0", "bridges": []},
+    "/api/projects": [{"name": "home", "sites": ["lake", "hewie"], "exercise": False, "own": True, "open": 2, "urgent": 1}],
     "/api/traffic": {"rate_per_s": 0.4, "publishers": [
         {"source": "lake-ha@lake", "kind": "ha.state.changed", "count": 40, "rejected": 1, "last": iso()}]},
     "/api/sites": [{"site": "hewie", "status": "quiet", "since": iso(3), "last_seen": iso(3), "interval_s": 20.0, "grace": 2,
@@ -244,7 +245,8 @@ async def test_messages_follow_hold_the_selection_and_filter() -> None:
         assert app.rows["messages"][0]["id"] == "01M060"  # paused
         await p.press("slash", *"sigint", "full_stop", "greater_than_sign", "enter")
         await p.pause(0.2)
-        assert asked[-1].url.params["subject"] == "sigint.>" and not app.query_one("#filter", Input).has_class("open")
+        assert [q for r in asked if (q := r.url.params.get("subject"))][-1] == "sigint.>"
+        assert not app.query_one("#filter", Input).has_class("open")
         await p.press("escape")
         await p.pause(1.2)
         await p.press("up", "up", "up", "c")

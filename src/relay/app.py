@@ -41,6 +41,9 @@ log = logging.getLogger("relay.app")
 _STATIC = {"logo.svg": "image/svg+xml", "favicon.svg": "image/svg+xml"}
 
 
+Project = Annotated[str | None, Query(min_length=1, description="Only of this project, as GET /api/projects names it")]
+
+
 class PublishIn(BaseModel):
     kind: str = Field(examples=["demo.reading.taken"])
     data: Any = Field(default=None, examples=[{"sensor": "t1", "value": 21.5}])
@@ -306,17 +309,18 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         subject: str = ">",
         since: datetime | None = None,
         limit: int = Query(100, ge=1, le=1000),
-        correlation: str | None = Query(None, description="Only one chain: the messages that carry this correlation"),
+        correlation: str | None = Query(None, description="Only one chain, whatever the project: the messages that carry this"),
+        project: Project = None,
     ) -> list[dict[str, Any]]:
         try:
-            return await svc.messages(subject, since=since, limit=limit, correlation=correlation)
+            return await svc.messages(subject, since=since, limit=limit, correlation=correlation, project=project)
         except SubjectError as e:
             raise HTTPException(422, str(e)) from e
         except RelayError as e:
             raise HTTPException(503, str(e)) from e
 
     @app.get("/api/tail", dependencies=guarded)
-    async def tail(request: Request, subject: str = ">") -> StreamingResponse:
+    async def tail(request: Request, subject: str = ">", project: Project = None) -> StreamingResponse:
         """Live messages as server-sent events. Nothing is stored for the reader."""
         try:
             check_pattern(subject)
@@ -324,9 +328,12 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(422, str(e)) from e
         queue: asyncio.Queue[Envelope] = asyncio.Queue(maxsize=1000)
 
+        of = await svc.by_project() if project else None
+
         async def on(env: Envelope) -> None:
-            with contextlib.suppress(asyncio.QueueFull):
-                queue.put_nowait(env)
+            if of is None or of.of_message(env) == project:
+                with contextlib.suppress(asyncio.QueueFull):
+                    queue.put_nowait(env)
 
         sub = await svc.relay.subscribe(subject, on)
 
@@ -350,10 +357,16 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         )
 
     # -- last values and liveness --
+    @app.get("/api/projects", dependencies=guarded)
+    async def projects() -> list[dict[str, Any]]:
+        """The projects whose sites this node hears, its own first. ``open`` counts the sites and sources of it that aren't
+        heard or are nearly out of room."""
+        return await svc.projects()
+
     @app.get("/api/state", dependencies=guarded)
-    async def state(site: str | None = None) -> list[dict[str, Any]]:
+    async def state(site: str | None = None, project: Project = None) -> list[dict[str, Any]]:
         """Every entity's live components, with quality, and any that expired (``stale``)."""
-        return await svc.entities_state(site)
+        return await svc.entities_state(site, project)
 
     @app.get("/api/state/{entity}", dependencies=guarded)
     async def entity_state(entity: str, site: str | None = None) -> list[dict[str, Any]]:
@@ -364,14 +377,14 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         return found
 
     @app.get("/api/sources", dependencies=guarded)
-    async def sources(site: str | None = None) -> list[dict[str, Any]]:
+    async def sources(site: str | None = None, project: Project = None) -> list[dict[str, Any]]:
         """Every source's liveness."""
-        return await svc.sources(site)
+        return await svc.sources(site, project)
 
     @app.get("/api/sites", dependencies=guarded)
-    async def sites() -> list[dict[str, Any]]:
+    async def sites(project: Project = None) -> list[dict[str, Any]]:
         """Every site's liveness, as this hub hears it: ``online``, ``quiet`` or ``unknown``. Empty at a leaf."""
-        return await svc.sites()
+        return await svc.sites(project)
 
     @app.get("/api/modes", dependencies=guarded)
     async def modes() -> list[dict[str, Any]]:

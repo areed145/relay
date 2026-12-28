@@ -110,10 +110,11 @@ class Node:
         self._check(r, r.text)
         return clean(r.json())
 
-    async def tail(self, subject: str) -> AsyncIterator[Row | None]:
+    async def tail(self, subject: str, **only: str) -> AsyncIterator[Row | None]:
         """Live messages, until the connection ends. ``None`` comes first, once the node is listening."""
         try:
-            async with self.http.stream("GET", "/api/tail", params={"subject": subject}, timeout=httpx.Timeout(15, read=60)) as r:
+            async with self.http.stream("GET", "/api/tail", params={"subject": subject, **only},
+                                        timeout=httpx.Timeout(15, read=60)) as r:
                 self._check(r, "")
                 async for line in r.aiter_lines():
                     if line == ": connected":

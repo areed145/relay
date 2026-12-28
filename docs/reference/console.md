@@ -27,6 +27,7 @@ highlighted, and stays put when another row is.
 | `c` | In Messages, only the ones with the same correlation: an alert, its case, its page, its commands |
 | `space` | In Messages, pause and carry on |
 | `tab` | To the detail, to scroll it, and back |
+| `N` | Another project, or all of them, when this node hears [more than one](../how-to/operate.md#more-than-one-project). Delivery and Kinds are the same for every project |
 | `0` | Go to [another piece](#going-to-another-piece) |
 | `r`, `?`, `q` | Refresh, show the keys, quit |
 
