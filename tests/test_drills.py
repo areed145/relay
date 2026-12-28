@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -16,6 +17,8 @@ import yaml
 DRILL = Path(__file__).resolve().parents[1] / "drill"
 sys.path.insert(0, str(DRILL.parent / "tools"))
 import onboard  # noqa: E402
+
+ALARMS = sorted([*DRILL.glob("*/sigint/alarms.yaml"), *DRILL.parent.glob("sim/*/sigint/alarms.yaml")])
 
 
 def _loader():  # type: ignore[no-untyped-def]
@@ -401,6 +404,17 @@ def test_a_house_waits_out_a_delay_though_a_reading_repeats() -> None:
     cfg = yaml.safe_load((DRILL / "freezer" / "sigint" / "assets.yaml").read_text())
     limits = {(a["id"], role): lim for a in cfg["assets"] for role, lim in a.get("limits", {}).items()}
     assert [k for k, lim in limits.items() if "on_delay" in lim and not lim.get("holds")] == []
+
+
+@pytest.mark.parametrize("alarms", ALARMS, ids=lambda p: p.parents[1].name)
+def test_no_alarm_text_writes_out_a_limit(alarms: Path) -> None:
+    """A limit is set in assets.yaml alone, and the page gives it beside the reading. Written in a record or a step too, it
+    is wrong as soon as somebody changes the limit."""
+    said = [r["summary"] for r in yaml.safe_load(alarms.read_text())["records"]]
+    steps = alarms.parent.parent / "setup" / "dispatch.yaml"
+    if steps.exists():
+        said += [s["title"] for p in yaml.safe_load(steps.read_text()).get("processes", {}).values() for s in p.get("steps", [])]
+    assert [t for t in said if re.search(r"\b(below|above|under|over|past)\s+-?\d", t)] == []
 
 
 def test_the_sensor_named_for_an_area_measures_it() -> None:

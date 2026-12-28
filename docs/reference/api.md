@@ -22,7 +22,7 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `GET /api/streams` | Streams, counts, bytes, size limits (`max_bytes`, null for none) and source lag |
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
-| `GET /api/traffic` | Message counts and rejects per source and kind |
+| `GET /api/traffic?project=` | Message counts and rejects per source and kind, of the sources at a project's sites. The rate is the whole node's |
 | `GET /api/state?site=&project=` | Every entity's [live components](../explanation/state.md), with quality, age and, if the source says it, when the value last `changed`, and any that expired (`stale`) |
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=&project=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |

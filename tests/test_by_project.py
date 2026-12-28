@@ -11,7 +11,7 @@ from conftest import Pair, Server, eventually
 from test_sites import cfg, leaf_cfg
 from test_tui import API, message, node, shown
 
-from relay import Envelope
+from relay import Envelope, Source
 from relay.app import Runtime, create_app
 from relay.by_project import ByProject, narrowed
 from relay.config import Config
@@ -156,6 +156,13 @@ async def test_sources_and_values_are_of_the_project_of_their_site(nats_server: 
             assert [r["source"] for r in (await http.get("/api/sources?project=field")).json()] == ["scada"]
             assert [r["site"] for r in (await http.get("/api/sites?project=field")).json()] == ["northfield"]
             assert (await http.get("/api/state?project=field")).json() == []
+            for site in ("lake", "northfield"):
+                svc.traffic.see(Envelope(source=Source(service="scada", site=site), kind="scada.tag.changed", data={}), ok=True)
+            sent = (await http.get("/api/traffic?project=home")).json()["publishers"]
+            assert [r["source"] for r in sent] == ["scada@lake"]
+            sent = (await http.get("/api/traffic?project=field")).json()["publishers"]
+            assert [r["source"] for r in sent] == ["scada@northfield"]
+            assert len((await http.get("/api/traffic")).json()["publishers"]) == 2
             assert (await http.get("/api/sites?project=")).status_code == 422
     finally:
         await svc.stop()
@@ -181,6 +188,9 @@ def of(projects: list[dict[str, Any]], asked: list[httpx.Request]) -> Node:
             return httpx.Response(200, text=": connected\n\n")
         if request.url.path == "/api/sources" and project == "field":
             return httpx.Response(200, json=[API["/api/sources"][0] | {"site": "northfield", "source": "scada"}])
+        if request.url.path == "/api/traffic" and project == "field":
+            sent = [{"source": "scada@northfield", "kind": "scada.tag.changed", "count": 5, "rejected": 0, "last": None}]
+            return httpx.Response(200, json={"rate_per_s": 0.4, "publishers": sent})
         if request.url.path == "/api/sites" and project == "field":
             return httpx.Response(200, json=[])
         return await before.handle_async_request(request)
@@ -204,6 +214,7 @@ async def test_the_console_shows_one_project_at_a_time() -> None:
         await pilot.press("down", "enter")
         await eventually(lambda: "scada" in shown(app, "#home-view"))
         assert "lake-ha@lake is offline" not in shown(app, "#home-view")
+        assert "scada@northfield" in shown(app, "#home-view").split("Who publishes most")[1]
         assert "RELAY_HA" in shown(app, "#home-view")  # what delivers the messages is every project's
         await eventually(lambda: [m["id"] for m in app.rows["messages"]] == ["01M090"])
         await pilot.press("2")
