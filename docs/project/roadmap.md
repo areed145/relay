@@ -26,8 +26,7 @@ labeled `relay`. The [Ops OS roadmap](../ops-os/roadmap.md) has every phase and 
 
 ## Next steps
 
-1. **Fix first:** [the first replay on a new connection can come up short](https://github.com/areed145/relay/issues/295), and
-   [a house doesn't catch up after a link drop on nats-server 2.15](https://github.com/areed145/relay/issues/322).
+1. **Fix first:** [a house doesn't catch up after a link drop on nats-server 2.15](https://github.com/areed145/relay/issues/322).
 2. **Phase 2:** [version rules](https://github.com/areed145/relay/issues/14).
 3. **Shared foundations:** [NATS auth callout to the shared sign-in](https://github.com/areed145/relay/issues/35).
 4. **No single hub:** [Relay as a mesh](https://github.com/areed145/relay/issues/88).

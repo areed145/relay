@@ -375,35 +375,38 @@ Open issues without a type or a priority (or, in Relay's repo, a phase):
 
 ## Where each piece stands
 
-As of December 26, 2026, after that day's update at the lake house, from the records of what was installed, not a look at
-the server. Three words, kept apart: **built** is merged, with its tests and drills passing; **installed** is on a house's own
-server; **on** is doing its job there.
+As of December 28, 2026, from the records of what was installed. Three words, kept apart: **built** is merged,
+with its tests and drills passing; **installed** is on a house's own server; **on** is doing its job there. This is the one page that keeps
+what runs at the lake: each piece's own roadmap points here.
 
-Relay, Lattice, Sigint, Dispatch and Conn are installed and on at the lake house, since December 22. Relay is also on at
+Relay, Lattice, Sigint, Dispatch and Conn have been on at the lake house since December 22, and Helm since December 26. Relay is also on at
 the second house, Hewie, since December 23, and passes what Hewie's Home Assistant says to the lake
-([#8](https://github.com/areed145/relay/issues/8) is still open). Helm is installed at the lake with nothing it may switch. Seer runs
-there too, but doesn't look into cases by itself yet.
+([#8](https://github.com/areed145/relay/issues/8) is still open). Seer runs at the lake without a model.
 
 | Piece | Built | At the lake house | Its roadmap |
 |---|---|---|---|
-| Lattice | Version 0.2; its own scale and governance phases are in its repo | On: knows both houses' devices | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
-| Relay | Phase 1, tested across a real link drop | On: the hub, with Hewie linked to it | [Relay](../project/roadmap.md) |
+| Lattice | Version 0.2; its own scale and governance phases are in its repo | On: knows both houses' devices, and loads the lake's again every 10 minutes | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
+| Relay | Phase 1, tested across a link drop between pretend sites | On: the hub, with Hewie linked to it | [Relay](../project/roadmap.md) |
 | Sigint | Version 0.1, with alarms made and changed in Conn | On: watches the lake's alarms and sends its alerts through Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
-| Dispatch | Cases, on call, processes, and steps of their own for the lake's six common alarms | On: opens cases and says who to page, with those steps; keeping what was decided on a case isn't installed | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
-| Helm | Approvals, holds and confirmed commands; Home Assistant only against a pretend house | Installed, read only: an earlier version with no devices set up | [Helm](https://areed145.github.io/helm/project/roadmap/) |
-| Seer | Answers, lessons, drafts and investigations; not yet tested against a real model | Installed and running, at [the version of December 22](https://github.com/areed145/seer/commit/c3642f2), from before investigations. No model is set up, so it lists lessons and can't draft | [Seer](https://areed145.github.io/seer/project/roadmap/) |
-| Conn | Cases, alarms, processes, places and pages, and asking for a command | On: at home, and from anywhere behind Cloudflare Access; without commands or what was decided | [Conn](https://areed145.github.io/conn/project/roadmap/) |
+| Dispatch | Cases, on call, processes, decisions, a look back on a big case, and visits | On: opens cases, pages, and pages again while an alarm stays on. Visits aren't installed | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
+| Helm | Approvals, holds and confirmed commands | On: the lake's kitchen lights, and one light and the thermostat at Hewie, each with a person's yes | [Helm](https://areed145.github.io/helm/project/roadmap/) |
+| Seer | Answers, lessons, investigations, ten methods and what is known about each thing; not yet tested against a real model | On without a model: it lists lessons, and can't draft one or look into a case. The methods and the pages about things aren't installed | [Seer](https://areed145.github.io/seer/project/roadmap/) |
+| Conn | Cases, alarms, processes, places, pages, commands, the map and the project picker | On: at home, and from anywhere behind Cloudflare Access | [Conn](https://areed145.github.io/conn/project/roadmap/) |
+| Dossier | A first version, for drawings, procedures and tables | Not installed. It runs for the synthetic sites only | [Dossier](https://github.com/areed145/dossier) |
 
 The main things that are built, and how far each one is:
 
 | What | Built | Installed | On | What is left |
 |---|---|---|---|---|
-| Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#328](https://github.com/areed145/relay/issues/328)); Seer citing the steps isn't built |
-| A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | No | No | Installing Dispatch, Seer and Conn at the lake; a model that drafts it |
-| A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | At the lake | At the lake | Hewie's part, which notices when the whole lake server is gone |
-| What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | No | No | The next update at the lake |
-| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes, against a pretend house | No | No | A yes to install it for the first real device, the kitchen lights; from outside the house, also [#265](https://github.com/areed145/relay/issues/265) |
-| Seer's investigations ([#67](https://github.com/areed145/relay/issues/67)) | Yes, tested without a real model | No | No | Control working first, a newer Seer at the lake, and a model there to judge a real case ([#31](https://github.com/areed145/relay/issues/31)) |
+| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes | Yes | Yes: both lights work; the thermostat hasn't been used yet | A lock behind an approval, and the checks before Helm is reached from outside the house ([#265](https://github.com/areed145/relay/issues/265)) |
+| Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#650](https://github.com/areed145/relay/issues/650)); Seer citing the steps isn't built |
+| A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | Yes | Yes, and not asked for yet: no big case has closed since | A model that drafts it |
+| What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | Yes | Yes | Nothing |
+| A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | At the lake | At the lake | Hewie's part, which notices when the whole lake server is gone ([#647](https://github.com/areed145/relay/issues/647)) |
+| A site that works alone when its link is down ([#89](https://github.com/areed145/relay/issues/89)) | Yes, in the pad drill | No | No | A yes to set it up at Hewie ([#648](https://github.com/areed145/relay/issues/648)) |
+| Seer's investigations ([#67](https://github.com/areed145/relay/issues/67)) | Yes, tested without a real model | Yes | No | A key for the model, a limit on what it costs ([seer#75](https://github.com/areed145/seer/issues/75)), and a real case to judge it by ([#31](https://github.com/areed145/relay/issues/31)) |
+| Sign-in shared by the pieces ([#35](https://github.com/areed145/relay/issues/35)) | In Conn, Helm, Dispatch and Sigint | At the lake | In Conn and Helm | Seer, Lattice and Relay's own API |
+| One project at a time ([#550](https://github.com/areed145/relay/issues/550)) | Yes | Yes | Yes | Counting by project in Dispatch and Helm ([#457](https://github.com/areed145/relay/issues/457)) |
 
 ## The path to running the home
 
@@ -434,15 +437,15 @@ mode and every reflex that must work with the network down; Ops OS supervises an
 10. **Simulate, then run:** a simulated day on a copy of the lake's setup ([#63](https://github.com/areed145/relay/issues/63)),
     then three real days ([#66](https://github.com/areed145/relay/issues/66)).
 
-Playbooks (step 5) are on at the lake. Control from Conn (step 7), Seer's investigations (step 8), and decision records and reviews (step 9)
-are built and not installed: see
+Steps 1 to 7 and 9 are on at the lake, apart from a few alarms of step 3 and the operating mode of step 4, which the lake's setup doesn't name yet. Seer's
+investigations (step 8) wait for a model, and the three real days (step 10) haven't been run: see
 [Where each piece stands](#where-each-piece-stands).
 
 ## Beside the homes
 
 Two synthetic projects, an oilfield and an airport, run on the same pieces as the homes since December 28, 2026, with an upset at each about once a week.
-[Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), which is built and not
-installed at the lake yet.
+[Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), and this is on at the lake. An
+[offshore field](https://github.com/areed145/relay/issues/632) is planned next, and the oilfield is becoming a [shale gas field](https://github.com/areed145/relay/issues/626).
 
 ## After that: Fuzer
 
