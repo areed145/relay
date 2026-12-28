@@ -225,11 +225,12 @@ class Crew:
         return right, True
 
     def _sees(self, unless: dict[str, Any] | None, thing: str) -> bool:
-        """Whether what they see for themselves makes it a false alarm."""
-        if not unless:
+        """Whether what they see for themselves makes it a false alarm. Somebody who takes a case for something else may look for
+        a reading that the thing doesn't have, and then sees nothing that says so."""
+        value = self.world.readings().get(unless["reading"].replace("{thing}", thing)) if unless else None
+        if not unless or value is None:
             return False
-        value = float(self.world.readings()[unless["reading"].replace("{thing}", thing)])
-        return value > unless.get("above", float("-inf")) and value < unless.get("below", float("inf"))
+        return unless.get("above", float("-inf")) < float(value) < unless.get("below", float("inf"))
 
     def _answer(self, job: Job, now: float) -> None:
         case, who = self.pieces.case(job["ref"]), job["who"]
