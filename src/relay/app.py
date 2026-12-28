@@ -488,8 +488,13 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         return await svc.dead_letters(limit)
 
     @app.get("/api/traffic", dependencies=guarded)
-    async def traffic() -> dict[str, Any]:
-        return {"rate_per_s": round(svc.traffic.rate(), 3), "publishers": svc.traffic.table()}
+    async def traffic(project: Project = None) -> dict[str, Any]:
+        """``project`` picks the publishers at its sites. The rate is the whole node's."""
+        sent = svc.traffic.table()
+        if project:
+            of = await svc.by_project()
+            sent = [p for p in sent if of.of_site(p["source"].rpartition("@")[2]) == project]
+        return {"rate_per_s": round(svc.traffic.rate(), 3), "publishers": sent}
 
     # -- webhooks --
     @app.post("/hooks/{name}")
