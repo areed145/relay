@@ -25,6 +25,8 @@ relations:
   deiced_from:  {label: Deiced from, from: [concourse], to: [tank], impact: upstream}
   worked_on:    {label: Worked on, description: The ramp its aircraft are loaded on, from: [concourse], to: [ramp], impact: upstream}
   weather_at:   {label: Weather at, description: The station whose weather it works in, from: [concourse, ramp], to: [weather], impact: upstream}
+maps:
+  airfield: {label: The airfield, description: Made up. x goes east and y north, unit: m}
 identifiers:
   element: {match: exact, unique: true}       # harbor/GS-28R
   site:    {match: exact, unique: true}       # harbor
