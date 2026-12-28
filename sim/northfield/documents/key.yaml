@@ -1,0 +1,22 @@
+# What a person reads in these documents, to score Dossier against (sim/documents.py). No reader ever sees it.
+connections:
+  - NCS to W-101 through FCV-101
+  - NCS to W-102 through FCV-102
+  - NCS to W-103 through FCV-103
+  - NCS to W-104 through FCV-104
+  - SCS to W-104 through XV-210
+  - W-101 to SWD
+  - W-102 to SWD
+  - W-103 to SWD
+  - W-104 to SWD
+  - SWD to SWD PUMP through XV-301
+waiting: {SWD PUMP: SWD-P, DISPOSAL PUMP: SWD-P}
+unknown: [W-109, PUMP HOUSE, FCV-101, FCV-102, FCV-103, FCV-104, XV-210, XV-301, LT-301, PT-210]
+new: {SCS > W-104: lift_gas_from}
+found:
+  strainer:
+    - NF-OP-012 Restart the disposal pump, version 1, page 1, “2 Before you start”
+    - NF-OP-012 Restart the disposal pump, version 1, page 1, “3 Clear and start the pump”
+    - NF-OP-012 Restart the disposal pump, version 1, page 1, “5 Afterwards”
+    - Work orders, version 1, row 40112
+    - Work orders, version 1, row 40155

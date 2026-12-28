@@ -1,0 +1,12 @@
+# What a person reads in these documents, to score Dossier against (sim/documents.py). No reader ever sees it.
+connections:
+  - PWR-A to CON-A through 52-A1
+  - PWR-B to CONCOURSE B through 52-B1
+  - PWR-B to CON-A through 52-T1
+  - CON-A to BAG LINE 1
+  - CONCOURSE B to BAG LINE 2
+waiting: {BAG LINE 1: BAG-1, BAG LINE 2: BAG-2, CONCOURSE B: CON-B, CCR28L: CCR-28L, DEICE TANK: DEICE}
+unknown: [52-A1, 52-B1, 52-T1]
+new: {PWR-B > CON-A: powered_by}
+found:
+  path angle: ["Inspections, version 1, row I-2201"]

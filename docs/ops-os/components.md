@@ -120,6 +120,21 @@ never decides and never approves.
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
 | Skills with scores; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
+## Dossier: what documents say
+
+**Keeps:** every fact with its place, nothing decided, sources only read. New, by [decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md);
+[Replacing Fuzer](fuzer.md#dossier) has where it stops.
+
+| Change | Why | Release | Issue |
+|---|---|---|---|
+| Drawings, procedures and tables read into facts, matched with Lattice | What several pieces read had no owner | Built | [#587](https://github.com/areed145/relay/issues/587) |
+| GeoJSON and shapefiles | A map of the real place | 6 | [#586](https://github.com/areed145/relay/issues/586) |
+| What documents say, on a case and a thing | A procedure helps only where the work is | 6 | [#589](https://github.com/areed145/relay/issues/589) |
+| A document's limits beside Sigint's | They differ, and nobody is told | 6 | [#591](https://github.com/areed145/relay/issues/591) |
+| Loads on a schedule with quality checks, and packs for known systems | SAP and Maximo, not only a table | 6 | [#508](https://github.com/areed145/relay/issues/508) |
+| Its own sign-in, by project | Real documents aren't for everybody | 6 | [#593](https://github.com/areed145/relay/issues/593) |
+| Scans, with a model and a limit in money | Old drawings are pictures | 6 | [#592](https://github.com/areed145/relay/issues/592) |
+
 ## Conn: the person's window
 
 **Keeps:** no data of its own, a panel per question, actions as an allowlist of owners' verbs, a missing neighbor
@@ -137,10 +152,6 @@ empties only its panels.
 | Sign-in (Conn's part is built) | Do both as yourself | 2 | [#35](https://github.com/areed145/relay/issues/35) |
 | Field jobs offline; grouped trends; maps; measures across sites; signed reports | [Replacing Fuzer](fuzer.md) | 6 | [#523](https://github.com/areed145/relay/issues/523), [#530](https://github.com/areed145/relay/issues/530), [#531](https://github.com/areed145/relay/issues/531), [#528](https://github.com/areed145/relay/issues/528), [#529](https://github.com/areed145/relay/issues/529) |
 
-## A piece for what other systems and documents say (proposed)
-
-Not decided: [#507](https://github.com/areed145/relay/issues/507). It would load records from other systems ([#508](https://github.com/areed145/relay/issues/508)), and keep and read drawings, datasheets, manuals and photos
-([#532](https://github.com/areed145/relay/issues/532)). [Replacing Fuzer](fuzer.md#the-new-piece) has why, and where it stops.
 
 ## Everyone
 
