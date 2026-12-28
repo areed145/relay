@@ -21,6 +21,22 @@ kinds:
     description: A person declined a lesson that Seer drafted
     versions:
       1: {type: object, required: [draft_id, case_id, title], properties: {draft_id: {type: string}, case_id: {type: string}, title: {type: string}, why: {type: string}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
+  - kind: agents.knowledge.drafted
+    description: Seer drafted what is known about a thing, or a change to it. It counts for nothing until a person accepts it, which is agents.knowledge.changed
+    versions:
+      1: {type: object, required: [entity, name, draft_id], properties: {entity: {type: string}, name: {type: string}, draft_id: {type: string}, changes: {type: integer}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
+  - kind: agents.knowledge.changed
+    description: A person changed what is known about a thing, by accepting a draft or saying that a statement holds
+    versions:
+      1: {type: object, required: [entity, name, version], properties: {entity: {type: string}, name: {type: string}, version: {type: integer}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
+  - kind: agents.knowledge.doubted
+    description: Evidence for what is known about a thing no longer holds
+    versions:
+      1: {type: object, required: [entity, name, statements], properties: {entity: {type: string}, name: {type: string}, statements: {type: integer, description: "How many of its statements are in doubt"}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
+  - kind: agents.knowledge.declined
+    description: A person declined a draft of what is known about a thing
+    versions:
+      1: {type: object, required: [entity, name, draft_id], properties: {entity: {type: string}, name: {type: string}, draft_id: {type: string}, why: {type: string}, namespace: {type: string, description: "The project it is about: its namespace in Lattice"}}}
   - kind: agents.answer.given
     description: Seer answered a question
     versions:

@@ -120,7 +120,7 @@ never decides and never approves.
 | Recall lessons by entity and relationship, not only words | A lesson about a trip isn't about a valve | Built | [#104](https://github.com/areed145/relay/issues/104) |
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
 | Methods: tested calculations that a model may pick and never does itself; production, reliability and integrity through a pack | [decision 25](../explanation/decisions/0025-seer-holds-the-methods.md) | 6 | [#514](https://github.com/areed145/relay/issues/514), [#517](https://github.com/areed145/relay/issues/517), [#518](https://github.com/areed145/relay/issues/518), [#601](https://github.com/areed145/relay/issues/601) |
-| What is known about a thing, drafted by Seer and approved by a person | A lesson is one event; this is what they add up to | 6 | [#599](https://github.com/areed145/relay/issues/599) |
+| What is known about a thing, drafted by Seer and accepted by a person: built for each thing, a page for a kind of thing is left | A lesson is one event; this is what they add up to | 6 | [#599](https://github.com/areed145/relay/issues/599) |
 | Skills with scores; options side by side | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
 ## Dossier: what documents say

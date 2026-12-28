@@ -277,7 +277,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
 | lesson draft | What Seer thinks a closed case taught, each part with its evidence. No answer uses it. A person accepts it, and then it is a lesson, or declines it. | Seer | `LessonDraft` | `agents.<site>.lesson.drafted`, `.declined` | suggestion (that is Lattice's), proposal |
 | method | A calculation that Seer can run, such as a decline or a remaining life: tested code with a standard, a range and a refusal. | Seer | `Method`, `Result` | | formula, model, algorithm, skill |
-| knowledge | What is known about a thing or a kind of thing as it stands now, each statement with its evidence, drafted by Seer and approved by a person. Planned ([#599](https://github.com/areed145/relay/issues/599)). | Seer | | | wiki, notes, lesson (one event) |
+| knowledge | What is known about a thing as it stands now, on one page: statements drafted by Seer and accepted by a person. A page for a kind of thing is planned ([#599](https://github.com/areed145/relay/issues/599)). | Seer | `KnowledgePage` | `agents.<site>.knowledge.changed`, `.doubted` | wiki, notes, lesson (one event) |
+| statement | One thing that is known about a thing, with the evidence it rests on. It is in doubt when some of that no longer holds, until a person says that it does or accepts a change. | Seer | `Statement` | | fact (what a document says, Dossier's), claim (taken by Dispatch) |
+| knowledge draft | How Seer would change what is known about a thing: statements to add, change or remove. No answer uses it until a person accepts it. | Seer | `KnowledgeDraft`, `Change` | `agents.<site>.knowledge.drafted`, `.declined` | suggestion (that is Lattice's), proposal |
 | recalled lesson | A lesson picked for an answer, with why it was picked and whether it applies here. | Seer | `RecalledLesson` | | match, hit |
 | provider | A plug-in for one model vendor. | Seer | `Provider` | | backend, LLM, engine |
 | tool call | One call Seer made on a neighbor's MCP tools while answering. | Seer | `ToolCall`, `Toolbox` | `data.steps` | action (taken by Helm and Conn), step (taken by Dispatch) |
@@ -413,6 +415,10 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `agents.lesson.removed` | Seer | A lesson was removed | Built |
 | `agents.lesson.drafted` | Seer | Seer drafted a lesson from a closed case, for a person to accept | Built |
 | `agents.lesson.declined` | Seer | A person declined a drafted lesson | Built |
+| `agents.knowledge.drafted` | Seer | Seer drafted what is known about a thing, or a change to it, for a person to accept | Built |
+| `agents.knowledge.changed` | Seer | A person changed what is known about a thing | Built |
+| `agents.knowledge.doubted` | Seer | Evidence for what is known about a thing no longer holds | Built |
+| `agents.knowledge.declined` | Seer | A person declined a draft of what is known about a thing | Built |
 | `agents.hypothesis.posted` | Seer | Seer posted a possible cause on a case | Built |
 | `agents.proposal.*` | Seer | Seer proposed a change for a person to approve | Planned |
 | `records.site.set_up` | Dossier | What a site has Dossier read was set or changed | Built |
