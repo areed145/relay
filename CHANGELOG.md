@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An oil and gas pack, `packs/oil-and-gas` (#512, #514): seven calculations for Seer, those a shale gas field needs first. They are a gas well's decline, whether it lifts its
+  water, choke wear, a compressor stage's efficiency, vibration, a pipe's wall and CO2 corrosion. The synthetic oilfield has it through `packs` in its
+  `scenario.yaml`, and `.github/workflows/packs.yml` checks it beside Seer.
 - A house has a place on the map: the load from Home Assistant gives its record in Lattice the latitude and longitude that Home Assistant has, and a folder written with
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).
