@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import tomllib
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -519,6 +520,17 @@ def test_an_upset_that_went_as_its_key_has_it_passes_every_check() -> None:
     assert len(checks) == 7 and all(c.ok for c in checks), checks
 
 
+def test_two_causes_have_two_cases_and_the_safe_choice_is_scored() -> None:
+    u, s = overload(), went(overload())
+    u = replace(u, key=replace(u.key, cases=2, then="Wait"))
+    assert failed(u, s) == ["2 cases", "the safe choice"]
+    s.cases.append(s.cases[0] | {"id": "c2"})
+    s.cases[0]["decisions"] = [*s.cases[0]["decisions"], {"decided": "Start it", "at": iso(u.at + 1200)}]
+    assert failed(u, s) == ["the safe choice"]
+    s.cases[0]["decisions"][1]["decided"] = "Wait"
+    assert failed(u, s) == []
+
+
 def test_a_case_has_to_name_whoever_was_out_there() -> None:
     u, s = overload(), went(overload())
     s.out, s.there = ["sam"], ["ana", "sam"]
@@ -969,6 +981,20 @@ def test_who_takes_a_case_for_something_else_says_why_and_never_decides_the_same
     c.jobs = [{"do": "work", "who": "ana", "ref": "c1", "steps": steps, "due": START + HOUR}]
     lives(c, 60, START + HOUR)
     assert [d["decision"] for _, what, d in fake.did if what == "complete_task"] == [{"decided": "Start it"}]
+
+
+def test_nobody_takes_what_isnt_safe_now_nor_goes_on_as_if_they_had() -> None:
+    unsafe = {"Start it": [{"alarm": "gas", "title": "Gas", "why": "It can go off"}]}
+    task = {"id": "t2", "step": "way", "state": "claimed", "decision": {"options": ["Start it", "Wait"]}, "unsafe": unsafe}
+    for more, made in (({"instead": "Wait"}, [{"decided": "Wait"}]), ({}, [])):
+        fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+        c = crew(world(), fake)
+        c.knows = [{"says": "stopped", "does": [{"decide": "Start it"} | more, {"ask": "pump.start"}]}]
+        fake.one["tasks"] = [task]
+        c.hear([page("anas_phone", "case/c1")])
+        lives(c, 60)
+        assert [d["decision"] for _, what, d in fake.did if what == "complete_task"] == made
+        assert not [what for _, what, _ in fake.did if what == "request_command"]
 
 
 def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_of_it() -> None:

@@ -98,6 +98,8 @@ A site is a folder. Copy `sim/toy`, and change these:
 - **Somebody can be out at a place.** `out` in `upsets.yaml` says whose holder, where, and how long before it goes wrong. They say so in Conn, check in when
   their phone asks, and leave. `{clear: everyone}` in `crew.yaml` gets whoever the case names out of there. `does: goes_quiet` works at any site: nobody hears from
   them until somebody has done `{hand: find}` there and said `{heard: them}`. The site's Dispatch setup needs `visits`, and its Relay `links.visit`.
+- **Nobody does what isn't safe now.** When the page says that a step's `decide` isn't safe, they decide its `instead`, or nothing, and leave out what would have
+  come after it.
 - **Somebody can look again.** Whoever is paged because a step is late reads the case afresh and does what they make of it, instead of the one who
   had it. For that a step needs an `sla` and `escalate_to`.
 - **Each of the crew has a token of their own** where people sign in to Conn, as at the lake: `people` in `simulator.yaml`, `http.callers` in Conn's and in Helm's

@@ -7,8 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
-  calls between machines need one address.
+- What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
+  oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
+  can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.
 - The kind `records.document.back`, for a document that a source has again (#665).
 - The synthetic airport's register has each gate's timetable and turn, what a runway takes, and the deicing tank's size and deliveries (#638), so whoever asks Seer
   when flights recover, or whether the fluid lasts, can look them up.
@@ -279,9 +280,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
   approved sequence (#630), and places on several levels (#631).
 - `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
+- A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
+  with `sim/kit/plot.py`.
+- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
+  calls between machines need one address.
 
 ### Changed
 
+- The simulators' keys: each of the hub's pieces gets a file with the ones that its own settings name (`deploy/sims/lake/<piece>.env`), and the callers there say
+  which sites they are for. Sigint takes a key of its own for a site's setup, and `lake/lattice.yaml` has clients for Lattice. An existing hub runs
+  `keys.py --split` once Helm, Dispatch, Conn and Sigint are up to date: see *Run the simulators beside the homes* (#679).
 - The architecture page links Dossier's docs, now that its repository is public (#588).
 - The synthetic airport is on farmland near Oyster Lake Park, across the bay from Palacios, Texas, and the oilfield on ranch land west of Port O'Connor (#627). Send both sites' folders
   again, and start the airport's Relay and simulator again together: the radar's place is in both. The shapefiles are now in EPSG 2278, and a larger field grows around Powderhorn Lake.

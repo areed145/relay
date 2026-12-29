@@ -5,7 +5,9 @@ The synthetic oilfield and airport, for good, on the Ops OS that the homes use. 
 machine of their own, from `deploy/sims`. At the hub, `deploy/sims/lake` is what each piece gains.
 
 The hub's pieces have to have the project picker ([#550](https://github.com/areed145/relay/issues/550)), Sigint above all: an older one refuses a folder that
-says it is an `exercise`. Update them first, and give Relay every file of `examples/kinds`.
+says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exercises` on a caller
+([helm#103](https://github.com/areed145/helm/issues/103), [dispatch#174](https://github.com/areed145/dispatch/issues/174),
+[conn#282](https://github.com/areed145/conn/issues/282), [sigint#201](https://github.com/areed145/sigint/issues/201)), or they don't start. Update them first, and give Relay every file of `examples/kinds`.
 
 ## Set it up
 
@@ -19,15 +21,21 @@ says it is an `exercise`. Update them first, and give Relay every file of `examp
     python3 deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20
     ```
 
-    Move `deploy/sims/sims.env` to the same place on the new machine. `deploy/sims/lake/sims.env` stays. Neither goes in Git.
+    Move `deploy/sims/sims.env` to the same place on the new machine. The files in `deploy/sims/lake` stay: one for each piece, with the keys that its
+    own settings name, and `onboard.env` for step 6. None goes in Git.
 
 3. **Build it,** and don't start it yet: `docker compose -f deploy/sims/compose.yaml build`
 4. **What the hub gains.** `add.py` reads each piece's own file, adds the two sites and writes the result to another folder. It stops, and writes nothing, when
    a name is taken, such as a real person called `mia`. It needs Python with PyYAML, which Relay's image has:
 
     ```bash
-    python3 deploy/sims/add.py --to /srv/sims nats=hub.conf relay=relay.yaml helm=helm.yaml dispatch=dispatch.yaml conn=conn.yaml
+    python3 deploy/sims/add.py --to /srv/sims nats=hub.conf relay=relay.yaml helm=helm.yaml dispatch=dispatch.yaml conn=conn.yaml \
+        sigint=access.yaml
     ```
+
+    Sigint's is the file that its `SIGINT_ACCESS` names. Without one, leave the name out: `sigint=`. Its `SIGINT_API_KEY` goes on working beside it.
+    A Sigint that has neither a key nor such a file lets everyone in, and with these callers it no longer does: first give it a `SIGINT_API_KEY`, and the
+    same one to whatever reads it, such as Conn and Seer.
 
     Run it again whenever one of those files changes.
 
@@ -55,7 +63,10 @@ says it is an `exercise`. Update them first, and give Relay every file of `examp
     doesn't work Dispatch's tasks (`dispatch` in its config), a case would wait at that step for good
     ([dispatch#152](https://github.com/areed145/dispatch/issues/152)).
 
-    [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Dispatch's and Helm's are in `lake/sims.env`.
+    [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Dispatch's, Helm's and
+    Sigint's are in `lake/onboard.env`. Its
+    `ONBOARD_LATTICE_TOKEN` works only once [Lattice asks who reads](#have-lattice-ask-who-reads). Until then, use the token that the hub's Lattice takes for
+    writing. `--check` only reads, so it doesn't notice a wrong one.
 
 7. **Start the simulators:** `docker compose -f deploy/sims/compose.yaml up -d`. The oilfield first writes a month of history, over nine million readings, which
    takes several minutes, and `northfield-sim` is `unhealthy` until then. It starts over if it is stopped before that is done.
@@ -63,6 +74,8 @@ says it is an `exercise`. Update them first, and give Relay every file of `examp
 Something goes wrong at each site about once a week. `docker compose -f deploy/sims/compose.yaml exec harbor-sim cat /var/lib/relay/report.md` has the scores.
 
 ## Bring in a newer version
+
+A hub from before January 2027 first reads [From one file of keys to one for each piece](#from-one-file-of-keys-to-one-for-each-piece).
 
 Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 6, and start the simulators again. When a site's world has
 other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, which keeps what it was under a name:
@@ -83,15 +96,44 @@ days, so readings older than that can't come back to it.
 The field became a shale gas field in December 2026 ([#626](https://github.com/areed145/relay/issues/626)), so it needs this once. Add `--shrink`
 to `onboard.py` if it says that more than half of the records would go.
 
+### From one file of keys to one for each piece
+
+A hub that was set up before January 2027 has every key in `deploy/sims/lake/sims.env`. The callers in `deploy/sims/lake` now say which sites they are for
+(`exercises`), which an older piece refuses to start with. The new Compose files also need the new files of keys. So the order is:
+
+1. Before you pull this repository at the hub, and while neither site has an open case, update Helm, then Dispatch, Conn and Sigint.
+2. Pull this repository there, and run `python3 deploy/sims/keys.py --split`. It keeps every key, makes the new ones and shows none.
+3. Run `add.py` again as in step 4, with Sigint's own file if it has one (`sigint=` alone would leave its callers out), and start the pieces as in step 5.
+4. `python tools/onboard.py <site> --check` for both sites, with the keys of `lake/onboard.env`. Then remove `lake/sims.env`.
+
+## Have Lattice ask who reads
+
+Lattice lets anyone who reaches it read, unless its own settings say otherwise. `deploy/sims/lake/lattice.yaml` has what they gain for the two sites: a token
+that reads their namespaces, `field` and `airfield`, for the simulators and Helm, and one that also writes there, for `tools/onboard.py`. Every read then
+needs a token, unless Lattice's own file says `protect_reads: false` (step 4). So do this last, and by itself:
+
+1. Give every other reader a token of its own, or the one it writes with: the hub's Relay, Sigint, Dispatch, Helm, Seer and Conn, and each house's Relay. In
+   Dispatch's own file that is `lattice.token`. A client's token reads only the namespaces it lists, so those of the hub's pieces need `field` and
+   `airfield` too.
+2. On the simulators' machine, `LATTICE_TOKEN` in `sims.env` is the hub's `SIMS_LATTICE_TOKEN`. A new set of keys has it already.
+3. `add.py --to /srv/sims lattice=lattice.yaml`, and start Lattice with that file and `lake/lattice.env`.
+4. If Lattice's own file says `protect_reads: false`, reading is still open: take that line out, once every reader has its token, and do step 3 again.
+5. Check that each piece still shows the names of its things. If one doesn't, start Lattice with its own file again.
+
 ## Switch it off, or take it away
 
 - **Off:** stop the machine, or `docker compose -f deploy/sims/compose.yaml stop`. The hub says that both sites are quiet, and nobody is paged. Started again,
   the world catches up.
 - **Away:** stop it, take both setups out of Helm (`DELETE /api/setups/<site>`, with `ONBOARD_HELM_TOKEN`)
-  and Sigint (`DELETE /ops/setups/<site>`, with its own key), and start the hub's pieces without
+  and Sigint (`DELETE /ops/setups/<site>`, with `ONBOARD_SIGINT_TOKEN`), and start the hub's pieces without
   the two added files. Remove the setups first, since Helm takes that only from a caller they add. Leave Dispatch's: they mark the old cases as an exercise.
 
 ## What the simulators' machine can do
 
 Its keys can't change anything real. On NATS it speaks and hears only as its two sites, so it can't send as a house, read one, overhear or forge what
-the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, which includes the houses' cases. At Conn it acts as the made-up people, and Dispatch and Helm refuse them what is real.
+the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, and only what is its two sites'. At Conn it acts as the
+made-up people, each at their own site, and Conn, Dispatch and Helm refuse them everything else. At Lattice it reads what anyone on the network can, or only
+its two namespaces once Lattice asks who reads.
+
+Each of the hub's pieces has the keys that it needs for this and no other. The key that `tools/onboard.py` sends a site's folder with works for these two sites
+only.

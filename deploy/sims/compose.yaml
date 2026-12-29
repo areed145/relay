@@ -1,6 +1,6 @@
 # The synthetic oilfield and airport, on a machine of their own: for each, a control system, its simulator, a NATS and a Relay
 # that link in to a hub; and one historian for both. docs/how-to/run-the-simulators.md has the steps.
-#   python3 deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20     # once: writes sims.env here and lake/sims.env for the hub
+#   python3 deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20     # once: writes sims.env here and lake/*.env for the hub
 #   docker compose -f deploy/sims/compose.yaml up -d
 # Everything uses this machine's own network. Only the historian (8086) and the simulators' doors (8830 and 8930) answer the
 # outside, each with a token, and a firewall in front should let only the hub's machine reach them.
