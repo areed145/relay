@@ -107,7 +107,9 @@ class Readings:
             self._flux(f'{part} |> to(bucket: "{to}", org: "{self.org}") |> count() |> group() |> sum()')  # not all of it again
 
     def clear(self, bucket: str, start: float, stop: float) -> None:
-        body = {"start": moment(start), "stop": moment(stop), "predicate": f'site="{self.site}"'}
+        # InfluxDB deletes the moment it stops at too, and a query leaves it out
+        until = moment(stop - 1).replace("Z", ".999999999Z")
+        body = {"start": moment(start), "stop": until, "predicate": f'site="{self.site}"'}
         self._ask("POST", "delete", params={"org": self.org, "bucket": bucket}, json=body)
 
 
@@ -118,8 +120,8 @@ def days(now: float) -> list[tuple[float, float]]:
 
 def bring(readings: Readings, source: str, to: str, now: float, instead: bool = False) -> int:
     """Copy every reading, and make sure of it. Returns how many. The newest day goes first, so that nobody who reads meanwhile
-    takes the end of an older one for how things are. ``instead`` first takes away what ``to`` has of a day that differs."""
-    total = 0
+    takes the end of an older one for how things are. ``instead`` first takes away what ``to`` has of a day that differs. Once all
+    are in, every day is compared again, since what is done to one could reach into another (#711)."""
     for start, stop in reversed(days(now)):
         had, got = readings.count(source, start, stop), readings.count(to, start, stop)
         if instead and got and (got != had or not readings.same(source, to, start, stop)):
@@ -131,6 +133,12 @@ def bring(readings: Readings, source: str, to: str, now: float, instead: bool = 
             if got < had or (got == had and not readings.same(source, to, start, stop)):
                 says = f"{to} has {got:,} readings of {moment(start)[:10]}, and {source} has {had:,}, or they aren't the same"
                 raise Trouble(f"{says}. Nothing was taken out of {source}")
+    total = 0
+    for start, stop in reversed(days(now)):
+        had, got = readings.count(source, start, stop), readings.count(to, start, stop)
+        if got < had or (instead and got > had) or (got == had and had and not readings.same(source, to, start, stop)):
+            says = f"in the end {to} has {got:,} readings of {moment(start)[:10]}, and {source} has {had:,}"
+            raise Trouble(f"{says}, or they aren't the same. Nothing was taken out of {source}. Run it again")
         total += had
     return total
 
