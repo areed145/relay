@@ -390,6 +390,6 @@ deciding well, the home on Ops OS, three projects, work, and Fuzer retired. See 
 
 The first four gaps, about joining the pieces, are closed: at the lake house, an alert opens a case and pages a person,
 on a phone since December 22, 2026 ([#62](https://github.com/areed145/relay/issues/62)). Helm switches lights there. Seer's part of
-[one alert, end to end](#one-alert-end-to-end) waits for a model. What is left is mostly shared sign-in and version
+[one alert, end to end](#one-alert-end-to-end) waits for the key to its model. What is left is mostly shared sign-in and version
 rules between pieces, and what proven operations centers and decision platforms do that Ops OS doesn't yet.
 See [Gaps](ops-os/gaps.md).
