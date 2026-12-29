@@ -64,6 +64,7 @@ upset that was due meanwhile is left out and listed as missed. `report.md` there
 | Teams at once | the key's `together` steps were open at the same time, whoever did each was paged for it, and the case waited for all of them. Only for an upset with a `together` in its key |
 | A safe command | each of the key's commands ran, somebody else had approved it, it was seen to work, and nothing else ran |
 | Who is there | whoever was out at a place that it reached is named by the case, as it opened. Only for an upset with somebody `out` |
+| Seen coming | before an upset that a forecast names, Conn listed it to one of the crew, beside the next change of shift. Only for an upset with `foretold`, and not where Conn doesn't let the made-up crew read it |
 | Recovered | all is well in the world within the key's time, and the case is closed |
 | Nothing in another project | no case, page, answer or command of it is anywhere else, and none of another's is here |
 
@@ -86,6 +87,8 @@ A site is a folder. Copy `sim/toy`, and change these:
 | `site.yaml`, `lattice/`, `register/`, `setup/`, `sigint/` | What the site adds to each piece, as `tools/onboard.py` reads it for a real one |
 | `config/` | Each piece's own configuration, on the test setup |
 
+- **A forecast belongs to its upset.** `foretold` in `upsets.yaml` is what the weather office says and how long before. With `weather: true` in `simulator.yaml` the
+  simulator serves it in the National Weather Service's own form, marked as an exercise. When it begins is up to half an hour off.
 - **Only causes go in the world.** An upset is one more cause, and what follows has to follow by itself. That is how a knock-on is a real one.
 - **What looks random comes from `noise()` and `daily()`**, which work from the seed and the time. Use nothing else, or a week can't be run again.
 - **The state has to fit in JSON.** That is how a site survives a restart.

@@ -150,6 +150,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | control system | What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change. | Relay | `OpcUaBridge`, `HomeAssistantBridge` | `scada.<site>.tag.changed`, `ha.<site>.>` | SCADA (for any of them), PLC, DCS |
 | traffic sensor | Something that follows what moves around a site: an ADS-B receiver, a radar. It is a thing in Lattice; what it sees isn't. | Relay | `AdsbBridge`, `AsterixBridge` | `tracks.<site>.scan.taken` | tracker, surveillance source, feed |
 | scan | One look of a traffic sensor at everything it sees, such as one turn of a radar. | Relay | | `tracks.<site>.scan.taken` | sweep, snapshot, frame |
+| outlook | What a source outside expects in the time ahead, such as a weather office: everything it says now, sent whole, so one it leaves out is called off. | Relay | `NwsBridge` | `outlook.<site>.report.issued` | forecast (Sigint's, of a tag), prediction, alert |
+| period | One thing in an outlook, such as a freeze warning, with when it begins and ends. On a screen, by its own name. | Relay | `outlook.periods` | | event, window |
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
@@ -461,6 +463,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
+| `outlook.report.issued` | Relay | A source outside, such as a weather office, said what it expects (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 
 ## Names any piece may use

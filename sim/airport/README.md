@@ -42,6 +42,9 @@ Somebody of the tow crew is on the ramp when the thunderstorm comes. The case ha
 Three teams then work that case at the same time (`airport-storm` in `setup/dispatch.yaml`): operations tell the airlines, the tow crew count everyone in, and tech ops
 try the standby power from indoors. Each is paged and has a deadline of its own, and the case goes on to getting flights moving once all three are done.
 
+A thunderstorm watch comes about eight hours before the storm, and an advisory about ten hours before the freezing rain, from a made-up weather office. Conn shows them under
+*The next 12 hours*, and the score checks that it did.
+
 A storm is one case until the last gate is back on time (`back_for` in `setup/dispatch.yaml`). Run by day (seed 17), the lightning was over by 15:05, six gates
 were still behind at 18:18, the last was back at 19:39, and the case closed by itself 15 minutes later.
 

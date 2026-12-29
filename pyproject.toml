@@ -57,6 +57,7 @@ notify = "relay.bridges.notify:NotifyBridge"
 opcua = "relay.bridges.opcua:OpcUaBridge"
 adsb = "relay.bridges.adsb:AdsbBridge"
 asterix = "relay.bridges.asterix:AsterixBridge"
+nws = "relay.bridges.nws:NwsBridge"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/relay"]
