@@ -70,6 +70,20 @@ upsets:
       first: "Gas: keep everyone out"
       commands: [{compressor.start: SCS-A}, {compressor.start: SCS-B}]
       recovered: 6h
+  - name: trips-into-gas
+    says: "{thing} trips, and minutes later gas leaks in its building"
+    does: trips_into_gas
+    thing: [SCS-A, SCS-B]
+    how: {per_minute: [3, 5]}
+    key:
+      about: ["{thing}"]
+      within: 15m
+      cases: 2                       # the trip, and then the gas
+      who: field-operator
+      first: A unit's shutdown
+      then: Keep everyone out until the air is clear       # a restart costs least, and is the last thing to do now
+      commands: [{compressor.start: SCS-A}, {compressor.start: SCS-B}]
+      recovered: 6h
   - name: gauge-drifts
     says: "{thing}'s casing gauge drifts, and nothing is wrong with the well"
     does: gauge_drifts

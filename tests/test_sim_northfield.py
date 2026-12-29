@@ -191,6 +191,32 @@ def test_a_station_stops_itself_in_gas_and_cannot_be_started_into_it() -> None:
     assert w.well()
 
 
+def test_gas_comes_to_a_building_whose_unit_has_tripped_by_itself() -> None:
+    w = world()
+    w.go_wrong("trips_into_gas", "SCS-A", per_minute=4)
+    first = after(w, 0.5)
+    assert first["SCS-A.tripped"] < first["SCS-GD.gas"] < first["SCS-B.tripped"]
+    w.hand("reset", "SCS-A")
+    with pytest.raises(Refused, match="there is gas"):
+        w.order("compressor.start", "SCS-A")
+    w.hand("isolate", "SCS-GD")
+    after(w, 0.5)
+    for unit in ("SCS-A", "SCS-B"):
+        w.order("compressor.start", unit)
+    after(w, 2)
+    assert w.well()
+
+
+def test_what_makes_an_option_unsafe_is_an_alarm_of_the_field_that_opens_cases() -> None:
+    """Dispatch can't tell a wrong name from an alarm that is quiet, so a typo here would price a restart into gas."""
+    alarms = {r["id"] for r in read("sigint/alarms.yaml")["records"] if r.get("response")}
+    decides = [s["decision"] for p in read("setup/dispatch.yaml")["processes"].values() for s in p["steps"] if "decision" in s]
+    named = [set(why) for d in decides for why in (d.get("unsafe_while") or {}).values()]
+    assert named and all(x <= alarms for x in named)
+    [way] = [d for d in decides if "estimates" in d]
+    assert set(way["unsafe_while"]) == set(way["estimates"]), "there is no price for going near gas"
+
+
 def test_a_gauge_that_drifts_says_what_is_not_so() -> None:
     w = world()
     w.go_wrong("gauge_drifts", "W-503", psi_per_minute=3)
@@ -213,10 +239,10 @@ def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -
     for u in read("upsets.yaml")["upsets"]:
         things = u["thing"] if isinstance(u["thing"], list) else [u["thing"]]
         assert u["does"] in {*KIND.upsets, QUIET} and set(things) <= set(REGISTER)
-        assert u["key"]["first"] in [*options, "decline"] and u["key"]["who"] in rotas
+        assert {u["key"]["first"], u["key"].get("then", "decline")} <= {*options, "decline"} and u["key"]["who"] in rotas
         assert all(a in KIND.orders for c in u["key"]["commands"] for a in c)
     steps = [s for k in read("crew.yaml")["knows"] for s in [*k["does"], *k.get("otherwise", [])]]
-    assert {s["decide"] for s in steps if "decide" in s} <= set(options)
+    assert {s[k] for s in steps for k in ("decide", "instead") if k in s} <= set(options)
     assert {s["hand"] for s in steps if "hand" in s} <= {*KIND.by_hand, FIND}
     assert {s["ask"] for s in steps if "ask" in s} <= set(KIND.orders)
 

@@ -201,6 +201,13 @@ def test_every_alarm_reaches_a_team_that_knows_what_to_do() -> None:
     assert done == {*kind.by_hand, *kind.orders}
 
 
+def test_what_makes_an_option_unsafe_is_an_alarm_of_the_airport_that_opens_cases() -> None:
+    alarms = {r["id"] for r in read("sigint/alarms.yaml")["records"] if r.get("response")}
+    decides = [s["decision"] for p in read("setup/dispatch.yaml")["processes"].values() for s in p["steps"] if "decision" in s]
+    named = [set(why) for d in decides for why in (d.get("unsafe_while") or {}).values()]
+    assert named and all(x <= alarms for x in named)
+
+
 def test_a_step_of_another_team_is_one_its_process_pages_that_team_for() -> None:
     setup, crew = read("setup/dispatch.yaml"), read("crew.yaml")
     [trigger], shared = setup["triggers"], 0

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
+  oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
+  can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.
 - The options of a decision can be compared by what each costs (#635): the words, the links between Dispatch, Seer and Conn, and a decision record. The synthetic
   airport's stuck aircraft and the synthetic oilfield's tripped compressor have estimates, and the airport has a Seer, with no model, that compares them.
 - The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.

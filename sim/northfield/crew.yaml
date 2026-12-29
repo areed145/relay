@@ -20,9 +20,9 @@ knows:
   - says: hasn't checked in
     does: [{decide: Go and look}, {hand: find}, {heard: them}]
   - says: gas in the compressor building
-    does: [{decide: "Gas: keep everyone out"}, {clear: everyone}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
+    does: [{decide: "Gas: keep everyone out"}, {clear: everyone}, {hand: isolate}, {hand: reset, at: [SCS-A, SCS-B]}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
   - says: tripped
-    does: [{decide: A unit's shutdown}, {decide: Reset it and start it}, {hand: reset}, {ask: compressor.start}]
+    does: [{decide: A unit's shutdown}, {decide: Reset it and start it, instead: Keep everyone out until the air is clear}, {hand: reset}, {ask: compressor.start}]
   - says: disposal pump
     does: [{decide: The disposal pump}, {hand: clear}, {ask: pump.start}]
   - says: pad lost its power

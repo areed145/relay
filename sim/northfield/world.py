@@ -82,7 +82,9 @@ class Northfield(World):
     }
     upsets = {
         name: name
-        for name in ("unit_trips", "cold_front", "disposal_fails", "power_dip", "tower_down", "gas_leak", "gauge_drifts")
+        for name in (
+            "unit_trips", "cold_front", "disposal_fails", "power_dip", "tower_down", "gas_leak", "trips_into_gas", "gauge_drifts",
+        )
     }
 
     # how it stands --------------------------------------------------------------------------------------------------------
@@ -320,6 +322,11 @@ class Northfield(World):
 
     def gas_leak(self, thing: str, per_minute: int) -> None:
         self.state["gas"][REGISTER[thing]["parent"]]["leaks"] = per_minute
+
+    def trips_into_gas(self, thing: str, per_minute: int) -> None:
+        """The unit trips by itself, and what broke in it lets gas out: three minutes later the first of it is at the detector."""
+        self.unit_trips(thing)
+        self.state["gas"][REGISTER[thing]["parent"]] |= {"at": -3.0 * per_minute, "leaks": per_minute}
 
     def gauge_drifts(self, thing: str, psi_per_minute: int) -> None:
         """The casing gauge reads lower and lower, and the well is fine."""

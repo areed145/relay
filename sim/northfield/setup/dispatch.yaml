@@ -88,7 +88,7 @@ processes:
         sla: 30m
         escalate_to: field-foreman
         decision:
-          options: [Reset it and start it, Send a mechanic first, Bring a rented unit]
+          options: [Reset it and start it, Send a mechanic first, Bring a rented unit, Keep everyone out until the air is clear]
           worth: {unit: bbl/d, value: 60, money: $, every: 1d}        # all made up, as the field is
           loses: {value: 640, unit: bbl/d}                            # eight wells without lift, which alarm long after the unit does
           estimates:
@@ -96,6 +96,10 @@ processes:
               risk: "Never when the shutdown isn't understood: it can break the unit"}
             Send a mechanic first: {takes: 5h, at_least: 3h, at_most: 10h, costs: 900, works: 0.9, otherwise: Bring a rented unit, needs: [A mechanic on call]}
             Bring a rented unit: {takes: 2d, at_least: 1d, at_most: 4d, costs: 14000, works: 1, needs: [A crane, A permit for the pad]}
+          unsafe_while:                                               # whatever it costs: no price shows, and it takes a reason
+            Reset it and start it: {nf-gas: Starting a unit can set the gas off}
+            Send a mechanic first: {nf-gas: Nobody goes into a building with gas in it}
+            Bring a rented unit: {nf-gas: A crane and an engine can set the gas off}
       - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-foreman}
 triggers:
   - name: field-alarms

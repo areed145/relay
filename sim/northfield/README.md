@@ -26,13 +26,15 @@ flowchart LR
 | The south radio tower goes down | Two pads are neither heard nor reached, and go on as before | South pumper | Repair the radio, and nothing else |
 | Gas in the south station's building | At 40 % LEL the station's own safety system stops it, and it can't be started into gas | Operator | Keep out, shut the gas off, start both units when the air is clear |
 | Something happens to whoever is out at a station, the disposal pump or a tower | Nobody hears from them, and no instrument says so. They miss their check-in | Operator, never who is missing | Go and find them |
+| A unit in the south station trips, and minutes later gas leaks in its building | Two cases: the trip, and then the gas. A restart costs least, and isn't safe | Operator | Keep everyone out, shut the gas off, start both units when the air is clear |
 | A casing gauge drifts | Nothing: the well is fine | South pumper | Decline the alarm |
 
 A pumper is on rounds in the south station when the gas comes, and the case has to name them, so that the operator gets them out first.
 
 A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
 
-When a compressor trips, the operator sees what each way back would cost: reset it and start it, send a mechanic first, or bring a rented unit. The estimates and the
+When a compressor trips, the operator sees what each way back would cost: reset it and start it, send a mechanic first, or bring a rented unit. While there is gas in a
+compressor building none of these has a price, and the reason stands there instead. The estimates and the
 price of oil are made up, in `setup/dispatch.yaml`.
 
 Each Tuesday one well is worked on from 14:00 to 21:00 UTC, as planned. It makes nothing and has no pressure, and its mode says `workover`, so nobody
