@@ -22,7 +22,8 @@ Everything is in `deploy/`:
 
 | File | For |
 |---|---|
-| `nats/hub.sitekeys.conf`, `nats/leaf.sitekeys.conf` | The NATS servers: JetStream domains, MQTT, the leaf link, accounts and per-site permissions |
+| `nats/hub.twolinks.conf`, `nats/leaf.twolinks.conf` | The NATS servers: JetStream domains, MQTT, the leaf's two links, accounts and per-site permissions |
+| `nats/hub.sitekeys.conf`, `nats/leaf.sitekeys.conf` | The same with one link, where old readings can hold up a new alarm after an outage ([Security](security.md#a-second-link-for-readings)) |
 | `nats/hub.conf`, `nats/leaf.conf` | The same for houses that still link in with one password ([Security](security.md#a-key-for-each-sites-link)) |
 | `relay.hub.yaml`, `relay.leaf.yaml` | Relay at each house |
 | `docker-compose.hub.yml`, `docker-compose.leaf.yml` | NATS and Relay together, at each house |
@@ -33,12 +34,13 @@ Everything is in `deploy/`:
 
 ```bash
 cd deploy
-cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password, and HEWIE_LINK_KEY
+cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password, and the two HEWIE_ keys
 docker compose -f docker-compose.hub.yml --env-file hub.env up -d
 docker compose -f docker-compose.hub.yml exec relay relay check
 ```
 
-`HEWIE_LINK_KEY` is the public half of the other house's key, and NATS doesn't start without it. [Make it there](security.md#a-key-for-each-sites-link) before the `up`.
+`HEWIE_LINK_KEY` and `HEWIE_READINGS_KEY` are the public halves of the other house's keys, and NATS doesn't start without them. [Make them
+there](security.md#a-key-for-each-sites-link) before the `up`, the second with `--readings`.
 
 Start each password with a letter, as the `p` above does. NATS can take one that starts with a digit for a number, and then it
 doesn't start.

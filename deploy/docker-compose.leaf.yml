@@ -8,7 +8,7 @@ services:
     env_file: leaf.env
     ports: ["4222:4222", "1883:1883"]
     volumes:
-      - ./nats/${LEAF_CONF:-leaf.conf}:/etc/nats/leaf.conf:ro   # leaf.sitekeys.conf: this house's own key
+      - ./nats/${LEAF_CONF:-leaf.conf}:/etc/nats/leaf.conf:ro   # leaf.twolinks.conf: this house's own keys, and two links
       - nats-data:/data
     restart: unless-stopped
   relay:

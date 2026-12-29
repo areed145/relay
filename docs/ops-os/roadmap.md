@@ -403,7 +403,7 @@ the second house, Hewie, since December 23, and passes what Hewie's Home Assista
 | Piece | Built | At the lake house | Its roadmap |
 |---|---|---|---|
 | Lattice | Version 0.2; its own scale and governance phases are in its repo | On: knows both houses' devices, and loads the lake's again every 10 minutes | [Lattice](https://areed145.github.io/lattice/project/roadmap/) |
-| Relay | Phase 1, tested across a link drop between pretend sites, and a key of its own for each site's link ([#690](https://github.com/areed145/relay/issues/690)) | On: the hub, with Hewie linked to it | [Relay](../project/roadmap.md) |
+| Relay | Phase 1, tested across a link drop between pretend sites, and a key of its own for each site's link ([#690](https://github.com/areed145/relay/issues/690)), and a second link for the readings that catch up after an outage ([#689](https://github.com/areed145/relay/issues/689)) | On: the hub, with Hewie linked to it | [Relay](../project/roadmap.md) |
 | Sigint | Version 0.1, with alarms made and changed in Conn | On: watches the lake's alarms and sends its alerts through Relay | [Sigint](https://areed145.github.io/sigint/project/roadmap/) |
 | Dispatch | Cases, on call, processes, decisions, a look back on a big case, visits, notes with reminders, and several teams on one case | On: opens cases, pages, and pages again while an alarm stays on, and keeps notes. Visits are on for the synthetic airport only. Several teams on one case isn't installed | [Dispatch](https://areed145.github.io/dispatch/project/roadmap/) |
 | Helm | Approvals, holds and confirmed commands | On: the lake's kitchen lights, and one light and the thermostat at Hewie, each with a person's yes | [Helm](https://areed145.github.io/helm/project/roadmap/) |
