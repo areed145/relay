@@ -55,7 +55,7 @@ jobs:
     permissions:
       contents: read
     env:
-      NATS_VERSION: v2.12.3
+      NATS_VERSION: v2.14.11
     steps:
       - uses: actions/checkout@v4
         with:
