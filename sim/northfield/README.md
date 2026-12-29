@@ -66,7 +66,7 @@ It needs what the kit's [toy site](../kit/README.md#live-through-a-month) needs.
 
 ```sh
 P=sigint/.venv/bin/python
-$P relay/sim/kit/stand.py relay/sim/northfield --weeks 9          # each upset once
+$P relay/sim/kit/stand.py relay/sim/northfield --weeks 10         # each upset once
 $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and leave it running, to look at in Conn
 ```
 
