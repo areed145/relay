@@ -7,11 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Weather warnings for the houses (#704): `LAKE_WEATHER` and `LAKE_WEATHER_COUNTY` in `hub.env`, `HEWIE_WEATHER` and `HEWIE_WEATHER_COUNTY` in `leaf.env`. Off by
+  default. Both houses' settings have the domain `outlook`, so the hub makes one more stream (10 MB) when it is updated.
 - Three teams work a thunderstorm at the synthetic airport at the same time (#579): operations tell the airlines, the tow crew count everyone in, and tech ops try
   the standby power. In `crew.yaml`, `together` is what several teams do at once, and in `upsets.yaml` a key can have `together`, which the score checks. The glossary
   has *branch*. It needs a Dispatch whose steps can have one.
 - What is expected from outside (#581): the bridge `nws` reads the US National Weather Service's warnings and publishes `outlook.report.issued`, and `GET /api/state`
-  has the last report of each source. It is off by default, and set up for no home. [Bridges](docs/explanation/bridges.md#weather-warnings) has the settings.
+  has the last report of each source. It is off by default. [Bridges](docs/explanation/bridges.md#weather-warnings) has the settings.
 - At the synthetic sites a storm, a freeze and freezing rain are forecast hours before they come, and the score checks that Conn showed it (#581). Their hub needs
   `outlook` in `topology.domains`, its route in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
 - Each site's link to the hub can have a key of its own (#690), good for that site alone: it can't publish as another, or delete what the hub stores.

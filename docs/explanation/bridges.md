@@ -249,7 +249,11 @@ without a warning is how that warning is called off.
 | `status` | `actual` | Which warnings it takes: `actual`, `exercise` or `test`. The others are left out, so an exercise is never taken for real weather |
 
 **The address says where the site is.** Whoever runs that server sees it. So ask by county or zone, never by a point, and don't set this up for a home
-unless whoever lives there agreed to it. It isn't on at either house.
+unless whoever lives there agreed to it.
+
+**At a house.** It is in `deploy/relay.hub.yaml` and `deploy/relay.leaf.yaml`, and off until the house's env file says so, which is also where the county stays:
+`LAKE_WEATHER=true` and `LAKE_WEATHER_COUNTY=TXC057` in `hub.env`, or `HEWIE_WEATHER` and `HEWIE_WEATHER_COUNTY` in `leaf.env`. A county is the state's two
+letters, `C`, and the three digits of its FIPS code. Each house asks for itself, so give the hub this version first: it carries `outlook` for both.
 
 **Set up around it.** Add `outlook` to `topology.domains`, load the kind, and add a route to `state.routes`:
 

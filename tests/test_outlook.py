@@ -15,9 +15,10 @@ from fastapi import FastAPI
 from relay.app import Runtime
 from relay.bridges import available
 from relay.bridges.nws import NwsBridge, period_of
-from relay.config import BridgeConfig, Config
+from relay.config import BridgeConfig, Config, load_config
 
-KINDS = Path(__file__).parents[1] / "examples" / "kinds"
+ROOT = Path(__file__).parents[1]
+KINDS = ROOT / "examples" / "kinds"
 FREEZE = {
     "id": "urn:oid:2.49.0.1", "event": "Freeze Warning", "status": "Actual", "messageType": "Alert", "severity": "Moderate",
     "headline": "Freeze Warning until 9 AM", "effective": "2026-12-29T12:00:00-06:00", "onset": "2026-12-30T00:00:00-06:00",
@@ -85,6 +86,21 @@ async def test_it_reports_what_changed_and_says_the_rest_again_once_in_a_while()
             await b.look(http)
     assert [e.data["count"] for e in told.sent] == [1, 0, 0]
     assert told.sent[0].data["source"] == "WX"
+
+
+@pytest.mark.parametrize(("house", "file"), [("lake", "relay.hub.yaml"), ("hewie", "relay.leaf.yaml")])
+def test_a_house_asks_only_when_it_is_told_to_and_by_county(house: str, file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    def there() -> Any:
+        cfg = load_config(ROOT / "deploy" / file)
+        assert "outlook" in cfg.topology.domains
+        return next(b for b in cfg.bridges if b.name == f"{house}-weather")
+
+    assert not there().enabled  # a fresh copy tells nobody where a house is
+    monkeypatch.setenv(f"{house.upper()}_WEATHER", "true")
+    monkeypatch.setenv(f"{house.upper()}_WEATHER_COUNTY", "TXC321")
+    on = NwsBridge(Told(), there())  # type: ignore[arg-type]
+    assert on.config.enabled and on.wanted == "actual"
+    assert on.url == "https://api.weather.gov/alerts/active?zone=TXC321"
 
 
 async def test_the_last_report_is_the_sources_state(nats_server: Any) -> None:
