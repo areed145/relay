@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A proposed decision, not built (#677): what happened goes on Relay and questions go over HTTP or MCP, and a site may have a gateway, so that calls between
+  machines need one address.
 - The kind `records.document.back`, for a document that a source has again (#665).
 - *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
   the tap.
