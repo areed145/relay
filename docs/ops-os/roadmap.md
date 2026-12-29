@@ -400,6 +400,7 @@ The main things that are built, and how far each one is:
 |---|---|---|---|---|
 | Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#328](https://github.com/areed145/relay/issues/328)); Seer citing the steps isn't built |
 | A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | No | No | Installing Dispatch, Seer and Conn at the lake; a model that drafts it |
+| Who is out at a place, and a page about somebody who misses a check-in ([#577](https://github.com/areed145/relay/issues/577)) | Yes, against made-up people | No | No | Nothing for the homes, which keep it off; installing Dispatch and Conn where the synthetic sites run |
 | A page when a piece of Ops OS stops ([#37](https://github.com/areed145/relay/issues/37)) | Yes | At the lake | At the lake | Hewie's part, which notices when the whole lake server is gone |
 | What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | No | No | The next update at the lake |
 | Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes, against a pretend house | No | No | A yes to install it for the first real device, the kitchen lights; from outside the house, also [#265](https://github.com/areed145/relay/issues/265) |

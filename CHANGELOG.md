@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
+  name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
+  A site gives it with `out` in `upsets.yaml`, and `clear` and `heard` in `crew.yaml`. The hub's Relay needs `links.visit`, so that a reminder opens Conn's page.
+- The words visit and check in, and the kinds `work.visit.started`, `.checked_in`, `.missed` and `.ended` (#577).
 - An airport pack, `packs/airport` (#638): after a storm or a closed runway, when flights are back on time and how many are canceled; and whether the deicing
   fluid lasts, and when to order more.
 - A homes pack, `packs/homes` (#637): with the heat off, how long until pipes are at risk; whether heating or cooling runs longer than it used to in the same

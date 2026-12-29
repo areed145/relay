@@ -44,6 +44,7 @@ bridges:
       triage: "https://conn.field.example/m/#/"
       command: "https://conn.field.example/m/#/command/{command_id}"
       handover: "https://conn.field.example/m/#/handover/{handover_id}"
+      visit: "https://conn.field.example/m/#/out"          # when somebody who is out is asked to check in
       reach: "https://conn.field.example/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}

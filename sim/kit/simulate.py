@@ -149,9 +149,10 @@ class Site:
         if self.on is None and at >= u.at:
             self.world.go_wrong(u.does, u.thing, **u.how)
             self.crew.upset(u.seed)
-            self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0}
+            out = sorted(o["who"] for o in self.crew.out if o["at"] not in self.world.quiet())
+            self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0, "out": out, "there": None}
         elif self.on is not None:
-            if not self.world.well():
+            if not self.world.well() or self.world.quiet():
                 self.on["over"] = None
             elif self.on["over"] is None:
                 self.on["over"] = at
@@ -163,18 +164,28 @@ class Site:
         u, s = self.upsets[self.n], None
         if self.on["holders"] is None:
             cases = self.pieces.get("dispatch", "/cases", limit=50)
-            if any(when(c["opened"]) >= u.at and self.pieces.ours(c) for c in cases):
+            found = min(
+                (c for c in cases if when(c["opened"]) >= u.at and self.pieces.ours(c)),
+                key=lambda c: when(c["opened"]),
+                default=None,
+            )
+            if found:
+                if self.on.get("out"):
+                    there = self.pieces.get("dispatch", f"/cases/{found['id']}/visits")
+                    self.on["there"] = sorted(v["person"] for v in there["visits"])
                 self.on["holders"] = self.pieces.on_call(u.key.who)
         over = self.on["over"]
         if (over and now >= over + SETTLES) or now >= u.deadline:
             s = seen(u, self.pieces, self.phones.pages, over, self.on["holders"] or [], list(self.crew.people))
             if now < u.deadline and (not s.cases or any(c["state"] == "open" for c in s.cases)):
                 return None  # there is still time for the pieces to notice, or to close it
+            s.out, s.there = self.on.get("out") or [], self.on.get("there")
             return self._scored(u, s)
         return None
 
     def _scored(self, u: Upset, s: Seen) -> Score:
         assert self.on
+        self.crew.comes_home(self.world.at)
         did = self.crew.did[self.on["did"] :]
         out = Score(u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name, did), did, [c["id"] for c in s.cases])
         self._write(out)
@@ -190,6 +201,8 @@ class Site:
 
     # a turn --------------------------------------------------------------------------------------------------------------
     async def turn(self, now: float) -> Score | None:
+        if self.on is None:
+            self.crew.goes_out(self.upsets[self.n], now)
         await self.step(now)
         heard, self.read = self.phones.pages[self.read :], len(self.phones.pages)
         self.crew.hear(heard)

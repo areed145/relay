@@ -114,6 +114,7 @@ bridges:
       triage: "https://conn.kk6gpv.net/m/#/"
       command: "https://conn.kk6gpv.net/m/#/command/{command_id}"
       handover: "https://conn.kk6gpv.net/m/#/handover/{handover_id}"
+      visit: "https://conn.kk6gpv.net/m/#/out"          # when somebody who is out is asked to check in
       reach: "https://conn.kk6gpv.net/m/#/reach/{test}"
     routes:
       - {match: "work.*.page.*", page: true}
