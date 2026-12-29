@@ -271,6 +271,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
 - An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
   approved sequence (#630), and places on several levels (#631).
+- `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
 
 ### Changed
 

@@ -65,12 +65,20 @@ Something goes wrong at each site about once a week. `docker compose -f deploy/s
 ## Bring in a newer version
 
 Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 6, and start the simulators again. When a site's world has
-other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, with a new month of history:
+other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, which keeps what it was under a name:
 
 ```bash
-docker compose -f deploy/sims/compose.yaml run --rm --no-deps northfield-sim sh -c 'mkdir -p /var/lib/relay/old && mv /var/lib/relay/state.json /var/lib/relay/scores /var/lib/relay/old/'
-docker compose -f deploy/sims/compose.yaml up -d northfield-sim
+C="docker compose -f deploy/sims/compose.yaml"
+$C stop northfield-sim
+$C run --rm --no-deps northfield-sim python /relay/sim/kit/anew.py /relay/sim/northfield --state /var/lib/relay --keep oilfield
+$C up -d northfield-sim
+$C restart northfield-relay                                 # it reads what the control system has when it starts
 ```
+
+It copies the site's readings to a bucket of their own, `northfield-oilfield`, counts both, and takes them out of the live one only when none is missing. The other
+site's stay as they are. Then the simulator writes a new month of history. To go back, stop the simulator, run
+`anew.py` with `--back oilfield --keep gasfield`, check out the older commit, start the simulator, and send the older folder to the hub. The live bucket keeps 120
+days, so readings older than that can't come back to it.
 
 The field became a shale gas field in December 2026 ([#626](https://github.com/areed145/relay/issues/626)), so it needs this once. Add `--shrink`
 to `onboard.py` if it says that more than half of the records would go.
