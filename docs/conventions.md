@@ -284,6 +284,17 @@ column, thumb-sized buttons, the same tokens, and hash routes such as `/m/#/case
 
 Color carries state (OK, warn, bad) and the selection; it never decorates.
 
+### The smallest step
+
+A person takes the action that is there. When the small one is missing, they take a bigger one: somebody who wanted to remember to order batteries put a
+whole house on hold, because that was the only thing its page offered. So, on every screen of every piece:
+
+- **Every alarm and every thing offers "I know, later".** A person can write a note with a reminder, and put the alarm off until a time, from the alarm's page and
+  from the thing's own, with or without a case. This stops nothing and ends by itself.
+- **What stops or silences things says what, and how much, before the tap**: "holds the lake and the 41 things in it". When the number can't be known, it says so.
+- **The smaller step comes first on the page**, and what stops more names it: "Only want to remember it? Write a note instead."
+- **A new action asks this question in its issue**: what is the least that a person in this place may want, and is that here too?
+
 ### Terminal console
 
 Pieces that people work by hand ship a keyboard console in [Textual](https://textual.textualize.io), like Sigint's

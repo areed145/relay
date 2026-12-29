@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
+  the tap.
+- Words, kinds (`work.note.*`) and links for notes and reminders, for an alarm that is put off, and for a case that waits until everything is back (#578, #580).
+  The synthetic oilfield and airport wait (`back_for`), and the oilfield's alarm is on the pad's power again. A gate at the airport says how long it is behind.
+  Load Dispatch's kinds at the hub before its new release, and give the notify bridge a link for `note`.
 - An airport pack, `packs/airport` (#638): after a storm or a closed runway, when flights are back on time and how many are canceled; and whether the deicing
   fluid lasts, and when to order more.
 - A homes pack, `packs/homes` (#637): with the heat off, how long until pipes are at risk; whether heating or cooling runs longer than it used to in the same

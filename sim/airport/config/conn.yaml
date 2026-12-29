@@ -21,4 +21,4 @@ neighbors:
   dispatch: {url: "http://127.0.0.1:8900"}
   sigint:   {url: "http://127.0.0.1:8906", token: "${SIGINT_API_KEY}"}
   helm:     {url: "http://127.0.0.1:8902", token: "${HELM_TOKEN}", sign_in: true}
-panels: [triage, health, sites, sources, state, work, cases, alerts, commands]
+panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands]

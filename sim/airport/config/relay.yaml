@@ -53,5 +53,6 @@ bridges:
       command: "http://127.0.0.1:8910/m/#/command/{command_id}"
       handover: "http://127.0.0.1:8910/m/#/handover/{handover_id}"
       reach: "http://127.0.0.1:8910/m/#/reach/{test}"
+      note: "http://127.0.0.1:8910/m/#/notes"
     routes:
       - {match: "work.*.page.*", page: true}

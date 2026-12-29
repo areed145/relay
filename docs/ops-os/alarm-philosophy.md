@@ -59,7 +59,7 @@ If everything is urgent, nothing is. Of a site's alarms, about 80 % should be lo
 5. The alarm clears when the reading is back to normal, not when someone has seen it. Its case ends then, or once its steps are done.
 
 **A known fault is shelved, not ignored.** A person shelves the alarm for a while, with a reason, or puts the
-repair off to a date and says what must hold until then. It comes back by itself when the time is up. Nobody turns an alarm off because it is in the way: shelving
+repair off to a date and says what must hold until then. It comes back by itself when the time is up. One that has no case is put off until a day in the same way, from its own page. Nobody turns an alarm off because it is in the way: shelving
 the same one again and again says that its repair, or its record, is overdue.
 
 **An alarm still on is heard again.** Closing a case doesn't clear its alarm. Whoever closes one is told that the alarm is still on and can shelve it instead.

@@ -115,5 +115,6 @@ bridges:
       command: "https://conn.kk6gpv.net/m/#/command/{command_id}"
       handover: "https://conn.kk6gpv.net/m/#/handover/{handover_id}"
       reach: "https://conn.kk6gpv.net/m/#/reach/{test}"
+      note: "https://conn.kk6gpv.net/m/#/notes"
     routes:
       - {match: "work.*.page.*", page: true}
