@@ -13,7 +13,7 @@ connections:
 waiting: {SWD PUMP: SWD-P, DISPOSAL PUMP: SWD-P}
 unknown: [W-109, PUMP HOUSE, FCV-101, FCV-102, FCV-103, FCV-104, XV-210, XV-301, LT-301, PT-210]
 new: {SCS > W-104: lift_gas_from}
-maps: {lift-lines: 5, water-lines: 5, leases: 2}      # how many features each has
+maps: {lift-lines: 3, water-lines: 5, leases: 2}      # how many features each has
 problems:
   Disposal pump datasheet:
     - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"

@@ -1,30 +1,50 @@
-# A synthetic oilfield
+# A synthetic shale gas field
 
-A gas lift field that isn't real, on the [simulation kit](../kit/README.md): wells on pads, two pumpers' routes, compressor stations, a water disposal
-system, the pads' power, radio towers and the weather. About once a week something goes wrong, a made-up crew responds
-through Ops OS, and the response is scored. [Three projects, one Ops OS](../../docs/ops-os/projects.md) says what it is for. It starts from the
-ontologies of the [gas lift](../../drill/gas-lift/README.md) and [pad](../../drill/pad/README.md) drills.
+A shale gas field that isn't real, on the [simulation kit](../kit/README.md): wells on pads, gathering lines, two compressor stations, a sales meter, a water
+disposal system, two pumpers' routes, the pads' power, radio towers and the weather. About once a week something goes wrong, a made-up crew responds
+through Ops OS, and the response is scored. [Three projects, one Ops OS](../../docs/ops-os/projects.md) says what it is for.
+
+Its level of detail and the way its things are connected follow Ocant, the made-up offshore field in Fuzer that was once called Okan. Its names and
+numbers are its own. An offshore field is to be a site of its own ([#632](https://github.com/areed145/relay/issues/632)).
 
 ```mermaid
 flowchart LR
-  WX[Weather] -- freezes --> W[Wells]
-  GD[Gas detector] -- stops --> C[Compressors] --> ST[Station's header] -- lift gas --> W
-  P[Pad's power] -- holds open --> W
+  W[Wells on a pad] --> GL[Gathering line] --> V[Inlet separator] --> C[Compressors] --> D[Dehydrator] --> TL[Trunk line] --> S[Sales meter]
+  D -- too wet to sell --> F[Flare]
+  C -- lift gas header --> W
   W -- water --> T[Water tank] --> SWD[Disposal pump]
   T -- full: shuts in --> W
+  P[Pad's power] -- holds open --> W
+  WX[Weather] -- freezes --> W
+  GD[Gas detector] -- stops --> C
   TW[Radio tower] -. is how a pad is heard .-> P
 ```
+
+## What is in it
+
+| Pads | Since | How their wells bring up water | What a well makes in late 2026 |
+|---|---|---|---|
+| `PAD-3` | February 2026 | They flow by themselves | 2,400 to 4,300 Mcf/d |
+| `PAD-2` | February 2023 | A plunger | 700 to 1,400 Mcf/d |
+| `PAD-1`, `PAD-4`, `PAD-5` | 2020 and 2021 | Gas lift from their station's header | 500 to 1,150 Mcf/d |
+
+- **A well makes less each year,** most of all in its first, on a hyperbolic decline. The plan for the day falls with it.
+- **A well says** its gas, water, tubing and casing pressure, temperature at the wellhead and choke, and a plunger how long it takes to rise. They come by radio
+  every ten minutes. A pad's test separator measures one of its wells a day.
+- **A compressor says** its pressures and temperatures on both sides, its vibration and its speed.
+- **What doesn't change by the minute** is in `register/details.csv`: a well's lift, first gas, tubing and choke curve, a line's pipe, a compressor's power.
 
 ## What goes wrong
 
 | Upset | What follows by itself | Who should have it | What puts it right |
 |---|---|---|---|
-| A compressor trips at full load | The header falls, and every well on it loses lift | Operator | Reset the shutdown, start the unit |
+| A compressor trips at full load | The gathering lines' pressure rises, so every well behind the station makes less. The header falls, and the wells on gas lift lose their lift too | Operator | Reset the shutdown, start the unit |
 | A cold front | The exposed wells' lines freeze within the hour | Operator | Methanol on both routes |
 | The disposal pump blocks | The tank fills in about two hours, and every well is shut in | Operator | Clear the pump and start it |
 | The power dips over a pad | Its eight wells shut, and stay shut long after the power is back | North pumper | Open the pad once the power is back |
 | The south radio tower goes down | Two pads are neither heard nor reached, and go on as before | South pumper | Repair the radio, and nothing else |
 | Gas in the south station's building | At 40 % LEL the station's own safety system stops it, and it can't be started into gas | Operator | Keep out, shut the gas off, start both units when the air is clear |
+| A dehydrator's burner goes out | The gas is too wet for the buyer within half an hour, and all of the station's gas is flared. The wells are fine | Operator | Light the burner again |
 | Something happens to whoever is out at a station, the disposal pump or a tower | Nobody hears from them, and no instrument says so. They miss their check-in | Operator, never who is missing | Go and find them |
 | A casing gauge drifts | Nothing: the well is fine | South pumper | Decline the alarm |
 
@@ -33,7 +53,7 @@ A pumper is on rounds in the south station when the gas comes, and the case has 
 A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
 
 When a compressor trips, the operator sees what each way back would cost: reset it and start it, send a mechanic first, or bring a rented unit. The estimates and the
-price of oil are made up, in `setup/dispatch.yaml`.
+price of gas are made up, in `setup/dispatch.yaml`.
 
 Each Tuesday one well is worked on from 14:00 to 21:00 UTC, as planned. It makes nothing and has no pressure, and its mode says `workover`, so nobody
 is to hear of it. The control room sets the mode, so it is known even while the well's tower is down.
@@ -44,14 +64,15 @@ It needs what the kit's [toy site](../kit/README.md#live-through-a-month) needs.
 
 ```sh
 P=sigint/.venv/bin/python
-$P relay/sim/kit/stand.py relay/sim/northfield --weeks 8          # each upset once
+$P relay/sim/kit/stand.py relay/sim/northfield --weeks 9          # each upset once
 $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and leave it running, to look at in Conn
 ```
 
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is ranch land on the coast of Texas, west of Port O'Connor, and nothing of
-the field is there. `gis/` has what isn't a thing in the register, as other systems would export it: `lift-lines.geojson`, `water-lines.zip`, a
+the field is there. The gathering and trunk lines are things in the register, with a line for a place. `gis/` has what
+isn't, as other systems would export it: `lift-lines.geojson`, `water-lines.zip`, a
 shapefile in feet of a state plane, and `leases.zip`, one that doesn't say which system it is in. `sim/kit/gis.py` writes them.
 
 ## Its size
@@ -69,7 +90,7 @@ Every five pads bring two more compressor stations and two more towers. The wate
 every well is shut in, however many there are. Nothing else in the folder changes with the size, and the first 40 wells stay
 as they are. What goes wrong still goes wrong among those, since `upsets.yaml` names them.
 
-Measured at real speed on a 4-core machine, on a quiet day, for about three minutes each:
+Measured before it was a shale gas field, which has about half as many readings again, at real speed on a 4-core machine, on a quiet day, for about three minutes each:
 
 | | 40 wells | 200 wells |
 |---|---|---|
@@ -87,7 +108,10 @@ On the stand's fast clock a field of 200 is too much at 60 or 30 times real time
 
 - **Work orders.** The planned work is a mode with no order behind it, until there is a record that starts and ends
   ([#470](https://github.com/areed145/relay/issues/470)).
-- **A plan that changes.** The day's plan is one number, and the field says what share of it is made.
+- **A plan of its own.** The day's plan is what the wells can make, less a little, and the field says what share of it is sold.
+- **Slow faults.** A well that sinks below what lifts its water, a choke worn by sand, a compressor whose bearing wears, and surveys of the pipes' walls
+  ([#513](https://github.com/areed145/relay/issues/513)).
+- **A buyer who takes less,** and a pad that is lined up to the other station ([#629](https://github.com/areed145/relay/issues/629)).
 - **Whether a command took effect.** Its policies have `confirm: false` until Helm finds a reading that is part of its target
   ([helm#87](https://github.com/areed145/helm/issues/87)).
 

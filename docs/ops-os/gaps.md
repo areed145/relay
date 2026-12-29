@@ -2,8 +2,8 @@
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
 from [what proven operations centers do](lessons.md), 23 to 28 from
-[checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), and 34 to 39 from
-[replacing Fuzer](fuzer.md). The numbers stay when a gap closes, because issues point at them.
+[checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), 34 to 41 from
+[replacing Fuzer](fuzer.md), and 42 to 44 from planning [an offshore field](projects.md#then-an-offshore-field). The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
 ## Open
@@ -74,6 +74,11 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 - **32. Everything is counted together.** ([#457](https://github.com/areed145/relay/issues/457)) Every console shows one project at a time ([#456](https://github.com/areed145/relay/issues/456), [#550](https://github.com/areed145/relay/issues/550)). Dispatch's and Helm's measures still add
   them all up.
 - **33. No site runs by itself for weeks.** Closed ([#460](https://github.com/areed145/relay/issues/460)): the simulation kit. The oilfield and the airport run at the lake since December 28, 2026.
+
+- **42. What a failure reaches is fixed.** ([#629](https://github.com/areed145/relay/issues/629)) A pad can be lined up to either station, and a concourse fed from
+  either side. The relations in Lattice say one of them, whatever is open.
+- **43. Starting up again is a row of single commands.** ([#630](https://github.com/areed145/relay/issues/630)) Nothing in Helm holds them in order, or lets one person agree to the whole.
+- **44. A place has no level.** ([#631](https://github.com/areed145/relay/issues/631)) Decks, floors and terminal levels are at one spot on the map.
 
 **What Fuzer does that Ops OS can't**
 

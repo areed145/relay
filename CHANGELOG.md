@@ -265,6 +265,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
   sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
 - The Ops OS architecture page and the docs menu link to the [product page](https://areed145.github.io/ops-os/) (#603).
+- The synthetic oilfield is a shale gas field (#626): wells that flow by themselves or on plunger or gas lift, with a decline, gathering and trunk lines, separators, dehydrators, flares and a sales
+  meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
+  Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
+- `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
+- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
+  approved sequence (#630), and places on several levels (#631).
 
 ### Changed
 

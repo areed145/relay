@@ -1,7 +1,7 @@
 # What goes wrong at the field, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
 upsets:
   - name: unit-trips
-    says: "{thing} trips at full load, and every well on its header loses lift"
+    says: "{thing} trips at full load, and every well behind its station makes less"
     does: unit_trips
     thing: [NCS-A, NCS-B, NCS-C, SCS-A, SCS-B]
     key:
@@ -70,6 +70,17 @@ upsets:
       first: "Gas: keep everyone out"
       commands: [{compressor.start: SCS-A}, {compressor.start: SCS-B}]
       recovered: 6h
+  - name: burner-out
+    says: "{thing}'s burner goes out, and the gas gets too wet to sell"
+    does: burner_out
+    thing: [NCS-DH, SCS-DH]
+    key:
+      about: ["{thing}"]
+      within: 45m                    # it takes a quarter of an hour to get too wet
+      who: field-operator
+      first: The dehydrator
+      commands: []
+      recovered: 4h
   - name: gauge-drifts
     says: "{thing}'s casing gauge drifts, and nothing is wrong with the well"
     does: gauge_drifts

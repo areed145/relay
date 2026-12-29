@@ -62,6 +62,17 @@ def test_a_seed_gives_the_same_world_however_often_it_is_stopped() -> None:
     assert list(world(seed="2").until(START + DAY)) != want
 
 
+def test_a_site_that_an_older_version_kept_says_how_to_begin_it_anew(tmp_path: Path) -> None:
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    site.keep()
+    old = json.loads(site.file.read_text())
+    gone = sorted(old["world"]["state"])[0]
+    del old["world"]["state"][gone]
+    site.file.write_text(json.dumps(old))
+    with pytest.raises(SystemExit, match=f"without {gone}. Move .* away to begin this site anew"):
+        simulate.Site(TOY, tmp_path, "1", START + DAY)
+
+
 def test_a_quiet_month_at_the_toy_field_crosses_no_limit() -> None:
     w, worked, weeks = world(), 0.0, 0
     for at, r in w.until(START + 30 * DAY):

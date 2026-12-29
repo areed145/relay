@@ -127,7 +127,7 @@ workbook(
             ["NF-D-08", "SWD-P", "Pressure at the disposal wells", 1450, "psi", date(2027, 6, 30), None],
             ["NF-A-02", "NCS", "Run hours of the three engines together", 20000, "h", date(2028, 1, 31), "NCS-C counts double"],
             ["NF-A-03", "SCS", "Run hours of the engines", 14000, "h", date(2028, 1, 31), None],
-            ["NF-F-01", "PAD-2", "Flaring when the lift gas is down", 24, "h", date(2027, 3, 31), "Tell the state first"],
+            ["NF-F-01", "NCS-FL", "Flaring when the buyer refuses the gas", 24, "h", date(2027, 3, 31), "Tell the state first"],
             [],
             [None, None, "Look at this list every January"],
         ],

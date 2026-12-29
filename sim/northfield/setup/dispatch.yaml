@@ -70,7 +70,7 @@ processes:
         sla: 1h
         escalate_to: field-foreman
         decision:
-          options: ["Gas: keep everyone out", A unit's shutdown, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
+          options: ["Gas: keep everyone out", A unit's shutdown, The dehydrator, The disposal pump, The pad's power, The radio, "Frost: methanol", Something else]
       - {name: respond, title: Do what the alarm's response says, sla: 4h, escalate_to: field-foreman}
   field-unit:
     description: Say why a unit stopped, choose how to get it back by what each way costs, and close when it runs again
@@ -89,8 +89,8 @@ processes:
         escalate_to: field-foreman
         decision:
           options: [Reset it and start it, Send a mechanic first, Bring a rented unit]
-          worth: {unit: bbl/d, value: 60, money: $, every: 1d}        # all made up, as the field is
-          loses: {value: 640, unit: bbl/d}                            # eight wells without lift, which alarm long after the unit does
+          worth: {unit: Mcf/d, value: 3, money: $, every: 1d}       # all made up, as the field is
+          loses: {value: 10000, unit: Mcf/d}                          # what the wells behind the station hold back: 8,400 in the south, 13,300 in the north
           estimates:
             Reset it and start it: {takes: 1h, at_least: 30m, at_most: 3h, costs: 0, works: 0.7, otherwise: Send a mechanic first,
               risk: "Never when the shutdown isn't understood: it can break the unit"}

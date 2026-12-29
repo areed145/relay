@@ -41,6 +41,7 @@ from packs import beside  # noqa: E402
 
 REAL = ("nats", "nats-leaf", "historian", "node-historian")  # these keep real time: Go doesn't use the C library's clock
 BEFORE = 1.5 * 3600  # simulated seconds from when the pieces start to an upset, to read the days between
+SKIPPED = 20 * 60  # and more for each week that --only passes over, which Sigint also has to read first
 
 
 class Stand(Stack):
@@ -176,7 +177,8 @@ def main() -> int:
     report, a.report = a.report, None
     began = time.time()
     with Stand(folder, a, start) as s:
-        s.jump(upsets[weeks[0]].at - 2 * BEFORE)
+        lead = 2 * BEFORE + weeks[0] * SKIPPED
+        s.jump(upsets[weeks[0]].at - lead)
         s.onboard()
         scores = []
         for n in weeks:
@@ -184,7 +186,7 @@ def main() -> int:
             section(f"Week {n + 1} of the exercise")
             if n != weeks[0]:
                 s.jump(u.at - BEFORE)
-            s.live(u.deadline - u.at + 2 * BEFORE)
+            s.live(u.deadline - u.at + lead)
             [file] = [f for f in (s.state / "sim" / "scores").glob(f"{n:03d}-*.json") if not f.name.endswith(".seen.json")]
             scores.append(json.loads(file.read_text()))
             print((s.state / "sim" / "report.md").read_text().strip().split("\n\n")[-1], flush=True)
