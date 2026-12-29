@@ -53,10 +53,12 @@ class Airport(World):
         **{f"{g}.behind": "min" for gates in GATES.values() for g in gates},
         **{f"CON-{c}.behind": "min" for c in GATES},
         "DEICE.level": "gal",
+        "DEICE.truck": "min",
         "RAMP.idle": "min",
         "WX.lightning": "mi",
         "WX.temperature": "degF",
         "FEED.age": "min",
+        "FEED.rate": "/h",
     }
     orders = {"navaid.transfer": "transfer", "power.transfer": "to_standby", "conveyor.start": "start", "feed.restart": "restart"}
     by_hand = {
@@ -237,12 +239,14 @@ class Airport(World):
             out |= {f"{g}.behind": x for g, x in zip(gates, late, strict=True)}
             out[f"CON-{c}.behind"] = round(sum(late) / len(late), 1)
         out["DEICE.level"] = round(s["fluid"] + self.noise("DEICE.level", 20))
+        out["DEICE.truck"] = float(s["truck"])  # until the one on its way is here, and 0 when none is
         out["RAMP.idle"] = float(s["idle"])
         out["WX.lightning"] = round((STRIKES if s["storm"] else CLEAR) + self.noise("WX.lightning", 1), 1)
         out["WX.temperature"] = round(
             (28.0 if s["icing"] else 45 + self.daily(6, peak=21)) + self.noise("WX.temperature", 0.5), 1
         )
         out["FEED.age"] = float(s["age"])
+        out["FEED.rate"] = 60 * len(self._open()) / SLOT  # how many flights the open runways take
         return out
 
     def well(self) -> bool:

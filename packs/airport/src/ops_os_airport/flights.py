@@ -22,6 +22,9 @@ class RecoveryIn(Inputs):
     behind: dict[str, Series] = Field(
         description="By gate: how many minutes late its next flight will leave if all goes well from now, as the flight feed says"
     )
+    now: Time = Field(
+        description="The time to answer for. A gate that is on time may have said nothing for hours, so its reading can't say it"
+    )
     time_zone: str = Field(description="The airport's, such as America/Chicago")
     stopped: bool = Field(description="Whether flights can't leave now, as in a storm or with the runways closed")
     ramp_closed: bool = Field(False, description="Whether nobody may work at the gates until then either, as in lightning")
@@ -133,9 +136,11 @@ def flight_recovery(x: RecoveryIn) -> dict[str, Any]:
     said = {g: s.points() for g, s in x.behind.items() if g in x.timetable}
     if empty := sorted(g for g, pts in said.items() if not pts):
         raise NotEnough(f"There are no readings of how late {', '.join(empty[:5])} is.")
-    now = max(pts[-1][0] for pts in said.values())
-    if old := sorted(g for g, pts in said.items() if now - pts[-1][0] > timedelta(minutes=30)):
-        raise NotEnough(f"How late {', '.join(old[:5])} is was last said more than half an hour before the others.")
+    now = x.now
+    if old := sorted(g for g, pts in said.items() if pts[-1][1] > 0 and now - pts[-1][0] > timedelta(minutes=30)):
+        raise NotEnough(
+            f"{', '.join(old[:5])} was late when last heard of, more than half an hour ago. The flight feed may have stopped."
+        )
     late = {g: max(pts[-1][1], 0.0) for g, pts in said.items()}
     if x.stopped and x.opens and x.opens < now:
         raise Refusal("missing_input", f"It is still stopped at {now.isoformat()}, after opens. Give a new best guess.")
@@ -200,6 +205,7 @@ FLIGHT_RECOVERY = Method(
             {
                 "timetable": {"A1": ["12:00", "15:00"], "A2": ["12:10", "15:20"]},
                 "behind": {"A1": _said(0), "A2": _said(0)},
+                "now": "2026-01-05T12:00:00Z",
                 "time_zone": "UTC",
                 "stopped": True,
                 "opens": "2026-01-05T13:00:00Z",

@@ -7,10 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic airport has a Seer with the airport pack (#638), and two more readings: how many flights an hour the open runways take (`FEED.rate`), and
+  when the truck with deicing fluid comes (`DEICE.truck`). Send its register again with `tools/onboard.py`.
 - An airport pack, `packs/airport` (#638): after a storm or a closed runway, when flights are back on time and how many are canceled; and whether the deicing
   fluid lasts, and when to order more.
 - A homes pack, `packs/homes` (#637): with the heat off, how long until pipes are at risk; whether heating or cooling runs longer than it used to in the same
-  weather; and whether a garden zone needs water or the rain did it.
+  weather; and whether a garden zone needs water or the rain did it. They count an hour or a day without a reading as unchanged, since Home Assistant sends only changes.
 - An oil and gas pack, `packs/oil-and-gas` (#512, #514): seven calculations for Seer, those a shale gas field needs first. They are a gas well's decline, whether it lifts its
   water, choke wear, a compressor stage's efficiency, vibration, a pipe's wall and CO2 corrosion. The synthetic oilfield has it through `packs` in its
   `scenario.yaml`, and `.github/workflows/packs.yml` checks it beside Seer.
