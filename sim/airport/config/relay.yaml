@@ -18,11 +18,13 @@ topology:
     scada: {max_age: 1d}
     ha: {max_age: 1d}
     tracks: {max_age: 1h, max_bytes: 100MB}
+    outlook: {max_age: 7d, max_bytes: 10MB}
   site_buffer: {max_age: 14d}
 state:
   routes:
     - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
     - {match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic, stale_after: 1m, expire_after: 10m}
+    - {match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook, stale_after: 90m, expire_after: 1d}
 http: {port: 8896}
 bridges:
   - name: historian

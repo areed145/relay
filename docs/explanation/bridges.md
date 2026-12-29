@@ -225,6 +225,47 @@ What they can't do:
 - UDP doesn't say who sent it, so listen on an address that only the radar's network reaches.
 - They are for a picture of the traffic, never for keeping aircraft apart.
 
+## Weather warnings
+
+`nws` reads the warnings of the US National Weather Service, which are public and free and need no key. It publishes them as `outlook.report.issued`
+(`examples/kinds/outlook.yaml`): everything the source expects now, sent whole, each with a name, when it begins and when it ends. A later report
+without a warning is how that warning is called off.
+
+```yaml
+- name: harbor-weather
+  type: nws
+  url: https://api.weather.gov/alerts/active?zone=TXC321    # by county or forecast zone
+  source: WX
+  entities: {lattice: "http://lattice:8095", namespace: airfield, scheme: element, ref: "harbor/{ref}"}
+```
+
+| Option | Default | Means |
+|---|---|---|
+| `url` | required | Where the warnings are, as GeoJSON |
+| `every` | `5m` | How often it asks |
+| `again` | `1h` | How often it sends the same report again, so that the last one stays current |
+| `silent_after` | `30m` | The source is offline when it hasn't answered for so long |
+| `source` | the bridge's name | What issues the report at its site, which `entities` turns into its Lattice id |
+| `status` | `actual` | Which warnings it takes: `actual`, `exercise` or `test`. The others are left out, so an exercise is never taken for real weather |
+
+**The address says where the site is.** Whoever runs that server sees it. So ask by county or zone, never by a point, and don't set this up for a home
+unless whoever lives there agreed to it. It isn't on at either house.
+
+**Set up around it.** Add `outlook` to `topology.domains`, load the kind, and add a route to `state.routes`:
+
+```yaml
+topology: {domains: {outlook: {max_age: 7d, max_bytes: 10MB}}}
+state:
+  routes: [{match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook,
+            stale_after: 90m, expire_after: 1d}]
+```
+
+`GET /api/state` then has the newest report of each source: how many warnings as its value, and the `periods` as its attributes. Conn draws them
+beside the next change of shift. "Nothing expected" is sent too, as a report with none. A source that says nothing sends none, and its last report turns `uncertain`.
+
+Relay carries what a source expects, and never makes a forecast. What a site's own readings are heading for is Sigint's. Another weather office, or a planner that
+knows what is coming, is another bridge that sends the same kind.
+
 ## Webhooks
 
 Each webhook is served at `POST /hooks/<name>` and turns a body into one envelope:

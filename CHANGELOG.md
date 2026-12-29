@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- What is expected from outside (#581): the bridge `nws` reads the US National Weather Service's warnings and publishes `outlook.report.issued`, and `GET /api/state`
+  has the last report of each source. It is off by default, and set up for no home. [Bridges](docs/explanation/bridges.md#weather-warnings) has the settings.
+- At the synthetic sites a storm, a freeze and freezing rain are forecast hours before they come, and the score checks that Conn showed it (#581). Their hub needs
+  `outlook` in `topology.domains`, its route in `state.routes`, and the new kind: run `deploy/sims/add.py` again.
 - Each site's link to the hub can have a key of its own (#690), good for that site alone: it can't publish as another, or delete what the hub stores.
   `deploy/nats/hub.sitekeys.conf` and `leaf.sitekeys.conf` are the settings, with a NATS account for each site's link, `deploy/nats/link_key.py` makes a key without showing it, and *Security* has the steps and the way
   back. It needs NATS 2.14.10 or later. A house that doesn't change its env file runs as before. `relay check` at the hub says when NATS is too old.

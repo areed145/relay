@@ -21,10 +21,13 @@ topology:
     agents: {max_age: 7d}
     scada: {max_age: 1d, max_bytes: 1GB}
     ha: {max_age: 1d}
+    outlook: {max_age: 7d, max_bytes: 10MB}
   site_buffer: {max_age: 14d, max_bytes: 1GB}
 space: {max_store: 10GB}        # max_file_store in deploy/sims/nats-leaf.conf: change them together
 state:
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+  routes:
+    - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
+    - {match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook, stale_after: 90m, expire_after: 1d}
 http: {host: 127.0.0.1, port: 8797}
 bridges:
   - name: northfield-scada
@@ -35,6 +38,12 @@ bridges:
     reread_every: 5m
     catch_up: 40d                  # so that a mode that changed while the simulator was off is heard of
     entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8795}", namespace: field, token_env: LATTICE_TOKEN, scheme: tag}
+  - name: northfield-weather                # a made-up weather office (sim/kit/weather.py), and only what it marks as an exercise
+    type: nws
+    url: http://127.0.0.1:8830/weather/alerts/active
+    status: exercise
+    source: WX
+    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8795}", namespace: field, token_env: LATTICE_TOKEN, scheme: element, ref: "northfield/{ref}"}
   - name: historian
     type: influxdb
     url: "${HISTORIAN_URL:-http://127.0.0.1:8886}"
