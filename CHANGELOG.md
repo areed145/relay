@@ -279,11 +279,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
 - An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
   approved sequence (#630), and places on several levels (#631).
+- A proposed decision, not built (#683): a site is one install, the site bundle, in one of three sizes and at one release whose versions passed the drills together.
+  It says what that means at several sites, and what a mesh would need.
 - `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
 - A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
   with `sim/kit/plot.py`.
-- A proposed decision, not built (#683): a site is one install, the site bundle, in one of three sizes and at one release whose versions passed the drills together.
-  It says what that means at several sites, and what a mesh would need.
+- The synthetic offshore field has alarms, processes, a made-up crew of eight and seven upsets, each with its answer key, and `sim.yml` lives through all of them each
+  week (#681). The score also knows who took over a late step and did it at once.
 
 ### Changed
 

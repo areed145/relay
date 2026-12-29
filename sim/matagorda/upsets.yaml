@@ -1,0 +1,84 @@
+# What goes wrong offshore, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
+upsets:
+  - name: bearing-wears
+    says: "{thing}'s bearing wears, and it trips by itself unless somebody stops it first"
+    does: bearing_wears
+    thing: [MBG-A, MBG-B, MBG-C]
+    how: {hours: [4, 6]}
+    key:
+      about: ["{thing}"]
+      within: 4h                     # it shakes too much about halfway
+      who: bay-mechanic
+      first: The bearing
+      commands: [{train.stop: "{thing}"}, {train.start: "{thing}"}]
+      recovered: 9h
+  - name: cooler-fouls
+    says: "{thing} fouls, and its train takes less and less"
+    does: cooler_fouls
+    thing: [MBG-A1C, MBG-B2C, MBG-C1C]
+    how: {hours: [5, 8]}
+    key:
+      about: ["{thing}"]
+      within: 5h
+      who: bay-mechanic
+      first: The cooler
+      commands: []
+      recovered: 9h
+  - name: liquid-carries-over
+    says: The inlet separator fills, and all three trains trip
+    does: liquid_carries_over
+    thing: MBG-V
+    how: {per_minute: [3, 5]}
+    key:
+      about: [MBG-V]
+      within: 25m
+      who: bay-operator
+      first: "Liquid: free the drain"
+      commands: [{train.start: MBG-A}, {train.start: MBG-B}, {train.start: MBG-C}]
+      recovered: 6h
+  - name: methanol-stops
+    says: The methanol pump stops, and the gas wells' flowline begins to block
+    does: doser_stops
+    thing: WP-4-MP
+    key:
+      about: [WP-4-MP]
+      within: 15m
+      who: bay-operator
+      first: The methanol
+      commands: []
+      recovered: 5h
+  - name: valves-shut
+    says: "{thing}'s shutdown valves close for no good reason, and all behind it is shut in"
+    does: valves_shut
+    thing: [SAT-1, SAT-2]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: bay-operator
+      first: The valves
+      commands: [{platform.open: "{thing}"}]
+      recovered: 5h
+  - name: meter-drifts
+    says: The platform's oil meter drifts, and no oil is lost
+    does: meter_drifts
+    thing: MBP-OM
+    how: {per_hour: [1, 2]}
+    key:
+      about: [MBP-OM]
+      within: 150m
+      who: bay-operator
+      first: decline                 # a false alarm
+      commands: []
+      recovered: 6h
+  - name: goes-quiet
+    says: Something happens to whoever is at {thing}, and nobody hears from them
+    does: goes_quiet
+    thing: [MBG, SAT-2, WP-5]
+    out: [{role: bay-mechanic, at: "{thing}", since: 20m, stays: 4h, note: Rounds}]
+    key:
+      about: ["{thing}"]
+      within: 65m                    # the check-in is due 40 minutes later, and the case opens 10 after that
+      who: bay-operator              # never who is missing
+      first: Go and look
+      commands: []
+      recovered: 3h

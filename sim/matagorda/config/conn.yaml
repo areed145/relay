@@ -1,0 +1,25 @@
+site: ops
+viewer: tess
+http:
+  port: 9110
+  callers:   # the made-up crew, each with a token of their own
+    - {name: tess, token: "${CREW_TESS}"}
+    - {name: theo, token: "${CREW_THEO}"}
+    - {name: wade, token: "${CREW_WADE}"}
+    - {name: vera, token: "${CREW_VERA}"}
+    - {name: hal, token: "${CREW_HAL}"}
+    - {name: hope, token: "${CREW_HOPE}"}
+    - {name: june, token: "${CREW_JUNE}"}
+    - {name: jack, token: "${CREW_JACK}"}
+sign_in:     # for real people, and nobody here is one: so the crew works as it would on a node where people sign in
+  issuer: http://127.0.0.1:9
+  client_id: conn
+  url: http://127.0.0.1:9110
+neighbors:
+  lattice:  {url: "http://127.0.0.1:9095"}
+  relay:    {url: "http://127.0.0.1:9096"}
+  dispatch: {url: "http://127.0.0.1:9100"}
+  sigint:   {url: "http://127.0.0.1:9106", token: "${SIGINT_API_KEY}"}
+  seer:     {url: "http://127.0.0.1:9104"}
+  helm:     {url: "http://127.0.0.1:9102", token: "${HELM_TOKEN}", sign_in: true}
+panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
