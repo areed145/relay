@@ -251,6 +251,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The architecture page links Dossier's docs, now that its repository is public (#588).
 - The synthetic airport is on farmland near Oyster Lake Park, across the bay from Palacios, Texas, and the oilfield on ranch land west of Port O'Connor (#627). Send both sites' folders
   again, and start the airport's Relay and simulator again together: the radar's place is in both. The shapefiles are now in EPSG 2278, and a larger field grows around Powderhorn Lake.
 - What checks a person's sign-in is one file, `tools/devkit/shared/id_token.py`, that `tools/sync_devkit.py` copies into each piece people sign

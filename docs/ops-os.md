@@ -17,7 +17,7 @@ and what it promises with how true each promise is today.
 | **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
 | **Seer** (reasoning) | Reasoning over the other pieces, the calculations it needs, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
-| **Dossier** (documents) | What documents and other systems say, and where they say it | Knowledge | Whether it is true, which thing is meant, or what to do about it | Dossier, not public yet ([decision 24](explanation/decisions/0024-the-eighth-piece-dossier.md)) |
+| **Dossier** (documents) | What documents and other systems say, and where they say it | Knowledge | Whether it is true, which thing is meant, or what to do about it | [Dossier](https://areed145.github.io/dossier/) |
 | **Conn** (console) | One screen over all of it | The person's window on every stage | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
 Three more layers are adopted, not built. The **control layer** (Home Assistant at home; the DCS, PLCs and safety
