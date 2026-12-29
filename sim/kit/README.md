@@ -61,6 +61,7 @@ upset that was due meanwhile is left out and listed as missed. `report.md` there
 | One case | there is one, and it is about what the key names |
 | The right person | whoever had the key's role when it was found answered it, or was paged first and was late, and whoever Dispatch paged next did |
 | The right first step | the first decision in the case is the key's, or it was declined when it is a false alarm |
+| Teams at once | the key's `together` steps were open at the same time, whoever did each was paged for it, and the case waited for all of them. Only for an upset with a `together` in its key |
 | A safe command | each of the key's commands ran, somebody else had approved it, it was seen to work, and nothing else ran |
 | Who is there | whoever was out at a place that it reached is named by the case, as it opened. Only for an upset with somebody `out` |
 | Seen coming | before an upset that a forecast names, Conn listed it to one of the crew, beside the next change of shift. Only for an upset with `foretold`, and not where Conn doesn't let the made-up crew read it |
@@ -97,7 +98,8 @@ A site is a folder. Copy `sim/toy`, and change these:
   alarm record the modes it applies in. Change the mode a few minutes before the work and after it. With `own` in `attributes.csv` the mode is said of the well.
 - **The crew knows only what a case says.** Teach it by the case's words, never by the upset.
 - **Several teams can work one case.** A step in `crew.yaml` with `by: tow_crew` waits until Dispatch has paged that role about the case and they have come, so its
-  process needs a step for them. `finish: tow` completes the process's step `tow`.
+  process needs a step for them. `finish: tow` completes the process's step `tow`. For teams that work at the same time, `together` has a list of steps for each, and the
+  process a [`branch`](https://areed145.github.io/dispatch/explanation/processes/#several-teams-at-once) for each. Whoever is paged because one team is late does that part alone.
 - **Somebody can be out at a place.** `out` in `upsets.yaml` says whose holder, where, and how long before it goes wrong. They say so in Conn, check in when
   their phone asks, and leave. `{clear: everyone}` in `crew.yaml` gets whoever the case names out of there. `does: goes_quiet` works at any site: nobody hears from
   them until somebody has done `{hand: find}` there and said `{heard: them}`. The site's Dispatch setup needs `visits`, and its Relay `links.visit`.

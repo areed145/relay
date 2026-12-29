@@ -12,6 +12,7 @@ upsets:
       within: 15m
       who: airport-ops
       first: Hold the ramp
+      together: [airlines, count, standby]   # operations, the tow crew and the engineers, each paged on their own
       commands: []
       recovered: 10h                 # the last late flight, not the last strike
   - name: disabled-aircraft

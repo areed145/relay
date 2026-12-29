@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AIRPORT = ROOT / "sim" / "airport"
 sys.path[:0] = [str(ROOT / "sim" / "kit"), str(ROOT / "tools")]
 import onboard  # noqa: E402
+from crew import each  # noqa: E402
 from sensors import Radar, aircraft_json, away  # noqa: E402
 from world import QUIET, Refused, World, load  # noqa: E402
 
@@ -77,11 +78,26 @@ def test_a_quiet_month_crosses_no_limit() -> None:
 def test_flights_stay_late_long_after_the_storm_and_catch_up_in_the_end() -> None:
     w = world(9)
     w.go_wrong("storm", "WX", minutes=120)
-    w.hand("hold_ramp", "WX")
+    for what in ("hold_ramp", "count_in"):
+        w.hand(what, "WX")
     minutes = late(w, 12)
     assert max(minutes[:40]) < 30 < max(minutes[:120])  # it takes a while to show
     assert min(minutes[140:180]) > 30  # the storm has been over for half an hour and more
-    assert w.well() and minutes[-1] == 0
+    assert not w.well() and minutes[-1] == 0  # another team had something to do as well, which no instrument shows
+    w.hand("try_standby", "WX")
+    assert w.well()
+
+
+def test_three_teams_are_at_a_storm_at_once_and_each_has_a_step_of_its_own() -> None:
+    """relay#579. The steps that they finish are the branches of the process, each by the role that Dispatch pages for it."""
+    steps = {s["name"]: s for s in read("setup/dispatch.yaml")["processes"]["airport-storm"]["steps"]}
+    [storm] = [u for u in read("upsets.yaml")["upsets"] if u["does"] == "storm"]
+    [known] = [k for k in read("crew.yaml")["knows"] if k["says"] == "lightning"]
+    *_, last = known["does"]
+    finished = [next(s for s in team if "finish" in s) for team in last["together"]]
+    assert [s["finish"] for s in finished] == storm["key"]["together"] == [n for n, s in steps.items() if s.get("branch")]
+    assert len({steps[s["finish"]]["branch"] for s in finished}) == len({steps[s["finish"]]["role"] for s in finished}) == 3
+    assert [s.get("by", "airport-ops") for s in finished] == [steps[s["finish"]]["role"] for s in finished]
 
 
 def test_a_ramp_that_nobody_held_stays_empty_until_somebody_sends_them_out() -> None:
@@ -89,7 +105,8 @@ def test_a_ramp_that_nobody_held_stays_empty_until_somebody_sends_them_out() -> 
     w.go_wrong("storm", "WX", minutes=60)
     assert max(late(w, 8)) > 90 and w.state["canceled"]
     assert past_a_limit(w.readings()) == {"RAMP", "CON-A", "CON-B"}
-    w.hand("resume", "RAMP")
+    for what in ("resume", "count_in", "try_standby"):
+        w.hand(what, "RAMP")
     late(w, 24)
     assert w.well()
     w.go_wrong("storm", "WX", minutes=60)
@@ -227,7 +244,7 @@ def test_every_alarm_reaches_a_team_that_knows_what_to_do() -> None:
         options = next(s["decision"]["options"] for s in process["steps"] if "decision" in s)
         known = next(k for k in crew["knows"] if re.search(k["says"], record["summary"]))
         assert {s["decide"] for s in known["does"] if "decide" in s} <= set(options), record["id"]
-        done |= {step[k] for step in [*known["does"], *known.get("otherwise", [])] for k in ("hand", "ask") if k in step}
+        done |= {step[k] for step in [*each(known["does"]), *known.get("otherwise", [])] for k in ("hand", "ask") if k in step}
     assert set(trigger["processes"]) <= {r["id"] for r in read("sigint/alarms.yaml")["records"]}
     assert done == {*kind.by_hand, *kind.orders}
 
@@ -246,7 +263,7 @@ def test_a_step_of_another_team_is_one_its_process_pages_that_team_for() -> None
         process = setup["processes"][trigger["processes"].get(record["id"], trigger["process"])]
         roles = {s["name"]: s.get("role") for s in process["steps"]}
         known = next(k for k in crew["knows"] if re.search(k["says"], record["summary"]))
-        for step in (s for s in known["does"] if "by" in s):
+        for step in (s for s in each(known["does"]) if "by" in s):
             shared += 1
             assert step["by"] in roles.values() and step["by"] in setup["paging"]["escalation"]
             assert "finish" not in step or roles[step["finish"]] == step["by"]

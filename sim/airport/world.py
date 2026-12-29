@@ -63,6 +63,8 @@ class Airport(World):
     orders = {"navaid.transfer": "transfer", "power.transfer": "to_standby", "conveyor.start": "start", "feed.restart": "restart"}
     by_hand = {
         "hold_ramp": "hold_ramp",
+        "count_in": "count_in",
+        "try_standby": "try_standby",
         "resume": "resume",
         "tow": "tow",
         "inspect": "inspect",
@@ -89,6 +91,8 @@ class Airport(World):
             "storm": 0,  # minutes that are left of it
             "since": 9999,  # minutes since the last strike
             "stopped": False,  # nobody works on the ramp
+            "uncounted": False,  # nobody has said yet that everyone is in from the ramp
+            "untried": False,  # nobody has seen yet that the standby power would start
             "held": False,  # and somebody has said when they go out again
             "idle": 0,  # minutes that it could have been worked on and wasn't
             "fluid": 10000.0,
@@ -104,7 +108,8 @@ class Airport(World):
 
     def restore(self, kept: dict[str, Any]) -> None:
         super().restore(kept)
-        for name, empty in (("moves", []), ("used", {})):  # one that was kept before there were any
+        new = {"moves": [], "used": {}, "uncounted": False, "untried": False}
+        for name, empty in new.items():  # one that was kept before there were any
             self.state.setdefault(name, empty)
         for g in self.state["gates"].values():
             g.setdefault("came", self.at >= g["due"] - 60 * AT_GATE)
@@ -256,6 +261,7 @@ class Airport(World):
         )
         works = works and all(b["on"] and not b["jam"] and not b["dirty"] for b in s["bags"].values())
         works = works and not any(n["bad"] and not n["standby"] for n in s["navaids"].values())
+        works = works and not s["uncounted"] and not s["untried"]  # what the other teams do in a storm
         weather = not s["storm"] and not s["stopped"] and not s["short"] and s["fluid"] > LOW
         return bool(works and weather and all(self._behind(g) < 15 for g in s["gates"]))
 
@@ -302,6 +308,14 @@ class Airport(World):
         """Say when work on the ramp starts again: a quarter of an hour after the last strike. Until then nobody goes."""
         self.state["stopped"] = self.state["held"] = True
 
+    def count_in(self, thing: str) -> None:
+        """Count everyone in from the ramp, by the list of who was out there. No instrument says so."""
+        self.state["uncounted"] = False
+
+    def try_standby(self, thing: str) -> None:
+        """Run the standby feeders without a load, from indoors, before a strike takes a main one. Nor does one say this."""
+        self.state["untried"] = False
+
     def resume(self, thing: str) -> None:
         """Send them out again, when nobody said beforehand when that would be."""
         if self.state["since"] < ALL_CLEAR:
@@ -333,7 +347,7 @@ class Airport(World):
 
     # what goes wrong ------------------------------------------------------------------------------------------------------
     def storm(self, thing: str, minutes: int) -> None:
-        self.state |= {"storm": minutes, "since": 0, "stopped": True}
+        self.state |= {"storm": minutes, "since": 0, "stopped": True, "uncounted": True, "untried": True}
 
     def disabled_aircraft(self, thing: str) -> None:
         self.state["blocked"][thing.removeprefix("RWY-")] = 1
