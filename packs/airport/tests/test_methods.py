@@ -12,7 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from seer.methods import Method, Register
+from seer.methods import Method, Reading, Register, Result
 
 ZONE = "America/Chicago"
 SITE = Path(__file__).resolve().parents[3] / "sim" / "airport"
@@ -85,7 +85,8 @@ async def test_it_says_what_the_synthetic_airport_then_does(hour: int, storm: in
     canceled = w.state["canceled"]
     r = await run(
         "flight_recovery", timetable=timetable(), behind={g: said(now, w._behind(g)) for g in timetable()}, time_zone=ZONE,
-        stopped=True, ramp_closed=True, opens=(now + timedelta(minutes=storm - 30 + 15)).isoformat(), per_hour=7.5, turn_min=45,
+        now=now.isoformat(), stopped=True, ramp_closed=True,
+        opens=(now + timedelta(minutes=storm - 30 + 15)).isoformat(), per_hour=7.5, turn_min=45,
     )  # fmt: skip
     w.state["held"] = True  # somebody says when work starts again
     late_until = 0.0
@@ -102,7 +103,7 @@ async def test_it_says_what_the_synthetic_airport_then_does(hour: int, storm: in
 async def test_a_later_opening_gives_the_range() -> None:
     now = datetime(2026, 11, 3, 18, tzinfo=UTC)
     given: dict[str, Any] = {
-        "timetable": timetable(), "behind": {g: said(now, 0) for g in timetable()}, "time_zone": ZONE,
+        "timetable": timetable(), "behind": {g: said(now, 0) for g in timetable()}, "time_zone": ZONE, "now": now.isoformat(),
         "per_hour": 7.5, "turn_min": 45,
     }  # fmt: skip
     calm = await run("flight_recovery", **given, stopped=False)
@@ -112,6 +113,11 @@ async def test_a_later_opening_gives_the_range() -> None:
     assert (await run("flight_recovery", **given, stopped=True, opens="2026-11-03T17:00:00Z")).refused == "missing_input"
     few = await run("flight_recovery", **given | {"per_hour": 2}, stopped=True, opens="2026-11-03T19:00:00Z")
     assert few.refused == "not_applicable" or few.detail["canceled"] > 5
+    quiet = {g: said(now - timedelta(hours=6), 0) for g in timetable()}
+    still = await run("flight_recovery", **given | {"behind": quiet}, stopped=True, opens="2026-11-03T19:00:00Z")
+    assert still.value == r.value
+    stuck = given["behind"] | {"A1": said(now - timedelta(hours=1), 40)}
+    assert "feed may have stopped" in (await run("flight_recovery", **given | {"behind": stuck}, stopped=False)).says
     del given["behind"]["B4"]
     assert "B4" in (await run("flight_recovery", **given, stopped=False)).says
     with pytest.raises(ValueError, match="needs opens"):
@@ -151,3 +157,82 @@ async def test_a_delivery_is_no_use_of_fluid() -> None:
     assert (await run("fluid_lasts", level=tank(0.5, 8000, 1500), **given)).refused == "too_little_data"
     still = {"readings": [r | {"value": 8000.0} for r in tank(3, 8000, 0)["readings"]]}
     assert "No fluid is being used" in (await run("fluid_lasts", level=still, **given)).says
+
+
+# -- the weekly exercise's own upsets, answered from the readings that Sigint would give
+class Watched:
+    """The synthetic airport, with every reading it sends kept as the historian keeps it."""
+
+    def __init__(self, seed: str, at: datetime) -> None:
+        self.w, self.kept = airport(seed, at), dict[str, list[Reading]]()
+
+    def live(self, minutes: int) -> None:
+        for _ in range(minutes):
+            self.w.at += 60
+            self.w.step()
+            for tag, v in self.w.readings().items():
+                its = self.kept.setdefault(tag, [])
+                if not its or its[-1].value != float(v):  # Relay sends only changes
+                    its.append(Reading(at=self.now, value=float(v)))
+
+    @property
+    def now(self) -> datetime:
+        return datetime.fromtimestamp(self.w.at, UTC)
+
+    async def ask(self, method: str, **given: Any) -> Result:
+        async def history(tags: list[str], since: str) -> dict[str, list[Reading]]:
+            return {t: self.kept[t] for t in tags}
+
+        return await Register(history, more=ALL).run(method, given)
+
+
+@pytest.mark.parametrize("seed", range(6))
+async def test_the_weekly_storm(seed: int) -> None:
+    rng = random.Random(seed)
+    minutes = rng.randint(60, 150)
+    a = Watched(str(seed), datetime(2026, 11, 3, rng.randint(7, 15), tzinfo=ZoneInfo(ZONE)))
+    a.live(60)
+    rate = a.kept["FEED.rate"][-1].value
+    a.w.go_wrong("storm", "WX", minutes=minutes)
+    a.live(20)
+    a.w.hold_ramp("RAMP")
+    assert a.kept["FEED.rate"][-1].value == 0, "no runway is open"
+    said = await a.ask(
+        "flight_recovery", timetable=timetable(), behind={g: {"tag": f"{g}.behind", "since": "1D"} for g in timetable()},
+        now=a.now.isoformat(), time_zone=ZONE, stopped=True, ramp_closed=True,
+        opens=(a.now + timedelta(minutes=minutes - 20 + 15)).isoformat(),
+        per_hour=rate, turn_min=45,
+    )  # fmt: skip
+    a.live(14 * 60)
+    late = [r.at for g in timetable() for r in a.kept[f"{g}.behind"] if r.value >= 15]
+    then = a.now - timedelta(minutes=14 * 60)
+    assert said.refused is None and said.detail["canceled"] == a.w.state["canceled"]
+    assert said.value * 60 == pytest.approx((max(late) - then) / timedelta(minutes=1), abs=30), said.says
+
+
+@pytest.mark.parametrize("seed", range(6))
+async def test_the_weekly_shortage_of_fluid(seed: int) -> None:
+    async def asked(a: Watched) -> Result:
+        return await a.ask(
+            "fluid_lasts", level={"tag": "DEICE.level", "since": "1D"}, icing_since=began.isoformat(),
+            icing_until=(began + timedelta(hours=hours)).isoformat(), delivery_hours=1,
+        )  # fmt: skip
+
+    hours = random.Random(seed).randint(5, 8)
+    a = Watched(str(seed), datetime(2027, 1, 5, 10, tzinfo=ZoneInfo(ZONE)))
+    a.live(10)
+    began = a.now
+    a.w.go_wrong("fluid_runs_short", "DEICE", hours=hours)
+    a.live(70)
+    first = await asked(a)
+    empty = 10_000 / 2_400 * 60 - 70  # nobody orders, and it goes on
+    assert first.low * 60 - 5 <= empty <= first.high * 60 + 5 and first.flag in ("order_soon", "order_now")
+    while a.now < began + timedelta(hours=hours):  # somebody orders when it says to
+        a.live(15)
+        r = await asked(a)
+        assert a.w.state["fluid"] > 200, "it ran out"
+        if r.flag in ("order_now", "too_late") and not a.w.state["truck"]:
+            assert r.flag == "order_now"
+            a.w.order_fluid("DEICE")
+            a.live(1)
+            assert a.kept["DEICE.truck"][-1].value == 59

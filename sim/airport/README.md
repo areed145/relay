@@ -62,6 +62,18 @@ Two made-up sensors see them, and speak what real ones do, so the airport's Rela
 `register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The
 place is made up:** it is farmland on the coast of Texas, about 8 km northeast of Oyster Lake Park and across the bay from Palacios, and no airport is there.
 
+## What Seer can work out here
+
+The test setup has a Seer without a model, with the [airport pack](../../packs/airport/README.md). Anybody can ask it, and it reads the tags from Sigint:
+
+| Question | Method | Readings |
+|---|---|---|
+| When are flights back on time after a storm, and how many are canceled? | `flight_recovery` | Each gate's `behind`, and `FEED.rate`: the flights an hour that the open runways take, 0 while none is open |
+| Will the deicing fluid last? | `fluid_lasts` | `DEICE.level`, and `DEICE.truck`: the minutes until the truck on its way is here, 0 when none is |
+
+`packs/airport/tests` asks both during the exercise's own storms and shortages, and compares the answers with what the simulator then does. The timetable
+and the hour a delivery takes aren't in the register yet, so whoever asks has to give them ([#638](https://github.com/areed145/relay/issues/638)).
+
 ## What it can't show yet
 
 - **A flight isn't a thing of its own.** It lives inside the world, and only its gate is in Lattice. A work order at the oilfield needs the same

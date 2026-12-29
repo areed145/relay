@@ -7,17 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The roadmap says what runs at the lake as of December 28, 2026, and the gaps, projects and oilfield pages leave out what is fixed (#653, #441).
+- The synthetic airport has a Seer with the airport pack (#638), and two more readings: how many flights an hour the open runways take (`FEED.rate`), and
+  when the truck with deicing fluid comes (`DEICE.truck`). Send its register again with `tools/onboard.py`.
 - An airport pack, `packs/airport` (#638): after a storm or a closed runway, when flights are back on time and how many are canceled; and whether the deicing
   fluid lasts, and when to order more.
 - A homes pack, `packs/homes` (#637): with the heat off, how long until pipes are at risk; whether heating or cooling runs longer than it used to in the same
-  weather; and whether a garden zone needs water or the rain did it.
+  weather; and whether a garden zone needs water or the rain did it. They count an hour or a day without a reading as unchanged, since Home Assistant sends only changes.
 - An oil and gas pack, `packs/oil-and-gas` (#512, #514): seven calculations for Seer, those a shale gas field needs first. They are a gas well's decline, whether it lifts its
   water, choke wear, a compressor stage's efficiency, vibration, a pipe's wall and CO2 corrosion. The synthetic oilfield has it through `packs` in its
   `scenario.yaml`, and `.github/workflows/packs.yml` checks it beside Seer.
 - A house has a place on the map: the load from Home Assistant gives its record in Lattice the latitude and longitude that Home Assistant has, and a folder written with
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).
+- The roadmap says what runs at the lake as of December 28, 2026, and the gaps, projects and oilfield pages leave out what is fixed (#653, #441).
 - What is known about a thing: its words, and the kinds `agents.knowledge.drafted`, `.changed`, `.doubted` and `.declined` (#599).
 - A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
