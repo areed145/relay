@@ -91,7 +91,7 @@ def test_each_compose_file_names_only_what_runs_together_and_reaches_what_its_se
         if name != "relay" and mine.exists() and "host.docker.internal" in mine.read_text():
             assert service["extra_hosts"] == ["host.docker.internal:host-gateway"], name
         if name in ("nats", "relay"):  # the new file takes the place of the hub's own
-            theirs = {v.split(":")[1] for v in hub[name]["volumes"]}
+            theirs = {re.sub(r"\$\{.*?\}", "", v).split(":")[1] for v in hub[name]["volumes"]}
             assert {v.split(":")[1] for v in service["volumes"]} <= theirs
 
 
@@ -325,6 +325,7 @@ async def test_the_simulators_key_hears_and_forges_nothing_of_a_house(hub: tuple
         hear = ["_INBOX.>", "$JS.ACK.>", "$JS.API.>", "$JS.S.>", "$JS.FC.>", "ha.>", "ha.lake.*.*", "relay.dlq.>", ">"]
         say = ["_INBOX.x.y", "$JS.ACK.RELAY_HA.pager.1.1.1.1.0", "$JS.FC.RELAY_HA.pager.x", "ha.lake.door.opened"]
         say += ["$JS.API.STREAM.DELETE.RELAY_HA", "$JS.lake.API.STREAM.PURGE.RELAY_HA", "relay.dlq.lake.x", "rpc.lake.a.b.c"]
+        say += ["$JS.S.x", "$JS.S.hewie.S.x"]
         heard: list[str] = []
 
         async def on(m: Any) -> None:

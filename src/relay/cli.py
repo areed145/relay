@@ -19,8 +19,8 @@ from rich.text import Text
 from rich_argparse import RichHelpFormatter
 
 from . import __version__
-from .client import Relay, RelayError, shown
-from .config import Config, ConfigError, load_config, parse_duration
+from .client import Relay, RelayError, holds_links, shown
+from .config import Config, ConfigError, Role, load_config, parse_duration
 from .envelope import Envelope
 from .registry import Registry, ValidationFailed
 from .store import open_store
@@ -346,6 +346,10 @@ async def cmd_check(cfg: Config, a: argparse.Namespace) -> int:
                 f"[green]connected[/] to {shown([relay.nc.connected_url.netloc])[0] if relay.nc.connected_url else '?'}; "
                 f"JetStream domain {acct.domain or '(none)'}, {acct.streams} streams"
             )
+            v = relay.nc.connected_server_version
+            version = f"{v.major}.{v.minor}.{v.patch}"
+            if cfg.topology.role is Role.HUB and not holds_links(version):
+                out.print(f"[yellow]NATS {version} doesn't hold a site's link to its limits:[/] 2.14.10 and 2.15.3 do")
     except RelayError:  # it says which address, or why it can't
         raise
     except Exception as e:

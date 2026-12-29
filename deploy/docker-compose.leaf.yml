@@ -3,12 +3,12 @@
 #   docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d
 services:
   nats:
-    image: nats:2.12-alpine
+    image: nats:${NATS_TAG:-2.12-alpine}
     command: ["-c", "/etc/nats/leaf.conf"]
     env_file: leaf.env
     ports: ["4222:4222", "1883:1883"]
     volumes:
-      - ./nats/leaf.conf:/etc/nats/leaf.conf:ro
+      - ./nats/${LEAF_CONF:-leaf.conf}:/etc/nats/leaf.conf:ro   # leaf.sitekeys.conf: this house's own key
       - nats-data:/data
     restart: unless-stopped
   relay:

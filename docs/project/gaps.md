@@ -7,8 +7,12 @@ What Relay doesn't cover yet, and the questions still open. Gaps that span piece
 
 - **No version rules.** Nothing says which envelope and schema versions each piece accepts
   ([#14](https://github.com/areed145/relay/issues/14)).
-- **Passwords, not shared sign-in.** NATS accounts use passwords; credentials from the shared sign-in through NATS's
-  auth callout, and NKEY or JWT credentials, are planned ([#35](https://github.com/areed145/relay/issues/35)).
+- **Passwords, not shared sign-in.** Services sign in to NATS with passwords; credentials for people from the shared sign-in, through NATS's
+  auth callout, are planned ([#35](https://github.com/areed145/relay/issues/35)). Between sites, each link has
+  [a key of its own](../how-to/security.md#a-key-for-each-sites-link).
+- **A link with its own key doesn't carry `from_hub`,** so a site that uses one doesn't get what the hub decided about its alarms.
+- **A leaf doesn't check the hub it links to,** beyond its address. Sites that link to each other need that
+  ([#88](https://github.com/areed145/relay/issues/88)).
 - **The first replay on a new connection can come up short** ([#295](https://github.com/areed145/relay/issues/295)).
 - **A site going quiet is forgotten after 7 days,** though its case is kept for years ([#233](https://github.com/areed145/relay/issues/233)).
 - **One hub.** Sites can't reach each other when it is down ([#88](https://github.com/areed145/relay/issues/88)).

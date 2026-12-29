@@ -90,7 +90,9 @@ def _limits(r: Retention) -> dict[str, object]:
 
 
 def _source(name: str, site: str, local_site: str, filt: str | None) -> js_api.StreamSource:
-    external = None if site == local_site else js_api.ExternalStream(api=f"$JS.{js_domain(site)}.API")
+    """Another site's copies come in on subjects that are only for that site, so its link needs no more than those."""
+    domain = js_domain(site)
+    external = None if site == local_site else js_api.ExternalStream(api=f"$JS.{domain}.API", deliver=f"$JS.S.{domain}")
     return js_api.StreamSource(name=name, filter_subject=filt, external=external)
 
 

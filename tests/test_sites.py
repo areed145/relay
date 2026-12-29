@@ -219,7 +219,7 @@ async def _is(c: Any, want: str) -> bool:
 @pytest.fixture
 def limited(tmp_path: Path) -> Iterator[Pair]:
     """A hub that a leaf links in to as a user who may speak only for its own site."""
-    may = '{ publish: { allow: ["*.hewie.*.*", "relay.dlq.hewie.>", "$JSC.R.>", "$JS.S.>"] }'
+    may = '{ publish: { allow: ["*.hewie.*.*", "relay.dlq.hewie.>", "$JSC.R.>", "$JS.S.hewie.>"] }'
     may += ', subscribe: { allow: ["*.hewie.*.*", "$JS.hewie.API.>", "$JS.FC.SITE_HEWIE.>", "$JS.FC.DLQ_HEWIE.>"] } }'
     users = f"{{ user: relay, password: x }}, {{ user: link, password: y, permissions: {may} }}"
     yield from linked(tmp_path, f"no_auth_user: relay\naccounts {{ HOME {{ jetstream: enabled, users: [{users}] }} }}", "link:y@")
