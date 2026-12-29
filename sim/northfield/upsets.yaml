@@ -75,7 +75,7 @@ upsets:
     thing: [NCS-DH, SCS-DH]
     key:
       about: ["{thing}"]
-      within: 30m
+      within: 45m                    # it takes a quarter of an hour to get too wet
       who: field-operator
       first: The dehydrator
       commands: []
