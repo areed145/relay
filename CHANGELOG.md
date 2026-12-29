@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Each site's link to the hub can have a key of its own (#690), good for that site alone: it can't publish as another, or delete what the hub stores.
+  `deploy/nats/hub.sitekeys.conf` and `leaf.sitekeys.conf` are the settings, with a NATS account for each site's link, `deploy/nats/link_key.py` makes a key without showing it, and *Security* has the steps and the way
+  back. It needs NATS 2.14.10 or later. A house that doesn't change its env file runs as before. `relay check` at the hub says when NATS is too old.
 - What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
   oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
   can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.
@@ -289,6 +292,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with
+  the dead letters. It was only logged before. An answer to a request goes only to an inbox.
+  The hub copies each site on subjects of its own, `$JS.S.<site>`. Nothing is copied again. A hub updates Relay before it runs `deploy/sims/add.py` again, since the simulators' link
+  now has only those. The tests run on NATS 2.14.11.
 - The simulators' keys: each of the hub's pieces gets a file with the ones that its own settings name (`deploy/sims/lake/<piece>.env`), and the callers there say
   which sites they are for. Sigint takes a key of its own for a site's setup, and `lake/lattice.yaml` has clients for Lattice. An existing hub runs
   `keys.py --split` once Helm, Dispatch, Conn and Sigint are up to date: see *Run the simulators beside the homes* (#679).

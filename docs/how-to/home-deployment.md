@@ -22,7 +22,8 @@ Everything is in `deploy/`:
 
 | File | For |
 |---|---|
-| `nats/hub.conf`, `nats/leaf.conf` | The NATS servers: JetStream domains, MQTT, the leaf link, accounts and per-site permissions |
+| `nats/hub.sitekeys.conf`, `nats/leaf.sitekeys.conf` | The NATS servers: JetStream domains, MQTT, the leaf link, accounts and per-site permissions |
+| `nats/hub.conf`, `nats/leaf.conf` | The same for houses that still link in with one password ([Security](security.md#a-key-for-each-sites-link)) |
 | `relay.hub.yaml`, `relay.leaf.yaml` | Relay at each house |
 | `docker-compose.hub.yml`, `docker-compose.leaf.yml` | NATS and Relay together, at each house |
 | `hub.env.example`, `leaf.env.example` | The secrets each house needs |
@@ -32,10 +33,12 @@ Everything is in `deploy/`:
 
 ```bash
 cd deploy
-cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password
+cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password, and HEWIE_LINK_KEY
 docker compose -f docker-compose.hub.yml --env-file hub.env up -d
 docker compose -f docker-compose.hub.yml exec relay relay check
 ```
+
+`HEWIE_LINK_KEY` is the public half of the other house's key, and NATS doesn't start without it. [Make it there](security.md#a-key-for-each-sites-link) before the `up`.
 
 Start each password with a letter, as the `p` above does. NATS can take one that starts with a digit for a number, and then it
 doesn't start.
@@ -49,12 +52,11 @@ Pages go through Home Assistant's app at first. To get them without it, [turn on
 ## The leaf, at the other house
 
 The leaf needs two ports at the hub, 7422 (the leaf link) and 8095 (Lattice). If a Tailscale policy limits what this
-house may reach, let the leaf's machine, and no other, through to both first: the leaf's password lets it publish as any site,
-and Lattice's console has no sign-in at the lake unless `LATTICE_CONSOLE_SIGN_IN=true` is in its `lake.env`.
+house may reach, let the leaf's machine, and no other, through to both first, since Lattice's console has no sign-in at the lake unless `LATTICE_CONSOLE_SIGN_IN=true` is in its `lake.env`.
 
 ```bash
 cd deploy
-cp leaf.env.example leaf.env          # HUB_LEAF_URL uses LEAF_NATS_PASSWORD from hub.env
+cp leaf.env.example leaf.env          # and make its key: docs/how-to/security.md
 docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d
 ```
 

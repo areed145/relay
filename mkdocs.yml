@@ -160,6 +160,7 @@ nav:
           - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
           - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
           - "27. Proposed: events on NATS, requests over HTTP": explanation/decisions/0027-events-on-nats-requests-over-http.md
+          - 29. Each site links in with its own key, to its own account: explanation/decisions/0029-a-key-and-an-account-for-each-site.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

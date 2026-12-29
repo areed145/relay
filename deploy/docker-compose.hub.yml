@@ -3,12 +3,12 @@
 #   docker compose -f docker-compose.hub.yml --env-file hub.env up -d
 services:
   nats:
-    image: nats:2.12-alpine
+    image: nats:${NATS_TAG:-2.12-alpine}      # NATS_TAG and HUB_CONF in hub.env: a key for each site's link (docs/how-to/security.md)
     command: ["-c", "/etc/nats/hub.conf"]
     env_file: hub.env
     ports: ["4222:4222", "7422:7422", "1883:1883"]
     volumes:
-      - ./nats/hub.conf:/etc/nats/hub.conf:ro
+      - ./nats/${HUB_CONF:-hub.conf}:/etc/nats/hub.conf:ro
       - nats-data:/data
     restart: unless-stopped
   relay:
