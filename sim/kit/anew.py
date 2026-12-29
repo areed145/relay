@@ -4,12 +4,14 @@
     python sim/kit/anew.py sim/northfield --state /var/lib/relay --back oilfield --keep gasfield     # that one again
 
 Run it while the site's simulator is stopped. ``--keep`` copies every reading of the site to a bucket of its own in the same
-historian, called after the site and the name, where nothing expires. It counts both day by day, and only when none is
+historian, called after the site and the name, where nothing expires. It compares both day by day, and only when none is
 missing are the readings taken out of the live bucket, and the state moved to ``old/<name>`` in the state folder. The next
-start of the simulator then writes a new month. ``--back`` does the same to what is there now, and then brings the older one back.
+start of the simulator then writes a new month. ``--back`` brings the older one back, in place of whatever the live bucket has of
+the site, such as half a month that a simulator was stopped in.
 
-If it stops halfway, run it again: a reading that is copied twice is still one reading. Other sites' readings are only
-looked at, never changed. The historian has to be an InfluxDB 2, and its token one that may make a bucket.
+It goes a few hours of readings at a time, and waits when the historian holds too much in memory, so ten million readings take ten
+minutes or so, and three with the settings of deploy/sims. If it stops halfway, run it again: what is there already isn't copied again. Other sites' readings are only looked at, never changed. The historian has to be an
+InfluxDB 2, and its token one that may make a bucket.
 """
 
 from __future__ import annotations
@@ -20,17 +22,19 @@ import re
 import shutil
 import sys
 import time
-from collections.abc import Iterator
 from datetime import UTC, datetime
+from math import isclose
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from historian import Patience  # noqa: E402
 from simulate import settings  # noqa: E402
 
 DAY = 86400
+SLICE = DAY // 4  # copied at once
 OLDEST = 400  # days back that readings are looked for. The live bucket forgets sooner
 STATE = ("state.json", "scores", "report.md")  # what a simulator writes down
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -49,6 +53,7 @@ class Readings:
 
     def __init__(self, http: httpx.Client, org: str, site: str) -> None:
         self.http, self.org, self.site = http, org, site
+        self.patience = Patience(http)
 
     def _ask(self, method: str, path: str, **kw: Any) -> httpx.Response:
         r = self.http.request(method, f"/api/v2/{path}", **kw)
@@ -80,38 +85,60 @@ class Readings:
         orgs = self._ask("GET", "orgs", params={"org": self.org}).json()["orgs"]
         self._ask("POST", "buckets", json={"orgID": orgs[0]["id"], "name": bucket, "retentionRules": []})
 
+    def _one(self, text: str) -> float:
+        rows = [r for r in csv.DictReader(x for x in self._flux(text).splitlines() if x and not x.startswith("#"))]
+        return sum(float(r["_value"]) for r in rows if r.get("_value"))
+
     def count(self, bucket: str, start: float, stop: float) -> int:
-        said = self._flux(f"{self._part(bucket, start, stop)} |> count() |> group() |> sum()")
-        rows = [r for r in csv.DictReader(x for x in said.splitlines() if x and not x.startswith("#")) if r.get("_value")]
-        return sum(int(r["_value"]) for r in rows)
+        return int(self._one(f"{self._part(bucket, start, stop)} |> count() |> group() |> sum()"))
+
+    def adds_up(self, bucket: str, start: float, stop: float) -> float:
+        return self._one(f"{self._part(bucket, start, stop)} |> sum() |> group() |> sum()")
+
+    def same(self, one: str, other: str, start: float, stop: float) -> bool:
+        a, b = (self.adds_up(bucket, start, stop) for bucket in (one, other))
+        return isclose(a, b, rel_tol=1e-9, abs_tol=1e-6)
 
     def copy(self, source: str, to: str, start: float, stop: float) -> None:
-        self._flux(
-            f'{self._part(source, start, stop)} |> to(bucket: "{to}", org: "{self.org}") |> count() |> group() |> sum()'
-        )  # not all of it again
+        for n in range(int(start), int(stop), SLICE):
+            self.patience.wait()
+            part = self._part(source, n, min(n + SLICE, stop))
+            self._flux(f'{part} |> to(bucket: "{to}", org: "{self.org}") |> count() |> group() |> sum()')  # not all of it again
 
     def clear(self, bucket: str, start: float, stop: float) -> None:
         body = {"start": moment(start), "stop": moment(stop), "predicate": f'site="{self.site}"'}
         self._ask("POST", "delete", params={"org": self.org, "bucket": bucket}, json=body)
 
 
-def days(now: float) -> Iterator[tuple[float, float]]:
+def days(now: float) -> list[tuple[float, float]]:
     first = now - now % DAY - OLDEST * DAY
-    return ((first + n * DAY, first + (n + 1) * DAY) for n in range(OLDEST + 2))
+    return [(first + n * DAY, first + (n + 1) * DAY) for n in range(OLDEST + 2)]
 
 
-def bring(readings: Readings, source: str, to: str, now: float) -> int:
-    """Copy every reading, and make sure of it. Returns how many."""
+def bring(readings: Readings, source: str, to: str, now: float, instead: bool = False) -> int:
+    """Copy every reading, and make sure of it. Returns how many. The newest day goes first, so that nobody who reads meanwhile
+    takes the end of an older one for how things are. ``instead`` first takes away what ``to`` has of a day that differs."""
     total = 0
-    for start, stop in days(now):
-        if not (had := readings.count(source, start, stop)):
-            continue
-        readings.copy(source, to, start, stop)
-        got = readings.count(to, start, stop)
-        if got < had:
-            raise Trouble(f"{to} has {got:,} readings of {moment(start)[:10]}, and {source} has {had:,}. Nothing was taken away")
+    for start, stop in reversed(days(now)):
+        had, got = readings.count(source, start, stop), readings.count(to, start, stop)
+        if instead and got and (got != had or not readings.same(source, to, start, stop)):
+            readings.clear(to, start, stop)
+            got = 0
+        if had and (got < had or (got == had and not readings.same(source, to, start, stop))):
+            readings.copy(source, to, start, stop)
+            got = readings.count(to, start, stop)
+            if got < had or (got == had and not readings.same(source, to, start, stop)):
+                says = f"{to} has {got:,} readings of {moment(start)[:10]}, and {source} has {had:,}, or they aren't the same"
+                raise Trouble(f"{says}. Nothing was taken out of {source}")
         total += had
     return total
+
+
+def empty(readings: Readings, bucket: str, now: float) -> None:
+    """Take a site's readings out of a bucket, the oldest day first, for the same reason."""
+    for start, stop in days(now):
+        if readings.count(bucket, start, stop):
+            readings.clear(bucket, start, stop)
 
 
 def keep(readings: Readings, live: str, name: str, state: Path, now: float) -> int:
@@ -124,7 +151,7 @@ def keep(readings: Readings, live: str, name: str, state: Path, now: float) -> i
     if not readings.has(to):
         readings.make(to)
     n = bring(readings, live, to, now)
-    readings.clear(live, now - OLDEST * DAY, now + 2 * DAY)
+    empty(readings, live, now)
     aside.mkdir(parents=True)
     for part in (*STATE[1:], STATE[0]):  # state.json last: until it is gone, this can be run again
         if (state / part).exists():
@@ -139,7 +166,7 @@ def back(readings: Readings, live: str, name: str, state: Path, now: float) -> i
         raise Trouble(f"nothing was kept as {name}")
     if (state / "state.json").exists():
         raise Trouble(f"{state} has a state.json: keep that one first")
-    n = bring(readings, source, live, now)
+    n = bring(readings, source, live, now, instead=True)
     for part in (*STATE[1:], STATE[0]):
         if (aside / part).is_dir():
             shutil.copytree(aside / part, state / part, dirs_exist_ok=True)

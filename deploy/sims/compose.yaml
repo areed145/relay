@@ -33,6 +33,12 @@ services:
       DOCKER_INFLUXDB_INIT_ORG: home
       DOCKER_INFLUXDB_INIT_BUCKET: readings
       DOCKER_INFLUXDB_INIT_RETENTION: 120d
+      # What is written to a day goes to the disk once nothing was written to it for a minute, not ten. A month of history then
+      # takes minutes, since the simulator waits whenever too much of it is in memory.
+      INFLUXD_STORAGE_CACHE_SNAPSHOT_WRITE_COLD_DURATION: 1m
+      GOMEMLIMIT: 1000MiB       # it tidies up its memory sooner when it gets near this
+    mem_limit: 1536m            # so that it can't take what the other containers on a machine of 4 GB need
+    memswap_limit: 1536m
     volumes: [historian:/var/lib/influxdb2]
     network_mode: "${SIMS_NETWORK:-host}"
     restart: unless-stopped

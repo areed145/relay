@@ -55,7 +55,7 @@ from world import FIND, STEP, Reading, clock, load  # noqa: E402
 
 log = logging.getLogger("sim")
 LOOK = 5.0  # seconds between two looks at the phones and the clock
-BEHIND = 5 * STEP  # further behind than this, the world catches up through the historian
+BEHIND = 60 * STEP  # further behind than this, as after writing a month slowly, the world catches up once more
 TELLS = 5 * 60  # for the word of a mode that changed meanwhile to get from the site's Relay to every piece
 SETTLES = 15 * 60  # how long after all is well an upset is still watched
 
@@ -233,8 +233,11 @@ async def run(site: Site, scores: int | None) -> None:
     await site.system.start()
     if missed:
         await asyncio.sleep(TELLS)
-    await asyncio.to_thread(site.catch_up, time.time())
-    site.keep()
+    while True:
+        await asyncio.to_thread(site.catch_up, time.time())
+        site.keep()
+        if time.time() - site.world.at <= BEHIND:
+            break
     await site.system.tell(site.world.at, site.world.readings())
     ports, token = site.cfg["ports"], site.cfg.get("token") or ""
     if not token:
