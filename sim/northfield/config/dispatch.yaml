@@ -9,3 +9,4 @@ on_call:
 paging: {}
 lattice: {url: "http://127.0.0.1:8795", namespace: ops, timeout: 60}   # simulated seconds. The node's own project, which an exercise can't share
 helm: {url: "http://127.0.0.1:8802", token: "${DISPATCH_HELM_TOKEN}", timeout: 60}
+sigint: {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}", timeout: 600}   # to ask whether things are back

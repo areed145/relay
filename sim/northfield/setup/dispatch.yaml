@@ -71,6 +71,7 @@ triggers:
     group_by: data.root_entity
     window: 12h
     settle: 30m                     # a well goes low, and recovers, many minutes after its unit: it waits to see if it does (#542)
+    back_for: 15m                   # a case closes once the wells it took down have flowed this long, not when its alarm clears (#578)
     areas:                          # an alarm on a pumper's route is that pumper's, and the rest are the operator's
       hierarchy: routes
       roles:
