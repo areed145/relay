@@ -118,6 +118,8 @@ def _answered_by(case: dict[str, Any]) -> tuple[str | None, str | None]:
             return h["data"]["by"], h["data"]["decision"]
         if h["kind"].endswith("task.claimed") and not case.get("triage"):  # nobody has to accept it first
             return h["data"]["assignee"], "taken"
+        if h["kind"].endswith("task.completed") and not case.get("triage"):  # or takes it first, if they do it at once
+            return h["actor"], "done"
     return None, None
 
 
@@ -126,7 +128,7 @@ def _asked_next(case: dict[str, Any], who: str | None, holders: list[str]) -> bo
     go when somebody is late, and not when the first page went to the wrong person."""
     paged = []
     for h in case.get("history") or []:
-        if h["kind"].endswith(("case.triaged", "task.claimed")):
+        if h["kind"].endswith(("case.triaged", "task.claimed", "task.completed")):
             break
         if h["kind"].endswith("page.requested"):
             paged.append((set(h["data"].get("to") or []), h["data"].get("reason")))

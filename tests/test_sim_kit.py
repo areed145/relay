@@ -534,6 +534,19 @@ def test_a_case_that_nobody_has_to_accept_was_answered_by_whoever_took_it() -> N
     assert failed(u, s) == ["the right person"]
 
 
+def test_somebody_who_takes_over_a_late_step_and_does_it_at_once_answered_the_case() -> None:
+    """Dispatch has no claim to tell of then, only that the step ran late, whom it paged next, and who did it."""
+    u, s = overload(), went(overload())
+    s.cases[0]["history"] = [
+        rang(u, 2, "ana", "new"),
+        rang(u, 17, "ben", "overdue"),
+        {"kind": "work.task.completed", "actor": "ben", "data": {"step": "reach"}},
+    ]
+    [right] = [c for c in score.score(u, s, "toyfield") if c.name == "the right person"]
+    assert right.ok and "done by ben, paged next" in right.said
+
+
+
 def _late(u: Upset, s: score.Seen) -> None:
     s.cases[0]["opened"] = iso(u.at + 1800)
 
