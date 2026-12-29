@@ -110,7 +110,7 @@ the relay repo, which only the projects that name it are offered. It has seven m
 | One plan: jobs, bookings, shutdowns, projects, business plan | Dispatch | General | Missing | [#519](https://github.com/areed145/relay/issues/519) |
 | Crews, beds, seats, boats, critical path, clashes, outage windows | Dispatch | General | Missing | [#520](https://github.com/areed145/relay/issues/520) |
 | Whether a job is ready to go | Dispatch | General | Missing | [#521](https://github.com/areed145/relay/issues/521) |
-| Options side by side, and a changed plan after a breakdown | Seer and Dispatch | General | Decisions are recorded | [#525](https://github.com/areed145/relay/issues/525), [#79](https://github.com/areed145/relay/issues/79) |
+| Options side by side, and a changed plan after a breakdown | Seer and Dispatch | General | The options of a decision with what each costs; no plan to change yet | [#525](https://github.com/areed145/relay/issues/525), [#79](https://github.com/areed145/relay/issues/79) |
 | Field jobs on a phone, offline, with photos and readings | Conn and Dispatch | General | Conn opens on a phone, with a signal | [#523](https://github.com/areed145/relay/issues/523) |
 | Rounds, routines and maintenance plans | Dispatch | General | Missing | [#524](https://github.com/areed145/relay/issues/524) |
 | Messages and "report a problem" | Relay, Seer, Dispatch, Conn | General | Missing | [#526](https://github.com/areed145/relay/issues/526) |
