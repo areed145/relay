@@ -168,7 +168,7 @@ async def test_a_house_with_its_own_key_catches_up_after_a_link_drop(homes: Home
         await lake.stop()
 
 
-async def rogue(port: int, seed: str, *subjects: str, wait: float = 0) -> bytes:
+async def rogue(port: int, seed: str, *subjects: str, wait: float = 0, listen: bool = False) -> bytes:
     """What the hub tells a machine that has a site's key, but speaks the link's own protocol and doesn't hold itself to the
     limits as NATS would."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
@@ -179,6 +179,8 @@ async def rogue(port: int, seed: str, *subjects: str, wait: float = 0) -> bytes:
         who |= {"version": "2.14.11", "headers": True, "remote_account": "$G", "compression": "off"}
         writer.write(b"CONNECT " + json.dumps(who).encode() + b"\r\nPING\r\n")
         said = await asyncio.wait_for(reader.readuntil(b"PONG\r\n"), 10)
+        if listen:
+            writer.write(b"LS+ >\r\n")
         await asyncio.sleep(wait)
         for subject in subjects:
             writer.write(f"LMSG {subject} 0\r\n\r\n".encode())

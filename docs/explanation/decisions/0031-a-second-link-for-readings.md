@@ -14,7 +14,8 @@ at 10 Mbit/s, and more than a minute at 2 Mbit/s.
   behind the second one's queue. In the same test a new alert took 0.05 seconds at 10 Mbit/s, and 0.15 at 2.
 - **The hub's settings say which domains carry readings** (`topology.readings`), and it copies those on subjects of their own. Relay knows no domain by name.
 - **The second link has its own key and its own account at the hub**, as the first one does ([decision 29](0029-a-key-and-an-account-for-each-site.md)). NATS takes two links from one
-  server only when they are in different accounts. That account can send only those copies, and hears nothing.
+  server only when they are in different accounts. The hub lets that key send only those copies, and hear nothing: without that limit it would reach the house's own link, which
+  is in the same account.
 - **Nothing is copied again when a house changes to two links or back.** The hub goes on from the last message it has.
 
 ## Consequences

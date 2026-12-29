@@ -258,6 +258,41 @@ async def test_the_second_links_key_can_only_send_what_the_hub_copies(homes: Hom
         await house.close()
 
 
+async def test_the_second_links_key_can_not_reach_the_house_through_the_hub(homes: Homes) -> None:
+    """The hub passes on what one link in an account says to the others in it, and the house's own second link is one."""
+    main, readings = link_key.new(), link_key.new()
+    hub = homes.hub(HEWIE_LINK_KEY=link_key.public(main), HEWIE_READINGS_KEY=link_key.public(readings))
+    leaf = homes.hewie(main, readings)
+    lake = await Relay.from_config(cfg("lake", "hub", hub, **AS_RELAY, **READINGS)).connect()
+    hewie = await Relay.from_config(cfg("hewie", "leaf", leaf, **AS_RELAY, **LEAF)).connect()
+    try:
+        await apply(hewie.js, cfg("hewie", "leaf", leaf, **LEAF))
+        await linked(lake)
+        await apply(lake.js, cfg("lake", "hub", hub, **READINGS))
+        await store(hewie, range(5))
+        await has(lake, "RELAY_HA", 5)  # so the second link is up
+        heard: list[str] = []
+
+        async def on(m: Msg) -> None:
+            heard.append(m.subject)
+
+        await hewie.nc.subscribe("control.>", cb=on)
+        await asyncio.sleep(1)
+        listening = asyncio.create_task(rogue(homes.link, readings, wait=3, listen=True))
+        await asyncio.sleep(1)
+        await store(hewie, range(5, 10))
+        told = await listening
+        assert b"LMSG" not in told, told
+        for subject in ("control.hewie.command.sent", "$JS.hewie.API.STREAM.PURGE.SITE_HEWIE"):
+            await rogue(homes.link, readings, subject)
+        await asyncio.sleep(1)
+        assert not heard and await count(hewie, "SITE_HEWIE") == 10
+        await has(lake, "RELAY_HA", 10)
+    finally:
+        await hewie.close()
+        await lake.close()
+
+
 # -- the settings --------------------------------------------------------------------------------------------------
 def test_only_a_hub_copies_readings_apart_and_only_from_other_sites() -> None:
     server = Server("x", ROOT, 1)
