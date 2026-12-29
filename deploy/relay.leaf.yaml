@@ -25,6 +25,7 @@ topology:
     work: {max_age: 1825d}
     control: {max_age: 1825d}
     agents: {max_age: 1825d}
+    outlook: {max_age: 7d, max_bytes: 10MB}   # what a weather office says is coming
   site_buffer: {max_age: 14d}   # no size limit: it holds alerts too, and they wait here while the link is down
 space:                          # say so before this house's disk or store is full; the hub hears it and opens a case
   path: /var/lib/relay
@@ -55,6 +56,13 @@ bridges:
     from_hub: [conn]          # who chose those at the lake; the phone below is for when they don't get through
     people:
       adam: {homeassistant: "${HEWIE_PHONE:-mobile_app_adams_phone}"}   # notify.<service> in this house's Home Assistant
+  # Weather warnings, for Conn's next 12 hours. Off until leaf.env names the county, because whoever runs that server learns where the
+  # house is, and never by a point. docs/explanation/bridges.md, "Weather warnings"
+  - name: hewie-weather
+    type: nws
+    enabled: "${HEWIE_WEATHER:-false}"
+    url: "https://api.weather.gov/alerts/active?zone=${HEWIE_WEATHER_COUNTY:-}"
+
   - name: hewie-ha
     type: homeassistant
     url: ws://${HEWIE_HA_HOST:-homeassistant.local}:${HEWIE_HA_PORT:-8123}/api/websocket
