@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
+  the tap.
+- Words, kinds (`work.note.*`) and links for notes and reminders, for an alarm that is put off, and for a case that waits until everything is back (#578, #580).
+  The synthetic oilfield and airport wait (`back_for`), and the oilfield's alarm is on the pad's power again. A gate at the airport says how long it is behind.
+  Load Dispatch's kinds at the hub before its new release, and give the notify bridge a link for `note`.
 - The options of a decision can be compared by what each costs (#635): the words, the links between Dispatch, Seer and Conn, and a decision record. The synthetic
   airport's stuck aircraft and the synthetic oilfield's tripped compressor have estimates, and the airport has a Seer, with no model, that compares them.
 - The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.

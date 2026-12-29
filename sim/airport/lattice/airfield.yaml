@@ -19,6 +19,7 @@ kinds:
   tag:       {label: Reading}
 relations:
   part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
+  gate_of:      {label: Gate of, description: The concourse whose trouble holds it up, from: [gate], to: [concourse], impact: upstream}
   serves:       {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
   powered_by:   {label: Powered by, from: [concourse], to: [supply], impact: upstream}
   loaded_by:    {label: Loaded by, description: The line that brings its bags, from: [concourse], to: [bag_line], impact: upstream}

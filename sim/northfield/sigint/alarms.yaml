@@ -26,7 +26,7 @@ records:
     response: Find which unit or line is short of gas
     respond_within: 1h
   - id: nf-pad-power
-    match: {monitor: "limits:shut", asset: "nf-pad-*"}
+    match: {monitor: "limits:volts", asset: "nf-pad-*"}
     summary: "{name}: the pad lost its power and shut in"
     cause: A dip or an outage on the pad's line
     consequence: None of its wells makes anything until the pad is opened again

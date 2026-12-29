@@ -24,4 +24,4 @@ neighbors:
   sigint:   {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}"}
   seer:     {url: "http://127.0.0.1:8804"}
   helm:     {url: "http://127.0.0.1:8802", token: "${HELM_TOKEN}", sign_in: true}
-panels: [triage, health, sites, sources, state, work, cases, alerts, commands, answers]
+panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
