@@ -874,6 +874,7 @@ def test_a_pack_is_found_as_if_it_were_installed(tmp_path: Path) -> None:
     assert beside([], tmp_path) == ""
     for pack in (ROOT / "packs").iterdir():  # each can be found, and names only what it has
         *_, found = beside([pack.name], tmp_path).split(os.pathsep)
-        its = next(d for d in distributions(path=[found]) if d.name == f"ops-os-{pack.name}" or pack.name == "oil-and-gas")
+        named_so = "ops-os-oil-gas" if pack.name == "oil-and-gas" else f"ops-os-{pack.name}"
+        its = next(d for d in distributions(path=[found]) if d.name == named_so)
         modules = [pack / "src" / e.value.split(":")[0].replace(".", "/") for e in its.entry_points]
         assert modules and all(m.with_suffix(".py").is_file() for m in modules)
