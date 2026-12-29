@@ -23,7 +23,10 @@ rings the wrong person, the wrong thing gets done.
 
 ``{thing}`` is what the case is about. A step can name another with ``at``, or several. ``{finish: tow}`` completes the step
 ``tow`` of the case's process in Dispatch, and ``by: tow_crew`` leaves a step to whoever has that role: they do it once Dispatch
-has paged them about the case, and until then it waits.
+has paged them about the case and they have claimed it, and until then it waits.
+
+``{together: [[...], [...]]}`` is what several teams do at the same time, each list by one of them, as in the branches of a
+process. It is the last step, since what comes after the branches is another step of the case, which pages whoever has it.
 
 ``{clear: everyone}`` gets whoever the case says is there out, and says so for them. ``{heard: them}`` says that whoever missed a
 check-in was heard from. Somebody who is out at a place themselves (``out`` in ``upsets.yaml``) says that they are all right when
@@ -136,7 +139,13 @@ class Pieces:
 
 
 Job = dict[str, Any]
-STEPS = {"decide", "instead", "hand", "ask", "finish", "clear", "heard", "at", "by"}  # what a step in crew.yaml can say
+# what a step in crew.yaml can say
+STEPS = {"decide", "instead", "hand", "ask", "finish", "clear", "heard", "at", "by", "together"}
+
+
+def each(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every step, those of teams that work at the same time as well."""
+    return [x for s in steps for x in (each([y for team in s["together"] for y in team]) if "together" in s else [s])]
 
 
 class Crew:
@@ -145,7 +154,10 @@ class Crew:
     def __init__(self, raw: dict[str, Any], world: World, pieces: Pieces, seed: str) -> None:
         self.people: dict[str, dict[str, Any]] = raw["people"]
         self.knows: list[dict[str, Any]] = raw["knows"]
-        for step in (s for k in self.knows for s in [*k["does"], *(k.get("otherwise") or [])]):
+        for todo in (t for k in self.knows for t in (k["does"], k.get("otherwise") or [])):
+            if any("together" in s for s in todo[:-1]):
+                raise ValueError("crew.yaml: what teams do together comes last")
+        for step in (s for k in self.knows for s in [*k["does"], *each(k["does"]), *(k.get("otherwise") or [])]):
             if unknown := set(step) - STEPS:  # YAML reads ``on`` as true, for one
                 raise ValueError(f"crew.yaml: a step has {unknown}, and takes {', '.join(sorted(STEPS))}")
         self.habits: dict[str, Any] = raw["habits"]
@@ -372,12 +384,22 @@ class Crew:
 
     def _begin(self, who: str, ref: str, todo: list[dict[str, Any]], thing: str, now: float, **more: Any) -> None:
         if todo:
-            steps = [s | {"at": at} for s in todo for at in self._things(s.get("at", "{thing}"), thing)]
+            steps = self._placed(todo, thing)
             if more.get("again"):  # they go on from where the one before them got to
                 steps = [s for s in steps if self._names(s) not in self.through.get(ref, [])]
             if not steps:
                 return
             self.jobs.append({"do": "work", "who": who, "ref": ref, "steps": steps, "due": now + self._takes("works")} | more)
+
+    def _placed(self, todo: list[dict[str, Any]], thing: str) -> list[dict[str, Any]]:
+        """The steps, each with what it is done at."""
+        out = []
+        for s in todo:
+            if "together" in s:
+                out.append({"together": [self._placed(team, thing) for team in s["together"]], "at": thing})
+            else:
+                out += [s | {"at": at} for at in self._things(s.get("at", "{thing}"), thing)]
+        return out
 
     def _joined(self, case: dict[str, Any], who: str, now: float) -> None:
         """Somebody has the case, and one of its steps is for this one's role: their own step, or one that is late."""
@@ -387,6 +409,11 @@ class Crew:
             return
         if not any(t.get("escalated") for t in theirs):
             self.came[f"{ref}/{role}"] = who
+            for t in (t for t in theirs if t["state"] == "ready"):
+                self.pieces.act("claim_task", t["id"], who)
+                self._note(now, who, f"took '{t.get('title') or t['step']}'", case=ref)
+            return
+        if self._takes_over(who, ref, {t["step"] for t in theirs if t.get("escalated")}, now):
             return
         if any(j["do"] == "work" and j["ref"] == ref and j.get("again") == who for j in self.jobs):
             return  # they are at it already
@@ -400,6 +427,19 @@ class Crew:
         if means:
             self.jobs = [j for j in self.jobs if not (j["do"] == "work" and j["ref"] == ref)]
             self._begin(who, ref, todo, thing, now, again=who)
+
+    def _takes_over(self, who: str, ref: str, late: set[str], now: float) -> bool:
+        """One team's part of a case is late while others are at theirs: who was paged does that part alone."""
+        work = [j for j in self.jobs if j["do"] == "work" and j["ref"] == ref]
+        part = [j for j in work if any(s.get("finish") in late for s in j["steps"])]
+        if not part or len(part) == len(work) or any("together" in s for j in work for s in j["steps"]):
+            return False
+        self.jobs = [j for j in self.jobs if j not in part]
+        for j in part:
+            steps = [{k: v for k, v in s.items() if k != "by"} for s in j["steps"]]
+            self.jobs.append(j | {"who": who, "again": who, "steps": steps, "due": now + self._takes("works")})
+        self._note(now, who, f"took over: {', '.join(sorted(late))}", case=ref)
+        return True
 
     @staticmethod
     def _names(step: dict[str, Any]) -> str:
@@ -420,6 +460,10 @@ class Crew:
         if not self.made_up(who):
             return  # a real person goes on by themselves
         job = job | {"who": who}
+        if "together" in step:
+            for team in step["together"]:
+                self.jobs.append(job | {"steps": team, "due": now + self._takes("works")})
+            return
         if "decide" in step:
             tasks, made = case["tasks"], [d for d in case.get("decisions") or [] if d.get("decided")]
             task = next((t for t in tasks if t["state"] in ("ready", "claimed") and t.get("decision")), None)
@@ -532,4 +576,5 @@ class Crew:
             return
         self.pieces.act("accept_handover", job["ref"], job["who"])
         self.met = [m for m in self.met if m != f"{offer['by']}/leaving"]
+        self.came = {k: job["who"] if came == offer["by"] else came for k, came in self.came.items()}  # their steps are too
         self._note(now, job["who"], f"took over from {offer['by']}", handover=offer["id"])

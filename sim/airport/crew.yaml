@@ -18,7 +18,14 @@ knows:
   - says: hasn't checked in
     does: [{decide: Go and look}, {hand: find}, {heard: them}]
   - says: lightning
-    does: [{decide: Hold the ramp}, {clear: everyone}, {hand: hold_ramp}]
+    does:
+      - {decide: Hold the ramp}
+      - {clear: everyone}
+      - {hand: hold_ramp}
+      - together:
+          - [{finish: airlines}]
+          - [{hand: count_in, by: airport-tow}, {finish: count, by: airport-tow}]
+          - [{hand: try_standby, by: airport-techops}, {finish: standby, by: airport-techops}]
   - says: gone back to work
     does: [{decide: Send the ramp out again}, {hand: resume}]
   - says: stuck on the runway
