@@ -305,7 +305,7 @@ class Crew:
             tasks, made = case["tasks"], [d for d in case.get("decisions") or [] if d.get("decided")]
             task = next((t for t in tasks if t["state"] in ("ready", "claimed") and t.get("decision")), None)
             if task is None and job.get("again") and made:
-                if step["decide"] != made[-1]["decided"]:
+                if step["decide"] not in [d["decided"] for d in made]:
                     self.pieces.act("decide_case", job["ref"], who, decided=step["decide"], why="I looked at it again")
                     self._note(now, who, f"decided otherwise: {step['decide']}", case=job["ref"])
             elif task is None:

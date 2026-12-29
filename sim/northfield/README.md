@@ -29,6 +29,9 @@ flowchart LR
 
 A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
 
+When a compressor trips, the operator sees what each way back would cost: reset it and start it, send a mechanic first, or bring a rented unit. The estimates and the
+price of oil are made up, in `setup/dispatch.yaml`.
+
 Each Tuesday one well is worked on from 14:00 to 21:00 UTC, as planned. It makes nothing and has no pressure, and its mode says `workover`, so nobody
 is to hear of it. The control room sets the mode, so it is known even while the well's tower is down.
 

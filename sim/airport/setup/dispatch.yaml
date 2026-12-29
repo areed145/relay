@@ -70,7 +70,20 @@ processes:
         title: What do we do?
         sla: 30m
         escalate_to: airport-manager
-        decision: {options: [Tow it clear, Something else]}
+        decision:
+          options: [Tow it clear, Repair it where it stands, Something else]
+          worth: {unit: flights/h, value: 1500, money: $, every: 1h}     # what one flight that has to wait costs
+          estimates:                                                     # all made up, as the airport is
+            Tow it clear: {takes: 1h, at_least: 40m, at_most: 2h, costs: 3500, works: 1, needs: [The tow crew]}
+            Repair it where it stands: {takes: 45m, at_least: 30m, at_most: 2h, costs: 400, works: 0.4, otherwise: Tow it clear, needs: [A mechanic of the airline],
+              risk: People work beside a runway in use}
+          opens: {Tow it clear: tow, Repair it where it stands: repair, Something else: tow}
+      - name: repair
+        title: Does it move after the repair?
+        role: airport-techops
+        sla: 2h
+        escalate_to: airport-manager
+        decision: {options: ["It moves, so it leaves by itself", "It doesn't, so tow it"], opens: {"It moves, so it leaves by itself": inspect, "It doesn't, so tow it": tow}}
       - {name: tow, title: Tow the aircraft clear, role: airport-tow, sla: 45m, escalate_to: airport-manager}
       - {name: inspect, title: "Inspect the runway, and open it", role: airport-techops, sla: 30m, escalate_to: airport-manager}
 triggers:

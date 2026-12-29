@@ -1,0 +1,32 @@
+# 26. The site says what its options cost, and tested code compares them
+
+Accepted December 2026. Issue: [#635](https://github.com/areed145/relay/issues/635).
+
+## Context
+
+A step that asks for a decision lists its options, and the person had only their names. What to do about a tripped compressor turns on what a rented unit
+costs, how often a restart holds, and how much is lost each hour. Whoever gets the page at night has to know all of that by heart.
+
+## Decision
+
+- **The site writes the estimates down, on the step in Dispatch**: how long an option takes, at the least and at the most, what it costs, how often it works, and
+  which option it falls back on. The step also says what the loss is worth, and what such a case usually loses until the case's own alarms say.
+- **Seer adds them up, with a method** (`compare_options`, [decision 25](0025-seer-holds-the-methods.md)). No model takes part, and its inputs are
+  shown with the answer. Dispatch adds nothing up, and Conn does no math.
+- **It says which option costs least, and doesn't recommend it.** Money isn't everything: an option's risk is shown in words beside it. When two are within a
+  tenth of each other, it says that they are too close to call.
+- **The person decides, and the comparison is kept as evidence** on the decision, as it read at the time.
+- **An option can open a later step**, so the case follows what was decided. A command still goes through Helm and its approvals.
+
+## Consequences
+
+- An estimate is only as good as whoever wrote it. What a case really took is on the case, and nothing compares the two yet.
+- A step without estimates looks and works as it did.
+- Without Seer the estimates still show, with no totals.
+- An option that ends only part of the loss counts as ending all of it.
+
+## Alternatives
+
+- **A model that estimates the costs.** It would work without anyone writing numbers, and nobody could check them.
+- **Do the math in Dispatch.** It has all the inputs, but the next calculation would follow, and Seer holds those.
+- **Keep the estimates in Seer.** Then the options are in one piece and their costs in another, and they drift apart.
