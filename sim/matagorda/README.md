@@ -1,7 +1,8 @@
 # A synthetic offshore field
 
 An offshore field that isn't real, on the [simulation kit](../kit/README.md): small wellhead platforms, two satellites that gather what they make, a
-production platform and a gas platform joined by a bridge, a flare on a structure of its own, and two lines to shore. [Three projects, one Ops
+production platform and a gas platform joined by a bridge, a flare on a structure of its own, and two lines to shore. About once a week something goes wrong, a
+made-up crew of eight responds through Ops OS, and the response is scored. [Three projects, one Ops
 OS](../../docs/ops-os/projects.md#then-an-offshore-field) says what it is for.
 
 How its things are connected follows Ocant, the made-up offshore field in Fuzer that was once called Okan. Its names and numbers are its own.
@@ -37,14 +38,28 @@ there. The register says 185 to 233 ft of water, so that the platforms are of th
 
 ## What goes wrong
 
-| Upset | What follows by itself | What puts it right |
-|---|---|---|
-| A train's bearing wears | It shakes more and more, and trips itself. A third of the gas is flared, the header drops, and every well on gas lift makes less | Stop the train, change the bearing, start it |
-| A cooler fouls | The gas leaves it too warm, and its train takes less | Wash it, while the train runs |
-| Liquid carries over | The inlet separator fills within minutes, and all three trains trip | Free the drain, then start each train |
-| The methanol pump stops | The gas wells' flowline begins to block after half an hour and is shut two hours later | Get the pump going |
-| A satellite's shutdown valves close | Every platform behind it is shut in, those by way of a neighbor too | Open it |
-| The platform's oil meter drifts | Nothing: the line's pressure is steady, and no oil is lost | Prove the meter |
+| Upset | What follows by itself | Who should have it | What puts it right |
+|---|---|---|---|
+| A train's bearing wears | It shakes more and more, and trips itself. A third of the gas is flared, the header drops, and every well on gas lift makes less | Mechanic | Stop the train, change the bearing, start it |
+| A cooler fouls | The gas leaves it too warm, and its train takes less | Mechanic | Wash it, while the train runs |
+| Liquid carries over | The inlet separator fills within minutes, and all three trains trip | Operator | Free the drain, then start each train |
+| The methanol pump stops | The gas wells' flowline begins to block after half an hour and is shut two hours later | Operator | Get the pump going |
+| A satellite's shutdown valves close | Every platform behind it is shut in, those by way of a neighbor too | Operator | Open it |
+| The platform's oil meter drifts | Nothing: the line's pressure is steady, and no oil is lost | Operator | Decline the alarm, and prove the meter |
+| Something happens to a mechanic who is out at a platform | Nobody hears from them, and no instrument says so. They miss their check-in | Operator, never who is missing | Go and find them |
+
+A start, a stop or an opening goes through Helm. The platform's manager approves it, or the superintendent onshore. The rest is done by hand. A train that is stopped on
+purpose hasn't tripped, so its repair raises no alarm of its own.
+
+## Run it
+
+It needs what the kit's [toy site](../kit/README.md#live-through-a-month) needs.
+
+```sh
+P=sigint/.venv/bin/python
+$P relay/sim/kit/stand.py relay/sim/matagorda --weeks 7          # each upset once
+$P relay/sim/kit/stand.py relay/sim/matagorda --only 0 --keep    # one, and leave it running, to look at in Conn
+```
 
 ## Its size
 
@@ -53,3 +68,17 @@ python relay/sim/matagorda/grow.py --platforms 20 --to /srv/matagorda      # a c
 ```
 
 The first eight platforms stay as they are, whatever the size.
+
+## What it leaves out
+
+- **A headcount.** Who is out at a platform is known, and who has reached the muster point isn't ([#577](https://github.com/areed145/relay/issues/577)).
+- **Boats, helicopters and the weather for them** ([#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)). A made-up crew is wherever
+  its work is.
+- **A platform shutdown, and the start after it in order** ([#630](https://github.com/areed145/relay/issues/630)).
+- **A storm that is days away** ([#581](https://github.com/areed145/relay/issues/581)).
+- **A buyer who takes less, and valves that send oil or lift gas another way** ([#629](https://github.com/areed145/relay/issues/629)).
+- **Whether a command took effect.** Its policies have `confirm: false` until Helm finds a reading that is part of its target
+  ([helm#87](https://github.com/areed145/helm/issues/87)).
+
+`site.yaml` says that it is an exercise, so that its pages, cases and commands can't be taken for real. It isn't to be installed beside the homes before
+[the plan](../../docs/ops-os/projects.md) says so.

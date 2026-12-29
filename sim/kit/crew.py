@@ -144,6 +144,7 @@ class Crew:
         self.did: list[dict[str, Any]] = []
         self.met: list[str] = []  # cases, commands and handovers somebody already knows of
         self.came: dict[str, str] = {}  # who of each role was paged about a case and has come, as ``<case>/<role>``
+        self.through: dict[str, list[str]] = {}  # what was done about each case, by hand and by command
         self.out: list[dict[str, Any]] = []  # who is out at a place, with the id of what they said in Dispatch
         self.due_out: list[str] = []  # the roles that somebody was to go out for, and hasn't yet
         self.planned = -1  # the last upset that somebody went out for
@@ -151,11 +152,20 @@ class Crew:
         self.turns = 0
 
     def kept(self) -> dict[str, Any]:
-        who = {"jobs": self.jobs, "did": self.did, "met": self.met, "came": self.came, "out": self.out, "planned": self.planned}
+        who = {
+            "jobs": self.jobs,
+            "did": self.did,
+            "met": self.met,
+            "came": self.came,
+            "through": self.through,
+            "out": self.out,
+            "planned": self.planned,
+        }
         return who | {"due_out": self.due_out, "turns": self.turns, "seed": self.seed}
 
     def restore(self, kept: dict[str, Any]) -> None:
         self.seed, self.came = kept.get("seed", self.seed), kept.get("came", {})
+        self.through = kept.get("through", {})
         self.out, self.planned = kept.get("out", []), kept.get("planned", -1)
         self.due_out = kept.get("due_out", [])
         self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
@@ -353,6 +363,10 @@ class Crew:
     def _begin(self, who: str, ref: str, todo: list[dict[str, Any]], thing: str, now: float, **more: Any) -> None:
         if todo:
             steps = [s | {"at": at} for s in todo for at in self._things(s.get("at", "{thing}"), thing)]
+            if more.get("again"):  # they go on from where the one before them got to
+                steps = [s for s in steps if self._names(s) not in self.through.get(ref, [])]
+            if not steps:
+                return
             self.jobs.append({"do": "work", "who": who, "ref": ref, "steps": steps, "due": now + self._takes("works")} | more)
 
     def _joined(self, case: dict[str, Any], who: str, now: float) -> None:
@@ -376,6 +390,10 @@ class Crew:
         if means:
             self.jobs = [j for j in self.jobs if not (j["do"] == "work" and j["ref"] == ref)]
             self._begin(who, ref, todo, thing, now, again=who)
+
+    @staticmethod
+    def _names(step: dict[str, Any]) -> str:
+        return f"{step.get('hand') or step.get('ask')} {step['at']}"
 
     @staticmethod
     def _things(at: str | list[str], thing: str) -> list[str]:
@@ -424,6 +442,7 @@ class Crew:
         elif "hand" in step:
             try:
                 self.world.hand(step["hand"], step["at"])
+                self.through.setdefault(job["ref"], []).append(self._names(step))
                 self._note(now, who, f"did by hand: {step['hand']} at {step['at']}", case=job["ref"])
             except Refused as e:
                 self._note(now, who, f"couldn't {step['hand']} at {step['at']}: {e}", case=job["ref"], refused=True)
@@ -464,6 +483,7 @@ class Crew:
             self._again(job, now)
             return False
         if command["state"] == "succeeded":
+            self.through.setdefault(job["ref"], []).append(self._names(step))
             return True
         why = "; ".join(command.get("reasons") or []) or command["state"]
         self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)

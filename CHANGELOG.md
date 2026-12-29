@@ -26,6 +26,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
   A site gives it with `out` in `upsets.yaml`, and `clear` and `heard` in `crew.yaml`. The hub's Relay needs `links.visit`, so that a reminder opens Conn's page.
+- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
+  calls between machines need one address.
 - The words visit and check in, and the kinds `work.visit.started`, `.checked_in`, `.missed` and `.ended` (#577).
 - The synthetic airport has a Seer with the airport pack (#638), and two more readings: how many flights an hour the open runways take (`FEED.rate`), and
   when the truck with deicing fluid comes (`DEICE.truck`). Send its register again with `tools/onboard.py`.
@@ -282,8 +284,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
 - A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
   with `sim/kit/plot.py`.
-- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
-  calls between machines need one address.
+- The synthetic offshore field has alarms, processes, a made-up crew of eight and seven upsets, each with its answer key, and `sim.yml` lives through all of them each
+  week (#681). The score also knows who took over a late step and did it at once.
 
 ### Changed
 

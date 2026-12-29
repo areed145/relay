@@ -1,4 +1,9 @@
-# The offshore field, as tools/onboard.py sends it to each piece. What the other pieces get comes with areed145/relay#681.
+# The offshore field, as tools/onboard.py sends it to each piece.
 site: matagorda
 exercise: true
+taking_part: [tess, theo, wade, vera, hal, hope, june, jack]      # the made-up crew, whose phones are the simulator's
 lattice: {namespace: bay, ontology: lattice/bay.yaml, register: register}
+dispatch: setup/dispatch.yaml
+helm: setup/helm.yaml
+sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}   # never the homes' one
+seer: seer/lessons.yaml

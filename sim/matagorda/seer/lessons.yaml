@@ -1,0 +1,36 @@
+# What Seer knows about the offshore field before anything goes wrong, as its people would have written it down.
+lessons:
+  - key: bay-trip
+    title: Two trains can't do the work of three
+    body: >-
+      The three trains have 6 % to spare between them. With one down, a third of the gas has nowhere to go and is flared, and the header drops by about
+      150 psi within the half hour. Every well on gas lift then gets a third less, because the export line draws on the same header and nobody puts the
+      wells first. Those wells are not separate problems.
+    tags: [train, lift gas]
+    entities: [element=matagorda/MBG]
+  - key: bay-bearing
+    title: A bearing that wears shakes faster and faster
+    body: >-
+      From the alarm at 0.3 in/s to the trip at 0.6 takes about as long as it took to get to the alarm. Stop the train and change the bearing while that is still a
+      choice. The train can't be started on a worn one.
+    tags: [train, vibration]
+    entities: [element=matagorda/MBG-A, element=matagorda/MBG-B, element=matagorda/MBG-C]
+  - key: bay-liquid
+    title: The inlet separator trips all three trains at 90 %
+    body: >-
+      When its drain sticks it goes from the alarm to the trip in five to ten minutes. Free the drain first. No train starts until the level is below 70 %.
+    tags: [separator, train]
+    entities: [element=matagorda/MBG-V]
+  - key: bay-methanol
+    title: Half an hour without methanol, and the flowline begins to block
+    body: >-
+      The line is as cold as the sea, and wet gas at a thousand psi makes hydrates there. It takes another hour and a half to shut. Get the pump going in the first half hour
+      and nothing is lost. Never let the pressure off one end of a line that is blocked.
+    tags: [methanol, hydrates]
+    entities: [element=matagorda/WP-4-MP, element=matagorda/FL-4]
+  - key: bay-meters
+    title: Two oil meters that disagree are a leak until the line's pressure says otherwise
+    body: >-
+      Look at the export line's pressure first. A line that leaks loses pressure. If it is steady, the platform's meter has drifted: prove it.
+    tags: [meter, leak]
+    entities: [element=matagorda/MBP-OM, element=matagorda/XO]
