@@ -7,11 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 
-- A copy of a site's key can no longer listen to that site, send it a command, or delete what it stores (#717). The limits are in `deploy/nats/hub.sitekeys.conf`, so only the hub changes: with
-  `HUB_CONF` set, make NATS there again. *Security* says what a copied key can still do.
+- A copy of a site's key can no longer listen to that site, send it a command, or delete what it stores (#717). The limits are in `deploy/nats/hub.sitekeys.conf` and `hub.twolinks.conf`, so only the hub changes:
+  with `HUB_CONF` set, make NATS there again. *Security* says what a copied key can still do.
 
 ### Added
 
+- After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
+  its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
+  *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.
 - Weather warnings for the houses (#704): `LAKE_WEATHER` and `LAKE_WEATHER_COUNTY` in `hub.env`, `HEWIE_WEATHER` and `HEWIE_WEATHER_COUNTY` in `leaf.env`. Off by
   default. Both houses' settings have the domain `outlook`, so the hub makes one more stream (10 MB) when it is updated.
 - Three teams work a thunderstorm at the synthetic airport at the same time (#579): operations tell the airlines, the tow crew count everyone in, and tech ops try

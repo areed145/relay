@@ -116,6 +116,9 @@ class Topology(Model):
     site_buffer: Retention = Field(default_factory=lambda: Retention(max_age="14d"))
     # Dead letters, at a site and at the hub; without it they keep the site buffer's and the defaults' limits
     dead_letters: Retention | None = None
+    # A hub only: the domains that carry readings. A site can have a second link for the hub's copies of them, so that after
+    # an outage what happens now doesn't wait behind them
+    readings: list[str] = Field(default_factory=list)
     # A leaf only: what it also keeps from the hub, as ``<domain>.*.<kind>.<event>`` patterns
     from_hub: list[str] = Field(default_factory=list)
 
@@ -426,6 +429,11 @@ class Config(Model):
                 raise ValueError(f"topology.from_hub names domains not in topology.domains: {sorted(missing)}")
             if t.hub_site not in t.sites:
                 t.sites.append(t.hub_site)
+        if t.readings:
+            if t.role is Role.LEAF:
+                raise ValueError("topology.readings is for a hub, which copies every site's messages: a leaf has none to copy")
+            if missing := set(t.readings) - set(t.domains):
+                raise ValueError(f"topology.readings names domains not in topology.domains: {sorted(missing)}")
         if unknown := set(self.liveness.sites) - set(t.sites):
             raise ValueError(f"liveness.sites names sites not in topology.sites: {sorted(unknown)}")
         if unknown := set(self.modes) - set(t.sites):

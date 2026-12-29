@@ -161,6 +161,7 @@ nav:
           - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
           - 29. Each site links in with its own key, to its own account: explanation/decisions/0029-a-key-and-an-account-for-each-site.md
           - 30. Relay carries what is expected, and Conn puts it in order: explanation/decisions/0030-relay-carries-what-is-expected.md
+          - 31. Readings that catch up have a link of their own: explanation/decisions/0031-a-second-link-for-readings.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

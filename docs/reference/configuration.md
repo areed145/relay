@@ -22,6 +22,7 @@ topology:
     ha: {max_age: 30d, max_bytes: 3GB}   # past 3 GB its oldest messages go, however new
     sigint: {max_age: 1825d}     # five years
   defaults: {max_age: 7d}        # for domains without their own
+  readings: [ha]                 # copied apart from the rest, so that they never hold up an alert
   site_buffer: {max_age: 14d}    # how long a site can be cut off without losing anything
   dead_letters: {max_age: 14d, max_bytes: 250MB}   # without it: site_buffer at a site, defaults at the hub
 state:                           # last values and liveness (NATS KV), see Explanation > Last values
@@ -79,6 +80,7 @@ bridges:
 | `topology.domains` | none | The domains this deployment carries. A domain not listed has no stream, and durable publishes to it fail. |
 | `topology.hub_site` | this site at a hub | At a leaf, the hub's site. Needed with `from_hub`. |
 | `topology.from_hub` | none | A leaf only: `<domain>.*.<kind>.<event>` patterns to keep from the hub as well, such as `work.*.case.triaged`. See [Sites and streams](../explanation/topology.md#from-the-hub-down-to-a-leaf). |
+| `topology.readings` | none | A hub only: the domains that carry readings. The hub copies them on subjects of their own (`$JS.S.<site>.readings`), which a site can give [a second link](../how-to/security.md#a-second-link-for-readings). Without one it makes no difference. |
 | `registry.mode` | `strict` | Whether unregistered kinds are refused |
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |

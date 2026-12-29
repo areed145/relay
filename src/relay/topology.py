@@ -22,6 +22,10 @@ the chosen ones from every other site, so a consumer reads the same stream where
 
     RELAY_<DOMAIN>   at a leaf: sources its own SITE_<SITE>, and the hub's RELAY_<DOMAIN> filtered to the other sites
 
+After an outage a site's stored readings can be more than its link carries in minutes, and NATS puts nothing on a link ahead of
+what is already waiting for it. So the domains in ``topology.readings`` are copied on subjects of their own, which a site can
+give a link of their own.
+
 Site streams list their domains rather than capturing ``*.<site>.*.*``, which would overlap JetStream's own
 ``$JS.<domain>.API.*`` subjects. Every node of a deployment shares the same ``topology.domains``.
 
@@ -89,10 +93,12 @@ def _limits(r: Retention) -> dict[str, object]:
             "storage": js_api.StorageType.FILE, "duplicate_window": DUPLICATE_WINDOW}
 
 
-def _source(name: str, site: str, local_site: str, filt: str | None) -> js_api.StreamSource:
-    """Another site's copies come in on subjects that are only for that site, so its link needs no more than those."""
+def _source(name: str, site: str, local_site: str, filt: str | None, *, readings: bool = False) -> js_api.StreamSource:
+    """Another site's copies come in on subjects that are only for that site, so its link needs no more than those.
+    Its readings have their own among them, so a site can send those on a second link (``deploy/nats/leaf.twolinks.conf``)."""
     domain = js_domain(site)
-    external = None if site == local_site else js_api.ExternalStream(api=f"$JS.{domain}.API", deliver=f"$JS.S.{domain}")
+    deliver = f"$JS.S.{domain}.readings" if readings else f"$JS.S.{domain}"
+    external = None if site == local_site else js_api.ExternalStream(api=f"$JS.{domain}.API", deliver=deliver)
     return js_api.StreamSource(name=name, filter_subject=filt, external=external)
 
 
@@ -130,7 +136,7 @@ def plan(cfg: Config) -> list[Planned]:
     for domain in sorted(t.domains):
         out.append(Planned(domain_stream(domain), js_api.StreamConfig(
             name=domain_stream(domain), description=f"Relay: every {domain} message from every site",
-            sources=[_source(site_stream(s), s, site, f"{domain}.>") for s in t.sites],
+            sources=[_source(site_stream(s), s, site, f"{domain}.>", readings=domain in t.readings) for s in t.sites],
             **_limits(t.retention(domain)))))  # type: ignore[arg-type]
     out.append(Planned(dlq_stream(), js_api.StreamConfig(
         name=dlq_stream(), description="Relay: dead letters from every site",
