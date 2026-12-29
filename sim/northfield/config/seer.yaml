@@ -9,6 +9,7 @@ provider: {type: echo}
 lessons_per_answer: 5
 dispatch: {url: "http://127.0.0.1:8800", agent: seer, poll: 60s}
 lattice: {url: "http://127.0.0.1:8795", namespace: ops}
-methods:                       # which calculations each project is offered
-  field: {packages: [ops-os-oil-gas]}
+sigint: {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}"}     # a method reads its tags there
+methods:                       # which calculations each project is offered. The field's compressors have pistons, and vibration_zone isn't for those
+  field: {packages: [ops-os-oil-gas], without: [decline, vibration_zone]}
   ops: {without: [decline]}

@@ -30,7 +30,8 @@ flowchart LR
 
 - **A well makes less each year,** most of all in its first, on a hyperbolic decline. The plan for the day falls with it.
 - **A well says** its gas, water, tubing and casing pressure, temperature at the wellhead and choke, and a plunger how long it takes to rise. They come by radio
-  every ten minutes. A pad's test separator measures one of its wells a day.
+  every ten minutes. A pad's test separator measures one of its wells a day. The choke
+  is as far open as its own curve needs for the gas of the day.
 - **A compressor says** its pressures and temperatures on both sides, its vibration and its speed.
 - **What doesn't change by the minute** is in `register/details.csv`: a well's lift, first gas, tubing and choke curve, a line's pipe, a compressor's power.
 
@@ -105,6 +106,27 @@ Measured before it was a shale gas field, which has about half as many readings 
 
 On the stand's fast clock a field of 200 is too much at 60 or 30 times real time: Sigint can't take it in before the onboarding gives up. Use
 `--rate 10`, and `history: 10d` in the copy's `simulator.yaml`, since a month of history takes longer to write than the stand waits.
+
+## What Seer can work out here
+
+Its Seer has no model, and offers the [oil and gas pack](../../packs/oil-and-gas/README.md) to the project `field`. It reads the tags from Sigint, and whoever
+asks takes the other figures from the well or unit in Lattice (`register/details.csv`).
+
+| Question | Method | Readings, and what the register has |
+|---|---|---|
+| Does a well flow fast enough to lift its water? | `liquid_loading` | `<well>.gas`, `<well>.tubing_p`; `tubing_id`, `gas_gravity` |
+| Is its choke worn or blocked? | `choke_wear` | `<well>.gas`, `<well>.tubing_p`, its line's `.pressure`, `<well>.choke`; `choke_cv`, `choke_xt`, `gas_gravity` |
+| Did a compressor lose efficiency? | `compressor_stage` | `<unit>.suction_p`, `.discharge_p`, `.suction_t`, `.discharge_t`; `kind`, `heat_ratio` |
+| What will a well make in all? | `gas_decline` | `<well>.gas` for each day since its first gas |
+
+- **Give each tag with the site in front,** such as `northfield/GL-1.pressure`, as Sigint does in `GET /ops/readings`. Without it, only what an alarm watches is found.
+- **Several wells on gas lift are too slow** to lift their water by themselves, which is why they are on it. The answer doesn't count the lift gas.
+- **A decline can't be asked of the history,** which goes back a month at most, and the method needs 90 days
+  ([#674](https://github.com/areed145/relay/issues/674)). Somebody can paste the daily rates.
+- **`vibration_zone` isn't offered.** The compressors have pistons, and its standard isn't for those.
+
+`packs/oil-and-gas/tests/test_field.py` asks all four of the simulator: nothing sound is flagged, a worn choke and a leaking valve are, and a well's decline comes
+to what the simulator then lets it make.
 
 ## What it leaves out
 

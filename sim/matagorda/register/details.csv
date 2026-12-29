@@ -1,0 +1,209 @@
+element,detail,value,unit
+SHORE-OM,accuracy,0.25,%
+SHORE-GM,accuracy,0.5,%
+XO,outside_diameter,10.75,in
+XO,wall,0.5,in
+XO,grade,"""X60""",
+XO,mop,1800,psi
+XO,design_factor,0.72,
+XG,outside_diameter,12.75,in
+XG,wall,0.5,in
+XG,grade,"""X60""",
+XG,mop,1800,psi
+XG,design_factor,0.72,
+MBP,water_depth,210,ft
+MBP,beds,64,
+MBP-V,rated_oil,30000,bbl/d
+MBP-V,deck,"""production""",
+MBP-V,deck_height,62,ft
+MBP-P1,head_curve,"[[0, 2600], [200, 2560], [400, 2430], [600, 2200], [800, 1850], [900, 1620]]","gpm, ft"
+MBP-P1,best_flow,620,gpm
+MBP-P1,specific_gravity,0.85,
+MBP-P1,deck,"""production""",
+MBP-P1,deck_height,62,ft
+MBP-P2,head_curve,"[[0, 2600], [200, 2560], [400, 2430], [600, 2200], [800, 1850], [900, 1620]]","gpm, ft"
+MBP-P2,best_flow,620,gpm
+MBP-P2,specific_gravity,0.85,
+MBP-P2,deck,"""production""",
+MBP-P2,deck_height,62,ft
+MBP-OM,accuracy,0.25,%
+MBP-OM,deck,"""production""",
+MBP-OM,deck_height,62,ft
+MBP-WI,deck,"""cellar""",
+MBP-WI,deck_height,44,ft
+MBG,water_depth,210,ft
+MBG-V,trips_at,90,%
+MBG-V,deck,"""cellar""",
+MBG-V,deck_height,44,ft
+MBG-DH,deck,"""main""",
+MBG-DH,deck_height,80,ft
+MBG-A,power,7000,hp
+MBG-A,foundation,"""flexible""",
+MBG-A,trips_at,0.6,in/s
+MBG-A,deck,"""main""",
+MBG-A,deck_height,80,ft
+MBG-A1,kind,"""centrifugal""",
+MBG-A1,heat_ratio,1.27,
+MBG-A1C,cleaned,"""2026-10-05""",
+MBG-A2,kind,"""centrifugal""",
+MBG-A2,heat_ratio,1.27,
+MBG-A2C,cleaned,"""2026-10-05""",
+MBG-A3,kind,"""centrifugal""",
+MBG-A3,heat_ratio,1.27,
+MBG-A3C,cleaned,"""2026-10-05""",
+MBG-B,power,7000,hp
+MBG-B,foundation,"""flexible""",
+MBG-B,trips_at,0.6,in/s
+MBG-B,deck,"""main""",
+MBG-B,deck_height,80,ft
+MBG-B1,kind,"""centrifugal""",
+MBG-B1,heat_ratio,1.27,
+MBG-B1C,cleaned,"""2026-10-05""",
+MBG-B2,kind,"""centrifugal""",
+MBG-B2,heat_ratio,1.27,
+MBG-B2C,cleaned,"""2026-10-05""",
+MBG-B3,kind,"""centrifugal""",
+MBG-B3,heat_ratio,1.27,
+MBG-B3C,cleaned,"""2026-10-05""",
+MBG-C,power,7000,hp
+MBG-C,foundation,"""flexible""",
+MBG-C,trips_at,0.6,in/s
+MBG-C,deck,"""main""",
+MBG-C,deck_height,80,ft
+MBG-C1,kind,"""centrifugal""",
+MBG-C1,heat_ratio,1.27,
+MBG-C1C,cleaned,"""2026-10-05""",
+MBG-C2,kind,"""centrifugal""",
+MBG-C2,heat_ratio,1.27,
+MBG-C2C,cleaned,"""2026-10-05""",
+MBG-C3,kind,"""centrifugal""",
+MBG-C3,heat_ratio,1.27,
+MBG-C3C,cleaned,"""2026-10-05""",
+PL-1,outside_diameter,14.0,in
+PL-1,wall,0.5,in
+PL-1,grade,"""X60""",
+PL-1,mop,1800,psi
+PL-1,design_factor,0.72,
+SAT-1,water_depth,190,ft
+PL-2,outside_diameter,14.0,in
+PL-2,wall,0.5,in
+PL-2,grade,"""X60""",
+PL-2,mop,1800,psi
+PL-2,design_factor,0.72,
+SAT-2,water_depth,190,ft
+FL-1,outside_diameter,8.625,in
+FL-1,wall,0.5,in
+FL-1,grade,"""X52""",
+FL-1,mop,2200,psi
+FL-1,design_factor,0.72,
+WP-1,duty,"""gas lift""",
+WP-1,water_depth,185,ft
+M-101,duty,"""gas lift""",
+M-101,well_tests,"[[""2026-02-10"", 1165.9, 597.87, 840.6, 441.7], [""2026-05-12"", 1684.1, 730.34, 1026.9, 539.5], [""2026-08-18"", 2331.9, 813.14, 1143.3, 600.7], [""2026-11-10"", 2979.6, 803.94, 1130.4, 593.9]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-102,duty,"""gas lift""",
+M-102,well_tests,"[[""2026-02-10"", 1030.5, 613.16, 636.7, 348.0], [""2026-05-12"", 1488.6, 743.32, 771.8, 421.9], [""2026-08-18"", 2061.1, 824.68, 856.3, 468.1], [""2026-11-10"", 2633.6, 815.64, 846.9, 462.9]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-103,duty,"""gas lift""",
+M-103,well_tests,"[[""2026-02-10"", 1151.4, 441.57, 569.7, 249.3], [""2026-05-12"", 1663.1, 539.39, 695.9, 304.5], [""2026-08-18"", 2302.7, 600.53, 774.8, 339.0], [""2026-11-10"", 2942.3, 593.74, 766.1, 335.2]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-104,duty,"""gas lift""",
+M-104,well_tests,"[[""2026-02-10"", 765.8, 616.61, 345.5, 461.6], [""2026-05-12"", 1106.2, 734.99, 411.8, 550.3], [""2026-08-18"", 1531.6, 808.98, 453.3, 605.6], [""2026-11-10"", 1957.1, 800.76, 448.7, 599.5]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-105,duty,"""gas lift""",
+M-105,well_tests,"[[""2026-02-10"", 925.5, 577.79, 880.0, 398.9], [""2026-05-12"", 1336.9, 706.14, 1075.5, 487.5], [""2026-08-18"", 1851.1, 786.36, 1197.7, 542.9], [""2026-11-10"", 2365.3, 777.45, 1184.1, 536.7]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+FL-2,outside_diameter,8.625,in
+FL-2,wall,0.5,in
+FL-2,grade,"""X52""",
+FL-2,mop,2200,psi
+FL-2,design_factor,0.72,
+WP-2,duty,"""flowing""",
+WP-2,water_depth,206,ft
+M-201,duty,"""flowing""",
+M-202,duty,"""flowing""",
+M-203,duty,"""flowing""",
+M-204,duty,"""flowing""",
+M-205,duty,"""flowing""",
+FL-3,outside_diameter,8.625,in
+FL-3,wall,0.5,in
+FL-3,grade,"""X52""",
+FL-3,mop,2200,psi
+FL-3,design_factor,0.72,
+WP-3,duty,"""gas lift""",
+WP-3,water_depth,191,ft
+M-301,duty,"""gas lift""",
+M-301,well_tests,"[[""2026-02-10"", 960.8, 419.97, 295.1, 310.5], [""2026-05-12"", 1387.8, 493.98, 347.1, 365.2], [""2026-08-18"", 1921.6, 540.23, 379.6, 399.4], [""2026-11-10"", 2455.4, 535.09, 376.0, 395.6]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-302,duty,"""gas lift""",
+M-302,well_tests,"[[""2026-02-10"", 963.2, 521.31, 567.8, 285.5], [""2026-05-12"", 1391.4, 638.68, 695.6, 349.8], [""2026-08-18"", 1926.5, 712.04, 775.5, 390.0], [""2026-11-10"", 2461.6, 703.89, 766.6, 385.6]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-303,duty,"""gas lift""",
+M-303,well_tests,"[[""2026-02-10"", 1007.8, 544.2, 354.6, 349.4], [""2026-05-12"", 1455.8, 652.02, 424.8, 418.6], [""2026-08-18"", 2015.7, 719.42, 468.7, 461.9], [""2026-11-10"", 2575.6, 711.93, 463.8, 457.1]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-304,duty,"""gas lift""",
+M-304,well_tests,"[[""2026-02-10"", 789.3, 562.68, 340.0, 445.2], [""2026-05-12"", 1140.1, 680.1, 410.9, 538.2], [""2026-08-18"", 1578.6, 753.5, 455.2, 596.2], [""2026-11-10"", 2017.2, 745.34, 450.3, 589.8]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-305,duty,"""gas lift""",
+M-305,well_tests,"[[""2026-02-10"", 811.2, 416.31, 388.1, 330.7], [""2026-05-12"", 1171.8, 485.48, 452.5, 385.6], [""2026-08-18"", 1622.4, 528.71, 492.8, 420.0], [""2026-11-10"", 2073.1, 523.91, 488.3, 416.1]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+FL-4,outside_diameter,8.625,in
+FL-4,wall,0.5,in
+FL-4,grade,"""X52""",
+FL-4,mop,2200,psi
+FL-4,design_factor,0.72,
+WP-4,duty,"""gas""",
+WP-4,water_depth,199,ft
+M-401,duty,"""gas""",
+M-402,duty,"""gas""",
+M-403,duty,"""gas""",
+M-404,duty,"""gas""",
+M-405,duty,"""gas""",
+FL-5,outside_diameter,8.625,in
+FL-5,wall,0.5,in
+FL-5,grade,"""X52""",
+FL-5,mop,2200,psi
+FL-5,design_factor,0.72,
+WP-5,duty,"""gas lift""",
+WP-5,water_depth,211,ft
+M-501,duty,"""gas lift""",
+M-501,well_tests,"[[""2026-02-10"", 908.1, 470.25, 560.4, 341.2], [""2026-05-12"", 1311.7, 570.92, 680.4, 414.2], [""2026-08-18"", 1816.2, 633.85, 755.4, 459.9], [""2026-11-10"", 2320.7, 626.85, 747.1, 454.8]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-502,duty,"""gas lift""",
+M-502,well_tests,"[[""2026-02-10"", 980.3, 406.88, 470.1, 320.4], [""2026-05-12"", 1415.9, 488.68, 564.6, 384.8], [""2026-08-18"", 1960.5, 539.8, 623.7, 425.0], [""2026-11-10"", 2505.1, 534.12, 617.1, 420.6]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-503,duty,"""gas lift""",
+M-503,well_tests,"[[""2026-02-10"", 770.3, 650.2, 957.6, 417.8], [""2026-05-12"", 1112.6, 796.81, 1173.5, 512.1], [""2026-08-18"", 1540.5, 888.43, 1308.5, 570.9], [""2026-11-10"", 1968.5, 878.25, 1293.5, 564.4]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-504,duty,"""gas lift""",
+M-504,well_tests,"[[""2026-02-10"", 958.8, 500.82, 502.1, 285.3], [""2026-05-12"", 1384.9, 589.41, 590.9, 335.8], [""2026-08-18"", 1917.6, 644.79, 646.5, 367.3], [""2026-11-10"", 2450.2, 638.63, 640.3, 363.8]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-505,duty,"""gas lift""",
+M-505,well_tests,"[[""2026-02-10"", 1141.2, 409.35, 402.4, 240.8], [""2026-05-12"", 1648.4, 495.79, 487.4, 291.7], [""2026-08-18"", 2282.4, 549.81, 540.5, 323.4], [""2026-11-10"", 2916.4, 543.81, 534.6, 319.9]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+FL-6,outside_diameter,8.625,in
+FL-6,wall,0.5,in
+FL-6,grade,"""X52""",
+FL-6,mop,2200,psi
+FL-6,design_factor,0.72,
+WP-6,duty,"""gas lift""",
+WP-6,water_depth,193,ft
+M-601,duty,"""gas lift""",
+M-601,well_tests,"[[""2026-02-10"", 1108.8, 617.51, 702.5, 467.1], [""2026-05-12"", 1601.6, 737.62, 839.1, 558.0], [""2026-08-18"", 2217.6, 812.69, 924.5, 614.8], [""2026-11-10"", 2833.6, 804.35, 915.0, 608.5]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-602,duty,"""gas lift""",
+M-602,well_tests,"[[""2026-02-10"", 859.9, 483.21, 397.9, 374.5], [""2026-05-12"", 1242.0, 572.32, 471.3, 443.6], [""2026-08-18"", 1719.7, 628.02, 517.2, 486.8], [""2026-11-10"", 2197.4, 621.83, 512.1, 482.0]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-603,duty,"""gas lift""",
+M-603,well_tests,"[[""2026-02-10"", 812.0, 537.5, 828.3, 378.8], [""2026-05-12"", 1172.9, 639.12, 984.9, 450.5], [""2026-08-18"", 1624.1, 702.64, 1082.8, 495.2], [""2026-11-10"", 2075.2, 695.58, 1071.9, 490.3]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-604,duty,"""gas lift""",
+M-604,well_tests,"[[""2026-02-10"", 1066.2, 455.8, 642.7, 269.6], [""2026-05-12"", 1540.1, 554.66, 782.1, 328.1], [""2026-08-18"", 2132.4, 616.45, 869.3, 364.7], [""2026-11-10"", 2724.8, 609.58, 859.6, 360.6]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+M-605,duty,"""gas lift""",
+M-605,well_tests,"[[""2026-02-10"", 1054.1, 481.38, 989.3, 269.5], [""2026-05-12"", 1522.5, 568.19, 1167.7, 318.0], [""2026-08-18"", 2108.1, 622.44, 1279.2, 348.4], [""2026-11-10"", 2693.7, 616.42, 1266.8, 345.0]]","day, lift gas Mcf/d, oil bbl/d, water bbl/d, gas Mcf/d"
+FL-7,outside_diameter,8.625,in
+FL-7,wall,0.5,in
+FL-7,grade,"""X52""",
+FL-7,mop,2200,psi
+FL-7,design_factor,0.72,
+WP-7,duty,"""flowing""",
+WP-7,water_depth,194,ft
+M-701,duty,"""flowing""",
+M-702,duty,"""flowing""",
+M-703,duty,"""flowing""",
+M-704,duty,"""flowing""",
+M-705,duty,"""flowing""",
+FL-8,outside_diameter,8.625,in
+FL-8,wall,0.5,in
+FL-8,grade,"""X52""",
+FL-8,mop,2200,psi
+FL-8,design_factor,0.72,
+WP-8,duty,"""injection""",
+WP-8,water_depth,233,ft
+M-801,duty,"""injection""",
+M-802,duty,"""injection""",
+M-803,duty,"""injection""",
+M-804,duty,"""injection""",
+M-805,duty,"""injection""",

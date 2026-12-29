@@ -344,7 +344,7 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
 
 
 def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp_path: Path) -> None:
-    things = {e["element"]: e for e in grow.register(400)[0]}
+    things = {e["element"]: e for e in grow.register(400).things}
     grow.write(tmp_path, 400)
     at = {n: g["coordinates"] for n, g in register.places(tmp_path / "places.geojson").items()}
     assert things.keys() - at.keys() == {"NORTH", "SOUTH", "GAS"}  # these are not anywhere
