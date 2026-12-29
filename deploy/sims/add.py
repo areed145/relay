@@ -68,7 +68,7 @@ def link(conf: str) -> str:
     # Only what the hub needs to copy the sites' streams. Never _INBOX, $JS.ACK or the hub's own $JS.API: in there are the
     # answers, messages and acknowledgments of every house, and a link that has them can overhear, forge or lose one.
     subjects = [f"*.{s}.*.*" for s in SITES]
-    says = [*subjects, *(f"relay.dlq.{s}.>" for s in SITES), "$JSC.R.>", "$JS.S.>"]
+    says = [*subjects, *(f"relay.dlq.{s}.>" for s in SITES), *(f"$JS.S.{s}.>" for s in SITES), "$JSC.R.>"]
     flow = [f"$JS.FC.{stream}_{s.upper()}.>" for s in SITES for stream in ("SITE", "DLQ")]
     hears = [*subjects, *(f"$JS.{s}.API.>" for s in SITES), *flow]
 
@@ -85,7 +85,7 @@ def link(conf: str) -> str:
           publish: {{ allow: [{quoted(says)}] }}
           subscribe: {{ allow: [{quoted(hears)}] }}
         }} }}"""
-    out, n = re.subn(r"(HOME\s*\{[^{}]*?users:\s*\[)", lambda m: m[1] + users, out)
+    out, n = re.subn(r"(HOME\s*\{.*?users:\s*\[)", lambda m: m[1] + users, out, count=1, flags=re.S)
     if n != 1:
         raise Clash("NATS's file has no account HOME with users: add the user sims by hand")
     return out

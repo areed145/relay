@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ from relay import Envelope, Kind, Relay, Source
 from relay.client import _decode, holds_links
 from relay.config import Config
 from relay.service import RelayService
-from relay.topology import apply
+from relay.topology import apply, plan
 
 DEPLOY = ROOT / "deploy"
 sys.path.insert(0, str(DEPLOY / "nats"))
@@ -141,6 +141,13 @@ async def test_a_house_with_its_own_key_catches_up_after_a_link_drop(homes: Home
         # what a page from that house goes by: it asks the hub who chose to be reached how, and hears the answer
         assert (await hewie.relay.request("relay.reach.read", {"mark": None}, site="lake")).data["people"] == {}
 
+        async def answer(env: Envelope) -> dict[str, str]:
+            return {"asked by": env.source.site}
+
+        await hewie.relay.serve("work.copy.read", answer)  # and what the hub asks a piece in that house
+        await asyncio.sleep(1)
+        assert (await lake.relay.request("work.copy.read", {}, site="hewie")).data == {"asked by": "lake"}
+
         hub.stop()
         for n in range(1, 200):
             await hewie.relay.publish("ha.state.changed", {"n": n})
@@ -155,21 +162,25 @@ async def test_a_house_with_its_own_key_catches_up_after_a_link_drop(homes: Home
         await lake.stop()
 
 
-async def rogue(port: int, seed: str, subject: str) -> bytes:
-    """What the hub answers a machine that has a site's key, but speaks the link's own protocol and doesn't hold itself to the
+async def rogue(port: int, seed: str, *subjects: str, wait: float = 0) -> bytes:
+    """What the hub tells a machine that has a site's key, but speaks the link's own protocol and doesn't hold itself to the
     limits as NATS would."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     try:
         info = json.loads((await reader.readline()).split(b" ", 1)[1])
         signed = nkeys.from_seed(bytearray(seed.encode())).sign(info["nonce"].encode())
-        who = {"nkey": link_key.public(seed), "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(), "name": subject}
+        who = {"nkey": link_key.public(seed), "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(), "name": "rogue"}
         who |= {"version": "2.14.11", "headers": True, "remote_account": "$G", "compression": "off"}
         writer.write(b"CONNECT " + json.dumps(who).encode() + b"\r\nPING\r\n")
-        await asyncio.wait_for(reader.readuntil(b"PONG\r\n"), 10)
-        writer.write(f"LMSG {subject} 0\r\n\r\nPING\r\n".encode())
-        said = b""
-        while b"PONG" not in said and (more := await asyncio.wait_for(reader.read(4096), 10)):
+        said = await asyncio.wait_for(reader.readuntil(b"PONG\r\n"), 10)
+        await asyncio.sleep(wait)
+        for subject in subjects:
+            writer.write(f"LMSG {subject} 0\r\n\r\n".encode())
+        writer.write(b"PING\r\n")
+        while more := await asyncio.wait_for(reader.read(65536), 10):
             said += more
+            if b"PONG" in more:
+                break
         return said
     finally:
         writer.close()
@@ -188,20 +199,77 @@ async def test_a_houses_key_cannot_speak_as_the_lake_or_delete_what_the_hub_has(
         async def on(m: Msg) -> None:
             heard.append(m.subject)
 
-        for subject in ("ha.>", "relay.dlq.>", "control.>", "rpc.>", "_INBOX.x.>", "$MQTT.>"):
+        for subject in ("ha.>", "relay.dlq.>", "control.>", "rpc.>", "_INBOX.x.>", "$MQTT.>", "$JS.S.>"):
             await house.subscribe(subject, cb=on)
         await house.flush()
         say = ["ha.lake.door.opened", "ha.northfield.door.opened", "relay.dlq.lake.x", "control.lake.command.sent", "_INBOX.x.y"]
-        say += ["rpc.dispatch.lake.case.start", "$MQTT.msgs.a", "$JS.API.STREAM.DELETE.RELAY_HA"]
-        say += ["$JS.lake.API.STREAM.DELETE.RELAY_HA", "$JS.API.STREAM.PURGE.RELAY_HA", "$JS.ACK.RELAY_HA.x.1.1.1.1.0"]
-        for subject in say:
-            assert b"Permissions Violation" in await rogue(homes.link, seed, subject), subject
-        assert b"Violation" not in await rogue(homes.link, seed, "ha.hewie.door.opened")
-        await eventually(lambda: "ha.hewie.door.opened" in heard)
-        assert heard == ["ha.hewie.door.opened"]  # its own, and nothing else
+        say += [
+            "rpc.dispatch.lake.case.start",
+            "rpc.dispatch.hewie.case.start",
+            "$MQTT.msgs.a",
+            "$JS.S.x",
+            "$JS.S.northfield.S.x",
+        ]
+        say += ["$JS.API.STREAM.DELETE.RELAY_HA", "$JS.lake.API.STREAM.DELETE.RELAY_HA", "$JS.API.STREAM.PURGE.RELAY_HA"]
+        say += ["$JS.ACK.RELAY_HA.x.1.1.1.1.0"]
+        for subject in say:  # each on a link of its own, and then its own word, which shows that the one before it was read
+            await rogue(homes.link, seed, subject, "ha.hewie.door.opened")
+        await eventually(lambda: len(heard) >= len(say))
+        assert heard == ["ha.hewie.door.opened"] * len(say)  # its own, and nothing else
         assert (await js.stream_info("RELAY_HA")).state.messages == 1
     finally:
         await house.close()
+
+
+async def test_a_hub_that_copies_already_takes_the_new_subjects_without_copying_again(homes: Homes) -> None:
+    """Its streams were made before a site's copies had subjects of their own: Relay is updated first, and the keys come later."""
+    hub, leaf = homes.hub(HEWIE_LINK_KEY=link_key.public(link_key.new())), homes.northfield()
+    lake = await Relay.from_config(cfg("lake", "hub", hub, **AS_RELAY)).connect()
+    north = await Relay.from_config(cfg("northfield", "leaf", leaf)).connect()
+    try:
+        await apply(north.js, cfg("northfield", "leaf", leaf))
+        now = plan(cfg("lake", "hub", hub))
+        for p in now:
+            before = [replace(s, external=s.external and replace(s.external, deliver=None)) for s in p.config.sources or []]
+            await lake.js.add_stream(replace(p.config, sources=before or None))
+        for n in range(20):
+            await north.publish("ha.state.changed", {"n": n})
+        await apply(lake.js, cfg("lake", "hub", hub))
+        for n in range(20, 40):
+            await north.publish("ha.state.changed", {"n": n})
+        await reaches(lake, 40)
+        await asyncio.sleep(2)
+        assert sorted(e.data["n"] for e in await lake.replay("ha.>")) == list(range(40))
+    finally:
+        for r in (lake, north):
+            await r.close()
+
+
+async def test_a_houses_link_learns_nothing_of_what_the_hub_does_with_the_others(homes: Homes) -> None:
+    seed = link_key.new()
+    hub, leaf, field_ = homes.hub(HEWIE_LINK_KEY=link_key.public(seed)), homes.hewie(seed), homes.northfield()
+    lake = await Relay.from_config(cfg("lake", "hub", hub, **AS_RELAY)).connect()
+    hewie = await Relay.from_config(cfg("hewie", "leaf", leaf, **AS_RELAY)).connect()
+    north = await Relay.from_config(cfg("northfield", "leaf", field_)).connect()
+    try:
+        await apply(hewie.js, cfg("hewie", "leaf", leaf))
+        await apply(north.js, cfg("northfield", "leaf", field_))
+        await apply(lake.js, cfg("lake", "hub", hub))
+        for r in (lake, hewie, north):
+            await r.publish("ha.state.changed", {})
+        await reaches(lake, 3)
+        await hewie.close()
+        leaf.stop()
+        told = (await rogue(homes.link, seed, wait=1)).decode()
+        subjects = [x.split()[1] for x in told.splitlines() if x.startswith("LS+ ")]
+        copies = [x for x in subjects if x.startswith("$JS.S")]
+        assert copies and all(x.startswith("$JS.S.hewie.") for x in copies), copies
+        assert not [x for x in subjects if "northfield" in x or "harbor" in x or "NORTHFIELD" in x], subjects
+        own = ("$JS.", "$SYS.", "$LDS.", "_R_.", "relay.dlq.hewie.", "rpc.relay.lake.reach.read")
+        assert not [x for x in subjects if not x.startswith(own) and x.split(".")[1] != "hewie"], subjects
+    finally:
+        for r in (lake, north):
+            await r.close()
 
 
 async def test_one_sites_key_is_replaced_without_touching_another(homes: Homes) -> None:
@@ -315,6 +383,8 @@ async def test_an_answer_goes_to_an_inbox_and_nowhere_else(nats_server: Server) 
 def lines(name: str) -> list[str]:
     text = re.sub(r"\s*#.*", "", (DEPLOY / "nats" / name).read_text())
     text = re.sub(r"\s*authorization \{[^}]*\}", "", text)  # hub.conf's one password
+    text = re.sub(r"\n  HEWIE \{.*?\n  \}", "", text, flags=re.S)  # the other house's account, and what HOME shares with it
+    text = re.sub(r"\n    (?:ex|im)ports: \[.*?\n    \]", "", text, flags=re.S)
     text = re.sub(r"\s*\{ nkey: .*?\} \}|\s*\{ nkey: .*?\n        \} \}", "", text, flags=re.S)  # each link's user
     text = re.sub(r"\n\s*nkey: \S+", "", text)
     return [x.strip() for x in text.splitlines() if x.strip()]

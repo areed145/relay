@@ -31,6 +31,19 @@ Each site links in to the hub with a key of its own (an NKEY). The site keeps th
 hub has the public half, which is no secret, and checks it itself, so nothing else has to be running. Of the hub, the leaf knows only the address: at home, Tailscale
 vouches for the machine behind it.
 
+Each site's link is also in a NATS account of its own, which walls it off from everything else at the hub. This is all that crosses:
+
+| From the site to the hub | From the hub to the site |
+|---|---|
+| Messages and dead letters under the site's own name | That the hub is there (its heartbeat) |
+| Its stored messages, which the hub copies, also after the link was down | Who chose to be reached how, when the site asks |
+| Its pieces' answers to requests | Requests to the site's own pieces |
+
+Whatever else is sent over the link goes nowhere, whether as another site or to delete what the hub stores.
+
+NATS doesn't look at the name on a stored message that it copies. So Relay does: it takes a message only from the site that it names. In a consumer the others go to the
+dead letters, and elsewhere they are left out and logged. A program that reads the hub's streams without Relay's client has to check that itself, by `Nats-Stream-Source`.
+
 The hub needs NATS 2.14.10 or later, or 2.15.3 of the 2.15 versions. An older one leaves some of the limits to the machine at the other end. `relay check` at the hub says
 when NATS is too old. The site's own can be older.
 
@@ -42,8 +55,15 @@ when NATS is too old. The site's own can be older.
 | The hub's address | | `HUB_LEAF_URL=nats-leaf://<hub>:7422`, with no password in it |
 
 Without these lines NATS runs as it did before, on `hub.conf` and `leaf.conf`: every site has the same password, `LEAF_NATS_PASSWORD`, and whoever has it can publish as any
-site. To change to keys, first update Relay at the site: an older one
-doesn't hear over such a link that the hub is there. Then:
+site. To change to keys, first update Relay, at the site and then at the hub. An older one at the site doesn't hear over such a link that the hub is there, and an older one at the
+hub copies nothing over it. At each:
+
+```bash
+git pull
+docker compose -f docker-compose.leaf.yml --env-file leaf.env up -d --no-deps --build relay    # at the hub: docker-compose.hub.yml and hub.env
+```
+
+Then:
 
 1. At the site, make the key. It goes into `leaf.env`, and only the public half is shown. Nothing changes yet:
 
@@ -71,10 +91,11 @@ the newer one stored.
 **Replace a key** that may be known: step 1 with `--replace` at the end, its answer in `HEWIE_LINK_KEY`, and both `up` commands. **Revoke one** by putting a new key's
 public half there and giving its secret half to nobody. Either way, no other site's key changes.
 
-**Add a site:** copy Hewie's user in `nats/hub.sitekeys.conf`, with the new site's name in place of `hewie` and `HEWIE`, and a key of its own.
+**Add a site:** in `nats/hub.sitekeys.conf`, copy the account `HEWIE`, and what `HOME` exports to it and imports from it, with the new site's name in place of `hewie` and
+`HEWIE`, and a key of its own.
 
 What the limits leave out: a leaf's `topology.from_hub` (decisions made at the hub, copied to the site) doesn't cross a link with a key, because asking for that copy would
-take more than speaking for itself. The simulators' machine links in with a password, and the same limits for its two sites
+take more than speaking for itself. The simulators' machine links in to the houses' account with a password, and may speak only for its two sites
 ([Run the simulators](run-the-simulators.md)).
 
 ## Tokens

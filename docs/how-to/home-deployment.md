@@ -33,12 +33,12 @@ Everything is in `deploy/`:
 
 ```bash
 cd deploy
-cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password
+cp hub.env.example hub.env            # fill in: echo "p$(openssl rand -hex 24)" for each password, and HEWIE_LINK_KEY
 docker compose -f docker-compose.hub.yml --env-file hub.env up -d
 docker compose -f docker-compose.hub.yml exec relay relay check
 ```
 
-NATS needs the public half of the other house's key first, in `HEWIE_LINK_KEY`: [make it there](security.md#a-key-for-each-sites-link).
+`HEWIE_LINK_KEY` is the public half of the other house's key, and NATS doesn't start without it. [Make it there](security.md#a-key-for-each-sites-link) before the `up`.
 
 Start each password with a letter, as the `p` above does. NATS can take one that starts with a digit for a number, and then it
 doesn't start.

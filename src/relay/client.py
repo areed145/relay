@@ -126,7 +126,6 @@ class Relay:
             }.items()
             if v
         }
-        opts["inbox_prefix"] = f"_INBOX.{cfg.site}"  # so a site's link can be let hear the answers to that site alone
         return cls(service or cfg.service, cfg.site, servers=cfg.nats.servers, registry=registry, connect_options=opts)
 
     # -- connection ------------------------------------------------------------------------------------------
@@ -609,7 +608,7 @@ class Relay:
         async def cb(msg: Msg) -> None:
             env = _decode(msg)
             # Whoever asks picks where the answer goes, and this node may publish anywhere.
-            if not msg.reply.startswith("_INBOX."):
+            if not msg.reply.startswith(("_INBOX.", "_R_.")):  # _R_: from another account, whose own inbox NATS keeps
                 return
             if env is None:
                 await self.nc.publish(msg.reply, b"", headers={"Relay-Error": "not a Relay envelope"})

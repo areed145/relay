@@ -63,7 +63,7 @@ The leaf then keeps that domain's stream too, under the same name as at the hub:
 needs no setting of its own. While the link is down the leaf's own messages still arrive in it, and the hub's follow
 when the link returns. Everything else stays at the hub.
 
-It takes a link without limits. One with [a key of its own](../how-to/security.md#a-key-for-each-sites-link) doesn't bring the hub's messages: the leaf's own still
+This takes a link without limits. One with [a key of its own](../how-to/security.md#a-key-for-each-sites-link) doesn't bring the hub's messages: the leaf's own still
 arrive in that stream.
 
 ## Live traffic
