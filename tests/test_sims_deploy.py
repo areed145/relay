@@ -103,9 +103,9 @@ def test_every_one_of_the_crews_can_come_in_and_be_reached() -> None:
     way = {"northfield": "field", "harbor": "air"}
     assert pager["people"] == {w: [{way[site]: phones[w]}] for w, site in crews.items()}
     token = {who: f"${{CREW_{who.upper()}}}" for who in crews}
-    conn, helm = (read(SIMS / "lake" / f"{p}.yaml")["http"]["callers"] for p in ("conn", "helm"))
-    assert {c["name"]: c["token"] for c in conn} == token
-    assert {c["name"]: c["token"] for c in helm if ":" not in c["name"]} == token
+    for piece in ("conn", "helm", "dispatch"):  # each of the three asks who it is, and keeps them to their own site
+        callers = [c for c in read(SIMS / "lake" / f"{piece}.yaml")["http"]["callers"] if ":" not in c["name"]]
+        assert {c["name"]: (c["token"], c["exercises"]) for c in callers} == {w: (token[w], [crews[w]]) for w in crews}, piece
     for folder in SITES.values():
         assert read(ROOT / "sim" / folder / "simulator.yaml")["people"].items() <= token.items()
 
@@ -125,7 +125,83 @@ def test_every_key_a_file_asks_for_is_made_and_the_simulators_get_none_that_chan
     for piece, name in (("dispatch", "SIMS_DISPATCH_TOKEN"), ("helm", "SIMS_HELM_TOKEN")):
         [may] = [c["may"] for c in read(SIMS / "lake" / f"{piece}.yaml")["http"]["callers"] if c["token"] == f"${{{name}}}"]
         assert may == [] and lake[name] in sims.values()
-    assert not {lake[n] for n in keys.ONBOARD} & set(sims.values())
+    assert not {lake[n] for n in (*keys.ONBOARD, *keys.HUB)} & set(sims.values())
+    clients = read(SIMS / "lake" / "lattice.yaml")["auth"]["clients"]
+    assert clients["simulators"]["access"] == "read" and sims["LATTICE_TOKEN"] == lake["SIMS_LATTICE_TOKEN"]
+    assert {ns for c in clients.values() for ns in c["namespaces"]} == {"field", "airfield"}
+
+
+def test_whoever_the_simulators_add_is_for_their_sites_only() -> None:
+    for piece in ("dispatch", "helm", "sigint"):
+        more = read(SIMS / "lake" / f"{piece}.yaml")
+        callers = {c["name"]: c for c in (more.get("http") or more)["callers"]}
+        assert (callers["service:onboard"]["may"], callers["service:onboard"]["exercises"]) == (["setup"], list(SITES)), piece
+        for name in callers.keys() - {"service:dispatch"}:  # a piece of the hub's own, which only reads
+            assert callers[name]["exercises"] and set(callers[name]["exercises"]) <= set(SITES), name
+    assert callers["service:dispatch"]["may"] == []
+
+
+def test_each_piece_gets_the_keys_its_settings_name_and_no_other() -> None:
+    _, lake = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
+    env = keys.apart(lake)
+    services = {k: v for f in ("relay", "pieces") for k, v in read(SIMS / "lake" / f"compose.{f}.yaml")["services"].items()}
+    for name, service in services.items():
+        assert service["env_file"] == [f"${{RELAY_REPO}}/deploy/sims/lake/{name}.env"]
+    crews = {k for k in lake if k.startswith("CREW_")}
+    assert {p: set(v) - crews for p, v in env.items()} == {
+        "nats": {"SIMS_NATS_PASSWORD"},
+        "relay": {"SIMS_URL"},
+        "sigint": {"SIMS_URL", "SIMS_INFLUX_TOKEN", "ONBOARD_SIGINT_TOKEN", "DISPATCH_SIGINT_TOKEN"},
+        "helm": {"SIMS_URL", "SIM_TOKEN", "ONBOARD_HELM_TOKEN", "SIMS_HELM_TOKEN", "SIMS_LATTICE_TOKEN"},
+        "dispatch": {"ONBOARD_DISPATCH_TOKEN", "SIMS_DISPATCH_TOKEN", "DISPATCH_SIGINT_TOKEN"},
+        "conn": set(),
+        "lattice": {"ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN"},
+        "onboard": set(keys.ONBOARD),
+    }
+    assert {p for p, v in env.items() if crews <= set(v)} == {"helm", "dispatch", "conn"}
+    assert not any(crews & set(v) for p, v in env.items() if p not in ("helm", "dispatch", "conn"))
+
+
+def held(lake: Path) -> dict[str, dict[str, str]]:
+    files = [f for f in lake.glob("*.env") if f.stem != "sims"]
+    return {f.stem: dict(x.split("=", 1) for x in f.read_text().splitlines()) for f in files}
+
+
+def test_a_hub_from_before_keeps_its_keys(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lake = tmp_path / "lake"
+    lake.mkdir()
+    for f in (SIMS / "lake").glob("*.yaml"):
+        (lake / f.name).write_text(f.read_text())
+    monkeypatch.setattr(keys, "HERE", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["keys.py", "--split"])
+    assert keys.main() == 1  # nothing to split
+    _, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
+    new = {"ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN", "DISPATCH_SIGINT_TOKEN"}
+    (lake / "sims.env").write_text("# ours\n" + "".join(f"{k}={v}\n" for k, v in had.items() if k not in new))
+    before = (lake / "sims.env").read_text()
+    capsys.readouterr()
+    assert keys.main() == 0
+    out = capsys.readouterr().out
+    got = held(lake)
+    assert {k: v for d in got.values() for k, v in d.items() if k not in new} == {k: v for k, v in had.items() if k not in new}
+    assert got["sigint"]["DISPATCH_SIGINT_TOKEN"] == got["dispatch"]["DISPATCH_SIGINT_TOKEN"]
+    assert not [v for d in got.values() for k, v in d.items() if v in out and k != "SIMS_URL"], "a key was shown"
+    assert all(f.stat().st_mode & 0o77 == 0 for f in lake.glob("*.env") if f.stem != "sims")
+    assert (lake / "sims.env").read_text() == before
+    assert keys.main() == 1  # a second time it replaces nothing
+    assert held(lake) == got
+
+
+def test_sigints_callers_go_beside_the_hubs_own_or_in_a_file_of_their_own(tmp_path: Path) -> None:
+    theirs = tmp_path / "access.yaml"
+    theirs.write_text("callers: [{name: 'agent:seer', token: '${SEER}', may: []}]\n")
+    for given, names in ((f"sigint={theirs}", ["agent:seer"]), ("sigint=", [])):
+        cmd = [sys.executable, str(SIMS / "add.py"), "--to", str(tmp_path / "out"), given]
+        subprocess.run(cmd, check=True, capture_output=True)
+        got = [c["name"] for c in read(tmp_path / "out" / "sigint.yaml")["callers"]]
+        assert got == [*names, "service:onboard", "service:dispatch"]
 
 
 def small_relay(folder: str, monkeypatch: pytest.MonkeyPatch) -> Config:
