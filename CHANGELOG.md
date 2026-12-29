@@ -359,6 +359,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `sim/kit/anew.py --back` over a month that was only half written brings back the readings at midnight too (#711). It lost them and said that all were back. It
+  now compares every day again once all are in.
 - A synthetic site's first month, and `sim/kit/anew.py`, no longer run a small historian out of memory (#699). InfluxDB keeps what is written to each day in memory
   for ten minutes, so a month at once was all in memory at once. The month now goes in newest day first, no faster than there is room for, and a site is
   kept, taken away and brought back in small pieces that can be run again. `--back` also clears what a half-written month left. The simulators' historian writes

@@ -43,7 +43,7 @@ class Influx:
         if path == "/api/v2/delete":
             [site] = re.findall(r'^site="(\w+)"$', body["predicate"])
             kept = self.buckets[request.url.params["bucket"]]
-            for row in self.within(request.url.params["bucket"], body["start"], body["stop"], site):
+            for row in self.within(request.url.params["bucket"], body["start"], body["stop"], site, also_stop=True):
                 del kept[row]
             return httpx.Response(204)
         flux = body["query"]
@@ -56,9 +56,10 @@ class Influx:
         says = sum(self.buckets[bucket][r] for r in rows) if "sum() |> group()" in flux else len(rows)
         return httpx.Response(200, text=f",result,table,_value\r\n,_result,0,{says}\r\n\r\n" if rows else "\r\n")
 
-    def within(self, bucket: str, start: str, stop: str, site: str) -> list[tuple[float, str]]:
+    def within(self, bucket: str, start: str, stop: str, site: str, also_stop: bool = False) -> list[tuple[float, str]]:
+        """A query leaves out the moment it stops at, and a delete takes that one too."""
         a, b = (datetime.fromisoformat(t).timestamp() for t in (start, stop))
-        return [r for r in self.buckets[bucket] if r[1] == site and a <= r[0] < b]
+        return [r for r in self.buckets[bucket] if r[1] == site and (a <= r[0] < b or (also_stop and r[0] == b))]
 
 
 @pytest.fixture
@@ -124,6 +125,40 @@ def test_bringing_it_back_takes_the_place_of_a_month_that_was_only_half_written(
     influx.buckets["readings"] |= {first: 7.0, last: 7.0, (NOW - 9 * 86400, "northfield"): 7.0}  # and no state.json yet
     anew.back(readings, "readings", "oilfield", state, NOW)
     assert influx.buckets["readings"] == OLD | OTHERS
+
+
+def _half_a_month(influx: Influx, readings: anew.Readings, state: Path) -> dict[tuple[float, str], float]:
+    """What was kept has a reading at every midnight, and a new month was begun over it."""
+    midnight = NOW - NOW % anew.DAY
+    was = OLD | {(midnight - n * anew.DAY, "northfield"): 2.0 for n in range(3)}
+    influx.buckets["readings"] = was | OTHERS
+    anew.keep(readings, "readings", "oilfield", state, NOW)
+    influx.buckets["readings"] |= dict.fromkeys(was, 7.0)
+    return was
+
+
+def test_a_reading_at_midnight_comes_back_too(influx: Influx, readings: anew.Readings, state: Path) -> None:
+    """#711: clearing a day took the first moment of the next one, which had been brought back already."""
+    was = _half_a_month(influx, readings, state)
+    assert anew.back(readings, "readings", "oilfield", state, NOW) == len(was)
+    assert influx.buckets["readings"] == was | OTHERS
+
+
+def test_it_does_not_say_that_all_are_back_when_a_later_step_lost_one(
+    influx: Influx, readings: anew.Readings, state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    was, clear = _half_a_month(influx, readings, state), anew.Readings.clear
+
+    def takes_too_much(self: anew.Readings, bucket: str, start: float, stop: float) -> None:
+        clear(self, bucket, start, stop + 1)
+
+    monkeypatch.setattr(anew.Readings, "clear", takes_too_much)
+    with pytest.raises(anew.Trouble, match="Run it again"):
+        anew.back(readings, "readings", "oilfield", state, NOW)
+    assert not (state / "state.json").exists(), "so it can be run again"
+    monkeypatch.setattr(anew.Readings, "clear", clear)
+    anew.back(readings, "readings", "oilfield", state, NOW)
+    assert influx.buckets["readings"] == was | OTHERS
 
 
 def test_what_is_there_already_is_not_copied_again_and_the_newest_day_goes_first(
