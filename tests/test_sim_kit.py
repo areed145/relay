@@ -203,6 +203,37 @@ def test_what_is_written_in_several_goes_shows_all_at_once(monkeypatch: pytest.M
     assert seen == [0, 6, 7]
 
 
+def test_an_influxdb_gets_the_newest_day_first_and_only_as_much_as_it_has_room_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    """relay#699: it holds each day in memory for ten minutes, so a month at once was all in memory at once."""
+    held, most, got, waited = 8e6, 0.0, [], []  # the 8 MB are other sites' readings
+
+    def influx(request: httpx.Request) -> httpx.Response:
+        nonlocal held, most
+        if request.url.path == "/metrics":
+            half = f'storage_cache_inuse_bytes{{bucket="b",id="1"}} {held / 2:e}'
+            return httpx.Response(200, text=f"# HELP storage_cache_inuse_bytes ...\n{half}\n{half}\ngo_goroutines 9\n")
+        got.extend(int(line.rpartition(" ")[2]) / 1e9 for line in request.content.decode().splitlines())
+        held += 20e6
+        most = max(most, held)
+        return httpx.Response(204)
+
+    def sleep(seconds: float) -> None:
+        nonlocal held
+        waited.append(seconds)
+        held = max(8e6, held - 20e6)
+
+    real = httpx.Client
+    monkeypatch.setattr(historian.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(influx), **kw))
+    monkeypatch.setattr(historian.time, "sleep", sleep)
+    monkeypatch.setattr(historian, "BATCH", 5)
+    midnight = START - START % 86400
+    at = [midnight + 3600 * h for h in range(3 * 24)]
+    assert historian.write("http://h", "toyfield", {}, ((t, {"W-1.flow": 1.0}) for t in at), "home", "readings") == 72
+    assert got == at[48:] + at[24:48] + at[:24]
+    assert waited and most <= 8e6 + historian.ROOM + 20e6
+
+
+
 # -- the control system ----------------------------------------------------------------------------------------------------
 def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
     w, phones = world(), control.Phones()

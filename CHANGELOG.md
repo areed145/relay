@@ -356,6 +356,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A synthetic site's first month, and `sim/kit/anew.py`, no longer run a small historian out of memory (#699). InfluxDB keeps what is written to each day in memory
+  for ten minutes, so a month at once was all in memory at once. The month now goes in newest day first, no faster than there is room for, and a site is
+  kept, taken away and brought back in small pieces that can be run again. `--back` also clears what a half-written month left. The simulators' historian writes
+  to its disk after a minute, and may take 1.5 GB.
 - The synthetic airport's Relay starts on the simulators' machine again (#622): its streams set aside more than `deploy/sims/nats-leaf.conf` allowed, which is now 10 GB. Its dead letters have a limit
   of their own, and both sites' Relays know what NATS has. Put the new `nats-leaf.conf` in place and restart the site's NATS before its Relay.
 - At the synthetic sites, a step that stays late rings the last person in line again, twice, an hour apart (#576). They were rung once, so when the oilfield's
