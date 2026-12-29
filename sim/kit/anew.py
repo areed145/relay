@@ -9,9 +9,10 @@ missing are the readings taken out of the live bucket, and the state moved to ``
 start of the simulator then writes a new month. ``--back`` brings the older one back, in place of whatever the live bucket has of
 the site, such as half a month that a simulator was stopped in.
 
-It goes a few hours of readings at a time, and waits when the historian holds too much in memory, so ten million readings take ten
-minutes or so, and three with the settings of deploy/sims. If it stops halfway, run it again: what is there already isn't copied again. Other sites' readings are only looked at, never changed. The historian has to be an
-InfluxDB 2, and its token one that may make a bucket.
+It goes a few hours of readings at a time, and waits when the historian holds too much in memory, so ten million readings take
+ten minutes or so, and three with the settings of deploy/sims. If it stops halfway, run it again: what is there already isn't
+copied again. Other sites' readings are only looked at, never changed. The historian has to be an InfluxDB 2, and its token one
+that may make a bucket.
 """
 
 from __future__ import annotations
