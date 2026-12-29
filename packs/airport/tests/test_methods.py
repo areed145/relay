@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import json
 import random
 import sys
 import tomllib
@@ -61,10 +63,9 @@ def airport(seed: str, at: datetime) -> Any:
 
 
 def timetable() -> dict[str, list[str]]:
-    gates = [f"{c}{n}" for c in "AB" for n in (1, 2, 3, 4)]
-    return {
-        g: [f"{m // 60:02}:{m % 60:02}" for m in range(360 + 12 * i, 22 * 60, 100)] for i, g in enumerate(gates)
-    }
+    """Each gate's departures, as the airport's register has them."""
+    with (SITE / "register" / "details.csv").open(newline="") as f:
+        return {row["element"]: json.loads(row["value"]) for row in csv.DictReader(f) if row["detail"] == "timetable"}
 
 
 @pytest.mark.parametrize("hour,storm", [(8, 60), (11, 120), (11, 200), (15, 90), (17, 150)])

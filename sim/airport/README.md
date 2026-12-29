@@ -78,8 +78,9 @@ The test setup has a Seer without a model, with the [airport pack](../../packs/a
 | When are flights back on time after a storm, and how many are canceled? | `flight_recovery` | Each gate's `behind`, and `FEED.rate`: the flights an hour that the open runways take, 0 while none is open |
 | Will the deicing fluid last? | `fluid_lasts` | `DEICE.level`, and `DEICE.truck`: the minutes until the truck on its way is here, 0 when none is |
 
-`packs/airport/tests` asks both during the exercise's own storms and shortages, and compares the answers with what the simulator then does. The timetable
-and the hour a delivery takes aren't in the register yet, so whoever asks has to give them ([#638](https://github.com/areed145/relay/issues/638)).
+`packs/airport/tests` asks both during the exercise's own storms and shortages, and compares the answers with what the simulator then does. The rest is
+in `register/details.csv`, so in Lattice: each gate's `timetable` and `turn`, what each runway `takes`, and the tank's `capacity`, `truck` and `delivery`.
+Whoever asks takes them from there. A tag needs the site in front, such as `harbor/A1.behind`, as Sigint gives it in `GET /ops/readings`.
 
 ## What it can't show yet
 
