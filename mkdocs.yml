@@ -159,6 +159,7 @@ nav:
           - "24. The eighth piece: Dossier": explanation/decisions/0024-the-eighth-piece-dossier.md
           - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
           - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
+          - "28. Proposed: a site is one install, in three sizes": explanation/decisions/0028-a-site-is-one-install.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

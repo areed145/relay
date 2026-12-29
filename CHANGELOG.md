@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A proposed decision, not built (#683): a site is one install, the site bundle, in one of three sizes and at one release whose versions passed the drills together.
+  It says what that means at several sites, and what a mesh would need.
 - The kind `records.document.back`, for a document that a source has again (#665).
 - *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
   the tap.
