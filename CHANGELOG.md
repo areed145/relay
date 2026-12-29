@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The options of a decision can be compared by what each costs (#635): the words, the links between Dispatch, Seer and Conn, and a decision record. The synthetic
+  airport's stuck aircraft and the synthetic oilfield's tripped compressor have estimates, and the airport has a Seer, with no model, that compares them.
 - The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.

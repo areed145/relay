@@ -22,7 +22,7 @@ knows:
   - says: gas in the compressor building
     does: [{decide: "Gas: keep everyone out"}, {clear: everyone}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
   - says: tripped
-    does: [{decide: A unit's shutdown}, {hand: reset}, {ask: compressor.start}]
+    does: [{decide: A unit's shutdown}, {decide: Reset it and start it}, {hand: reset}, {ask: compressor.start}]
   - says: disposal pump
     does: [{decide: The disposal pump}, {hand: clear}, {ask: pump.start}]
   - says: pad lost its power
