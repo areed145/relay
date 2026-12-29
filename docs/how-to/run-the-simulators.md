@@ -107,7 +107,8 @@ needs a token, so do this last, and by itself:
    `airfield` too.
 2. On the simulators' machine, `LATTICE_TOKEN` in `sims.env` is the hub's `SIMS_LATTICE_TOKEN`. A new set of keys has it already.
 3. `add.py --to /srv/sims lattice=lattice.yaml`, and start Lattice with that file and `lake/lattice.env`.
-4. Check that each piece still shows the names of its things. If one doesn't, start Lattice with its own file again.
+4. If Lattice's own file says `protect_reads: false`, reading is still open: take that line out, once every reader has its token, and do step 3 again.
+5. Check that each piece still shows the names of its things. If one doesn't, start Lattice with its own file again.
 
 ## Switch it off, or take it away
 

@@ -129,6 +129,9 @@ def test_every_key_a_file_asks_for_is_made_and_the_simulators_get_none_that_chan
     clients = read(SIMS / "lake" / "lattice.yaml")["auth"]["clients"]
     assert clients["simulators"]["access"] == "read" and sims["LATTICE_TOKEN"] == lake["SIMS_LATTICE_TOKEN"]
     assert {ns for c in clients.values() for ns in c["namespaces"]} == {"field", "airfield"}
+    theirs = {"auth": {"protect_reads": False, "clients": {"other": {"token_env": "OTHER", "namespaces": ["home"]}}}}
+    new = add.added(theirs, read(SIMS / "lake" / "lattice.yaml"))["auth"]
+    assert new["protect_reads"] is False and set(new["clients"]) == {"other", *clients}  # who reads stays the hub's to say
 
 
 def test_whoever_the_simulators_add_is_for_their_sites_only() -> None:
