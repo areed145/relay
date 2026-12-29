@@ -18,6 +18,7 @@ import nkeys
 import pytest
 from conftest import NATS_BIN, ROOT, Server, eventually, free_port
 from nats.aio.msg import Msg
+from nats.nuid import NUID
 
 from relay import Envelope, Kind, Relay, Source
 from relay.client import _decode, holds_links
@@ -162,17 +163,23 @@ async def test_a_house_with_its_own_key_catches_up_after_a_link_drop(homes: Home
         await lake.stop()
 
 
-async def rogue(port: int, seed: str, *subjects: str, wait: float = 0) -> bytes:
+async def rogue(port: int, seed: str, *subjects: str, listen: tuple[str, ...] = (), wait: float = 0) -> bytes:
     """What the hub tells a machine that has a site's key, but speaks the link's own protocol and doesn't hold itself to the
     limits as NATS would."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     try:
         info = json.loads((await reader.readline()).split(b" ", 1)[1])
         signed = nkeys.from_seed(bytearray(seed.encode())).sign(info["nonce"].encode())
-        who = {"nkey": link_key.public(seed), "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(), "name": "rogue"}
+        who = {
+            "nkey": link_key.public(seed),
+            "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
+            "name": NUID().next().decode(),
+        }
         who |= {"version": "2.14.11", "headers": True, "remote_account": "$G", "compression": "off"}
         writer.write(b"CONNECT " + json.dumps(who).encode() + b"\r\nPING\r\n")
         said = await asyncio.wait_for(reader.readuntil(b"PONG\r\n"), 10)
+        for subject in listen:
+            writer.write(f"LS+ {subject}\r\n".encode())
         await asyncio.sleep(wait)
         for subject in subjects:
             writer.write(f"LMSG {subject} 0\r\n\r\n".encode())
@@ -269,6 +276,59 @@ async def test_a_houses_link_learns_nothing_of_what_the_hub_does_with_the_others
         assert not [x for x in subjects if not x.startswith(own) and x.split(".")[1] != "hewie"], subjects
     finally:
         for r in (lake, north):
+            await r.close()
+
+
+async def test_a_copied_key_reaches_nothing_of_its_own_house(homes: Homes) -> None:
+    """The hub passes what one link in an account says on to the others in it, and the house's real link is one (#717)."""
+    seed = link_key.new()
+    hub, leaf = homes.hub(HEWIE_LINK_KEY=link_key.public(seed)), homes.hewie(seed)
+    lake = await Relay.from_config(cfg("lake", "hub", hub, **AS_RELAY)).connect()
+    hewie = await Relay.from_config(cfg("hewie", "leaf", leaf, **AS_RELAY)).connect()
+    try:
+        await apply(hewie.js, cfg("hewie", "leaf", leaf))
+        await apply(lake.js, cfg("lake", "hub", hub))
+        await hewie.publish("ha.state.changed", {"n": 0})
+        await reaches(lake, 1)
+        heard: list[str] = []
+
+        async def on(m: Msg) -> None:
+            heard.append(m.subject)
+
+        async def answer(env: Envelope) -> dict[str, str]:
+            heard.append("asked")
+            return {}
+
+        for subject in ("control.>", "ha.>", "_INBOX.x.>"):
+            await hewie.nc.subscribe(subject, cb=on)
+        await hewie.serve("work.copy.read", answer)
+        await hewie.nc.flush()
+        await asyncio.sleep(1)
+        api = "$JS.hewie.API"
+        for subject in (
+            "control.hewie.command.sent",
+            "_INBOX.x.y",
+            "rpc.work.hewie.copy.read",
+            f"{api}.STREAM.PURGE.SITE_HEWIE",
+            f"{api}.STREAM.DELETE.SITE_HEWIE",
+            f"{api}.STREAM.MSG.GET.SITE_HEWIE",
+            "$JS.API.STREAM.PURGE.SITE_HEWIE",
+        ):
+            await rogue(homes.link, seed, subject)
+        assert await count(hewie, "SITE_HEWIE") == 1 and not heard
+
+        # Listening, each on a link of its own, since the hub closes one that asks for too much
+        ears = ("ha.hewie.state.changed", "*.hewie.*.*", "$JS.S.hewie.>", "$JS.hewie.API.STREAM.>", "_R_.>", ">")
+        listening = [asyncio.create_task(rogue(homes.link, seed, listen=(x,), wait=2)) for x in ears]
+        await asyncio.sleep(1)
+        await hewie.publish("ha.state.changed", {"n": 1})
+        for subject, told in zip(ears, await asyncio.gather(*listening), strict=True):
+            assert not re.findall(rb"MSG \S+", told), subject  # a wildcard is taken, and nothing that it may not hear comes on it
+        await reaches(lake, 2)
+        assert heard == ["ha.hewie.state.changed"]  # the house's own
+        assert await count(hewie, "SITE_HEWIE") == 2
+    finally:
+        for r in (lake, hewie):
             await r.close()
 
 

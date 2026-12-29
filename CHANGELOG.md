@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Security
+
+- A copy of a site's key can no longer listen to that site, send it a command, or delete what it stores (#717). The limits are in `deploy/nats/hub.sitekeys.conf`, so only the hub changes: with
+  `HUB_CONF` set, make NATS there again. *Security* says what a copied key can still do.
+
 ### Added
 
 - Weather warnings for the houses (#704): `LAKE_WEATHER` and `LAKE_WEATHER_COUNTY` in `hub.env`, `HEWIE_WEATHER` and `HEWIE_WEATHER_COUNTY` in `leaf.env`. Off by
