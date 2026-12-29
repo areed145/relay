@@ -414,6 +414,73 @@ def test_somebody_who_went_quiet_is_heard_from_once_they_are_found() -> None:
     assert fake.did[-1][:2] == ("sam", "end_visit") and not c.out and not [j for j in c.jobs if j["do"] == "leave"]
 
 
+def refusing(status: int) -> Any:
+    def act(action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        raise httpx.HTTPStatusError("no", request=httpx.Request("POST", "http://x"), response=httpx.Response(status, text="no"))
+
+    return act
+
+
+def out_there() -> tuple[Crew, Fake]:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    assert c.due_out == ["supervisor"]
+    lives(c, 1, START + 600)
+    assert c.out and not c.due_out
+    return c, fake
+
+
+def test_a_reminder_that_nobody_answered_is_forgotten_with_the_upset() -> None:
+    c, _ = out_there()
+    c.hear([page("sams_phone", "out", START + HOUR)])
+    assert "sam/" in c.met
+    c.comes_home(START + HOUR)
+    assert "sam/" not in c.met and not c.jobs
+
+
+def test_whoever_dispatch_has_as_out_already_holds_nothing_up() -> None:
+    c, fake = out_there()
+    fake.act = refusing(503)  # type: ignore[method-assign]
+    with pytest.raises(httpx.HTTPStatusError):  # a piece that is away is asked again
+        c.comes_home(START + HOUR)
+    assert c.out
+    fake.act = refusing(409)  # type: ignore[method-assign]
+    c.comes_home(START + HOUR)
+    assert not c.out
+
+
+def test_a_check_in_is_never_so_late_that_it_is_missed() -> None:
+    c = crew(world(), Fake("x", "W-1"), late={"chance": 1, "by": ["12m", "25m"]})
+    c.hear([page("sams_phone", "out"), page("anas_phone", "case/c1")])
+    due = {j["do"]: j["due"] - START for j in c.jobs}
+    assert due["safe"] <= 8 * 60 and due["answer"] >= 12 * 60
+
+
+def test_who_never_got_there_is_still_due_there_and_a_real_person_isnt() -> None:
+    fake = Fake("x", "W-1")
+    fake.act = refusing(422)  # type: ignore[method-assign]
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    lives(c, 3, START + 600)
+    assert c.due_out == ["supervisor"] and not c.out
+    fake.on["supervisor"] = ["somebody_real"]
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    lives(c, 1, START + 600)
+    assert not c.due_out
+
+
+def test_somebody_nobody_found_in_time_does_not_spoil_the_next_upset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SIM_TOKEN", "x")
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    u = site.upsets[0]
+    site.world.go_wrong("goes_quiet", "W-1")
+    site.on = {"over": None, "holders": [], "did": 0, "commands": 0, "out": [], "there": None}
+    got = site._scored(u, score.Seen([], [], [], None, [], []))
+    assert not all(c.ok for c in got.checks) and site.world.quiet() == [] and site.on is None
+
+
 # -- the score ------------------------------------------------------------------------------------------------------------
 def overload() -> Upset:
     return next(u for s in map(str, range(9)) if (u := upsets(s)[0]).name == "overload")

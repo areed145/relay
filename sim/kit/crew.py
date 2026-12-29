@@ -145,17 +145,19 @@ class Crew:
         self.met: list[str] = []  # cases, commands and handovers somebody already knows of
         self.came: dict[str, str] = {}  # who of each role was paged about a case and has come, as ``<case>/<role>``
         self.out: list[dict[str, Any]] = []  # who is out at a place, with the id of what they said in Dispatch
+        self.due_out: list[str] = []  # the roles that somebody was to go out for, and hasn't yet
         self.planned = -1  # the last upset that somebody went out for
         self.looked = 0.0
         self.turns = 0
 
     def kept(self) -> dict[str, Any]:
         who = {"jobs": self.jobs, "did": self.did, "met": self.met, "came": self.came, "out": self.out, "planned": self.planned}
-        return who | {"turns": self.turns, "seed": self.seed}
+        return who | {"due_out": self.due_out, "turns": self.turns, "seed": self.seed}
 
     def restore(self, kept: dict[str, Any]) -> None:
         self.seed, self.came = kept.get("seed", self.seed), kept.get("came", {})
         self.out, self.planned = kept.get("out", []), kept.get("planned", -1)
+        self.due_out = kept.get("due_out", [])
         self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
 
     def made_up(self, who: str) -> bool:
@@ -168,7 +170,7 @@ class Crew:
     def goes_out(self, u: Upset, now: float) -> None:
         """Whoever an upset finds out at a place goes there some time before it."""
         if u.out and self.planned < u.n and now >= u.at - max(o.since for o in u.out):
-            self.planned = u.n
+            self.planned, self.due_out = u.n, [o.role for o in u.out]
             for o in u.out:
                 go = {"role": o.role, "at": o.at, "stays": o.stays, "note": o.note}
                 self.jobs.append({"do": "go", "who": o.role, "ref": o.at, "due": u.at - o.since, "go": go})
@@ -176,9 +178,20 @@ class Crew:
     def comes_home(self, now: float) -> None:
         """All is over, so nobody is out any more."""
         for o in list(self.out):
-            self.pieces.act("end_visit", o["visit"], o["who"])
-            self._left(o)
+            self._ends(o["visit"], o["who"], now)
         self.jobs = [j for j in self.jobs if j["do"] not in ("go", "safe", "leave")]
+        self.met = [m for m in self.met if not m.endswith("/")]  # a reminder that nobody answered is over too
+        self.due_out = []
+
+    def _ends(self, visit: str, who: str, now: float) -> None:
+        """Somebody is out of there. When Dispatch won't have it, they were out already, such as by a real person's word."""
+        try:
+            self.pieces.act("end_visit", visit, who)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code >= 500:
+                raise
+            self._note(now, who, f"couldn't end {visit}: {e.response.text[:200]}", refused=True)
+        self._left({"visit": visit})
 
     def _left(self, o: dict[str, Any]) -> None:
         self.out = [x for x in self.out if x["visit"] != o["visit"]]
@@ -192,10 +205,10 @@ class Crew:
         self.turns += 1
         return random.Random(f"{self.seed}/crew/{self.turns}")
 
-    def _takes(self, what: str) -> float:
+    def _takes(self, what: str, may_be_late: bool = True) -> float:
         rng, (least, most) = self._chance(), map(seconds, self.habits[what])
         late = self.habits.get("late") or {}
-        if what == "answers" and rng.random() < late.get("chance", 0):
+        if what == "answers" and rng.random() < late.get("chance", 0) and may_be_late:
             least, most = map(seconds, late["by"])
         return rng.uniform(least, most)
 
@@ -218,7 +231,8 @@ class Crew:
                 continue
             self.met.append(f"{who}/{ref}")
             do = {"case": "answer", "command": "approve", "handover": "take", "out": "safe"}[about]
-            self.jobs.append({"do": do, "who": who, "ref": ref, "due": page["at"] + self._takes("answers")})
+            # Late with a check-in would be a case of its own, scored as the upset's: for that, an upset has somebody go quiet
+            self.jobs.append({"do": do, "who": who, "ref": ref, "due": page["at"] + self._takes("answers", do != "safe")})
 
     def look(self, now: float) -> None:
         """Do what is due. What can't be done, because a piece doesn't answer, is tried again a minute later."""
@@ -252,10 +266,12 @@ class Crew:
         go = job["go"]
         who = next((p for p in self.pieces.on_call(go["role"]) if self.made_up(p)), None)
         if who is None:
+            self.due_out = [r for r in self.due_out if r != go["role"]]
             return  # a real person has that place, and goes out by themselves
         until, place = datetime.fromtimestamp(now + go["stays"], UTC).isoformat(), self.pieces.entity(go["at"])
         made = self.pieces.act("start_visit", place, who, until=until, site=self.pieces.site, note=go["note"])
         self.out.append({"visit": made["id"], "who": who, "at": go["at"]})
+        self.due_out = [r for r in self.due_out if r != go["role"]]
         self._note(now, who, f"went out to {go['at']}")
         self.jobs.append({"do": "leave", "who": who, "ref": made["id"], "due": now + go["stays"] - 5 * MINUTE})
 
@@ -270,8 +286,7 @@ class Crew:
         for o in [o for o in self.out if o["visit"] == job["ref"]]:
             if self.silent(o["who"]):
                 return self._again(job, now)
-            self.pieces.act("end_visit", o["visit"], o["who"])
-            self._left(o)
+            self._ends(o["visit"], o["who"], now)
             self._note(now, o["who"], f"is out of {o['at']}")
 
     # what they do ----------------------------------------------------------------------------------------------------
@@ -406,8 +421,7 @@ class Crew:
         elif "clear" in step:
             there = self.pieces.get("dispatch", f"/cases/{job['ref']}/visits")["visits"]
             for v in (v for v in there if not self.silent(v["person"])):
-                self.pieces.act("end_visit", v["id"], who)
-                self._left({"visit": v["id"]})
+                self._ends(v["id"], who, now)
                 self._note(now, who, f"got {v['person']} out of {v['place_name']}", case=job["ref"])
         elif "heard" in step:
             if visit := case["data"].get("visit_id"):

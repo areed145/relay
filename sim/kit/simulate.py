@@ -51,7 +51,7 @@ from crew import Crew, Pieces  # noqa: E402
 from score import Score, Seen, score, seen, told, when  # noqa: E402
 from sensors import Radar, aircraft_json, turning  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
-from world import STEP, Reading, clock, load  # noqa: E402
+from world import FIND, STEP, Reading, clock, load  # noqa: E402
 
 log = logging.getLogger("sim")
 LOOK = 5.0  # seconds between two looks at the phones and the clock
@@ -150,6 +150,9 @@ class Site:
             self.world.go_wrong(u.does, u.thing, **u.how)
             self.crew.upset(u.seed)
             out = sorted(o["who"] for o in self.crew.out if o["at"] not in self.world.quiet())
+            out += [
+                f"the {role}, who never got there" for role in self.crew.due_out
+            ]  # a case can't name them, and the score says so
             self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0, "out": out, "there": None}
         elif self.on is not None:
             if not self.world.well() or self.world.quiet():
@@ -188,6 +191,8 @@ class Site:
         self.crew.comes_home(self.world.at)
         did = self.crew.did[self.on["did"] :]
         out = Score(u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name, did), did, [c["id"] for c in s.cases])
+        for place in self.world.quiet():  # nobody found them in time, and the next upset starts with all well
+            self.world.hand(FIND, place)
         self._write(out)
         (self.dir / "scores" / f"{u.n:03d}-{u.name}.seen.json").write_text(json.dumps(asdict(s), indent=1))
         self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]
