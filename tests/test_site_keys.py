@@ -67,14 +67,20 @@ class Homes:
         self.servers.append(Server(name, file, port).start())
         return self.servers[-1]
 
-    def hub(self, **keys: str) -> Server:
-        conf = add.link((DEPLOY / "nats" / "hub.sitekeys.conf").read_text())
+    def hub(self, *, behind: int = 0, **keys: str) -> Server:
+        """On the file for two links where there is a key for the second. ``behind`` is its own port, when ``link`` is something
+        in between: it tells a site to come back through that."""
+        file = "hub.twolinks.conf" if "HEWIE_READINGS_KEY" in keys else "hub.sitekeys.conf"
+        conf = add.link((DEPLOY / "nats" / file).read_text())
+        if behind:
+            conf = conf.replace("listen: 0.0.0.0:7422", f'listen: 127.0.0.1:{behind}\n  advertise: "127.0.0.1:{self.link}"')
         return self.server("hub", conf, **keys, **{f"{x}_NATS_PASSWORD": f"p-{x}" for x in ("RELAY", "LAKE", "SYS", "SIMS")})
 
-    def hewie(self, seed: str) -> Server:
-        conf = (DEPLOY / "nats" / "leaf.sitekeys.conf").read_text()
+    def hewie(self, seed: str, readings: str = "") -> Server:
+        conf = (DEPLOY / "nats" / f"leaf.{'twolinks' if readings else 'sitekeys'}.conf").read_text()
         url = f"nats-leaf://127.0.0.1:{self.link}"
-        return self.server("hewie", conf, HUB_LINK_SEED=seed, HUB_LEAF_URL=url, HEWIE_NATS_PASSWORD="p-HEWIE")
+        keys = {"HUB_LINK_SEED": seed, "HUB_READINGS_SEED": readings}
+        return self.server("hewie", conf, **keys, HUB_LEAF_URL=url, HEWIE_NATS_PASSWORD="p-HEWIE")
 
     def northfield(self) -> Server:
         conf = (DEPLOY / "sims" / "nats-leaf.conf").read_text().replace("port: $NATS_PORT", "listen: 127.0.0.1:4222")
@@ -383,9 +389,10 @@ async def test_an_answer_goes_to_an_inbox_and_nowhere_else(nats_server: Server) 
 def lines(name: str) -> list[str]:
     text = re.sub(r"\s*#.*", "", (DEPLOY / "nats" / name).read_text())
     text = re.sub(r"\s*authorization \{[^}]*\}", "", text)  # hub.conf's one password
-    text = re.sub(r"\n  HEWIE \{.*?\n  \}", "", text, flags=re.S)  # the other house's account, and what HOME shares with it
+    text = re.sub(r"\n  HEWIE(?:_READINGS)? \{.*?\n  \}", "", text, flags=re.S)  # the other house's, and what HOME shares
     text = re.sub(r"\n    (?:ex|im)ports: \[.*?\n    \]", "", text, flags=re.S)
     text = re.sub(r"\s*\{ nkey: .*?\} \}|\s*\{ nkey: .*?\n        \} \}", "", text, flags=re.S)  # each link's user
+    text = re.sub(r"\n    \{[^{}]*HUB_READINGS_SEED[^{}]*\}", "", text)  # the second link
     text = re.sub(r"\n\s*nkey: \S+", "", text)
     return [x.strip() for x in text.splitlines() if x.strip()]
 
@@ -401,7 +408,7 @@ def test_a_house_without_the_new_lines_runs_as_before() -> None:
         text = (DEPLOY / f"docker-compose.{house}.yml").read_text()
         assert f"./nats/${{{var}:-{house}.conf}}:" in text and "nats:${NATS_TAG:-2.12-alpine}" in text
         said = dict(x.split("=", 1) for x in (DEPLOY / f"{house}.env.example").read_text().splitlines() if re.match(r"\w+=", x))
-        assert said[var] == f"{house}.sitekeys.conf" and holds_links(said["NATS_TAG"].partition("-")[0])
+        assert said[var] == f"{house}.twolinks.conf" and holds_links(said["NATS_TAG"].partition("-")[0])
 
 
 def test_a_key_is_made_kept_and_never_shown(tmp_path: Path) -> None:

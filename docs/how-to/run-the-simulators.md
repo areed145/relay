@@ -33,7 +33,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
         sigint=access.yaml
     ```
 
-    NATS's is the one that `HUB_CONF` names in `hub.env`: `nats=hub.sitekeys.conf` where the houses have [keys of their own](security.md#a-key-for-each-sites-link).
+    NATS's is the one that `HUB_CONF` names in `hub.env`: `nats=hub.twolinks.conf` where the houses have [keys of their own](security.md#a-key-for-each-sites-link).
     Without `NATS_TAG` 2.14.10 or later at the hub, part of the simulators' limits are left to their own machine.
     Before you run it at a hub that is already running, [update Relay there](security.md#a-key-for-each-sites-link): an older one copies nothing over the simulators' link.
     Sigint's is the file that its `SIGINT_ACCESS` names. Without one, leave the name out: `sigint=`. Its `SIGINT_API_KEY` goes on working beside it.
