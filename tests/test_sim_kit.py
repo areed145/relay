@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -889,8 +890,9 @@ def test_a_pack_is_found_as_if_it_were_installed(tmp_path: Path) -> None:
     assert named["liquid_loading"] == "ops_os_oil_gas.wells:LIQUID_LOADING" and len(named) >= 7
     assert (Path(paths[0]) / "ops_os_oil_gas" / "wells.py").is_file()
     assert beside([], tmp_path) == ""
-    for pack in (ROOT / "packs").iterdir():  # each can be found, and names only what it has
+    for pack in sorted((ROOT / "packs").iterdir()):  # each can be found, and names only what it has
         *_, found = beside([pack.name], tmp_path).split(os.pathsep)
-        its = next(d for d in distributions(path=[found]) if d.name == f"ops-os-{pack.name}" or pack.name == "oil-and-gas")
+        name = tomllib.loads((pack / "pyproject.toml").read_text())["project"]["name"]
+        (its,) = [d for d in distributions(path=[found]) if d.name == name]
         modules = [pack / "src" / e.value.split(":")[0].replace(".", "/") for e in its.entry_points]
         assert modules and all(m.with_suffix(".py").is_file() for m in modules)
