@@ -75,6 +75,8 @@ Something goes wrong at each site about once a week. `docker compose -f deploy/s
 
 ## Bring in a newer version
 
+A hub from before January 2027 first reads [From one file of keys to one for each piece](#from-one-file-of-keys-to-one-for-each-piece).
+
 Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 6, and start the simulators again. When a site's world has
 other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, with a new month of history:
 
@@ -99,8 +101,8 @@ A hub that was set up before January 2027 has every key in `deploy/sims/lake/sim
 ## Have Lattice ask who reads
 
 Lattice lets anyone who reaches it read, unless its own settings say otherwise. `deploy/sims/lake/lattice.yaml` has what they gain for the two sites: a token
-that reads their namespaces, `field` and `airfield`, for the simulators and Helm, and one that also writes there, for `tools/onboard.py`. With it every read
-needs a token, so do this last, and by itself:
+that reads their namespaces, `field` and `airfield`, for the simulators and Helm, and one that also writes there, for `tools/onboard.py`. Every read then
+needs a token, unless Lattice's own file says `protect_reads: false` (step 4). So do this last, and by itself:
 
 1. Give every other reader a token of its own, or the one it writes with: the hub's Relay, Sigint, Dispatch, Helm, Seer and Conn, and each house's Relay. In
    Dispatch's own file that is `lattice.token`. A client's token reads only the namespaces it lists, so those of the hub's pieces need `field` and
