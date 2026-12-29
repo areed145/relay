@@ -10,7 +10,7 @@ it may run beside the homes (#464).
 
 ```sh
 P=sigint/.venv/bin/python
-$P relay/sim/kit/stand.py relay/sim/airport --weeks 8                            # each upset once
+$P relay/sim/kit/stand.py relay/sim/airport --weeks 9                            # each upset once
 $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7 # a thunderstorm at eleven in the morning
 ```
 
@@ -34,6 +34,9 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 | One concourse loses its feeder | Tech ops | Transfer it to the standby feeder through Helm |
 | A glide slope wanders out of tolerance | Tech ops | Transfer it to the standby transmitter through Helm |
 | The flight feed freezes | Tech ops | Restart it through Helm |
+| Nobody hears from a technician out at a glide slope | Operations | Go and find them |
+
+Somebody of the tow crew is on the ramp when the thunderstorm comes. The case has to name them, though it is about the weather.
 
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 

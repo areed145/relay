@@ -62,6 +62,7 @@ upsets:
     does: gas_leak
     thing: SCS-GD
     how: {per_minute: [2, 5]}
+    out: [{role: field-south, at: SCS, since: 50m, stays: 4h, note: Compressor rounds}]     # the case has to say so
     key:
       about: [SCS-GD]
       within: 15m
@@ -81,3 +82,15 @@ upsets:
       first: decline                 # a false alarm
       commands: []
       recovered: 6h
+  - name: goes-quiet
+    says: Something happens to whoever is at {thing}, and nobody hears from them
+    does: goes_quiet
+    thing: [SCS, SWD-P, TWR-S]
+    out: [{role: field-south, at: "{thing}", since: 20m, stays: 4h, note: Rounds}]
+    key:
+      about: ["{thing}"]
+      within: 65m                    # the check-in is due 40 minutes later, and the case opens 10 after that
+      who: field-operator            # never who is missing
+      first: Go and look
+      commands: []
+      recovered: 3h
