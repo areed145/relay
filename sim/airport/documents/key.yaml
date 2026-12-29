@@ -28,3 +28,10 @@ copies:
 copied_from: dossier.facilities
 differ: {PWR-B: {serial_number: {dossier.facilities: BX-70332, dossier.documents: BX-70323}}}
 swapped: {thing: BAG-1, serial_number: TC24-204, sql: "UPDATE assets SET serial = 'TC24-204' WHERE asset = 'BAG-1'"}
+# What Sigint shows beside its own limits, and what a person says about each
+limits:
+  - {of: BAG-1, reading: speed, way: high, value: 480, ours: [], state: missing, take: true, then: drafted}
+  - {of: DEICE, reading: level, way: low, value: 3500, ours: [4000], state: differs, take: false, then: turned_down}
+  - {of: GS-28R, reading: ddm, way: high, value: 15, ours: [15], state: same}
+  - {of: GS-28R, reading: ddm, way: low, value: -15, ours: [-15], state: same}
+  - {of: PWR-A, reading: volts, way: low, value: 400, ours: [400], state: same}

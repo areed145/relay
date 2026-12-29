@@ -40,3 +40,7 @@ copies:
 copied_from: dossier.cmms
 differ: {SWD-P: {motor_power: {dossier.cmms: 250 hp, dossier.documents: 300 hp}}}
 swapped: {thing: NCS-B, serial_number: LC34-3071, sql: "UPDATE equipment SET serial = 'LC34-3071' WHERE tag = 'NCS-B'"}
+# What Sigint shows beside its own limits, and what a person says about each
+limits:
+  - {of: SWD, reading: level, way: high, value: 85, ours: [75], state: differs, take: true, then: same}
+  - {of: SWD, reading: level, way: high, value: 95, ours: [75], state: differs, take: false, then: turned_down}

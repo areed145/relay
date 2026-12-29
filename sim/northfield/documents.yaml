@@ -12,6 +12,8 @@ sources:
       - match: "drawings/*.pdf"
         type: drawing
         reader: {type: drawing, through: ['(FCV|XV)-\d+'], instruments: ['[LP]T-\d+'], lines: ['\d+"-\w+-\d+-\w+']}
+        limits:       # for Sigint to show beside its own
+          - {thing: SERVICE, where: {SERVICE: "Level of .*, high"}, reading: level, high: [ALARM, TRIP], unit: UNIT}
       - {match: "procedures/*", type: procedure, reader: {type: text}}
       - match: "scans/*.pdf"
         type: datasheet
