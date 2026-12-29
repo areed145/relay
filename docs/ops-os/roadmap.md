@@ -407,6 +407,7 @@ The main things that are built, and how far each one is:
 | Seer's investigations ([#67](https://github.com/areed145/relay/issues/67)) | Yes, tested without a real model | Yes | No | A key for the model, a limit on what it costs ([seer#75](https://github.com/areed145/seer/issues/75)), and a real case to judge it by ([#31](https://github.com/areed145/relay/issues/31)) |
 | Sign-in shared by the pieces ([#35](https://github.com/areed145/relay/issues/35)) | In Conn, Helm, Dispatch and Sigint | At the lake | In Conn and Helm | Seer, Lattice and Relay's own API |
 | One project at a time ([#550](https://github.com/areed145/relay/issues/550)) | Yes | Yes | Yes | Counting by project in Dispatch and Helm ([#457](https://github.com/areed145/relay/issues/457)) |
+| Who is out at a place, and a page about somebody who misses a check-in ([#577](https://github.com/areed145/relay/issues/577)) | Yes, against made-up people | No | No | Nothing for the homes, which keep it off; installing Dispatch and Conn where the synthetic sites run |
 
 ## The path to running the home
 

@@ -22,7 +22,7 @@ AIRPORT = ROOT / "sim" / "airport"
 sys.path[:0] = [str(ROOT / "sim" / "kit"), str(ROOT / "tools")]
 import onboard  # noqa: E402
 from sensors import Radar, aircraft_json, away  # noqa: E402
-from world import Refused, World, load  # noqa: E402
+from world import QUIET, Refused, World, load  # noqa: E402
 
 HOUR, DAY = 3600, 86400
 START = datetime(2026, 11, 2, 6, tzinfo=UTC).timestamp()  # midnight at the airport
@@ -222,7 +222,7 @@ def test_every_answer_in_the_key_is_one_the_site_can_give() -> None:
         asked = {o for s in p["steps"] for o in s.get("decision", {}).get("options", [])}
         by_role[p["steps"][0]["role"]] = by_role.get(p["steps"][0]["role"], set()) | asked
     raw = read("upsets.yaml")["upsets"]
-    assert {u["does"] for u in raw} == set(kind.upsets)
+    assert {u["does"] for u in raw} == {*kind.upsets, QUIET}
     policies = {p["match"]["action"]: p for p in read("setup/helm.yaml")["policies"]}
     assert set(policies) == set(kind.orders) and all(p["approvals"] for p in policies.values())
     for u in raw:

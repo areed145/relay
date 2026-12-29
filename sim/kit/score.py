@@ -30,6 +30,8 @@ class Seen:
     holders: list[str]  # who had the key's role when the first case opened
     crew: list[str]
     astray: list[str] = field(default_factory=list)  # what isn't about this site's things, or reached somebody else
+    out: list[str] = field(default_factory=list)  # who was out at a place it reached when it went wrong
+    there: list[str] | None = None  # who the case said was there, as it opened
 
 
 @dataclass
@@ -114,6 +116,8 @@ def _answered_by(case: dict[str, Any]) -> tuple[str | None, str | None]:
     for h in case.get("history") or []:
         if h["kind"].endswith("case.triaged"):
             return h["data"]["by"], h["data"]["decision"]
+        if h["kind"].endswith("task.claimed") and not case.get("triage"):  # nobody has to accept it first
+            return h["data"]["assignee"], "taken"
     return None, None
 
 
@@ -122,7 +126,7 @@ def _asked_next(case: dict[str, Any], who: str | None, holders: list[str]) -> bo
     go when somebody is late, and not when the first page went to the wrong person."""
     paged = []
     for h in case.get("history") or []:
-        if h["kind"].endswith("case.triaged"):
+        if h["kind"].endswith(("case.triaged", "task.claimed")):
             break
         if h["kind"].endswith("page.requested"):
             paged.append((set(h["data"].get("to") or []), h["data"].get("reason")))
@@ -172,6 +176,10 @@ def score(upset: Upset, s: Seen, site: str, did: list[dict[str, Any]] | None = N
     said = f"all well after {_minutes(long)}, of {_minutes(key.recovered)}" if long is not None else "not well yet"
     out.append(Check("recovered", long is not None and long <= key.recovered and not still,
                      said + (f"; still open: {', '.join(still)}" if still else "")))  # fmt: skip
+
+    if s.out:
+        said = "nobody could say" if s.there is None else f"{', '.join(s.there) or 'nobody'} by the case"
+        out.append(Check("who is there", set(s.out) <= set(s.there or []), f"{said}; out there: {', '.join(s.out)}"))
 
     out.append(_elsewhere(s, site))
     return out
