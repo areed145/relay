@@ -35,12 +35,12 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "drill" / "kit")]
 import drillkit  # noqa: E402
 from drillkit import RELAY, Stack, section, step  # noqa: E402
 from upsets import WEEK, Upsets  # noqa: E402
-from world import clock  # noqa: E402
+from world import RATE, clock, keeps_up  # noqa: E402
 
 from packs import beside  # noqa: E402
 
 REAL = ("nats", "nats-leaf", "historian", "node-historian")  # these keep real time: Go doesn't use the C library's clock
-BEFORE = 1.5 * 3600  # simulated seconds from when the pieces start to an upset, to read the days between
+BEFORE = 2.5 * 3600  # simulated seconds from when the pieces start to an upset, to read the days between
 SKIPPED = 20 * 60  # and more for each week that --only passes over, which Sigint also has to read first
 
 
@@ -49,6 +49,9 @@ class Stand(Stack):
 
     def __init__(self, folder: Path, args: argparse.Namespace, at: float) -> None:
         super().__init__(folder, args)
+        self.measured = args.rate is None
+        if self.measured:
+            args.rate = RATE
         self.at(at)
         self.lib = self.state / "fastclock.so"
         source = RELAY / "sim" / "lake" / "fastclock.c"
@@ -89,10 +92,14 @@ class Stand(Stack):
                 run = name.replace("_", "-")
                 self._run(run, [sys.executable, str(HERE / "historian.py"), "--port", str(self.spec[name])])
                 self._wait(run, f"http://127.0.0.1:{self.spec[name]}/health")
+        began = time.monotonic()
         self._run("simulator", [*self.simulator, "--history-only"])
         self._ends("simulator", 120)
         said = self.http.get(f"http://127.0.0.1:{port}/health").json()
         step(f"the world has a past: {said['readings']:,} readings of {said['series']} instruments")
+        if self.measured and (rate := keeps_up(time.monotonic() - began, said["readings"])) < RATE:
+            self.args.rate = rate  # from the next jump on, which comes before anything is onboarded
+            step(f"this machine is slow, so its clock runs at {rate:g} simulated seconds in a real one, not {RATE:g}")
         super().start()
 
     def _serve_sigint(self, *more: str) -> None:
@@ -161,7 +168,7 @@ def main() -> int:
     p.add_argument("--start", help="the day the site begins, as 2026-11-29; default so that the weeks end by today")
     p.add_argument("--weeks", type=int, default=4)
     p.add_argument("--only", type=int, help="only the upset of this week, counted from 0")
-    p.add_argument("--rate", type=float, default=60, help="simulated seconds in a real one, while an upset is on")
+    p.add_argument("--rate", type=float, help="simulated seconds in a real one; default 60, or fewer on a slow machine")
     p.add_argument("--keep", action="store_true", help="leave it running at the end, to look at in Conn")
     p.add_argument("--state", help="the state folder; default a temporary one, removed at the end")
     p.add_argument("--report", help="also write the scores to this JSON file")
