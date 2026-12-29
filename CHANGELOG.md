@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The kind `records.document.back`, for a document that a source has again (#665).
 - *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
   the tap.
 - Words, kinds (`work.note.*`) and links for notes and reminders, for an alarm that is put off, and for a case that waits until everything is back (#578, #580).

@@ -449,6 +449,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `records.document.let_through` | Dossier | A person let a held version through | Built |
 | `records.document.refused` | Dossier | A person refused a held version | Built |
 | `records.document.gone` | Dossier | A source no longer has a document | Built |
+| `records.document.back` | Dossier | A source has a document again that was gone | Built |
 | `records.names.waiting` | Dossier | Names in a document wait for a person to say which things they are | Built |
 | `records.name.decided` | Dossier | A person said which thing a name is, or that it is none | Built |
 | `records.connection.waiting` | Dossier | A drawing joins two things, and Lattice has nothing between them | Built |
