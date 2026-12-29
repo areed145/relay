@@ -10,7 +10,8 @@ calculations for Seer.
 
 - **`flight_recovery`** was checked against the synthetic airport: asked half an hour into five storms, it was within 10 minutes of when flights were on time again, 2.5
   to 8.5 hours later, and right about every cancellation. It was given the simulator's own turnaround time and runway rate, and when the storm ended. A real airport's crews and swapped
-  aircraft aren't in it. Set `ramp_closed` in lightning, when nobody may work at the gates either.
+  aircraft aren't in it. Set `ramp_closed` in lightning, when nobody may work at the gates either. Give `now`: a gate that is on time may have
+  said nothing for hours.
 - **`fluid_lasts`** learns how fast fluid goes from the tank since the icing began, and leaves out deliveries.
 
 Neither commands anything, and neither stands in for a certified system.
