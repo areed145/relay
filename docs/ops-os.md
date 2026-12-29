@@ -271,6 +271,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Seer | Lattice: both ways from the case's entities; Dispatch: which of those have an open case | Picks a lesson about something upstream only while that is failing too, and was by the time this case began |
 | Seer | Dossier: `GET /api/facts` about a thing | Drafts what is known about it, and marks a statement as in doubt when a document no longer says what it said |
 | Seer | Sigint: `GET /ops/history`, for the tags a [method](explanation/decisions/0025-seer-holds-the-methods.md) is given | Works out a decline, a remaining life or how far a machine is off its curve, when asked |
+| Conn | Seer: `GET /methods`, `POST /methods/{name}`; Sigint: `GET /ops/history` | Lets a person run a method from the phone. Conn reads the readings with the person's own access and hands them to Seer, so Seer needs no Sigint token for it |
 | Sigint | Dossier: `GET /api/limits` | Shows each limit that a document gives beside its own, at `GET /ops/document-limits`. A person takes it or turns it down, on the phone in Conn; a document never sets an alarm by itself |
 | Conn | Dispatch: the case's `alerts`, `impact` and `loss`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer. Lists cases by priority, and those of one priority by [what they are losing](explanation/decisions/0021-what-is-lost-orders-one-priority.md) |
 
