@@ -250,6 +250,11 @@ role that has each. Dispatch asks Lattice for the path above the thing the alarm
 and the case goes to the role of the nearest one. An alarm in no area, or that Lattice doesn't answer for, goes where its process says
 ([decision 18](explanation/decisions/0018-an-alarm-goes-to-its-area.md)).
 
+A site can keep who is out at a place ([#577](https://github.com/areed145/relay/issues/577)). People say it themselves, or somebody who hears them does: no phone or badge
+is followed. Dispatch reminds whoever is due to check in, and one that is missed opens a case that pages somebody other than them. A case says who said that they
+are where it is, or at something it affects, and why there may be others. It is off until a site's setup turns it on. See
+[Dispatch's decision 7](https://areed145.github.io/dispatch/explanation/decisions/0007-where-people-are-is-what-they-say/).
+
 A page about an event can name the thing it is about: `{thing}` in Dispatch's page rules is what Lattice calls it, so the control room reads
 "compressor.start on northfield/GLC-B".
 
@@ -316,6 +321,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built. Each that is about a case says its `site`, since one Dispatch may work several ([#559](https://github.com/areed145/relay/issues/559)) |
 | Dispatch | `work.<site>.alarm.shelved`, `.returned` and `work.<site>.case.deferred`, `.resumed`: a person took an alarm out of service for a while, or put a repair off to a date, and it is back | Built ([#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68)). Sigint is unchanged: it still opens and closes the alert, and Dispatch keeps what it hears until the time is up. Conn forwards a person's shelve and defer, and lists both. |
 | Dispatch | `work.<site>.note.written`, `.reminded`, `.done`: what a person noted on a case, a thing or their shift | Built ([#580](https://github.com/areed145/relay/issues/580)). Whoever has the note then is paged at its time. Conn writes and lists them |
+| Dispatch | `work.<site>.visit.started`, `.checked_in`, `.missed`, `.ended`: who said that they are at a place, and whether they were heard from | Built ([#577](https://github.com/areed145/relay/issues/577)), and off until a site's setup has `visits`. Dispatch asks Lattice what a place and a case are both at. Conn forwards what a person says, and shows who is out and who is where a case is. |
 | Dispatch | `work.<site>.decision.made`: what a person decided on a case, why, what else there was, what it rests on and whether it followed the playbook | Built ([#52](https://github.com/areed145/relay/issues/52)). Conn takes it from a person, and Seer reads past ones through Dispatch's `GET /decisions` when it looks into a case about the same thing. |
 | Dispatch | `rpc.work.<site>.copy.read` and `rpc.work.<site>.answer.pass` (requests, never stored): the hub's Dispatch asks a site's for the cases that changed, and passes on an answer to one | Built ([#351](https://github.com/areed145/relay/issues/351)) |
 | Dispatch | `work.<site>.retrospective.*`: a big case asked someone to look back (`asked`), what they learned (`written`), that there was nothing to learn (`skipped`), and a change to which cases are big (`rule_changed`) | Built ([#59](https://github.com/areed145/relay/issues/59)). Dispatch reads `control.<site>.command.unconfirmed` for it. Conn takes it from a person. Seer reads them through Dispatch's `GET /retrospectives` and keeps each lesson, and Conn shows what bears on a case from Seer's `GET /cases/{id}/lessons`. |

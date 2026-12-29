@@ -5,6 +5,7 @@ upsets:
     does: storm
     thing: WX
     how: {minutes: [60, 150]}
+    out: [{role: airport-tow, at: RAMP, since: 50m, stays: 4h, note: Moving a parked aircraft}]      # the case has to say so
     key:
       about: [WX]
       within: 15m
@@ -91,4 +92,16 @@ upsets:
       who: airport-techops
       first: The flight feed
       commands: [{feed.restart: FEED}]
+      recovered: 3h
+  - name: goes-quiet
+    says: Something happens to whoever is at {thing}, and nobody hears from them
+    does: goes_quiet
+    thing: [GS-28R, GS-28L]
+    out: [{role: airport-techops, at: "{thing}", since: 20m, stays: 3h, note: Checking the transmitter}]
+    key:
+      about: ["{thing}"]
+      within: 65m                    # the check-in is due 40 minutes later, and the case opens 10 after that
+      who: airport-ops               # never who is missing
+      first: Go and look
+      commands: []
       recovered: 3h

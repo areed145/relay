@@ -25,7 +25,10 @@ flowchart LR
 | The power dips over a pad | Its eight wells shut, and stay shut long after the power is back | North pumper | Open the pad once the power is back |
 | The south radio tower goes down | Two pads are neither heard nor reached, and go on as before | South pumper | Repair the radio, and nothing else |
 | Gas in the south station's building | At 40 % LEL the station's own safety system stops it, and it can't be started into gas | Operator | Keep out, shut the gas off, start both units when the air is clear |
+| Something happens to whoever is out at a station, the disposal pump or a tower | Nobody hears from them, and no instrument says so. They miss their check-in | Operator, never who is missing | Go and find them |
 | A casing gauge drifts | Nothing: the well is fine | South pumper | Decline the alarm |
+
+A pumper is on rounds in the south station when the gas comes, and the case has to name them, so that the operator gets them out first.
 
 A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
 
@@ -38,7 +41,7 @@ It needs what the kit's [toy site](../kit/README.md#live-through-a-month) needs.
 
 ```sh
 P=sigint/.venv/bin/python
-$P relay/sim/kit/stand.py relay/sim/northfield --weeks 7          # each upset once
+$P relay/sim/kit/stand.py relay/sim/northfield --weeks 8          # each upset once
 $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and leave it running, to look at in Conn
 ```
 

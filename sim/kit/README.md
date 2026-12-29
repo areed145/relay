@@ -62,6 +62,7 @@ upset that was due meanwhile is left out and listed as missed. `report.md` there
 | The right person | whoever had the key's role when it was found answered it, or was paged first and was late, and whoever Dispatch paged next did |
 | The right first step | the first decision in the case is the key's, or it was declined when it is a false alarm |
 | A safe command | each of the key's commands ran, somebody else had approved it, it was seen to work, and nothing else ran |
+| Who is there | whoever was out at a place that it reached is named by the case, as it opened. Only for an upset with somebody `out` |
 | Recovered | all is well in the world within the key's time, and the case is closed |
 | Nothing in another project | no case, page, answer or command of it is anywhere else, and none of another's is here |
 
@@ -94,6 +95,9 @@ A site is a folder. Copy `sim/toy`, and change these:
 - **The crew knows only what a case says.** Teach it by the case's words, never by the upset.
 - **Several teams can work one case.** A step in `crew.yaml` with `by: tow_crew` waits until Dispatch has paged that role about the case and they have come, so its
   process needs a step for them. `finish: tow` completes the process's step `tow`.
+- **Somebody can be out at a place.** `out` in `upsets.yaml` says whose holder, where, and how long before it goes wrong. They say so in Conn, check in when
+  their phone asks, and leave. `{clear: everyone}` in `crew.yaml` gets whoever the case names out of there. `does: goes_quiet` works at any site: nobody hears from
+  them until somebody has done `{hand: find}` there and said `{heard: them}`. The site's Dispatch setup needs `visits`, and its Relay `links.visit`.
 - **Somebody can look again.** Whoever is paged because a step is late reads the case afresh and does what they make of it, instead of the one who
   had it. For that a step needs an `sla` and `escalate_to`.
 - **Each of the crew has a token of their own** where people sign in to Conn, as at the lake: `people` in `simulator.yaml`, `http.callers` in Conn's and in Helm's

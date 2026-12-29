@@ -54,6 +54,7 @@ bridges:
       triage: "http://127.0.0.1:8810/m/#/"
       command: "http://127.0.0.1:8810/m/#/command/{command_id}"
       handover: "http://127.0.0.1:8810/m/#/handover/{handover_id}"
+      visit: "http://127.0.0.1:8810/m/#/out"
       reach: "http://127.0.0.1:8810/m/#/reach/{test}"
       note: "http://127.0.0.1:8810/m/#/notes"
     routes:
