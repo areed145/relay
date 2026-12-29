@@ -1087,3 +1087,10 @@ def test_a_pack_is_found_as_if_it_were_installed(tmp_path: Path) -> None:
         (its,) = [d for d in distributions(path=[found]) if d.name == name]
         modules = [pack / "src" / e.value.split(":")[0].replace(".", "/") for e in its.entry_points]
         assert modules and all(m.with_suffix(".py").is_file() for m in modules)
+
+
+@pytest.mark.parametrize(("took", "rate"), [(54, 60), (91, 41.9)])  # two weekly runs of the gas field: 9 of 9, and 6 of 9 (#692)
+def test_the_stands_clock_runs_slower_on_a_slow_machine(took: float, rate: float) -> None:
+    from world import keeps_up
+
+    assert keeps_up(took, 3_974_400) == rate

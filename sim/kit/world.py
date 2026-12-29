@@ -135,5 +135,15 @@ def load(folder: Path) -> type[World]:
     return found
 
 
+RATE = 60.0  # simulated seconds in a real one, on a machine that writes a million readings of the past in QUICK seconds
+QUICK = 16.0
+
+
+def keeps_up(took: float, readings: int) -> float:
+    """The rate at which a machine can live, by how long it took to write the past. The pieces have to read the days between two
+    upsets in the 2.5 hours before the second, and a slow machine doesn't manage that at the usual rate (#692)."""
+    return round(RATE / max(1.0, took / (readings / 1e6) / QUICK), 1)
+
+
 def clock(at: float) -> str:
     return datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%d %H:%M")
