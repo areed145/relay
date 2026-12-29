@@ -36,13 +36,14 @@ bridges:
     url: opc.tcp://127.0.0.1:8931/field
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
-    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, scheme: tag}
+    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, token_env: LATTICE_TOKEN, scheme: tag}
   - name: harbor-adsb                   # both of these are made up, as is all that they see (sim/kit/sensors.py)
     type: adsb
     url: http://127.0.0.1:8930/adsb/data/aircraft.json
     every: 5s
     sensor: ADSB
-    entities: &elements {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, scheme: element, ref: "harbor/{ref}"}
+    entities: &elements {lattice: "${LATTICE_URL:-http://127.0.0.1:8895}", namespace: airfield, token_env: LATTICE_TOKEN, scheme: element,
+               ref: "harbor/{ref}"}
   - name: harbor-radar
     type: asterix
     listen: 127.0.0.1:8932

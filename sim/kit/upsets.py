@@ -16,6 +16,8 @@ no two weeks bring the same one until each has had its turn::
           first: Overload                          # the first thing they decide, or ``decline`` for a false alarm
           commands: [{pump.start: "{thing}"}]      # all of these, and nothing else
           recovered: 3h                            # from when it goes wrong until all is well
+          cases: 2                                 # left out: one. For two causes that nothing in Lattice connects
+          then: Wait                               # the next thing they decide on that case, where there is only one safe choice
 
 An upset can find somebody out at a place, by the role whose holder it is. They say so in Conn, check in when they are asked to,
 and the case about the upset has to name them::
@@ -61,6 +63,8 @@ class Key:
     first: str
     commands: tuple[tuple[str, str], ...]  # action, thing
     recovered: float
+    cases: int = 1
+    then: str | None = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +126,8 @@ class Upsets:
             first=k["first"],
             commands=tuple((a, fill(t)) for c in k.get("commands") or [] for a, t in c.items()),
             recovered=seconds(k["recovered"]),
+            cases=k.get("cases", 1),
+            then=k.get("then"),
         )
         out = tuple(
             Outing(o["role"], fill(o["at"]), seconds(o["since"]), seconds(o["stays"]), o.get("note", ""))

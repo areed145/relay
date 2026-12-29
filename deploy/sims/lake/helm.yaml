@@ -1,28 +1,29 @@
-# What the hub's Helm gains: a way to each synthetic control system, and who may ask. It needs sim/kit/plugins on its PYTHONPATH.
+# What the hub's Helm gains: a way to each synthetic control system, and who may ask, each at their own sites only
+# (`exercises`). It needs sim/kit/plugins on its PYTHONPATH.
 http:
   callers:
-    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
-    - {name: "service:simulators", token: "${SIMS_HELM_TOKEN}", may: []}      # reads, to score an exercise
-    - {name: nia, token: "${CREW_NIA}"}
-    - {name: ned, token: "${CREW_NED}"}
-    - {name: sol, token: "${CREW_SOL}"}
-    - {name: sue, token: "${CREW_SUE}"}
-    - {name: omar, token: "${CREW_OMAR}"}
-    - {name: opal, token: "${CREW_OPAL}"}
-    - {name: cam, token: "${CREW_CAM}"}
-    - {name: cleo, token: "${CREW_CLEO}"}
-    - {name: fay, token: "${CREW_FAY}"}
-    - {name: finn, token: "${CREW_FINN}"}
-    - {name: ivy, token: "${CREW_IVY}"}
-    - {name: joe, token: "${CREW_JOE}"}
-    - {name: kai, token: "${CREW_KAI}"}
-    - {name: lea, token: "${CREW_LEA}"}
-    - {name: pat, token: "${CREW_PAT}"}
-    - {name: ray, token: "${CREW_RAY}"}
-    - {name: max, token: "${CREW_MAX}"}
-    - {name: mia, token: "${CREW_MIA}"}
+    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup], exercises: [northfield, harbor]}
+    - {name: "service:simulators", token: "${SIMS_HELM_TOKEN}", may: [], exercises: [northfield, harbor]}      # reads, to score an exercise
+    - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
+    - {name: ned, token: "${CREW_NED}", exercises: [northfield]}
+    - {name: sol, token: "${CREW_SOL}", exercises: [northfield]}
+    - {name: sue, token: "${CREW_SUE}", exercises: [northfield]}
+    - {name: omar, token: "${CREW_OMAR}", exercises: [northfield]}
+    - {name: opal, token: "${CREW_OPAL}", exercises: [northfield]}
+    - {name: cam, token: "${CREW_CAM}", exercises: [northfield]}
+    - {name: cleo, token: "${CREW_CLEO}", exercises: [northfield]}
+    - {name: fay, token: "${CREW_FAY}", exercises: [northfield]}
+    - {name: finn, token: "${CREW_FINN}", exercises: [northfield]}
+    - {name: ivy, token: "${CREW_IVY}", exercises: [harbor]}
+    - {name: joe, token: "${CREW_JOE}", exercises: [harbor]}
+    - {name: kai, token: "${CREW_KAI}", exercises: [harbor]}
+    - {name: lea, token: "${CREW_LEA}", exercises: [harbor]}
+    - {name: pat, token: "${CREW_PAT}", exercises: [harbor]}
+    - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
+    - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
+    - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
 adapters:
   northfield: {type: sim_control, exercise: true, url: "${SIMS_URL}:8830", token: "${SIM_TOKEN}",
-               lattice: "http://host.docker.internal:8095", namespace: field, site: northfield}
+               lattice: "http://host.docker.internal:8095", namespace: field, site: northfield, lattice_token: "${SIMS_LATTICE_TOKEN}"}
   harbor: {type: sim_control, exercise: true, url: "${SIMS_URL}:8930", token: "${SIM_TOKEN}",
-           lattice: "http://host.docker.internal:8095", namespace: airfield, site: harbor}
+           lattice: "http://host.docker.internal:8095", namespace: airfield, site: harbor, lattice_token: "${SIMS_LATTICE_TOKEN}"}

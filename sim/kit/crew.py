@@ -126,7 +126,7 @@ class Pieces:
 
 
 Job = dict[str, Any]
-STEPS = {"decide", "hand", "ask", "finish", "clear", "heard", "at", "by"}  # what a step in crew.yaml can say
+STEPS = {"decide", "instead", "hand", "ask", "finish", "clear", "heard", "at", "by"}  # what a step in crew.yaml can say
 
 
 class Crew:
@@ -402,6 +402,12 @@ class Crew:
             elif task is None:
                 if any(t["state"] in ("ready", "claimed") for t in tasks):  # not there yet
                     return self._again(job, now)
+            elif step["decide"] in (task.get("unsafe") or {}):  # the page says why not, before what it costs
+                other = step.get("instead")
+                if other:
+                    self.pieces.act("complete_task", task["id"], who, decision={"decided": other})
+                self._note(now, who, f"decided: {other or 'nothing'}, as '{step['decide']}' isn't safe now", case=job["ref"])
+                return  # what they would have done next isn't safe either
             elif (own := step["decide"] in (options := task["decision"].get("options") or []) or not options) or (
                 step["decide"] not in [d["decided"] for d in made]
             ):
