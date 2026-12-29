@@ -288,6 +288,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with
+  the dead letters. It was only logged before. An answer to a request goes only to an inbox. The tests run on NATS 2.14.11.
 - The simulators' keys: each of the hub's pieces gets a file with the ones that its own settings name (`deploy/sims/lake/<piece>.env`), and the callers there say
   which sites they are for. Sigint takes a key of its own for a site's setup, and `lake/lattice.yaml` has clients for Lattice. An existing hub runs
   `keys.py --split` once Helm, Dispatch, Conn and Sigint are up to date: see *Run the simulators beside the homes* (#679).
