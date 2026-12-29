@@ -466,7 +466,7 @@ Two synthetic projects, an oilfield and an airport, run on the same pieces as th
 [Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), and this is on at the lake.
 
 The oilfield is a shale gas field onshore ([#626](https://github.com/areed145/relay/issues/626)). An [offshore field](projects.md#then-an-offshore-field) in Matagorda Bay
-is being built beside it ([#632](https://github.com/areed145/relay/issues/632)): its world is there, and its alarms, crew and upsets come next.
+is being built beside it ([#632](https://github.com/areed145/relay/issues/632)): it has its world, a crew and seven upsets, and isn't at the lake yet.
 
 ## After that: Fuzer
 

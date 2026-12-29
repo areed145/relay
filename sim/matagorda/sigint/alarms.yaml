@@ -1,0 +1,85 @@
+# The offshore field's alarm records. Only a record with a response is an alarm, and only an alarm opens a case and pages somebody.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: mb-trip
+    match: {monitor: "limits:tripped", asset: "mb-mbg-?"}
+    summary: "{name} tripped"
+    cause: Its bearing, or liquid at its inlet
+    consequence: Two trains can't take all the gas. The rest is flared, and every well on gas lift gets less
+    severity: severe
+    response: Find out why it tripped and put that right, then start it through Helm
+    respond_within: 30min
+  - id: mb-shake
+    match: {monitor: "limits:vibration", asset: "mb-mbg-?"}
+    summary: "{name} shakes more and more"
+    cause: A bearing that wears
+    consequence: It trips itself within hours, and may break first
+    severity: severe
+    response: Stop the train through Helm, change the bearing, and start it again
+    respond_within: 1h
+  - id: mb-cooler
+    match: {monitor: "limits:outlet_t", asset: "mb-mbg-??c"}
+    summary: "{name}: the gas leaves the cooler too warm"
+    cause: Shells and silt on the sea water side
+    consequence: The next stage takes less gas
+    severity: major
+    response: Wash the cooler, one at a time, while the train runs
+    respond_within: 2h
+  - id: mb-liquid
+    match: {monitor: "limits:level", asset: "mb-mbg-v"}
+    summary: "{name} is filling with liquid"
+    cause: Its drain valve sticks
+    consequence: Every train trips at 90 %, within minutes. No gas goes to the wells or to shore
+    severity: severe
+    response: Free the drain, and start each train through Helm once the level is down
+    respond_within: 10min
+  - id: mb-header
+    match: {monitor: "limits:header_p", asset: "mb-mbg"}
+    summary: "{name}: the lift gas header is low"
+    cause: A train is down
+    consequence: Every well on gas lift makes less
+    severity: major
+    response: See which train is down
+    respond_within: 1h
+  - id: mb-methanol
+    match: {monitor: "limits:running", asset: "mb-wp-*-mp"}
+    summary: "{name}: the methanol pump stopped"
+    cause: Its motor, or its tank is empty
+    consequence: The flowline is as cold as the sea. It begins to block after half an hour, and is shut two hours after that
+    severity: severe
+    response: Get the pump going again. What has begun to block then clears within the hour
+    respond_within: 30min
+  - id: mb-satellite
+    match: {monitor: "limits:open", asset: "mb-sat-*"}
+    summary: "{name}: the shutdown valves closed"
+    cause: A shutdown signal, true or false
+    consequence: Every wellhead platform behind it is shut in
+    severity: severe
+    response: See that nothing is wrong there, then open it through Helm
+    respond_within: 30min
+  - id: mb-platform
+    match: {monitor: "limits:open", asset: "mb-wp-*"}
+    summary: "{name} is shut in"
+    cause: Its satellite is shut
+    consequence: None of its wells makes anything
+    severity: major
+    response: See why its satellite is shut
+    respond_within: 1h
+  - id: mb-meter
+    match: {monitor: "limits:apart", asset: "mb-mbp-om"}
+    summary: "{name}: the platform says it sends more oil than comes ashore"
+    cause: The meter drifts, or the line leaks
+    consequence: If it is the line, there is oil in the bay
+    severity: severe
+    response: Look at the line's pressure. If it is steady, prove the meter
+    respond_within: 1h
+  - id: mb-flare                                # no response, so it is seen in Conn and pages nobody
+    match: {monitor: "limits:flow", asset: "mb-mbf"}
+    summary: "Gas is flared that could be sold or used"
+    consequence: It is lost, and counts against the permit
+    severity: minor
+  - id: mb-plan
+    match: {monitor: "limits:of_plan", asset: "mb-oil"}
+    summary: "The field makes a tenth less than its plan"
+    consequence: The day ends short
+    severity: minor

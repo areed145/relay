@@ -1,0 +1,23 @@
+# Where the simulator finds things: on the test setup of sim/kit/stand.py, or wherever the environment says (deploy/sims).
+site: matagorda
+namespace: bay
+history: 30d
+ports: {opcua: 9131, door: 9130}
+host: "${SIM_HOST:-127.0.0.1}"    # who can reach the door: Helm with its orders, and the pager
+token: "${SIM_TOKEN}"
+historian: {url: "${HISTORIAN_URL:-http://127.0.0.1:9186}", org: home, bucket: readings, token: "${HISTORIAN_TOKEN:-}"}
+pieces:
+  conn: "${CONN_URL:-http://127.0.0.1:9110}"
+  dispatch: "${DISPATCH_URL:-http://127.0.0.1:9100}"
+  helm: "${HELM_URL:-http://127.0.0.1:9102}"
+  lattice: "${LATTICE_URL:-http://127.0.0.1:9095}"
+tokens: {helm: "${HELM_TOKEN}", dispatch: "${DISPATCH_TOKEN:-}"}    # each of them may only read
+people:   # what each of the crew comes to Conn with, since people sign in there
+  tess: "${CREW_TESS}"
+  theo: "${CREW_THEO}"
+  wade: "${CREW_WADE}"
+  vera: "${CREW_VERA}"
+  hal: "${CREW_HAL}"
+  hope: "${CREW_HOPE}"
+  june: "${CREW_JUNE}"
+  jack: "${CREW_JACK}"

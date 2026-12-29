@@ -1,0 +1,91 @@
+# What the offshore field adds to Dispatch. Each name begins with the bay's, because every name is shared by the whole node (#454).
+roles:
+  tess: [bay-operator]
+  theo: [bay-operator]
+  wade: [bay-mechanic]
+  vera: [bay-mechanic]
+  hal: [bay-manager]
+  hope: [bay-manager]
+  june: [bay-shore]
+  jack: [bay-shore]
+on_call:
+  rotas:
+    bay-operator:
+      - {people: [tess], starts: "06:00", ends: "18:00"}
+      - {people: [theo], starts: "18:00", ends: "06:00"}
+    bay-mechanic:
+      - {people: [wade], starts: "06:00", ends: "18:00"}
+      - {people: [vera], starts: "18:00", ends: "06:00"}
+    bay-manager:
+      - {people: [hal], starts: "06:00", ends: "18:00"}
+      - {people: [hope], starts: "18:00", ends: "06:00"}
+    bay-shore:
+      - {people: [june], starts: "06:00", ends: "18:00"}
+      - {people: [jack], starts: "18:00", ends: "06:00"}
+paging:
+  escalation:
+    bay-operator: [{to: bay-operator}, {to: bay-shore, after: 15m}]
+    bay-mechanic: [{to: bay-mechanic}, {to: bay-operator, after: 15m}]
+    bay-shore: [{to: bay-shore}, {to: bay-shore, after: 1h}, {to: bay-shore, after: 1h}]    # last in line, so rung again while a step stays late
+  events:
+    - name: bay-approvals
+      match: control.*.command.requested
+      when: {data.state: pending}
+      answered_by: [control.*.command.approved, control.*.command.rejected, control.*.command.cancelled, control.*.command.expired]
+      ref: data.command_id
+      to: bay-manager
+      not_to: {person: data.requested_by, unless: {data.own_approval: true}}  # nobody approves what they asked for
+      about: command
+      title: "Approve a command at {site}"
+      message: "{data[action]} on {thing}"
+# Who is out where, as they say it. One who doesn't check in is looked for, and never by themselves.
+visits: {process: bay-missed-check-in, every: 1h, grace: 10m, hierarchy: equipment}
+# What is late goes to the superintendent onshore, not to the platform's manager: whoever takes it over asks Helm, and nobody approves what they asked for.
+processes:
+  bay-missed-check-in:
+    description: Find somebody who is out at a place and didn't check in
+    close_on: [cleared]
+    steps:
+      - name: reach
+        title: Call them, and whoever is near
+        role: bay-operator
+        sla: 15m
+        escalate_to: bay-shore
+        decision: {options: [I heard from them, Go and look]}
+      - {name: find, title: Go to where they said they were, sla: 45m, escalate_to: bay-shore}
+  bay-alarm:
+    description: Triage an alarm offshore, brief it from past lessons, say what is wrong, put it right, and close when it clears
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: bay-operator, sla: 30m, escalate_to: bay-shore}
+      - {name: brief, title: "What do we know about this alarm and the equipment it names?", agent: seer, sla: 5m}
+      - name: look
+        title: What is wrong?
+        sla: 1h
+        escalate_to: bay-shore
+        decision:
+          options: [The bearing, The cooler, "Liquid: free the drain", The methanol, The valves, "A leak: shut the line", Something else]
+      - {name: respond, title: Do what the alarm's response says, sla: 8h, escalate_to: bay-shore}
+triggers:
+  - name: bay-alarms
+    open: "sigint.*.alert.opened"
+    close: "sigint.*.alert.closed"
+    when: {data.class: alarm}
+    process: bay-alarm
+    triage: true
+    feedback: data.alert_id
+    sla_from: {field: data.respond_within_s, steps: [respond]}
+    group_by: data.root_entity
+    window: 12h
+    settle: 30m                     # the header goes low, and recovers, many minutes after its train
+    back_for: 15m                   # a case closes once what it took down has been back this long
+    areas:                          # an alarm on a train, its stages or its coolers is the mechanic's, and the rest are the operator's
+      hierarchy: equipment
+      roles:
+        element=matagorda/MBG-A: bay-mechanic
+        element=matagorda/MBG-B: bay-mechanic
+        element=matagorda/MBG-C: bay-mechanic
+    impact: {depth: 6}
+    key: [data.alert_id]
+    title: "{data[summary]}"
+    priority: {field: data.priority, map: {urgent: urgent, high: high, normal: normal, low: low}}

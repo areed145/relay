@@ -1,0 +1,44 @@
+# The field's own small Relay: it reads the control system, writes its readings to the field's historian, and passes everything
+# on to the hub.
+deployment: "${DEPLOYMENT:-sim}"
+site: matagorda
+namespace: bay                # the project it is part of, which the hub sorts it by
+exercise: true                  # it isn't real
+service: relay
+nats: {servers: ["nats://127.0.0.1:4263"]}
+store: "sqlite:///${STATE}/relay-leaf.db"
+registry: {mode: strict, paths: ["${KINDS}"]}
+topology:
+  role: leaf
+  hub_site: "${HUB_SITE:-ops}"
+  sites: ["${HUB_SITE:-ops}", matagorda]
+  domains:
+    sigint: {max_age: 7d}
+    lattice: {max_age: 7d}
+    work: {max_age: 7d}
+    control: {max_age: 30d}
+    records: {max_age: 7d}
+    agents: {max_age: 7d}
+    scada: {max_age: 1d, max_bytes: 1GB}
+    ha: {max_age: 1d}
+  site_buffer: {max_age: 14d, max_bytes: 1GB}
+space: {max_store: 10GB}        # max_file_store in deploy/sims/nats-leaf.conf: change them together
+state:
+  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+http: {host: 127.0.0.1, port: 9097}
+bridges:
+  - name: matagorda-scada
+    type: opcua
+    service: scada
+    url: opc.tcp://127.0.0.1:9131/field
+    nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
+    reread_every: 5m
+    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:9095}", namespace: bay, scheme: tag}
+  - name: historian
+    type: influxdb
+    url: "${HISTORIAN_URL:-http://127.0.0.1:9186}"
+    token: "${HISTORIAN_TOKEN:-}"
+    org: home
+    bucket: readings
+    routes:
+      - {match: "scada.*.tag.changed", measurement: "{component}", ref: tag, value: value, unit: attributes.unit_of_measurement, quality: quality}
