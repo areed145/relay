@@ -26,20 +26,20 @@ An **exercise** is a project that isn't real. Its folder says so once, and every
 Every console shows one project at a time. It opens on the node's own, `N` picks another or all of them, and a line at the top still says what is open in another
 real one. An exercise never calls from there. In Conn the choice is one setting for all its pages, the map and its console, and it stays until another is picked.
 
-## What leaks between projects today
+## What leaked between projects
 
 In December 2026 the lake house, the gas lift field and the tower were onboarded from the drills' folders to one set of pieces, and one alarm
-was raised, at the airport.
+was raised, at the airport. Most of what it showed is fixed since.
 
-| What happened | Should be | Issue |
-|---|---|---|
-| It opened three cases, and rang Adam's phone, the field's operator and the tower's controller | One case, one page, to the controller | [#451](https://github.com/areed145/relay/issues/451) |
-| The page said the glide slope was at the lake | At `harbor` | [#453](https://github.com/areed145/relay/issues/453) |
-| Helm couldn't tell where the glide slope is, and refused the command. The field's routes found nobody | Each piece asks about the project's own namespace | [#452](https://github.com/areed145/relay/issues/452) |
-| The second folder was refused, because both have a trigger called `sigint-alarms` | Each project has names of its own | [#454](https://github.com/areed145/relay/issues/454) |
-| Nothing said it wasn't real | Pages, cases and commands of an exercise are marked, and can't reach a real phone or device | [#455](https://github.com/areed145/relay/issues/455) |
-| Every console listed all three together | One project at a time, picked with `N`: built in December 2026 | [#550](https://github.com/areed145/relay/issues/550) |
-| Conn's measures counted it with the house's alarms | Counted by project | [#457](https://github.com/areed145/relay/issues/457) |
+| What happened | Should be | Issue | Now |
+|---|---|---|---|
+| It opened three cases, and rang Adam's phone, the field's operator and the tower's controller | One case, one page, to the controller | [#451](https://github.com/areed145/relay/issues/451) | Fixed |
+| The page said the glide slope was at the lake | At `harbor` | [#453](https://github.com/areed145/relay/issues/453) | Fixed |
+| Helm couldn't tell where the glide slope is, and refused the command. The field's routes found nobody | Each piece asks about the project's own namespace | [#452](https://github.com/areed145/relay/issues/452) | Fixed |
+| The second folder was refused, because both have a trigger called `sigint-alarms` | Each project has names of its own | [#454](https://github.com/areed145/relay/issues/454) | Open |
+| Nothing said it wasn't real | Pages, cases and commands of an exercise are marked, and can't reach a real phone or device | [#455](https://github.com/areed145/relay/issues/455) | Fixed |
+| Every console listed all three together | One project at a time, picked with `N` | [#550](https://github.com/areed145/relay/issues/550) | Fixed |
+| Conn's measures counted it with the house's alarms | Counted by project | [#457](https://github.com/areed145/relay/issues/457) | In part: Seer's lessons are kept by project. Dispatch's and Helm's counts aren't |
 
 No synthetic site could run beside the homes until the first three and the exercise mark were done.
 
@@ -187,7 +187,7 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
 4. **Living together:** names ([#454](https://github.com/areed145/relay/issues/454)), a project picker in every console
    ([#550](https://github.com/areed145/relay/issues/550), and Conn's [#456](https://github.com/areed145/relay/issues/456)), measures and lessons by project ([#457](https://github.com/areed145/relay/issues/457)), a historian of
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
-5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is built and not installed there.
+5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is on there too.
 
 6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)), once the shale gas field is solid.
 

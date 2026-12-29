@@ -3,9 +3,9 @@
 Ops OS runs at a house first. This page checks its concepts against an oilfield: which hold as they are, which still
 assume a house, and what to build first. It isn't a plan to install it at one.
 
-In short, **the loop holds and the rules about place don't**. A failure that fans out to hundreds of wells is one case with
-one page, and a person approves what changes equipment. But a house is one place, with one on-call person, one mode and one set of
-rules, and a field is many places with their own.
+In short, **the loop holds, and since the first check so do most rules about place**. A failure that fans out to hundreds of wells is one case with
+one page, and a person approves what changes equipment. A house is one place, with one on-call person, one mode and one set of
+rules. A field is many places with their own, and each can now have them. Shared sign-in and working alone are the main things left.
 
 ## What was run
 
@@ -33,7 +33,7 @@ A synthetic shale gas field that goes on for weeks, with something going wrong i
 | **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |
 | **People approve** (Helm) | An agent asks and never approves; a restart can need two people | Holds |
 | **Who hears** (Dispatch) | A trigger's `areas` say which role has which route, by where things sit in Lattice. A well added to a route is covered, and someone hears when Lattice doesn't answer | Holds, since [#343](https://github.com/areed145/relay/issues/343) |
-| **Rules and roles** (Helm) | One list for every site. One field's rule and one field's control room can decide for another | A house's ([#342](https://github.com/areed145/relay/issues/342)) |
+| **Rules and roles** (Helm) | A site's own setup in Helm holds its rules, and its roles decide only there | Holds, since [#342](https://github.com/areed145/relay/issues/342) |
 | **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |
 | **Stopping commands** (Helm) | A hold for work on a compressor covers its valves until the mechanic says they are clear. Someone else can only override it, and a page rule tells the mechanic. It isolates nothing, so the lock on the breaker stays | Holds, since [#345](https://github.com/areed145/relay/issues/345) |
 | **Did it take effect** (Helm) | A policy says how far from what was asked a number may be. A choke asked for 40 % reads 39.8, and that counts | Holds, since [#348](https://github.com/areed145/relay/issues/348) |
@@ -41,7 +41,7 @@ A synthetic shale gas field that goes on for weeks, with something going wrong i
 | **Alarms from elsewhere** (Relay, Sigint, Dispatch) | A field's control system raises its own. Each comes in as a reading, and Sigint marks its knock-ons. One that both raise is one alarm, if its record says so ([decision 20](../explanation/decisions/0020-a-control-systems-alarm-is-a-reading.md)) | Holds for alarms that are tags, since [#347](https://github.com/areed145/relay/issues/347). Others are missing ([#412](https://github.com/areed145/relay/issues/412)) |
 | **Readings** (Relay) | Relay reads a control system over OPC UA, with quality and the device's time, and catches up after a dropped link. It has read a simulated one only. Sparkplug B isn't built | Holds over OPC UA, since [#346](https://github.com/areed145/relay/issues/346). Sparkplug B is missing ([#377](https://github.com/areed145/relay/issues/377)) |
 | **Sites that work alone** (all) | Relay buffers through a link drop. A site with its own Dispatch goes on with its cases and pages ([decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md)). A cut-off field has no commands of its own yet | Built in part, and proven in the pad drill ([#89](https://github.com/areed145/relay/issues/89)) |
-| **Who is asking** (all) | Shared sign-in isn't in every piece, and a role has to say where it holds | Partly built ([#35](https://github.com/areed145/relay/issues/35), [#342](https://github.com/areed145/relay/issues/342)) |
+| **Who is asking** (all) | Shared sign-in isn't in every piece, though Conn, Helm, Dispatch and Sigint have it | Partly built ([#35](https://github.com/areed145/relay/issues/35)) |
 | **Records elsewhere** (Dispatch) | Work orders belong in the maintenance system, such as SAP. No connector exists | Missing ([#39](https://github.com/areed145/relay/issues/39)) |
 
 Scale is not what stands in the way of one field. What broke at 600 wells was two lists, and both are fixed: Conn showed only the newest 50
@@ -55,7 +55,6 @@ adds a check on top of them and never stands in for one: see [Helm's safety line
 
 ## What to build next
 
-1. **Rules and roles per site** ([#342](https://github.com/areed145/relay/issues/342)), together with shared sign-in ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands
-   rests on it.
+1. **Shared sign-in in every piece** ([#35](https://github.com/areed145/relay/issues/35)). Two houses need it too, and everything that sends commands rests on it.
 2. **Sites that work alone** ([#89](https://github.com/areed145/relay/issues/89)).
 3. **Trying the OPC UA bridge on a real server**, its alarms too.

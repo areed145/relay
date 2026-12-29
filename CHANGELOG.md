@@ -7,12 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The synthetic oilfield is a shale gas field (#626): wells that flow by themselves or on plunger or gas lift, with a decline, gathering and trunk lines, separators, dehydrators, flares and a sales
-  meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
-  Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
-- `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
-- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
-  approved sequence (#630), and places on several levels (#631).
+- The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
   A site gives it with `out` in `upsets.yaml`, and `clear` and `heard` in `crew.yaml`. The hub's Relay needs `links.visit`, so that a reminder opens Conn's page.
@@ -29,6 +24,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A house has a place on the map: the load from Home Assistant gives its record in Lattice the latitude and longitude that Home Assistant has, and a folder written with
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).
+- The roadmap says what runs at the lake as of December 28, 2026, and the gaps, projects and oilfield pages leave out what is fixed (#653, #441).
 - What is known about a thing: its words, and the kinds `agents.knowledge.drafted`, `.changed`, `.doubted` and `.declined` (#599).
 - A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
@@ -261,6 +257,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
   sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
 - The Ops OS architecture page and the docs menu link to the [product page](https://areed145.github.io/ops-os/) (#603).
+- The synthetic oilfield is a shale gas field (#626): wells that flow by themselves or on plunger or gas lift, with a decline, gathering and trunk lines, separators, dehydrators, flares and a sales
+  meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
+  Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
+- `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
+- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
+  approved sequence (#630), and places on several levels (#631).
 
 ### Changed
 

@@ -2,7 +2,7 @@
 
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
 from [what proven operations centers do](lessons.md), 23 to 28 from
-[checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), and 34 to 41 from
+[checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), 34 to 41 from
 [replacing Fuzer](fuzer.md), and 42 to 44 from planning [an offshore field](projects.md#then-an-offshore-field). The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
@@ -11,7 +11,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 **Between pieces**
 
 - **5. Sign-in isn't shared everywhere.** ([#35](https://github.com/areed145/relay/issues/35)) Conn, Helm, Dispatch and Sigint can check who is asking with one
-  sign-in provider. Seer, Lattice and Relay's own API still take a shared token, NATS uses passwords, and Dispatch
+  sign-in provider. It is on in Conn and Helm at the lake. Seer, Lattice and Relay's own API still take a shared token, NATS uses passwords, and Dispatch
   pages people by its config.
 - **6. No version rules between pieces.** ([#14](https://github.com/areed145/relay/issues/14)) Relay serves every version of a schema, but nothing says which
   versions each piece accepts, or how long an old one keeps working.
@@ -24,7 +24,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   which need a paid provider ([#205](https://github.com/areed145/relay/issues/205)), and status updates to others ([#86](https://github.com/areed145/relay/issues/86)).
 - **8. Watching Ops OS itself.** Built for a piece that stops: a case opens, and Relay pages by itself when Dispatch or NATS is what
   stopped ([decision 15](../explanation/decisions/0015-who-says-a-piece-stopped.md)). If the whole hub stops, only another site
-  can say so: Hewie's Relay can watch the lake, but that is off until someone turns it on. A piece that runs but falls
+  can say so: Hewie's Relay can watch the lake, but that is off until someone turns it on ([#647](https://github.com/areed145/relay/issues/647)). A piece that runs but falls
   behind raises nothing yet ([#293](https://github.com/areed145/relay/issues/293)).
 - **10. Systems of record.** ([#39](https://github.com/areed145/relay/issues/39)) Raising SAP notifications and shift logs is planned as a Dispatch step through a
   connector, but no connector exists.
@@ -56,10 +56,10 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 
 **What an oilfield has that a house doesn't**
 
-- **23. One site's rules can decide for another.** ([#342](https://github.com/areed145/relay/issues/342)) Helm's policies and roles hold at every site it serves.
+- **23. One site's rules can decide for another.** Closed ([#342](https://github.com/areed145/relay/issues/342)): what a site's setup adds in Helm is for that site only.
 - **24. An alarm can't go to whoever has that place.** Closed ([#343](https://github.com/areed145/relay/issues/343)): `areas` on a trigger in Dispatch.
 - **25. A mode is a whole site's.** Closed ([#344](https://github.com/areed145/relay/issues/344)): `things` under a site's `modes` in Relay, and Sigint goes by the nearest one.
-- **26. A hold isn't enough for work on equipment.** ([#345](https://github.com/areed145/relay/issues/345)) One on a compressor doesn't cover its valves, and someone else can lift it.
+- **26. A hold isn't enough for work on equipment.** Closed ([#345](https://github.com/areed145/relay/issues/345)): a hold for work covers the parts, and someone else can only override it.
 - **27. A field's own control system.** ([#377](https://github.com/areed145/relay/issues/377) and [#412](https://github.com/areed145/relay/issues/412)) Relay reads it over OPC UA ([#346](https://github.com/areed145/relay/issues/346)), not yet over Sparkplug B. Its alarms are Sigint's to mark ([#347](https://github.com/areed145/relay/issues/347)), as far as they are tags.
 - **28. Nothing says how much is at stake.** Closed ([#350](https://github.com/areed145/relay/issues/350)): `loss` in an alarm record, and Conn lists the case that is losing the most first.
 
@@ -67,14 +67,13 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 
 From running a house, an oilfield and an airport on one set of pieces ([Three projects, one Ops OS](projects.md)).
 
-- **29. One project's alarm reaches another's people.** ([#451](https://github.com/areed145/relay/issues/451), [#453](https://github.com/areed145/relay/issues/453)) An
-  alarm at the airport opened a case in all three projects and rang the house's phone, and the page said it was at the lake.
-- **30. A node knows one namespace.** ([#452](https://github.com/areed145/relay/issues/452), [#454](https://github.com/areed145/relay/issues/454)) Dispatch, Helm and Seer ask
-  Lattice about one for the whole node, and two sites can't both have a role called `on-call`.
-- **31. Nothing says that a site isn't real.** ([#455](https://github.com/areed145/relay/issues/455)) A made-up alarm looks like any other, and may use any adapter.
-- **32. Everything is counted and listed together.** ([#456](https://github.com/areed145/relay/issues/456), [#457](https://github.com/areed145/relay/issues/457)) Conn has no way to
-  show one project, and the measures add them all up.
-- **33. No site runs by itself for weeks.** ([#460](https://github.com/areed145/relay/issues/460)) The drills last minutes and the simulated day a day.
+- **29. One project's alarm reaches another's people.** Closed ([#451](https://github.com/areed145/relay/issues/451), [#453](https://github.com/areed145/relay/issues/453)): one case in its own project, and the page says which site.
+- **30. A node knows one namespace.** ([#454](https://github.com/areed145/relay/issues/454)) Dispatch, Helm and Seer now ask Lattice about each project's own ([#452](https://github.com/areed145/relay/issues/452)). Two sites
+  still can't both have a role called `on-call`.
+- **31. Nothing says that a site isn't real.** Closed ([#455](https://github.com/areed145/relay/issues/455)): a project is marked as an exercise, and its pages, cases and commands say so.
+- **32. Everything is counted together.** ([#457](https://github.com/areed145/relay/issues/457)) Every console shows one project at a time ([#456](https://github.com/areed145/relay/issues/456), [#550](https://github.com/areed145/relay/issues/550)). Dispatch's and Helm's measures still add
+  them all up.
+- **33. No site runs by itself for weeks.** Closed ([#460](https://github.com/areed145/relay/issues/460)): the simulation kit. The oilfield and the airport run at the lake since December 28, 2026.
 
 - **42. What a failure reaches is fixed.** ([#629](https://github.com/areed145/relay/issues/629)) A pad can be lined up to either station, and a concourse fed from
   either side. The relations in Lattice say one of them, whatever is open.
