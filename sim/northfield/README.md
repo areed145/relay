@@ -40,7 +40,7 @@ flowchart LR
 | Upset | What follows by itself | Who should have it | What puts it right |
 |---|---|---|---|
 | A compressor trips at full load | The gathering lines' pressure rises, so every well behind the station makes less. The header falls, and the wells on gas lift lose their lift too | Operator | Reset the shutdown, start the unit |
-| A cold front | The exposed wells' lines freeze within the hour | Operator | Methanol on both routes |
+| A cold front | The exposed wells' lines freeze within the hour. A made-up weather office warns of it eleven hours before, and the score checks that Conn showed that | Operator | Methanol on both routes |
 | The disposal pump blocks | The tank fills in about two hours, and every well is shut in | Operator | Clear the pump and start it |
 | The power dips over a pad | Its eight wells shut, and stay shut long after the power is back | North pumper | Open the pad once the power is back |
 | The south radio tower goes down | Two pads are neither heard nor reached, and go on as before | South pumper | Repair the radio, and nothing else |

@@ -32,6 +32,7 @@ class Seen:
     astray: list[str] = field(default_factory=list)  # what isn't about this site's things, or reached somebody else
     out: list[str] = field(default_factory=list)  # who was out at a place it reached when it went wrong
     there: list[str] | None = None  # who the case said was there, as it opened
+    coming: list[str] | None = None  # what Conn showed of the next 12 hours before it; None where it couldn't be asked
 
 
 @dataclass
@@ -193,6 +194,11 @@ def score(upset: Upset, s: Seen, site: str, did: list[dict[str, Any]] | None = N
     if s.out:
         said = "nobody could say" if s.there is None else f"{', '.join(s.there) or 'nobody'} by the case"
         out.append(Check("who is there", set(s.out) <= set(s.there or []), f"{said}; out there: {', '.join(s.out)}"))
+
+    if upset.foretold and s.coming is not None:
+        lacks = [x for x in (upset.foretold.what, "shift") if x not in s.coming]
+        said = f"Conn showed '{upset.foretold.what}' beforehand, beside the next change of shift"
+        out.append(Check("seen coming", not lacks, said if not lacks else f"Conn didn't show: {', '.join(lacks)}"))
 
     out.append(_elsewhere(s, site))
     return out

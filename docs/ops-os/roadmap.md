@@ -232,7 +232,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#32](https://github.com/areed145/relay/issues/32) Entities in Conn | conn |
 | P3 | feature | [#60](https://github.com/areed145/relay/issues/60) Screens for the abnormal (ISA-101) | conn |
 | P3 | gap | [#360](https://github.com/areed145/relay/issues/360) Say when a list of cases is cut short | conn |
-| P3 | gap | [#581](https://github.com/areed145/relay/issues/581) What is coming in the next 12 hours | conn, dispatch, relay |
 
 ### Home on Ops OS
 

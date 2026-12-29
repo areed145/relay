@@ -82,6 +82,16 @@ class Pieces:
         r.raise_for_status()
         return r.json()
 
+    def ahead(self, who: str) -> list[str] | None:
+        """What Conn shows somebody of the next 12 hours: the kind of each row, and what is expected by its name. None
+        where Conn doesn't let them look, as beside the homes, where the crew may read next to nothing."""
+        ask = {"viewer": who, "project": self.namespace}
+        r = self.http.get(f"{self.urls['conn']}/api/ahead", params=ask, headers=self._headers("conn", who))
+        if r.status_code == 403:
+            return None
+        r.raise_for_status()
+        return [x for row in r.json()["rows"] for x in (row["kind"], row["what"])]
+
     def case(self, case_id: str) -> dict[str, Any]:
         got: dict[str, Any] = self.get("dispatch", f"/cases/{case_id}")
         return got

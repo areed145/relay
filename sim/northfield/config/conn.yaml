@@ -19,9 +19,9 @@ sign_in:     # for real people, and nobody here is one: so the crew works as it 
   url: http://127.0.0.1:8810
 neighbors:
   lattice:  {url: "http://127.0.0.1:8795"}
-  relay:    {url: "http://127.0.0.1:8796"}
-  dispatch: {url: "http://127.0.0.1:8800"}
+  relay:    {url: "http://127.0.0.1:8796", timeout: 60}   # simulated seconds
+  dispatch: {url: "http://127.0.0.1:8800", timeout: 60}
   sigint:   {url: "http://127.0.0.1:8806", token: "${SIGINT_API_KEY}"}
   seer:     {url: "http://127.0.0.1:8804"}
   helm:     {url: "http://127.0.0.1:8802", token: "${HELM_TOKEN}", sign_in: true}
-panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
+panels: [triage, ahead, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
