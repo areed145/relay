@@ -513,6 +513,8 @@ missing files and settings.
 | Sigint | Routes at the root rather than under `/api/`; health at `/health` as well as `/healthz`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098 |
 | Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
 | Lattice, Sigint | A terminal console opened without a sign-in can still change things |
-| Dispatch, Helm, Seer, Conn | Lists page by `limit` only and return bare arrays |
+| Dispatch, Helm, Seer | Lists page by `limit` only and return bare arrays |
 | Relay | `/healthz` returns 503 without NATS; that check moves to `/readyz` |
-| All seven | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback |
+| All but Conn | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations |
+| All seven | Text logs only; no `/metrics`; no contract tests; with no token configured, each serves anyone rather than only loopback |
+| All but Sigint | No `/readyz` |
