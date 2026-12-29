@@ -250,6 +250,11 @@ role that has each. Dispatch asks Lattice for the path above the thing the alarm
 and the case goes to the role of the nearest one. An alarm in no area, or that Lattice doesn't answer for, goes where its process says
 ([decision 18](explanation/decisions/0018-an-alarm-goes-to-its-area.md)).
 
+A site can keep who is out at a place ([#577](https://github.com/areed145/relay/issues/577)). People say it themselves, or somebody who hears them does: no phone or badge
+is followed. Dispatch reminds whoever is due to check in, and one that is missed opens a case that pages somebody other than them. A case says who said that they
+are where it is, or at something it affects, and why there may be others. It is off until a site's setup turns it on. See
+[Dispatch's decision 7](https://areed145.github.io/dispatch/explanation/decisions/0007-where-people-are-is-what-they-say/).
+
 A page about an event can name the thing it is about: `{thing}` in Dispatch's page rules is what Lattice calls it, so the control room reads
 "compressor.start on northfield/GLC-B".
 
@@ -268,6 +273,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Seer | Sigint: `GET /ops/history`, for the tags a [method](explanation/decisions/0025-seer-holds-the-methods.md) is given | Works out a decline, a remaining life or how far a machine is off its curve, when asked |
 | Seer | Dispatch: the case's `loss`, and the `estimates`, `worth` and `loses` of the decision it waits for | [Compares the options](explanation/decisions/0026-the-site-says-what-options-cost.md) by what each is expected to cost, whenever someone asks, and keeps nothing |
 | Conn | Seer: `GET /cases/{id}/options` | Shows what each option would cost where a person decides. Without Seer it shows the site's estimates, with no totals |
+| Conn | Seer: `GET /methods`, `POST /methods/{name}`; Sigint: `GET /ops/history` | Lets a person run a method from the phone. Conn reads the readings with the person's own access and hands them to Seer, so Seer needs no Sigint token for it |
 | Sigint | Dossier: `GET /api/limits` | Shows each limit that a document gives beside its own, at `GET /ops/document-limits`. A person takes it or turns it down, on the phone in Conn; a document never sets an alarm by itself |
 | Conn | Dispatch: the case's `alerts`, `impact` and `loss`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer. Lists cases by priority, and those of one priority by [what they are losing](explanation/decisions/0021-what-is-lost-orders-one-priority.md) |
 
@@ -316,6 +322,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Sigint | `sigint.<site>.alert.opened`, `.updated`, `.closed`, with the alarm record (class, priority, response), the reading past a limit, which Dispatch's page repeats, on a knock-on, the alert that caused it, and the `site` it is about, since one Sigint may watch several | Built ([#10](https://github.com/areed145/relay/issues/10)): a `relay+nats://` sink through an outbox. Sigint reads `work.<site>.case.triaged` back as labels, at a leaf through its Relay's `from_hub` ([#109](https://github.com/areed145/relay/issues/109)). |
 | Dispatch | `work.<site>.case.*` (including `case.triaged`: accepted, declined or merged, with the label for the source), `work.<site>.task.*`, `work.<site>.page.*`, `work.<site>.rota.*`, `work.<site>.handover.*`, `work.<site>.setup.*` | Built. Each that is about a case says its `site`, since one Dispatch may work several ([#559](https://github.com/areed145/relay/issues/559)) |
 | Dispatch | `work.<site>.alarm.shelved`, `.returned` and `work.<site>.case.deferred`, `.resumed`: a person took an alarm out of service for a while, or put a repair off to a date, and it is back | Built ([#54](https://github.com/areed145/relay/issues/54), [#68](https://github.com/areed145/relay/issues/68)). Sigint is unchanged: it still opens and closes the alert, and Dispatch keeps what it hears until the time is up. Conn forwards a person's shelve and defer, and lists both. |
+| Dispatch | `work.<site>.visit.started`, `.checked_in`, `.missed`, `.ended`: who said that they are at a place, and whether they were heard from | Built ([#577](https://github.com/areed145/relay/issues/577)), and off until a site's setup has `visits`. Dispatch asks Lattice what a place and a case are both at. Conn forwards what a person says, and shows who is out and who is where a case is. |
 | Dispatch | `work.<site>.decision.made`: what a person decided on a case, why, what else there was, what it rests on and whether it followed the playbook | Built ([#52](https://github.com/areed145/relay/issues/52)). Conn takes it from a person, and Seer reads past ones through Dispatch's `GET /decisions` when it looks into a case about the same thing. |
 | Dispatch | `rpc.work.<site>.copy.read` and `rpc.work.<site>.answer.pass` (requests, never stored): the hub's Dispatch asks a site's for the cases that changed, and passes on an answer to one | Built ([#351](https://github.com/areed145/relay/issues/351)) |
 | Dispatch | `work.<site>.retrospective.*`: a big case asked someone to look back (`asked`), what they learned (`written`), that there was nothing to learn (`skipped`), and a change to which cases are big (`rule_changed`) | Built ([#59](https://github.com/areed145/relay/issues/59)). Dispatch reads `control.<site>.command.unconfirmed` for it. Conn takes it from a person. Seer reads them through Dispatch's `GET /retrospectives` and keeps each lesson, and Conn shows what bears on a case from Seer's `GET /cases/{id}/lessons`. |
@@ -377,7 +384,7 @@ deciding well, the home on Ops OS, three projects, work, and Fuzer retired. See 
 ## Gaps
 
 The first four gaps, about joining the pieces, are closed: at the lake house, an alert opens a case and pages a person,
-on a phone since December 22, 2026 ([#62](https://github.com/areed145/relay/issues/62)). Seer's and Helm's parts of
-[one alert, end to end](#one-alert-end-to-end) don't run there yet. What is left is mostly shared sign-in and version
+on a phone since December 22, 2026 ([#62](https://github.com/areed145/relay/issues/62)). Helm switches lights there. Seer's part of
+[one alert, end to end](#one-alert-end-to-end) waits for a model. What is left is mostly shared sign-in and version
 rules between pieces, and what proven operations centers and decision platforms do that Ops OS doesn't yet.
 See [Gaps](ops-os/gaps.md).

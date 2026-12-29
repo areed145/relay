@@ -10,7 +10,7 @@ it may run beside the homes (#464).
 
 ```sh
 P=sigint/.venv/bin/python
-$P relay/sim/kit/stand.py relay/sim/airport --weeks 8                            # each upset once
+$P relay/sim/kit/stand.py relay/sim/airport --weeks 9                            # each upset once
 $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7 # a thunderstorm at eleven in the morning
 ```
 
@@ -35,6 +35,9 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 | One concourse loses its feeder | Tech ops | Transfer it to the standby feeder through Helm |
 | A glide slope wanders out of tolerance | Tech ops | Transfer it to the standby transmitter through Helm |
 | The flight feed freezes | Tech ops | Restart it through Helm |
+| Nobody hears from a technician out at a glide slope | Operations | Go and find them |
+
+Somebody of the tow crew is on the ramp when the thunderstorm comes. The case has to name them, though it is about the weather.
 
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 
@@ -62,6 +65,18 @@ Two made-up sensors see them, and speak what real ones do, so the airport's Rela
 
 `register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The
 place is made up:** it is farmland on the coast of Texas, about 8 km northeast of Oyster Lake Park and across the bay from Palacios, and no airport is there.
+
+## What Seer can work out here
+
+The test setup has a Seer without a model, with the [airport pack](../../packs/airport/README.md). Anybody can ask it, and it reads the tags from Sigint:
+
+| Question | Method | Readings |
+|---|---|---|
+| When are flights back on time after a storm, and how many are canceled? | `flight_recovery` | Each gate's `behind`, and `FEED.rate`: the flights an hour that the open runways take, 0 while none is open |
+| Will the deicing fluid last? | `fluid_lasts` | `DEICE.level`, and `DEICE.truck`: the minutes until the truck on its way is here, 0 when none is |
+
+`packs/airport/tests` asks both during the exercise's own storms and shortages, and compares the answers with what the simulator then does. The timetable
+and the hour a delivery takes aren't in the register yet, so whoever asks has to give them ([#638](https://github.com/areed145/relay/issues/638)).
 
 ## What it can't show yet
 

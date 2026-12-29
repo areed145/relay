@@ -17,8 +17,10 @@ habits:
   late: {chance: 0.1, by: [12m, 25m]}
   wrong: {chance: 0.04}
 knows:
+  - says: hasn't checked in
+    does: [{decide: Go and look}, {hand: find}, {heard: them}]
   - says: gas in the compressor building
-    does: [{decide: "Gas: keep everyone out"}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
+    does: [{decide: "Gas: keep everyone out"}, {clear: everyone}, {hand: isolate}, {ask: compressor.start, at: [SCS-A, SCS-B]}]
   - says: tripped
     does: [{decide: A unit's shutdown}, {decide: Reset it and start it}, {hand: reset}, {ask: compressor.start}]
   - says: disposal pump

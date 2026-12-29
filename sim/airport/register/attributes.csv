@@ -32,7 +32,9 @@ B4,behind,B4.behind,min
 CON-A,behind,CON-A.behind,min
 CON-B,behind,CON-B.behind,min
 DEICE,level,DEICE.level,gal
+DEICE,truck,DEICE.truck,min
 RAMP,idle,RAMP.idle,min
 WX,lightning,WX.lightning,mi
 WX,temperature,WX.temperature,degF
 FEED,age,FEED.age,min
+FEED,rate,FEED.rate,/h

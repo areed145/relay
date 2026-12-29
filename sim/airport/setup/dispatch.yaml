@@ -39,7 +39,20 @@ paging:
       about: command
       title: "Approve a command at {site}"
       message: "{data[action]} on {thing}"
+# Who is out where, as they say it (areed145/relay#577). One who doesn't check in is looked for, and never by themselves.
+visits: {process: airport-missed-check-in, every: 1h, grace: 10m, hierarchy: equipment}
 processes:
+  airport-missed-check-in:
+    description: Find somebody who is out at a place and didn't check in
+    close_on: [cleared]
+    steps:
+      - name: reach
+        title: Call them, and whoever is near
+        role: airport-ops
+        sla: 15m
+        escalate_to: airport-manager
+        decision: {options: [I heard from them, Go and look]}
+      - {name: find, title: Go to where they said they were, sla: 30m, escalate_to: airport-manager}
   airport-operation:
     description: What the operations desk decides, such as whether anyone may work on the ramp
     close_on: [cleared]
