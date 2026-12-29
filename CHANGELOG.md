@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
+  oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
+  can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.
 - The kind `records.document.back`, for a document that a source has again (#665).
 - The synthetic airport's register has each gate's timetable and turn, what a runway takes, and the deicing tank's size and deliveries (#638), so whoever asks Seer
   when flights recover, or whether the fluid lasts, can look them up.
