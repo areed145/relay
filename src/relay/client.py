@@ -72,6 +72,12 @@ def _old(msg: js_api.RawStreamMsg) -> bool:
     return msg.time is not None and utcnow() - msg.time > timedelta(seconds=GATHER_S / 2)
 
 
+def holds_links(version: str) -> bool:
+    """Whether this NATS holds what links in to it to that link's limits, all of them, rather than trust the other end."""
+    major, minor, patch = (int(x) for x in re.findall(r"\d+", version)[:3])
+    return (major, minor, patch) >= (2, 15, 3) or ((major, minor) == (2, 14) and patch >= 10)
+
+
 def shown(servers: list[str]) -> list[str]:
     """Server addresses as they may be printed or answered: without the user, password or token one may carry."""
     return [re.sub(r"^(\w+://)?.*@", r"\1", s) for s in servers]
@@ -120,6 +126,7 @@ class Relay:
             }.items()
             if v
         }
+        opts["inbox_prefix"] = f"_INBOX.{cfg.site}"  # so a site's link can be let hear the answers to that site alone
         return cls(service or cfg.service, cfg.site, servers=cfg.nats.servers, registry=registry, connect_options=opts)
 
     # -- connection ------------------------------------------------------------------------------------------
@@ -413,7 +420,7 @@ class Relay:
         env = _decode(msg)
         deliveries = msg.metadata.num_delivered
         if env is None:
-            await self.dead_letter(msg, "not a Relay envelope", consumer=durable)
+            await self.dead_letter(msg, "not a Relay envelope, or not from the site it names", consumer=durable)
             await msg.term()
             return
         try:
@@ -601,7 +608,8 @@ class Relay:
 
         async def cb(msg: Msg) -> None:
             env = _decode(msg)
-            if not msg.reply:
+            # Whoever asks picks where the answer goes, and this node may publish anywhere.
+            if not msg.reply.startswith("_INBOX."):
                 return
             if env is None:
                 await self.nc.publish(msg.reply, b"", headers={"Relay-Error": "not a Relay envelope"})
@@ -627,6 +635,7 @@ def _before_move(msg: Msg, moves: list[tuple[str, int]]) -> bool:
 
 
 def _decode(msg: Msg) -> Envelope | None:
+    """The envelope in ``msg``, or ``None`` for one that is no envelope, or that isn't from the site it names."""
     try:
         env = Envelope.decode(msg.data)
     except Exception:
@@ -639,4 +648,12 @@ def _decode(msg: Msg) -> Envelope | None:
     asked = msg.subject.startswith(f"{RPC_PREFIX}.")  # a request names the site it is for, not the one it is from
     if subj.kind != Kind.parse(env.kind) or (subj.site != env.source.site and not asked):
         log.warning("envelope %s on %s claims %s@%s", env.id, msg.subject, env.kind, env.source.site)
+    if asked:
+        return env
+    # NATS holds a link to its site's subjects, and writes on each copy which stream it is from. It checks neither against the
+    # envelope, nor the subject of a copy.
+    came = (msg.headers or {}).get("Nats-Stream-Source", "").partition(" ")[0].partition(":")[0]
+    if subj.site != env.source.site or (came.startswith("SITE_") and came != site_stream(subj.site)):
+        log.warning("envelope %s on %s is refused: it is not from %s", env.id, msg.subject, env.source.site)
+        return None
     return env

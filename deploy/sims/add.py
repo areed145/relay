@@ -60,13 +60,10 @@ def link(conf: str) -> str:
     password for every link, whoever has it speaks for the houses, and can delete the hub's streams."""
     if "user: sims" in conf:
         return conf
+    shared = re.search(r"authorization\s*\{([^{}]*)\}", conf)
     out, n = re.subn(r"(leafnodes\s*\{[^{}]*)authorization\s*\{([^{}]*)\}", r"\1", conf)
-    was = re.search(r"authorization\s*\{([^{}]*)\}", conf)
-    if (
-        n != 1
-        or not was
-        or not {"user: leaf", "password: $LEAF_NATS_PASSWORD", "account: HOME"} <= {x.strip() for x in was[1].splitlines()}
-    ):
+    asks = {"user: leaf", "password: $LEAF_NATS_PASSWORD", "account: HOME"}
+    if shared and (n != 1 or not asks <= {x.strip() for x in shared[1].splitlines()}):  # hub.sitekeys.conf has none
         raise Clash("NATS's leafnodes have another authorization than deploy/nats/hub.conf: add the user sims by hand")
     # Only what the hub needs to copy the sites' streams. Never _INBOX, $JS.ACK or the hub's own $JS.API: in there are the
     # answers, messages and acknowledgments of every house, and a link that has them can overhear, forge or lose one.
@@ -78,9 +75,10 @@ def link(conf: str) -> str:
     def quoted(names: list[str]) -> str:
         return ", ".join(f'"{x}"' for x in names)
 
-    users = f"""
+    houses = """
       # Each link comes as a user of its own. The other houses', as before:
-      {{ user: leaf, password: $LEAF_NATS_PASSWORD }}
+      { user: leaf, password: $LEAF_NATS_PASSWORD }"""
+    users = f"""{houses if shared else ""}
       # The simulators' machine (deploy/sims): the synthetic sites and nothing else.
       {{ user: sims, password: $SIMS_NATS_PASSWORD,
         permissions: {{

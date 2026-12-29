@@ -367,7 +367,8 @@ class PieceKeeper:
                     self._take(kept)
         connected = self.relay.connected
         if connected and not self._listening and self.cfg.topology.role is Role.LEAF:
-            await self.relay.subscribe("relay.*.site.heartbeat", self._heard_hub)
+            # By name: a link that may hear only what is for its own site never brings every site's.
+            await self.relay.subscribe(f"relay.{self.cfg.topology.hub_site or '*'}.site.heartbeat", self._heard_hub)
             self._listening = True
         steady, self._cut_off = connected and not self._cut_off, not connected
         await asyncio.gather(*(self._look(w, connected, steady) for w in self.watches.values()))

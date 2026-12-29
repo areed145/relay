@@ -91,7 +91,7 @@ def test_each_compose_file_names_only_what_runs_together_and_reaches_what_its_se
         if name != "relay" and mine.exists() and "host.docker.internal" in mine.read_text():
             assert service["extra_hosts"] == ["host.docker.internal:host-gateway"], name
         if name in ("nats", "relay"):  # the new file takes the place of the hub's own
-            theirs = {v.split(":")[1] for v in hub[name]["volumes"]}
+            theirs = {re.sub(r"\$\{.*?\}", "", v).split(":")[1] for v in hub[name]["volumes"]}
             assert {v.split(":")[1] for v in service["volumes"]} <= theirs
 
 

@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Each site's link to the hub can have a key of its own (#690), good for that site alone: it can't publish as another, or delete what the hub stores.
+  `deploy/nats/hub.sitekeys.conf` and `leaf.sitekeys.conf` are the settings, `deploy/nats/link_key.py` makes a key without showing it, and *Security* has the steps and the way
+  back. It needs NATS 2.14.10 or later. A house that doesn't change its env file runs as before. `relay check` at the hub says when NATS is too old.
 - What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
   oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
   can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.

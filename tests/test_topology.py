@@ -81,7 +81,8 @@ async def test_both_houses_reach_the_hub_and_survive_a_link_drop(hub_and_leaf: P
     # Link back: the hub catches up from where it stopped, with nothing lost or doubled.
     hub_and_leaf.hub.start()
     lake = await Relay.from_config(hub_cfg, reg, service="console").connect()
-    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 7), timeout=30)
+    # From 2.12.9 on NATS first waits 30 s for an answer to what it asked before the link was back.
+    await eventually(lambda: _eq(count(lake, "RELAY_HA"), 7), timeout=60)
     got = await lake.replay("ha.*.state.changed")
     assert [e.source.site for e in got].count("hewie") == 6
     assert len({e.id for e in got}) == 7
