@@ -37,6 +37,8 @@ from drillkit import RELAY, Stack, section, step  # noqa: E402
 from upsets import WEEK, Upsets  # noqa: E402
 from world import clock  # noqa: E402
 
+from packs import beside  # noqa: E402
+
 REAL = ("nats", "nats-leaf", "historian", "node-historian")  # these keep real time: Go doesn't use the C library's clock
 BEFORE = 1.5 * 3600  # simulated seconds from when the pieces start to an upset, to read the days between
 SKIPPED = 20 * 60  # and more for each week that --only passes over, which Sigint also has to read first
@@ -63,7 +65,11 @@ class Stand(Stack):
         self.fast["FASTCLOCK_SIM"] = str(int(sim))
 
     def _run(self, name: str, cmd: list[str], env: dict[str, str] | None = None) -> None:
-        more = {"PYTHONUNBUFFERED": "1", "PYTHONPATH": str(HERE / "plugins")} if name == "helm" else {"PYTHONUNBUFFERED": "1"}
+        more = {"PYTHONUNBUFFERED": "1"}
+        if name == "helm":
+            more["PYTHONPATH"] = str(HERE / "plugins")
+        elif name == "seer" and (found := beside(self.spec.get("packs") or [], self.state / "packs")):
+            more["PYTHONPATH"] = found
         if name not in REAL:
             more |= self.fast | {"LD_PRELOAD": str(self.lib)}
         super()._run(name, cmd, self.secrets | (env or {}) | more)

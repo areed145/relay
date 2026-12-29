@@ -1,0 +1,28 @@
+name: Packs
+
+# A pack (packs/) is a plug-in for the pieces, so its checks run beside them, at their main branches.
+on:
+  push:
+    branches: [main]
+    paths: ["packs/**", ".github/workflows/packs.yml"]
+  pull_request:
+    paths: ["packs/**", ".github/workflows/packs.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone --depth 1 https://github.com/areed145/seer.git /tmp/seer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e "/tmp/seer[dev]"
+      - name: Check each pack
+        run: |
+          for p in packs/*/; do
+            echo "::group::$p"
+            (cd "$p" && pip install --no-deps -e . && ruff check . && mypy && pytest)
+            echo "::endgroup::"
+          done

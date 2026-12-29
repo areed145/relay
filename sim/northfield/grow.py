@@ -199,7 +199,7 @@ def _side(
                 "discharge_t": "°F",
                 "vibration": "in/s",
             },
-            {"kind": ("reciprocating", ""), "power": (1200, "hp"), "foundation": ("rigid", ""), "heat_ratio": (1.27, "")},
+            {"kind": ("reciprocating", ""), "power": (1340, "hp"), "foundation": ("rigid", ""), "heat_ratio": (1.27, "")},
             parent=station,
             tripped_by=detector,
             at=f"{sx + 30 + 60 * i} {sy + 40}",

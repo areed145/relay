@@ -13,11 +13,22 @@ sources:
       - {match: "procedures/*", type: procedure, reader: {type: text}}
       - {match: "scans/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
       - {match: "lists/Critical spares.csv", type: spare part, reader: {type: rows, key: [Part], names: [Fits]}}
+      - match: "lists/Nameplates.csv"
+        type: survey
+        reader: {type: rows, key: [Asset], names: [Asset]}
+        copies: [{thing: Asset, take: {manufacturer: Maker, model: Model, serial_number: Serial}}]
   - name: facilities
     type: database
     at: harbor-facilities
     tables:
       - {table: inspections, type: inspection, title: Inspections, key: [id], names: [asset]}
+      - table: assets
+        type: equipment
+        title: Asset list
+        key: [asset]
+        names: [asset]
+        copies:       # what Lattice gets a copy of
+          - {thing: asset, take: {manufacturer: maker, model: model, serial_number: serial, rating: rating, installed: in_service}}
   - name: maps
     type: folder
     at: harbor-maps

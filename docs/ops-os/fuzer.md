@@ -49,6 +49,7 @@ A P&ID shows where the lines are:
 |---|---|
 | Keep the drawing and its versions. Read its tags, lines, trip table and notes, each with its place on the sheet | Dossier |
 | Say which pump `P-101` is, and keep "feeds V-200" once a person confirms it | Lattice |
+| Keep a copy of its maker, model, serial number and rating, from the documents and tables that the site's setup names | Lattice |
 | Compare the trip setting on the drawing with the one in the control system ([#591](https://github.com/areed145/relay/issues/591)) | Sigint |
 | Give a disagreement to somebody | Dispatch |
 | Use the drawing to work out why the pump tripped | Seer |
@@ -58,7 +59,8 @@ A P&ID shows where the lines are:
 to find. Seer works on a question, with everything known. Its scope also rules out keeping a file.
 
 **Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method, also
-in Seer. An alarm on a method's result will be Sigint's, from the same number ([#600](https://github.com/areed145/relay/issues/600)). The oil and gas skills and methods come in the pack.
+in Seer. An alarm on a method's result will be Sigint's, from the same number ([#600](https://github.com/areed145/relay/issues/600)). The oil and gas ones are in the pack, `packs/oil-and-gas` in
+the relay repo, which only the projects that name it are offered. It has seven methods so far, and no skills yet.
 
 ## Every capability, and where it goes
 
@@ -93,9 +95,9 @@ in Seer. An alarm on a method's result will be Sigint's, from the same number ([
 | Detectors scored on known upsets, tuned from false alarms | Sigint | General | Labels are built; proposals aren't | [#515](https://github.com/areed145/relay/issues/515) |
 | An agent that watches for what rules miss | Sigint and Seer | General | Missing. Fuzer's got 1 of 3 right in its one test, so it stays off until it is measured | [#515](https://github.com/areed145/relay/issues/515) |
 | Methods with a standard, limits and refusals | Seer, with the pack | Both | The register and ten methods: a decline, a machine against its curve, a remaining life, a failure history, a comparison with a clean baseline, with before a change, with others of its kind and with another instrument, when to replace, and spares | [#514](https://github.com/areed145/relay/issues/514), [#600](https://github.com/areed145/relay/issues/600), [#601](https://github.com/areed145/relay/issues/601) |
-| Production, losses, allocation, wells, reservoir, treating, costs, opportunities | The pack, in Seer; Sigint for what it watches | Pack | Lost production and virtual tests, in Sigint | [#517](https://github.com/areed145/relay/issues/517) |
+| Production, losses, allocation, wells, reservoir, treating, costs, opportunities | The pack, in Seer; Sigint for what it watches | Pack | A gas well's decline and whether it lifts its water, in the pack; lost production and virtual tests, in Sigint | [#517](https://github.com/areed145/relay/issues/517) |
 | Reliability, repeat failures, spares | Seer | General | How often things fail, whether they wear out, when to replace them and how many spares to keep | [#518](https://github.com/areed145/relay/issues/518) |
-| Wall loss, pipeline inspection, leaks, vibration, maker's curves | Seer, with the pack | Both | A machine against its curve and a remaining life; leak and emission estimates in Sigint | [#518](https://github.com/areed145/relay/issues/518) |
+| Wall loss, pipeline inspection, leaks, vibration, maker's curves | Seer, with the pack | Both | A machine against its curve and a remaining life; in the pack, wall loss, CO2 corrosion, vibration, compressor efficiency and choke wear; leak and emission estimates in Sigint | [#518](https://github.com/areed145/relay/issues/518) |
 
 ### Work
 

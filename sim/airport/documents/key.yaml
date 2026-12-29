@@ -21,3 +21,10 @@ found:
   "3. Send away": ["HB-OP-011 Deice at the gate, version 1, “Before the first truck”"]
   freezing rain: ["HB-OP-011 Deice at the gate, version 1, “How long the fluid holds”, row 3"]
   vault generator: ["HB-E-004 Runway lights, version 1, page 1, read from a picture"]
+# What Lattice then says of a thing, whom it has each word from, where two sources differ, and what a changed row changes
+copies:
+  PWR-A: {manufacturer: Bayline Switchgear, model: BX-15, serial_number: BX-70331, rating: "15 kV, 1200 A", installed: "2014-06-01"}
+  CCR-28L: {manufacturer: Lumen Field Systems, model: CR-30, serial_number: CR30-4406, rating: 30 kW, installed: "2020-10-05"}
+copied_from: dossier.facilities
+differ: {PWR-B: {serial_number: {dossier.facilities: BX-70332, dossier.documents: BX-70323}}}
+swapped: {thing: BAG-1, serial_number: TC24-204, sql: "UPDATE assets SET serial = 'TC24-204' WHERE asset = 'BAG-1'"}

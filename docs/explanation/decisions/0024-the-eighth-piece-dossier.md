@@ -24,7 +24,8 @@ that nobody asked for.
 - **Lattice holds the mapping between sources and a copy of the key facts; Dossier holds the documents and tables.** A fact is copied only for a
   matched thing, and only when the site's setup names it: its maker, its serial number, its shape on a map. The copy keeps its source and date.
   Where sources differ, Lattice picks by its source priority and lists the conflict, and Dossier keeps every claim. Limits and readings aren't
-  copied. So far names, accepted connections and, next, shapes go; the other key facts are [#596](https://github.com/areed145/relay/issues/596).
+  copied. Names, accepted connections, shapes and the other key facts ([#596](https://github.com/areed145/relay/issues/596)) go,
+  each under the record source it is from, such as `dossier.cmms`.
 - **Nothing unsure is used before a person says so,** and an agent can't say it.
 - **Drawings are read by their geometry,** with no model. A model for scans comes later, with a limit in money
   ([#592](https://github.com/areed145/relay/issues/592)).

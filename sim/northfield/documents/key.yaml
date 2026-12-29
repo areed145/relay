@@ -33,3 +33,10 @@ found:
     - NF-OP-021 Shut in a well by hand, version 1, “Which wells first”, row 1
   discharge pressure 1450: ["Disposal pump datasheet, version 1, page 1, read from a picture"]
   seal kit: ["Disposal pump datasheet, version 1, page 1, read from a picture"]
+# What Lattice then says of a thing, whom it has each word from, where two sources differ, and what a changed row changes
+copies:
+  SWD-P: {manufacturer: Brazos Pump Works, model: TX-900, serial_number: BPW-88-0141, installed: "2021-05-11", motor_power: 250 hp}
+  NCS-B: {manufacturer: Llano Compression, model: LC-3400, serial_number: LC34-2208, installed: "2019-02-20", motor_power: 1340 hp}
+copied_from: dossier.cmms
+differ: {SWD-P: {motor_power: {dossier.cmms: 250 hp, dossier.documents: 300 hp}}}
+swapped: {thing: NCS-B, serial_number: LC34-3071, sql: "UPDATE equipment SET serial = 'LC34-3071' WHERE tag = 'NCS-B'"}

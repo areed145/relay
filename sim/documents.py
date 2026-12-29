@@ -117,7 +117,36 @@ def maps(site: Site, s: Score, api: httpx.Client, features: dict[str, int]) -> N
     s.check(f"what the {ends} ends of lines name is in Lattice, and is there", (ends > 0, off), (True, []))
 
 
-def score(name: str, s: Score) -> None:
+def copies(site: Site, s: Score, api: httpx.Client, lattice: httpx.Client, key: dict[str, Any], db: Path) -> None:
+    """The maker, serial number and rating of each thing are in Lattice, with their source and date."""
+
+    def thing(name: str) -> dict[str, Any]:
+        found = lattice.get(f"/api/ns/{site.ns}/lookup", params={"scheme": "element", "value": f"{site.site}/{name}"}).json()
+        got: dict[str, Any] = lattice.get(f"/api/ns/{site.ns}/entities/{found['entities'][0]}").json()
+        return got
+
+    def said(name: str) -> dict[str, Any]:
+        values = thing(name)["values"]
+        return {k: v["value"] for k, v in values.items() if v["source"] == key["copied_from"] and v["said"][0]["observed_at"]}
+
+    s.check("what the setup copies is in Lattice, dated", {name: said(name) for name in key["copies"]}, key["copies"])
+    lists = {
+        name: {k: {c["source"]: c["value"] for c in v} for k, v in thing(name)["conflicts"].items()} for name in key["differ"]
+    }
+    s.check("what two sources disagree on is listed", lists, key["differ"])
+    swap = key["swapped"]
+    others = [name for name in key["copies"] if name != swap["thing"]]
+    dates = [m["observed_at"] for name in others for m in thing(name)["members"]]
+    conn = sqlite3.connect(db)
+    conn.execute(swap["sql"])
+    conn.commit()
+    conn.close()
+    api.post("/api/look").raise_for_status()
+    s.check("a row that is changed changes it", said(swap["thing"])["serial_number"], swap["serial_number"])
+    s.check("and no other thing's date", [m["observed_at"] for name in others for m in thing(name)["members"]], dates)
+
+
+def score(name: str, s: Score, folder: Path) -> None:
     site = Site(ROOT / "sim" / name)
     print(f"\n{site.site}")
     onboarding = Onboarding(site, dict.fromkeys(site.spec.keys() | {"relay"}, "http://nowhere") | URLS, say=lambda line: None)
@@ -171,6 +200,7 @@ def score(name: str, s: Score) -> None:
         if n["state"] == "waiting":
             decide(f"names/{n['id']}", entity=n["could_be"][0]["id"]).raise_for_status()
     s.check("no new thing came of it", count(), things)
+    copies(site, s, api, lattice, key, folder / f"{SITES[name]}.db")
     new = {
         f"{short(c['start']['entity_name'])} > {short(c['end']['entity_name'])}": c for c in get("connections", state="waiting")
     }
@@ -201,7 +231,7 @@ def main() -> int:
         (folder / "dossier.yaml").write_text(yaml.safe_dump(node(folder)))
         running.append(start("dossier", {"DOSSIER_CONFIG": str(folder / "dossier.yaml")}, folder))
         for name in SITES:
-            score(name, s)
+            score(name, s, folder)
     finally:
         for r in reversed(running):
             r.terminate()
