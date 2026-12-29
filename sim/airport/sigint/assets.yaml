@@ -22,3 +22,12 @@ assets:
   # Against the plan, not a limit of the equipment: how late the flights at its gates are, on average.
   - {entity: element=harbor/CON-A,   id: airport-con-a,   limits: {behind: {high: 30, holds: true, on_delay: 15min}}}
   - {entity: element=harbor/CON-B,   id: airport-con-b,   limits: {behind: {high: 30, holds: true, on_delay: 15min}}}
+  # Each gate, so that a case can say which are still behind. It has no record in alarms.yaml, so it pages nobody.
+  - {entity: element=harbor/A1,      id: airport-gate-a1, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/A2,      id: airport-gate-a2, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/A3,      id: airport-gate-a3, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/A4,      id: airport-gate-a4, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/B1,      id: airport-gate-b1, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/B2,      id: airport-gate-b2, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/B3,      id: airport-gate-b3, limits: {behind: {high: 15, holds: true}}}
+  - {entity: element=harbor/B4,      id: airport-gate-b4, limits: {behind: {high: 15, holds: true}}}

@@ -21,7 +21,8 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 - **Effects that outlive their cause.** Each gate has a flight every hour and forty minutes. A flight that leaves late keeps the next from its
   gate, so after two hours of storm it takes hours to catch up, and flights three hours late are canceled.
 - **More than one team.** An aircraft on a runway takes three of them on one case: operations decide, a tow crew gets it off, and tech ops inspect the
-  runway before it opens. The alarm clears once the aircraft is off, but the case goes on until the runway was inspected. The operations desk answers for the weather, the runways and the fluid, and tech ops for what is
+  runway before it opens. Operations see what towing it and repairing it where it stands would each cost, with the hourly cost of a closed runway,
+  before they choose. The prices are made up. The alarm clears once the aircraft is off, but the case goes on until the runway was inspected. The operations desk answers for the weather, the runways and the fluid, and tech ops for what is
   broken. The duty manager approves each command, and is asked when a team doesn't answer.
 
 | Goes wrong | Who | What is right |
@@ -37,6 +38,9 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 | Nobody hears from a technician out at a glide slope | Operations | Go and find them |
 
 Somebody of the tow crew is on the ramp when the thunderstorm comes. The case has to name them, though it is about the weather.
+
+A storm is one case until the last gate is back on time (`back_for` in `setup/dispatch.yaml`). Run by day (seed 17), the lightning was over by 15:05, six gates
+were still behind at 18:18, the last was back at 19:39, and the case closed by itself 15 minutes later.
 
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 

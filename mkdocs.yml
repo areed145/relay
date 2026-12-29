@@ -158,6 +158,7 @@ nav:
           - 23. A console shows one project at a time: explanation/decisions/0023-one-project-at-a-time.md
           - "24. The eighth piece: Dossier": explanation/decisions/0024-the-eighth-piece-dossier.md
           - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
+          - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

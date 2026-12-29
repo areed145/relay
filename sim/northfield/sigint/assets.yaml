@@ -17,7 +17,7 @@ assets:
     limits: {header_p: {low: 1130, on_delay: 10min}}
   - select: {kind: pad}
     id: "nf-{name}"
-    limits: {shut: {high: 0.5, holds: true}}                   # not the power: the wells stay shut long after it is back
+    limits: {volts: {low: 400, holds: true}}                   # its wells stay shut long after it is back, and the case waits for them
   - select: {kind: tower}
     id: "nf-{name}"
     limits: {link: {low: 0.5, holds: true, on_delay: 2min}}
