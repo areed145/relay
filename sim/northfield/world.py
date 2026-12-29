@@ -24,6 +24,7 @@ import zlib
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import cache
+from math import sqrt
 from pathlib import Path
 from typing import Any
 
@@ -83,9 +84,25 @@ MOST_WATER = sum(_makes(w, BUILT) * WATER[w] for w in WELLS)  # bbl/d
 OVER = {w: _between(w, "flowing", 500, 1200) if LIFT[w] == "flowing" else _between(w, "flowing", 30, 90) for w in WELLS}
 # psi that a well's tubing is above its line while it flows, and here in its casing when it isn't on gas lift
 CASING_OWN = {w: _between(w, "casing", 980, 1080) for w in WELLS}
-CHOKE = {w: round(_between(w, "choke", 30, 55) if LIFT[w] == "flowing" else _between(w, "choke", 80, 100)) for w in WELLS}  # %
 RISES = {w: _between(w, "rises", 8, 13) for w in WELLS}  # minutes that a plunger takes to come up
 FREEZES = {w: _between(w, "freezes", 30, 100) for w in WELLS}  # minutes of hard frost that a well's line can take
+
+
+@cache
+def _opening(well: str, day: int) -> float:
+    """How far open a well's choke is on a day, %: what its maker's curve needs to pass that day's gas from the tubing to the line
+    (IEC 60534-2-1). Somebody trims it as the well declines."""
+    d = DETAILS[well]
+    before, after = LINE + OVER[well] + 14.7, LINE + 14.7
+    most = 1.27 / 1.4 * d["choke_xt"]
+    drop = min((before - after) / before, most)
+    ideal = 1 - 0.00012 * before  # gas like this at 85 °F takes up less room, the higher its pressure
+    cv = _makes(well, day) * 1000 / 24 / (1360 * before * (1 - drop / (3 * most)) * sqrt(drop / (d["gas_gravity"] * 545 * ideal)))
+    for (low, passes), (high, more) in zip(d["choke_cv"], d["choke_cv"][1:], strict=False):
+        if cv <= more:
+            return round(max(low + (high - low) * (cv - passes) / (more - passes), 0.0), 1)
+    return 100.0
+
 
 SPARE = 1.05  # what a station's units take together, of what its wells make: next to nothing to spare
 LINE, RISE = 350.0, 400.0  # psi in the gathering lines, and how much higher it is when the station takes nothing
@@ -291,7 +308,7 @@ class Northfield(World):
             out[f"{name}.gas"] = round(w["gas"] * (1 + self.noise(f"{name}.gas", 0.02)), 1)
             out[f"{name}.water"] = round(w["gas"] * WATER[name] * (1 + self.noise(f"{name}.water", 0.04)), 1)
             out[f"{name}.wht"] = round(w["temp"] + self.noise(f"{name}.wht", 1), 1)
-            out[f"{name}.choke"] = CHOKE[name]
+            out[f"{name}.choke"] = _opening(name, int(self.at // 86400))
             if LIFT[name] == "plunger":
                 out[f"{name}.rise"] = round(RISES[name] + self.noise(f"{name}.rise", 1.5), 1)
             out[f"{name}.open"] = bool(w["open"] and not s["water"]["shut_in"] and not self._worked_on(name))
