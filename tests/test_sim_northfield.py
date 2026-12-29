@@ -300,7 +300,7 @@ def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_pa
     was, now = read("setup/dispatch.yaml"), yaml.safe_load((lean / "setup" / "dispatch.yaml").read_text())
     for process in was["processes"].values():
         process["steps"] = [s for s in process["steps"] if "agent" not in s]
-    assert now == was and [len(p["steps"]) for p in was["processes"].values()] == [3, 4]
+    assert now == was and [len(was["processes"][p]["steps"]) for p in ("field-alarm", "field-unit")] == [3, 4]
     with pytest.raises(ValueError, match="site.yaml has no line"):
         grow.without_seer(lean)
 
