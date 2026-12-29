@@ -1028,6 +1028,20 @@ def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_
     assert Crew.kept(c)["came"] == {}
 
 
+def test_whoever_takes_over_goes_on_from_where_the_one_before_them_got_to() -> None:
+    for before, asks in ((["pump.start W-1"], []), ([], ["pump.start"])):
+        fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+        c = crew(world(), fake)
+        c.knows = [{"says": "stopped", "does": [{"hand": "reset"}, {"ask": "pump.start"}]}]
+        c.through = {"c1": ["reset W-1", *before]}  # nobody stops and repairs again what runs again
+        fake.one["triage"] = "accepted"
+        fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+        c.hear([page("sams_phone", "case/c1")])
+        lives(c, 60)
+        assert [d["action"] for _, what, d in fake.did if what == "request_command"] == asks
+        assert not [x for x in c.did if "by hand" in x["what"]]
+
+
 def test_a_step_that_is_due_as_somebody_takes_over_is_dropped() -> None:
     fake = Fake("toyfield/W-1: the pump stopped", "W-1")
     c = crew(world(), fake)

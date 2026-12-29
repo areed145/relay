@@ -16,7 +16,7 @@ records:
     consequence: It trips itself within hours, and may break first
     severity: severe
     response: Stop the train through Helm, change the bearing, and start it again
-    respond_within: 1h
+    respond_within: 2h                          # changing it takes an hour, and it trips two hours or more after this
   - id: mb-cooler
     match: {monitor: "limits:outlet_t", asset: "mb-mbg-??c"}
     summary: "{name}: the gas leaves the cooler too warm"
