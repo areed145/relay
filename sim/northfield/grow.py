@@ -15,16 +15,16 @@ Sigint's settings go by what the register has.
 from __future__ import annotations
 
 import argparse
-import csv
-import json
-import math
 import shutil
+import sys
 import zlib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+from plot import Detail, Plot, outline  # noqa: E402
+
 ORIGIN = (-96.562, 28.41)  # where the field's corner is said to be: ranch land west of Port O'Connor, Texas, with no such field
 APART = (9000, 6000)  # meters from one block of pads to the next, on the field's map
 # Where the blocks go, in columns to the east and rows to the north of the first: around Powderhorn Lake, and never in it
@@ -45,27 +45,7 @@ PADS_ARE = (
 # The choke's maker says how much it passes at each opening
 CHOKE_CV = [[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]
 WELL_IS = {"flowing": "Gas well that flows by itself", "plunger": "Gas well on plunger lift", "gas lift": "Gas well on gas lift"}
-Detail = tuple[Any, str]
-COLUMNS = (
-    "element kind parent flows_to compressed_by dried_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to"
-    " radio_by on_route"
-)
-Rows = list[dict[str, str]]
-
-
-def geometry(at: str) -> dict[str, Any]:
-    """A place in meters from the field's corner, as GeoJSON: one point, a line, or an area's outline."""
-    degree = math.radians(1) * 6_371_000
-    lon, lat = ORIGIN
-    across = degree * math.cos(math.radians(lat))
-    ring = [[round(lon + float(x) / across, 6), round(lat + float(y) / degree, 6)] for x, y in (p.split() for p in at.split(","))]
-    if len(ring) == 1:
-        return {"type": "Point", "coordinates": ring[0]}
-    return {"type": "Polygon", "coordinates": [ring]} if ring[0] == ring[-1] else {"type": "LineString", "coordinates": ring}
-
-
-def outline(x: int, y: int, wide: int, high: int) -> str:
-    return f"{x} {y}, {x + wide} {y}, {x + wide} {y + high}, {x} {y + high}, {x} {y}"
+COLUMNS = "flows_to compressed_by dried_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route"
 
 
 def along(a: tuple[int, int], b: tuple[int, int]) -> str:
@@ -80,24 +60,12 @@ def corner(block: int) -> tuple[int, int]:
     return column * APART[0], row * APART[1]
 
 
-def register(wells: int) -> tuple[Rows, Rows, Rows]:
-    """What there is, each thing's readings and what is known of it, in a field of ``wells`` wells."""
+def register(wells: int) -> Plot:
+    """A field of ``wells`` wells."""
     if wells < PAD * BLOCK or wells % PAD:
         raise ValueError(f"{wells} wells: it has to be {PAD * BLOCK} or more, in pads of {PAD}")
-    things: Rows = []
-    readings: Rows = []
-    details: Rows = []
-
-    def add(
-        name: str, kind: str, says: str, tags: dict[str, str] | None = None, known: dict[str, Detail] | None = None, **more: str
-    ) -> None:
-        things.append({"element": name, "kind": kind, "description": says, **more})
-        readings.extend(
-            {"element": name, "attribute": t, "tag": f"{name}.{t}", "unit": u, "own": "yes" if t == "mode" else ""}
-            for t, u in (tags or {}).items()
-        )
-        details.extend({"element": name, "detail": f, "value": json.dumps(v), "unit": u} for f, (v, u) in (known or {}).items())
-
+    plot = Plot(ORIGIN)
+    add = plot.add
     add("NORTH", "route", "The north pumper's round")
     add("SOUTH", "route", "The south pumper's round")
     add("WX", "weather", "The field's weather station", {"temp": "°F"}, at="3600 2500")
@@ -119,7 +87,7 @@ def register(wells: int) -> tuple[Rows, Rows, Rows]:
         for route, units, mine in (("NORTH", "ABC", pads[first - 1 : first + 2]), ("SOUTH", "AB", pads[first + 2 : first + 4])):
             if mine:
                 _side(add, route, f"{route[0]}CS{block}", f"TWR-{route[0]}{block}", units[: len(mine)], mine, at)
-    return things, readings, details
+    return plot
 
 
 def _side(
@@ -246,22 +214,7 @@ def _side(
 
 
 def write(folder: Path, wells: int) -> None:
-    things, readings, details = register(wells)
-    for name, columns, rows in (
-        ("elements", [*COLUMNS.split(), "description"], things),
-        ("attributes", ["element", "attribute", "tag", "unit", "own"], readings),
-        ("details", ["element", "detail", "value", "unit"], details),
-    ):
-        with (folder / f"{name}.csv").open("w", newline="") as f:
-            out = csv.DictWriter(f, columns, restval="", extrasaction="ignore", lineterminator="\n")
-            out.writeheader()
-            out.writerows(rows)
-    shapes = [
-        json.dumps({"type": "Feature", "properties": {"element": t["element"]}, "geometry": geometry(t["at"])})
-        for t in things
-        if t.get("at")
-    ]
-    (folder / "places.geojson").write_text('{"type": "FeatureCollection", "features": [\n' + ",\n".join(shapes) + "\n]}\n")
+    register(wells).write(folder, COLUMNS.split())
 
 
 def without_seer(site: Path) -> None:

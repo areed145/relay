@@ -273,6 +273,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
   approved sequence (#630), and places on several levels (#631).
 - `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
+- A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
+  with `sim/kit/plot.py`.
 
 ### Changed
 
