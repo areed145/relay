@@ -13,10 +13,11 @@ calculations for Seer. Its templates, processes and skills come here too.
 | `pipe_wall` | How long does a pipe's wall last, and when is the next survey? | ASME B31.8, API 570 |
 | `co2_corrosion` | How fast can wet CO2 eat this line? | de Waard and Milliams |
 
-Each has a worked example, says when it holds, and refuses when something is missing. They are tested on published examples and made-up data, not on a real
-field's readings. **They screen; they don't replace an engineer.** Units are in each input's name or description.
+Each has a worked example, says when it holds, and refuses when something is missing. They are tested on published examples, made-up data and the
+[synthetic shale gas field](../../sim/northfield/README.md#what-seer-can-work-out-here), not on a real field's readings. **They screen; they don't replace an engineer.** Units are in each input's name or description.
 
-`vibration_zone` isn't for reciprocating compressors, and `gas_decline` takes a few tenths of a second for each year of daily rates.
+`vibration_zone` isn't for reciprocating compressors, and `gas_decline` takes a few tenths of a second for each year of daily rates. For a well on gas lift, `liquid_loading` wants
+the rate up the tubing, with the lift gas.
 
 ## Use it
 

@@ -7,7 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+<<<<<<< Updated upstream
 - The kind `records.document.back`, for a document that a source has again (#665).
+=======
+- The synthetic shale gas field offers Seer's gas methods, which read their tags from Sigint (#512). Each is checked against what the simulator then does. A well's
+  choke is now as far open as its own curve needs for its gas, where it was a fixed figure; no rate or pressure changed, and nothing is new in what a simulator keeps.
+>>>>>>> Stashed changes
 - *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
   the tap.
 - Words, kinds (`work.note.*`) and links for notes and reminders, for an alarm that is put off, and for a case that waits until everything is back (#578, #580).
