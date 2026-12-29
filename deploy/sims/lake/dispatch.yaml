@@ -1,6 +1,26 @@
-# What the hub's Dispatch gains: who may send it a site's setup, the simulators, which only read there, and where Lattice is.
+# What the hub's Dispatch gains: who may send it a site's setup, the simulators, which only read there, the made-up crews, each at their own
+# sites only (`exercises`), and where Lattice and Sigint are. It asks Sigint how far things are back, which changes nothing.
 http:
   callers:
-    - {name: "service:onboard", token: "${ONBOARD_DISPATCH_TOKEN}", may: [setup]}
-    - {name: "service:simulators", token: "${SIMS_DISPATCH_TOKEN}", may: []}
-lattice: {url: "http://host.docker.internal:8095", namespace: home}   # the oilfield pages by area; reading needs no token
+    - {name: "service:onboard", token: "${ONBOARD_DISPATCH_TOKEN}", may: [setup], exercises: [northfield, harbor]}
+    - {name: "service:simulators", token: "${SIMS_DISPATCH_TOKEN}", may: [], exercises: [northfield, harbor]}
+    - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
+    - {name: ned, token: "${CREW_NED}", exercises: [northfield]}
+    - {name: sol, token: "${CREW_SOL}", exercises: [northfield]}
+    - {name: sue, token: "${CREW_SUE}", exercises: [northfield]}
+    - {name: omar, token: "${CREW_OMAR}", exercises: [northfield]}
+    - {name: opal, token: "${CREW_OPAL}", exercises: [northfield]}
+    - {name: cam, token: "${CREW_CAM}", exercises: [northfield]}
+    - {name: cleo, token: "${CREW_CLEO}", exercises: [northfield]}
+    - {name: fay, token: "${CREW_FAY}", exercises: [northfield]}
+    - {name: finn, token: "${CREW_FINN}", exercises: [northfield]}
+    - {name: ivy, token: "${CREW_IVY}", exercises: [harbor]}
+    - {name: joe, token: "${CREW_JOE}", exercises: [harbor]}
+    - {name: kai, token: "${CREW_KAI}", exercises: [harbor]}
+    - {name: lea, token: "${CREW_LEA}", exercises: [harbor]}
+    - {name: pat, token: "${CREW_PAT}", exercises: [harbor]}
+    - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
+    - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
+    - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
+lattice: {url: "http://host.docker.internal:8095", namespace: home}   # the oilfield pages by area. Where reading takes a token, the hub's own file has it
+sigint: {url: "http://sigint:8000", token: "${DISPATCH_SIGINT_TOKEN}", timeout: 60}

@@ -282,6 +282,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The simulators' keys: each of the hub's pieces gets a file with the ones that its own settings name (`deploy/sims/lake/<piece>.env`), and the callers there say
+  which sites they are for. Sigint takes a key of its own for a site's setup, and `lake/lattice.yaml` has clients for Lattice. An existing hub runs
+  `keys.py --split` once Helm, Dispatch, Conn and Sigint are up to date: see *Run the simulators beside the homes* (#679).
 - The architecture page links Dossier's docs, now that its repository is public (#588).
 - The synthetic airport is on farmland near Oyster Lake Park, across the bay from Palacios, Texas, and the oilfield on ranch land west of Port O'Connor (#627). Send both sites' folders
   again, and start the airport's Relay and simulator again together: the radar's place is in both. The shapefiles are now in EPSG 2278, and a larger field grows around Powderhorn Lake.
