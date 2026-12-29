@@ -5,10 +5,12 @@ topology:
     # a site that floods it pushes out its own oldest readings and nobody else's
     scada: {max_age: 1d, max_bytes: 1GB, max_msgs_per_subject: 300000}
     tracks: {max_age: 1h, max_bytes: 100MB}   # what the airport's sensors see: only the newest scan matters
+    outlook: {max_age: 7d, max_bytes: 10MB}   # what the made-up weather offices say is coming
 state:
   routes:
     - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
     - {match: "tracks.*.scan.taken", ref: sensor, value: count, attributes: picture, default_component: traffic, stale_after: 1m, expire_after: 10m}
+    - {match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook, stale_after: 90m, expire_after: 1d}
 modes:
   northfield: {things: [{ref: "*.mode", names: [producing, workover]}]}
 bridges:

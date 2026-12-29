@@ -16,6 +16,7 @@ upsets:
     does: cold_front
     thing: WX
     how: {low: [5, 12], hours: [5, 7]}
+    foretold: {what: Hard Freeze Warning, ahead: 11h, lasts: "{hours}h", severity: severe, says: "A cold front, with temperatures down to {low} °F for about {hours} hours"}
     key:
       about: [WX]
       within: 3h                     # the cold takes about an hour to come

@@ -23,6 +23,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     tokens: {helm: "${HELM_TOKEN}"}
     people: {ana: "${CREW_ANA}"}           # each one's own token at Conn, where people sign in (its http.callers)
     sensors: {adsb: ..., radar: ...}       # for a world in which something moves: see sensors.py
+    weather: true                          # a weather office at the door, /weather/alerts/active: see weather.py
 """
 
 from __future__ import annotations
@@ -51,12 +52,14 @@ from crew import Crew, Pieces  # noqa: E402
 from score import Score, Seen, score, seen, told, when  # noqa: E402
 from sensors import Radar, aircraft_json, turning  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
+from weather import alerts_json  # noqa: E402
 from world import FIND, STEP, Reading, clock, load  # noqa: E402
 
 log = logging.getLogger("sim")
 LOOK = 5.0  # seconds between two looks at the phones and the clock
 BEHIND = 60 * STEP  # further behind than this, as after writing a month slowly, the world catches up once more
 TELLS = 5 * 60  # for the word of a mode that changed meanwhile to get from the site's Relay to every piece
+COMING = 90 * 60  # how long before one that was foretold somebody looks whether Conn shows it
 SETTLES = 15 * 60  # how long after all is well an upset is still watched
 
 
@@ -90,6 +93,7 @@ class Site:
         self.n = 0  # the next upset, or the one that is on
         self.on: dict[str, Any] | None = None  # what is known about the one that is on
         self.read = 0  # pages the crew has heard
+        self.coming: list[str] | None = []  # what Conn showed of the next 12 hours, before one that was foretold
         self.seed = seed
         if old:
             parts = set(self.world.state)
@@ -158,11 +162,21 @@ class Site:
                 f"the {role}, who never got there" for role in self.crew.due_out
             ]  # a case can't name them, and the score says so
             self.on = {"over": None, "holders": None, "did": len(self.crew.did), "commands": 0, "out": out, "there": None}
+            self.on["coming"] = self.coming
         elif self.on is not None:
             if not self.world.well() or self.world.quiet():
                 self.on["over"] = None
             elif self.on["over"] is None:
                 self.on["over"] = at
+
+    def look_ahead(self, now: float) -> None:
+        """Before an upset that was foretold: what somebody in the crew sees in Conn of the next 12 hours."""
+        u = self.upsets[self.n]
+        if self.on is not None or u.foretold is None or not u.at - COMING <= now < u.at or self.coming is None:
+            return
+        if u.foretold.what in self.coming and "shift" in self.coming:
+            return
+        self.coming = self.pieces.ahead(self.pieces.on_call(u.key.who)[0])
 
     def watch(self, now: float) -> Score | None:
         """While an upset is on: who had the role when it was found, and whether it is over. Its score, once it is."""
@@ -187,6 +201,7 @@ class Site:
             if now < u.deadline and (not s.cases or any(c["state"] == "open" for c in s.cases)):
                 return None  # there is still time for the pieces to notice, or to close it
             s.out, s.there = self.on.get("out") or [], self.on.get("there")
+            s.coming = self.on.get("coming", [])
             return self._scored(u, s)
         return None
 
@@ -200,7 +215,7 @@ class Site:
         self._write(out)
         (self.dir / "scores" / f"{u.n:03d}-{u.name}.seen.json").write_text(json.dumps(asdict(s), indent=1))
         self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]
-        self.on, self.n = None, self.n + 1
+        self.on, self.n, self.coming = None, self.n + 1, []
         return out
 
     def _write(self, s: Score) -> None:
@@ -217,6 +232,7 @@ class Site:
         self.crew.hear(heard)
         await asyncio.to_thread(self.crew.look, now)
         try:
+            await asyncio.to_thread(self.look_ahead, now)
             out = await asyncio.to_thread(self.watch, now)
         except httpx.HTTPError as e:  # a piece is away, and the next look asks again
             log.warning("can't look at how it goes: %s", type(e).__name__)
@@ -249,6 +265,12 @@ async def run(site: Site, scores: int | None) -> None:
         @api.get("/adsb/data/aircraft.json")
         async def aircraft() -> dict[str, Any]:  # open to anyone who can reach it, as a receiver's is
             return aircraft_json(site.world, adsb, time.time())
+
+    if site.cfg.get("weather"):
+
+        @api.get("/weather/alerts/active")
+        async def weather() -> dict[str, Any]:  # open to anyone, as a real office's is
+            return alerts_json(site.upsets, site.n, time.time())
 
     if radar := sensors.get("radar"):
         dish = Radar(site.world, tuple(radar["at"]), radar["range"], seconds(radar["turn"]), radar["source"])

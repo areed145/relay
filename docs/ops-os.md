@@ -111,6 +111,9 @@ alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold f
 GeoJSON and shapefiles, and serve what in them isn't a thing, such as roads ([#586](https://github.com/areed145/relay/issues/586)). A background from a map service shows that
 service which area is looked at, so Conn asks one only for the projects its config names, and for none by default.
 
+What is coming in the next hours is on one page of Conn's ([decision 30](explanation/decisions/0030-relay-carries-what-is-expected.md)): what a source outside expects from
+Relay's last values, and the next change of shift, what is shelved or put off, the check-ins and the person's reminders from Dispatch.
+
 Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
 person or an agent, is typed: named parameters, who may, the checks that must pass, its side effects and a log entry
 on its owner. Agents use the same verbs under their own identity and a scope no wider than the person they work for.
@@ -340,7 +343,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
 | Relay | `relay.<hub>.entity_mode.changed` from the hub, stored there, when the operating mode of one thing changes, such as a well's. Sigint goes by it before the site's | Built ([#344](https://github.com/areed145/relay/issues/344)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; `tracks.<site>.scan.taken` from ADS-B receivers and radars, which Conn's map draws from the last values in `GET /api/state`; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; `tracks.<site>.scan.taken` from ADS-B receivers and radars, which Conn's map draws from the last values in `GET /api/state`; `outlook.<site>.report.issued` from a weather office, which Conn puts beside the next shift; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 

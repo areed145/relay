@@ -24,3 +24,4 @@ people:   # what each of the crew comes to Conn with, since people sign in there
 sensors:  # what sees the aircraft. Relay reads them as it would read real ones (config/relay-leaf.yaml)
   adsb: {at: [-96.1465, 28.6667], range: 150}                                                    # at this door, /adsb/data/aircraft.json
   radar: {at: [-96.1806, 28.6623], range: 60, turn: 5s, to: "127.0.0.1:8932", source: 1/2}
+weather: true   # a made-up weather office at this door, /weather/alerts/active

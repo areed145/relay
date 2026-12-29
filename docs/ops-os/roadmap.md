@@ -232,7 +232,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P3 | feature | [#32](https://github.com/areed145/relay/issues/32) Entities in Conn | conn |
 | P3 | feature | [#60](https://github.com/areed145/relay/issues/60) Screens for the abnormal (ISA-101) | conn |
 | P3 | gap | [#360](https://github.com/areed145/relay/issues/360) Say when a list of cases is cut short | conn |
-| P3 | gap | [#581](https://github.com/areed145/relay/issues/581) What is coming in the next 12 hours | conn, dispatch, relay |
 
 ### Home on Ops OS
 
@@ -416,7 +415,7 @@ The main things that are built, and how far each one is:
 
 | What | Built | Installed | On | What is left |
 |---|---|---|---|---|
-| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes | Yes | Yes: both lights work; the thermostat hasn't been used yet | A lock behind an approval, and the last checks on reaching Helm from outside the house, where Cloudflare Access and the person's own sign-in, which Helm checks, guard it ([#265](https://github.com/areed145/relay/issues/265)) |
+| Control from Conn ([#19](https://github.com/areed145/relay/issues/19)) | Yes | Yes | Yes: both lights work, and the kitchen's were switched from outside the house, behind Cloudflare Access and the person's own sign-in, which Helm checks ([#265](https://github.com/areed145/relay/issues/265)); the thermostat hasn't been used yet | A lock behind an approval |
 | Steps of their own for the lake's six common alarms ([#53](https://github.com/areed145/relay/issues/53)) | Yes | Yes | Yes, for five | The sixth, a power cut, waits for its alarm ([#650](https://github.com/areed145/relay/issues/650)); Seer citing the steps isn't built |
 | A look back on each big case, whose lesson shows on the next one like it ([#59](https://github.com/areed145/relay/issues/59)) | Yes | Yes | Yes, and not asked for yet: no big case has closed since | A model that drafts it |
 | What a person decided on a case, and why ([#52](https://github.com/areed145/relay/issues/52)) | Yes | Yes | Yes | Nothing |

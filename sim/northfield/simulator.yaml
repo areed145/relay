@@ -23,3 +23,4 @@ people:   # what each of the crew comes to Conn with, since people sign in there
   cleo: "${CREW_CLEO}"
   fay: "${CREW_FAY}"
   finn: "${CREW_FINN}"
+weather: true   # a made-up weather office at this door, /weather/alerts/active
