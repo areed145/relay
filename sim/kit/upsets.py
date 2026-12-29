@@ -18,6 +18,7 @@ no two weeks bring the same one until each has had its turn::
           recovered: 3h                            # from when it goes wrong until all is well
           cases: 2                                 # left out: one. For two causes that nothing in Lattice connects
           then: Wait                               # the next thing they decide on that case, where there is only one safe choice
+          together: [count, standby]               # steps of that case that several teams have to be at, at the same time
 
 An upset can find somebody out at a place, by the role whose holder it is. They say so in Conn, check in when they are asked to,
 and the case about the upset has to name them::
@@ -65,6 +66,7 @@ class Key:
     recovered: float
     cases: int = 1
     then: str | None = None
+    together: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,7 @@ class Upsets:
             recovered=seconds(k["recovered"]),
             cases=k.get("cases", 1),
             then=k.get("then"),
+            together=tuple(k.get("together") or ()),
         )
         out = tuple(
             Outing(o["role"], fill(o["at"]), seconds(o["since"]), seconds(o["stays"]), o.get("note", ""))

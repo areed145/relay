@@ -64,6 +64,20 @@ processes:
         escalate_to: airport-manager
         decision: {options: [Hold the ramp, Send the ramp out again, Order fluid, Something else]}
       - {name: respond, title: Get flights moving again, sla: 4h, escalate_to: airport-manager}
+  airport-storm:
+    description: Hold the ramp for a thunderstorm. Three teams then work at the same time, and flights start again once all of them are done
+    close_on: [cleared]
+    steps:
+      - {name: triage, title: "Accept, decline or merge this alarm", role: airport-ops, sla: 15m, escalate_to: airport-manager}
+      - name: look
+        title: What do we do?
+        sla: 30m
+        escalate_to: airport-manager
+        decision: {options: [Hold the ramp, Something else], opens: {Something else: respond}}
+      - {name: airlines, title: Tell the airlines when work starts again, role: airport-ops, sla: 45m, escalate_to: airport-manager, branch: airlines}
+      - {name: count, title: "Count everyone in from the ramp, by the list", role: airport-tow, sla: 45m, escalate_to: airport-manager, branch: ramp}
+      - {name: standby, title: "Try the standby power of both concourses, from indoors", role: airport-techops, sla: 1h, escalate_to: airport-manager, branch: power}
+      - {name: respond, title: Get flights moving again, sla: 4h, escalate_to: airport-manager}
   airport-facility:
     description: Find what is wrong with a facility, and put it right
     close_on: [cleared]
@@ -109,6 +123,7 @@ triggers:
     when: {data.class: alarm}
     process: airport-operation
     processes:
+      airport-lightning: airport-storm
       airport-runway-blocked: airport-runway
       airport-navaid: airport-facility
       airport-edge-lights: airport-facility

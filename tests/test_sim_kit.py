@@ -229,6 +229,7 @@ class Fake(Pieces):
         super().__init__({}, {}, "toy", "toyfield")
         self._names = {f"lt-{thing}": thing}
         self.did: list[tuple[str, str, dict[str, Any]]] = []
+        self.to: list[tuple[str, str, str]] = []  # and what each was done to
         look = {"id": "t2", "state": "claimed", "decision": {"options": []}}
         self.one: dict[str, Any] = {"id": "c1", "title": title, "state": "open", "triage": "pending", "tasks": [look]}
         self.one |= {"entities": [f"lt-{thing}"], "data": {"assignee": "ana"}}
@@ -254,6 +255,7 @@ class Fake(Pieces):
 
     def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
         self.did.append((viewer, action, fields))
+        self.to.append((viewer, action, target))
         if action in ("accept_case", "decline_case"):
             self.one["triage"] = "accepted"
         if action == "approve_command":
@@ -529,6 +531,30 @@ def test_two_causes_have_two_cases_and_the_safe_choice_is_scored() -> None:
     assert failed(u, s) == ["the safe choice"]
     s.cases[0]["decisions"][1]["decided"] = "Wait"
     assert failed(u, s) == []
+
+
+def test_teams_have_to_be_at_their_steps_at_once_each_paged_for_it_and_the_case_waits_for_all() -> None:
+    u = overload()
+    u = replace(u, key=replace(u.key, together=("count", "try")))
+
+    def task(step: str, who: str, opened: int, ended: int, state: str = "done") -> dict[str, Any]:
+        at = {"created": iso(u.at + 60 * opened), "updated": iso(u.at + 60 * ended)}
+        return {"step": step, "assignee": who, "state": state} | at
+
+    def said(*tasks: dict[str, Any], to: str = "ben") -> str:
+        s = went(u)
+        s.cases[0]["tasks"] = list(tasks)
+        s.cases[0]["history"] += [rang(u, 11, to, "new")]
+        [check] = [c for c in score.score(u, s, "toyfield") if c.name == "2 teams at once"]
+        return "" if check.ok else check.said
+
+    count, tried, after = task("count", "ana", 10, 20), task("try", "ben", 10, 30), task("go on", "ana", 30, 40)
+    assert said(count, tried, after) == ""  # ana answered the case, so nobody has to page her
+    assert said(count, tried, to="sam") == "nobody paged them: try by ben"
+    assert said(count) == "never asked for: try"
+    assert said(count, task("try", "ben", 20, 30)) == "one after another"
+    assert said(count, task("try", "ben", 10, 30, "cancelled")) == "not done: try"
+    assert said(count, tried, task("go on", "ana", 20, 40)) == "didn't wait for all of them: go on"
 
 
 def test_a_case_has_to_name_whoever_was_out_there() -> None:
@@ -976,7 +1002,61 @@ def test_a_step_of_another_role_waits_until_they_were_paged_and_have_come() -> N
     assert [(who, what) for who, what, _ in fake.did] == [("ana", "accept_case"), ("ana", "complete_task")]
     c.hear([page("tows_phone", "case/c1", START + HOUR)])
     lives(c, 60, START + HOUR)
-    assert [(who, what) for who, what, _ in fake.did][2:4] == [("tow", "complete_task"), ("ana", "request_command")]
+    assert fake.to[2:4] == [("tow", "claim_task", "t3"), ("tow", "complete_task", "t3")]
+    assert [(who, what) for who, what, _ in fake.did][4:] == [("ana", "request_command")]
+
+
+def storm() -> tuple[Any, Any]:
+    """A case that three teams are asked to work at the same time (relay#579)."""
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    fake.on |= {"tow_crew": ["tow"], "power": ["ray", "eve"]}
+    c.people |= {"tow": {"phone": "tows_phone", "role": "tow_crew"}, "ray": {"phone": "rays_phone", "role": "power"},
+                 "eve": {"phone": "eves_phone", "role": "power"}}  # fmt: skip
+    power = [{"hand": "reset", "by": "power"}, {"finish": "try", "by": "power"}]
+    teams = {"together": [[{"finish": "tell"}], [{"finish": "count", "by": "tow_crew"}], power]}
+    c.knows = [{"says": "stopped", "does": [{"decide": "Hold"}, teams]}]
+    open_now = [("tell", "operator"), ("count", "tow_crew"), ("try", "power")]
+    fake.one["tasks"] = [{"id": "t0", "step": "look", "state": "claimed", "decision": {"options": []}}]
+    fake.one["tasks"] += [{"id": f"t-{s}", "step": s, "state": "ready", "queue": role} for s, role in open_now]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    return c, fake
+
+
+def finished(fake: Any) -> list[tuple[str, str]]:
+    return [(who, target) for who, what, target in fake.to if what == "complete_task" and target != "t0"]
+
+
+def test_teams_that_work_at_once_each_do_their_own_part_when_they_come() -> None:
+    c, fake = storm()
+    assert finished(fake) == [("ana", "t-tell")]  # nobody waits for the others
+    c.hear([page("rays_phone", "case/c1", START + HOUR)])
+    lives(c, 60, START + HOUR)
+    assert finished(fake) == [("ana", "t-tell"), ("ray", "t-try")] and ("ray", "claim_task", "t-try") in fake.to
+    c.hear([page("tows_phone", "case/c1", START + 2 * HOUR)])
+    lives(c, 60, START + 2 * HOUR)
+    assert finished(fake)[2:] == [("tow", "t-count")] and not c.jobs
+
+
+def test_whoever_is_paged_for_one_late_part_does_that_one_and_leaves_the_others_be() -> None:
+    c, fake = storm()
+    late = next(t for t in fake.one["tasks"] if t["step"] == "try")
+    late["escalated"] = True
+    c.hear([page("eves_phone", "case/c1", START + HOUR)])
+    lives(c, 60, START + HOUR)
+    assert finished(fake) == [("ana", "t-tell"), ("eve", "t-try")]
+    assert [s for j in c.jobs for s in j["steps"]] == [{"finish": "count", "by": "tow_crew", "at": "W-1"}]
+
+
+def test_what_teams_do_together_comes_last_in_a_crews_knowledge() -> None:
+    raw = yaml.safe_load((TOY / "crew.yaml").read_text())
+    raw["knows"][0]["does"] = [{"together": [[{"finish": "a"}]]}, {"finish": "b"}]
+    with pytest.raises(ValueError, match="comes last"):
+        Crew(raw, world(), Fake("x", "W-1"), "1")
+    raw["knows"][0]["does"] = [{"together": [[{"finnish": "a"}]]}]
+    with pytest.raises(ValueError, match="finnish"):
+        Crew(raw, world(), Fake("x", "W-1"), "1")
 
 
 def test_who_takes_a_case_for_something_else_says_why_and_never_decides_the_same_twice() -> None:

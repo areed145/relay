@@ -182,6 +182,9 @@ def score(upset: Upset, s: Seen, site: str, did: list[dict[str, Any]] | None = N
         out.append(Check("the safe choice", second == key.then, f"{second or 'nothing more decided'}; the key has {key.then}",
                          second != key.then and bool(slips)))  # fmt: skip
 
+    if key.together:
+        out.append(_together(key.together, first))
+
     out.append(_commands(key.commands, s.commands, slips))
 
     long = s.over - upset.at if s.over is not None else None
@@ -196,6 +199,32 @@ def score(upset: Upset, s: Seen, site: str, did: list[dict[str, Any]] | None = N
 
     out.append(_elsewhere(s, site))
     return out
+
+
+def _together(steps: tuple[str, ...], case: dict[str, Any] | None) -> Check:
+    """Every one of these steps was open at the same time, each done by somebody who was paged for it, and the case went on once
+    all of them were done. Whoever took the case needn't be paged for a step of their own."""
+    name, tasks = f"{len(steps)} teams at once", {t["step"]: t for t in (case or {}).get("tasks") or []}
+    if case is None or (missing := [s for s in steps if s not in tasks]):
+        return Check(name, False, f"never asked for: {', '.join(missing)}" if case else "no case")
+    some, answered = [tasks[s] for s in steps], _answered_by(case)[0]
+    if undone := [t["step"] for t in some if t["state"] != "done"]:
+        return Check(name, False, f"not done: {', '.join(undone)}")
+    opened, ended = max(when(t["created"]) for t in some), min(when(t["updated"]) for t in some)
+    if opened >= ended:
+        return Check(name, False, "one after another")
+    pages = [h for h in case.get("history") or [] if h["kind"].endswith("page.requested")]
+
+    def rang(t: dict[str, Any]) -> bool:
+        since = [h for h in pages if when(t["created"]) <= when(h["at"]) <= when(t["updated"])]
+        return any(t["assignee"] in (h["data"].get("to") or []) for h in since)
+
+    if cold := [f"{t['step']} by {t['assignee']}" for t in some if t["assignee"] != answered and not rang(t)]:
+        return Check(name, False, f"nobody paged them: {', '.join(cold)}")
+    done = max(when(t["updated"]) for t in some)
+    if early := [t["step"] for t in tasks.values() if t["step"] not in steps and opened < when(t["created"]) < done]:
+        return Check(name, False, f"didn't wait for all of them: {', '.join(early)}")
+    return Check(name, True, ", ".join(f"{t['step']} by {t['assignee']}" for t in some))
 
 
 def _commands(want: tuple[tuple[str, str], ...], got: list[dict[str, Any]], slips: list[dict[str, Any]]) -> Check:

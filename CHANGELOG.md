@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Three teams work a thunderstorm at the synthetic airport at the same time (#579): operations tell the airlines, the tow crew count everyone in, and tech ops try
+  the standby power. In `crew.yaml`, `together` is what several teams do at once, and in `upsets.yaml` a key can have `together`, which the score checks. The glossary
+  has *branch*. It needs a Dispatch whose steps can have one.
 - Each site's link to the hub can have a key of its own (#690), good for that site alone: it can't publish as another, or delete what the hub stores.
   `deploy/nats/hub.sitekeys.conf` and `leaf.sitekeys.conf` are the settings, with a NATS account for each site's link, `deploy/nats/link_key.py` makes a key without showing it, and *Security* has the steps and the way
   back. It needs NATS 2.14.10 or later. A house that doesn't change its env file runs as before. `relay check` at the hub says when NATS is too old.
