@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sensors import Craft  # noqa: E402
 
 STEP = 60  # seconds in a step
+QUIET, FIND = "goes_quiet", "find"  # what can go wrong with somebody anywhere, and what puts it right by hand
 DAY = 86400
 Reading = float | bool | str
 
@@ -87,10 +88,21 @@ class World:
         return expected
 
     def hand(self, what: str, thing: str) -> None:
-        self._do(self.by_hand, what, thing)
+        if what == FIND:
+            self.state["quiet"] = [x for x in self.quiet() if x != thing]
+        else:
+            self._do(self.by_hand, what, thing)
 
     def go_wrong(self, what: str, thing: str, **how: Any) -> None:
-        self._do(self.upsets, what, thing, **how)
+        if what == QUIET:
+            self.state["quiet"] = [*self.quiet(), thing]
+        else:
+            self._do(self.upsets, what, thing, **how)
+
+    def quiet(self) -> list[str]:
+        """The places where something happened to whoever is there: nobody hears from them until somebody finds them."""
+        found: list[str] = self.state.get("quiet") or []
+        return found
 
     def noise(self, name: str, width: float = 1.0) -> float:
         """Evenly between ``-width`` and ``width``: always the same for a name and a minute."""

@@ -45,7 +45,20 @@ paging:
       title: "Approve a command at {site}"
       message: "{data[action]} on {thing}"
 # What is late goes to the foreman, not to the control room: whoever takes it over asks Helm, and nobody approves what they asked for.
+# Who is out where, as they say it (areed145/relay#577). One who doesn't check in is looked for, and never by themselves.
+visits: {process: field-missed-check-in, every: 1h, grace: 10m, hierarchy: equipment}
 processes:
+  field-missed-check-in:
+    description: Find somebody who is out at a place and didn't check in
+    close_on: [cleared]
+    steps:
+      - name: reach
+        title: Call them, and whoever is near
+        role: field-operator
+        sla: 15m
+        escalate_to: field-foreman
+        decision: {options: [I heard from them, Go and look]}
+      - {name: find, title: Go to where they said they were, sla: 45m, escalate_to: field-foreman}
   field-alarm:
     description: Triage a field alarm, brief it from past lessons, say what is wrong, put it right, and close when it clears
     close_on: [cleared]

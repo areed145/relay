@@ -15,8 +15,10 @@ habits:
   late: {chance: 0.1, by: [10m, 20m]}
   wrong: {chance: 0.04}
 knows:
+  - says: hasn't checked in
+    does: [{decide: Go and look}, {hand: find}, {heard: them}]
   - says: lightning
-    does: [{decide: Hold the ramp}, {hand: hold_ramp}]
+    does: [{decide: Hold the ramp}, {clear: everyone}, {hand: hold_ramp}]
   - says: gone back to work
     does: [{decide: Send the ramp out again}, {hand: resume}]
   - says: stuck on the runway

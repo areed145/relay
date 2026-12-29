@@ -17,6 +17,14 @@ no two weeks bring the same one until each has had its turn::
           commands: [{pump.start: "{thing}"}]      # all of these, and nothing else
           recovered: 3h                            # from when it goes wrong until all is well
 
+An upset can find somebody out at a place, by the role whose holder it is. They say so in Conn, check in when they are asked to,
+and the case about the upset has to name them::
+
+        out: [{role: fitter, at: W-1, since: 50m, stays: 4h, note: Changing a seal}]
+
+``does: goes_quiet`` is an upset of any site: something happens to whoever is out at the ``thing``, and nobody hears from them.
+No instrument says so. The case is the one about the check-in they miss.
+
 The key stays here, with the simulator. No piece is ever sent it, and it isn't in the simulator's log until the upset is over.
 """
 
@@ -56,6 +64,15 @@ class Key:
 
 
 @dataclass(frozen=True)
+class Outing:
+    role: str
+    at: str  # the thing
+    since: float  # seconds before it goes wrong
+    stays: float
+    note: str = ""
+
+
+@dataclass(frozen=True)
 class Upset:
     n: int  # the week it is for, from 0
     seed: str  # what it came from: the same one gives the same upset
@@ -66,6 +83,7 @@ class Upset:
     how: dict[str, Any]
     at: float
     key: Key
+    out: tuple[Outing, ...] = ()
 
     @property
     def deadline(self) -> float:
@@ -105,4 +123,8 @@ class Upsets:
             commands=tuple((a, fill(t)) for c in k.get("commands") or [] for a, t in c.items()),
             recovered=seconds(k["recovered"]),
         )
-        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key)
+        out = tuple(
+            Outing(o["role"], fill(o["at"]), seconds(o["since"]), seconds(o["stays"]), o.get("note", ""))
+            for o in raw.get("out") or []
+        )
+        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key, out)

@@ -31,7 +31,7 @@ import onboard  # noqa: E402
 import score  # noqa: E402
 import simulate  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
-from upsets import WEEK, Upset, Upsets, seconds  # noqa: E402
+from upsets import WEEK, Key, Outing, Upset, Upsets, seconds  # noqa: E402
 from world import Refused, World, load  # noqa: E402
 
 START = 1_790_000_040.0
@@ -381,6 +381,118 @@ def test_a_piece_that_does_not_answer_is_asked_again(monkeypatch: pytest.MonkeyP
     assert not away and fake.did[0][1] == "accept_case"
 
 
+def outing(does: str = "overload", since: float = 50 * 60) -> Upset:
+    key = Key(("W-1",), 900, "operator", "x", (), 3 * HOUR)
+    return Upset(
+        0, "1/0", does, "", does, "W-1", {}, START + HOUR, key, (Outing("supervisor", "W-1", since, 4 * HOUR, "Rounds"),)
+    )
+
+
+def test_somebody_out_at_a_place_checks_in_when_asked_and_is_got_out() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(w, fake)
+    c.knows = [{"says": "stopped", "does": [{"clear": "everyone"}]}]
+    c.goes_out(outing(), START)
+    assert not c.jobs  # it isn't time yet
+    c.goes_out(outing(), START + 600)
+    c.goes_out(outing(), START + 660)
+    lives(c, 2, START + 660)
+    assert [o["who"] for o in c.out] == ["sam"] and [d[:2] for d in fake.did] == [("sam", "start_visit")]
+    fake.command["visits"] = [{"id": "cmd1", "person": "sam", "place_name": "W-1"}]
+    for n in (1, 2):  # each time they are asked
+        c.hear([page("sams_phone", "out", START + n * HOUR)])
+        lives(c, 10, START + n * HOUR)
+        assert [d[1] for d in fake.did].count("check_in") == n
+    c.hear([page("anas_phone", "case/c1", START + 3 * HOUR)])
+    lives(c, 40, START + 3 * HOUR)
+    assert fake.did[-1][:2] == ("ana", "end_visit") and c.out == []
+
+
+def test_somebody_who_went_quiet_is_heard_from_once_they_are_found() -> None:
+    w, fake = world(), Fake("sam hasn't checked in from W-1", "W-1")
+    fake.one |= {"triage": None, "data": {"visit_id": "cmd1", "person": "sam", "assignee": None}}
+    fake.one["tasks"] = [{"id": "t1", "step": "reach", "state": "ready", "queue": "operator"}]
+    c = crew(w, fake)
+    c.knows = [{"says": "hasn't checked in", "does": [{"hand": "find"}, {"heard": "them"}]}]
+    c.goes_out(outing(since=20 * 60), START + 2400)
+    lives(c, 1, START + 2400)
+    w.go_wrong("goes_quiet", "W-1")
+    c.hear([page("sams_phone", "out", START + HOUR), page("anas_phone", "case/c1", START + HOUR)])
+    assert [j["who"] for j in c.jobs if j["do"] in ("safe", "answer")] == ["ana"]
+    assert w.quiet() == ["W-1"]
+    lives(c, 60, START + HOUR)
+    assert [d[:2] for d in fake.did] == [("sam", "start_visit"), ("ana", "claim_task"), ("ana", "check_in")] and w.quiet() == []
+    c.comes_home(START + 2 * HOUR)
+    assert fake.did[-1][:2] == ("sam", "end_visit") and not c.out and not [j for j in c.jobs if j["do"] == "leave"]
+
+
+def refusing(status: int) -> Any:
+    def act(action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        raise httpx.HTTPStatusError("no", request=httpx.Request("POST", "http://x"), response=httpx.Response(status, text="no"))
+
+    return act
+
+
+def out_there() -> tuple[Crew, Fake]:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    assert c.due_out == ["supervisor"]
+    lives(c, 1, START + 600)
+    assert c.out and not c.due_out
+    return c, fake
+
+
+def test_a_reminder_that_nobody_answered_is_forgotten_with_the_upset() -> None:
+    c, _ = out_there()
+    c.hear([page("sams_phone", "out", START + HOUR)])
+    assert "sam/" in c.met
+    c.comes_home(START + HOUR)
+    assert "sam/" not in c.met and not c.jobs
+
+
+def test_whoever_dispatch_has_as_out_already_holds_nothing_up() -> None:
+    c, fake = out_there()
+    fake.act = refusing(503)  # type: ignore[method-assign]
+    with pytest.raises(httpx.HTTPStatusError):  # a piece that is away is asked again
+        c.comes_home(START + HOUR)
+    assert c.out
+    fake.act = refusing(409)  # type: ignore[method-assign]
+    c.comes_home(START + HOUR)
+    assert not c.out
+
+
+def test_a_check_in_is_never_so_late_that_it_is_missed() -> None:
+    c = crew(world(), Fake("x", "W-1"), late={"chance": 1, "by": ["12m", "25m"]})
+    c.hear([page("sams_phone", "out"), page("anas_phone", "case/c1")])
+    due = {j["do"]: j["due"] - START for j in c.jobs}
+    assert due["safe"] <= 8 * 60 and due["answer"] >= 12 * 60
+
+
+def test_who_never_got_there_is_still_due_there_and_a_real_person_isnt() -> None:
+    fake = Fake("x", "W-1")
+    fake.act = refusing(422)  # type: ignore[method-assign]
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    lives(c, 3, START + 600)
+    assert c.due_out == ["supervisor"] and not c.out
+    fake.on["supervisor"] = ["somebody_real"]
+    c = crew(world(), fake)
+    c.goes_out(outing(), START + 600)
+    lives(c, 1, START + 600)
+    assert not c.due_out
+
+
+def test_somebody_nobody_found_in_time_does_not_spoil_the_next_upset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SIM_TOKEN", "x")
+    site = simulate.Site(TOY, tmp_path, "1", START)
+    u = site.upsets[0]
+    site.world.go_wrong("goes_quiet", "W-1")
+    site.on = {"over": None, "holders": [], "did": 0, "commands": 0, "out": [], "there": None}
+    got = site._scored(u, score.Seen([], [], [], None, [], []))
+    assert not all(c.ok for c in got.checks) and site.world.quiet() == [] and site.on is None
+
+
 # -- the score ------------------------------------------------------------------------------------------------------------
 def overload() -> Upset:
     return next(u for s in map(str, range(9)) if (u := upsets(s)[0]).name == "overload")
@@ -405,6 +517,21 @@ def test_an_upset_that_went_as_its_key_has_it_passes_every_check() -> None:
     u = overload()
     checks = score.score(u, went(u), "toyfield")
     assert len(checks) == 7 and all(c.ok for c in checks), checks
+
+
+def test_a_case_has_to_name_whoever_was_out_there() -> None:
+    u, s = overload(), went(overload())
+    s.out, s.there = ["sam"], ["ana", "sam"]
+    assert failed(u, s) == []
+    for there in (["ana"], [], None):
+        s.there = there
+        assert failed(u, s) == ["who is there"]
+
+
+def test_a_case_that_nobody_has_to_accept_was_answered_by_whoever_took_it() -> None:
+    u, s = overload(), went(overload())
+    s.cases[0]["history"] = [{"kind": "work.task.claimed", "data": {"assignee": "ben"}}]
+    assert failed(u, s) == ["the right person"]
 
 
 def _late(u: Upset, s: score.Seen) -> None:
@@ -741,7 +868,7 @@ def test_a_step_can_be_at_other_things_than_the_case_is_about() -> None:
 
 def test_a_step_with_a_word_it_doesnt_know_is_refused() -> None:
     raw = {"people": {}, "habits": {}, "knows": yaml.safe_load("[{says: x, does: [{ask: pump.start, on: W-1}]}]")}
-    with pytest.raises(ValueError, match="takes decide, hand, ask or finish"):
+    with pytest.raises(ValueError, match="takes ask, at, by"):
         Crew(raw, world(), Fake("x", "W-1"), "1")
 
 

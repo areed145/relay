@@ -25,7 +25,7 @@ import grow  # noqa: E402
 import onboard  # noqa: E402
 import register  # noqa: E402
 from control import ControlSystem  # noqa: E402
-from world import Reading, Refused, World, load  # noqa: E402
+from world import FIND, QUIET, Reading, Refused, World, load  # noqa: E402
 
 START = 1_790_000_040.0
 HOUR, DAY = 3600, 86400
@@ -249,17 +249,17 @@ def test_the_field_fits_its_ontology_and_its_world() -> None:
 
 
 def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -> None:
-    process = read("setup/dispatch.yaml")["processes"]["field-alarm"]
-    options = next(s["decision"]["options"] for s in process["steps"] if "decision" in s)
+    processes = [read("setup/dispatch.yaml")["processes"][p] for p in ("field-alarm", "field-missed-check-in")]
+    options = [o for p in processes for s in p["steps"] if "decision" in s for o in s["decision"]["options"]]
     rotas = read("setup/dispatch.yaml")["on_call"]["rotas"]
     for u in read("upsets.yaml")["upsets"]:
         things = u["thing"] if isinstance(u["thing"], list) else [u["thing"]]
-        assert u["does"] in KIND.upsets and set(things) <= set(REGISTER)
+        assert u["does"] in {*KIND.upsets, QUIET} and set(things) <= set(REGISTER)
         assert u["key"]["first"] in [*options, "decline"] and u["key"]["who"] in rotas
         assert all(a in KIND.orders for c in u["key"]["commands"] for a in c)
     steps = [s for k in read("crew.yaml")["knows"] for s in [*k["does"], *k.get("otherwise", [])]]
     assert {s["decide"] for s in steps if "decide" in s} <= set(options)
-    assert {s["hand"] for s in steps if "hand" in s} <= set(KIND.by_hand)
+    assert {s["hand"] for s in steps if "hand" in s} <= {*KIND.by_hand, FIND}
     assert {s["ask"] for s in steps if "ask" in s} <= set(KIND.orders)
 
 
