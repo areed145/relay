@@ -1,0 +1,6 @@
+# What the hub's Lattice gains: who reads and writes the synthetic sites' two namespaces. Once a Lattice lists
+# clients, reads need a token too, unless its own file says `protect_reads: false`: so first give every reader of this Lattice one.
+auth:
+  clients:
+    simulators: {token_env: SIMS_LATTICE_TOKEN, namespaces: [field, airfield], access: read}
+    sims_onboard: {token_env: ONBOARD_LATTICE_TOKEN, namespaces: [field, airfield]}

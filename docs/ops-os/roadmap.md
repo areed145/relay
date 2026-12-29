@@ -463,11 +463,10 @@ investigations (step 8) wait for a model, and the three real days (step 10) have
 ## Beside the homes
 
 Two synthetic projects, an oilfield and an airport, run on the same pieces as the homes since December 28, 2026, with an upset at each about once a week.
-[Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), and this is on at the lake. An
-[offshore field](https://github.com/areed145/relay/issues/632) is planned next, and the oilfield is becoming a [shale gas field](https://github.com/areed145/relay/issues/626).
+[Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), and this is on at the lake.
 
 The oilfield is a shale gas field onshore ([#626](https://github.com/areed145/relay/issues/626)). An [offshore field](projects.md#then-an-offshore-field) in Matagorda Bay
-follows once that one is solid ([#632](https://github.com/areed145/relay/issues/632)).
+is being built beside it ([#632](https://github.com/areed145/relay/issues/632)): its world is there, and its alarms, crew and upsets come next.
 
 ## After that: Fuzer
 

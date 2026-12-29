@@ -1,25 +1,25 @@
-# What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there,
-# and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
+# What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there, for their own site only
+# (`exercises`: Dispatch and Helm need the same people), and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
 http:
   callers:
-    - {name: nia, token: "${CREW_NIA}"}
-    - {name: ned, token: "${CREW_NED}"}
-    - {name: sol, token: "${CREW_SOL}"}
-    - {name: sue, token: "${CREW_SUE}"}
-    - {name: omar, token: "${CREW_OMAR}"}
-    - {name: opal, token: "${CREW_OPAL}"}
-    - {name: cam, token: "${CREW_CAM}"}
-    - {name: cleo, token: "${CREW_CLEO}"}
-    - {name: fay, token: "${CREW_FAY}"}
-    - {name: finn, token: "${CREW_FINN}"}
-    - {name: ivy, token: "${CREW_IVY}"}
-    - {name: joe, token: "${CREW_JOE}"}
-    - {name: kai, token: "${CREW_KAI}"}
-    - {name: lea, token: "${CREW_LEA}"}
-    - {name: pat, token: "${CREW_PAT}"}
-    - {name: ray, token: "${CREW_RAY}"}
-    - {name: max, token: "${CREW_MAX}"}
-    - {name: mia, token: "${CREW_MIA}"}
+    - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
+    - {name: ned, token: "${CREW_NED}", exercises: [northfield]}
+    - {name: sol, token: "${CREW_SOL}", exercises: [northfield]}
+    - {name: sue, token: "${CREW_SUE}", exercises: [northfield]}
+    - {name: omar, token: "${CREW_OMAR}", exercises: [northfield]}
+    - {name: opal, token: "${CREW_OPAL}", exercises: [northfield]}
+    - {name: cam, token: "${CREW_CAM}", exercises: [northfield]}
+    - {name: cleo, token: "${CREW_CLEO}", exercises: [northfield]}
+    - {name: fay, token: "${CREW_FAY}", exercises: [northfield]}
+    - {name: finn, token: "${CREW_FINN}", exercises: [northfield]}
+    - {name: ivy, token: "${CREW_IVY}", exercises: [harbor]}
+    - {name: joe, token: "${CREW_JOE}", exercises: [harbor]}
+    - {name: kai, token: "${CREW_KAI}", exercises: [harbor]}
+    - {name: lea, token: "${CREW_LEA}", exercises: [harbor]}
+    - {name: pat, token: "${CREW_PAT}", exercises: [harbor]}
+    - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
+    - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
+    - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
 map:
   backgrounds:  # the USGS sees which area is looked at. A hub that has the same one for its own homes keeps them on it
     - name: Satellite

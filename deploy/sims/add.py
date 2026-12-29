@@ -1,11 +1,12 @@
 """Add the synthetic sites to a hub's own configuration files, without changing those files.
 
     python deploy/sims/add.py --to /root/ops-os/sims nats=hub.conf relay=relay.yaml helm=helm.yaml dispatch=dispatch.yaml \\
-        conn=conn.yaml
+        conn=conn.yaml sigint=access.yaml
 
 Each file named is read, what ``lake/`` has for that piece is added, and the result is written to ``--to`` under the
-piece's own name (``hub.conf`` for NATS). ``lake/compose.*.yaml`` have the pieces read those. So taking the synthetic sites
-away is starting the pieces without that file.
+piece's own name (``hub.conf`` for NATS). Sigint's is the file that ``SIGINT_ACCESS`` names, and ``sigint=`` is for a hub that
+has none. ``lake/compose.*.yaml`` have the pieces read those. So taking the synthetic sites away is
+starting the pieces without that file.
 
 It only adds. Where the hub's file has something else under the same name, such as a real person called ``mia``, it says
 so and writes nothing: made-up people must never share a name with real ones. Comments aren't carried over.
@@ -24,7 +25,7 @@ import yaml
 LAKE = Path(__file__).resolve().parent / "lake"
 SITES = ("northfield", "harbor")
 # lists that take more entries
-GROWS = {("topology", "sites"), ("state", "routes"), ("http", "callers"), ("bridges",), ("map", "backgrounds")}
+GROWS = {("topology", "sites"), ("state", "routes"), ("http", "callers"), ("callers",), ("bridges",), ("map", "backgrounds")}
 
 
 class Clash(Exception):
@@ -94,23 +95,22 @@ def link(conf: str) -> str:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    p.add_argument("files", nargs="+", metavar="PIECE=FILE", help="nats, relay, helm, dispatch or conn, and its file at the hub")
+    p.add_argument("files", nargs="+", metavar="PIECE=FILE", help="a piece in lake/, or nats, and its own file")
     p.add_argument("--to", type=Path, required=True, help="the folder to write the new files to")
     a = p.parse_args()
     out: dict[str, str] = {}
     try:
         for given in a.files:
             piece, _, file = given.partition("=")
-            text = Path(file).read_text()
+            text = Path(file).read_text() if file or piece != "sigint" else ""
             if piece == "nats":
                 out["hub.conf"] = link(text)
             elif (LAKE / f"{piece}.yaml").exists() and piece != "historians":
-                new = added(yaml.safe_load(text), yaml.safe_load((LAKE / f"{piece}.yaml").read_text()))
-                out[f"{piece}.yaml"] = f"# Written by add.py from {file}: change that file, and run it again.\n" + yaml.safe_dump(
-                    new, sort_keys=False, allow_unicode=True, width=130
-                )
+                new = added(yaml.safe_load(text) or None, yaml.safe_load((LAKE / f"{piece}.yaml").read_text()))
+                head = f"# Written by add.py from {file or 'nothing'}: change that file, and run it again.\n"
+                out[f"{piece}.yaml"] = head + yaml.safe_dump(new, sort_keys=False, allow_unicode=True, width=130)
             else:
-                p.error(f"{piece} gains nothing: nats, relay, helm, dispatch and conn do")
+                p.error(f"{piece} gains nothing: nats, relay, helm, dispatch, conn, sigint and lattice do")
     except Clash as e:
         print(f"{given}: {e}. Nothing was written.", file=sys.stderr)
         return 1

@@ -1,0 +1,99 @@
+element,kind,parent,flows_to,compressed_by,cooled_by,lift_gas_from,water_from,pumped_by,kept_open_by,dosed_by,tripped_by,description
+WX,weather,,,,,,,,,,,The production platform's weather station
+OIL,production,,,,,,,,,,,"What the whole field makes, against the plan for the day"
+SHORE-OM,meter,,,,,,,,,,,"The oil meter onshore, where the buyer takes it"
+SHORE-GM,meter,,,,,,,,,,,"The gas meter onshore, where the buyer takes it"
+XO,line,,SHORE-OM,,,,,,,,,Oil export line to shore
+XG,line,,SHORE-GM,,,,,,,,,Gas export line to shore
+MBP,platform,,XO,,,,,MBP-P1;MBP-P2,,,,"Production platform, with the control room and the quarters"
+MBP-V,separator,MBP,,,,,,,,,,"Production separator, which parts oil, gas and water"
+MBP-P1,pump,MBP,,,,,,,,,,Oil export pump
+MBP-P2,pump,MBP,,,,,,,,,,Oil export pump
+MBP-OM,meter,MBP,,,,,,,,,,The platform's own oil meter
+MBP-WI,pump,MBP,,,,,,,,,,Water injection pump
+MBG,platform,,XG,MBG-A;MBG-B;MBG-C,,,,,,,,"Gas platform, joined to the production platform by a bridge"
+MBG-V,separator,MBG,,,,,,,,,,"Inlet separator, which keeps liquid out of the compressors"
+MBG-DH,dehydrator,MBG,,,,,,,,,,Dries the gas for the lift header and the buyer
+MBG-A,train,MBG,,,MBG-A1C;MBG-A2C;MBG-A3C,,,,,,MBG-V,"Compressor train A: three stages on one shaft, with a cooler after each"
+MBG-A1,stage,MBG-A,,,,,,,,,,Stage 1 of train A
+MBG-A1C,cooler,MBG-A,,,,,,,,,,Cools the gas after stage 1 with sea water
+MBG-A2,stage,MBG-A,,,,,,,,,,Stage 2 of train A
+MBG-A2C,cooler,MBG-A,,,,,,,,,,Cools the gas after stage 2 with sea water
+MBG-A3,stage,MBG-A,,,,,,,,,,Stage 3 of train A
+MBG-A3C,cooler,MBG-A,,,,,,,,,,Cools the gas after stage 3 with sea water
+MBG-B,train,MBG,,,MBG-B1C;MBG-B2C;MBG-B3C,,,,,,MBG-V,"Compressor train B: three stages on one shaft, with a cooler after each"
+MBG-B1,stage,MBG-B,,,,,,,,,,Stage 1 of train B
+MBG-B1C,cooler,MBG-B,,,,,,,,,,Cools the gas after stage 1 with sea water
+MBG-B2,stage,MBG-B,,,,,,,,,,Stage 2 of train B
+MBG-B2C,cooler,MBG-B,,,,,,,,,,Cools the gas after stage 2 with sea water
+MBG-B3,stage,MBG-B,,,,,,,,,,Stage 3 of train B
+MBG-B3C,cooler,MBG-B,,,,,,,,,,Cools the gas after stage 3 with sea water
+MBG-C,train,MBG,,,MBG-C1C;MBG-C2C;MBG-C3C,,,,,,MBG-V,"Compressor train C: three stages on one shaft, with a cooler after each"
+MBG-C1,stage,MBG-C,,,,,,,,,,Stage 1 of train C
+MBG-C1C,cooler,MBG-C,,,,,,,,,,Cools the gas after stage 1 with sea water
+MBG-C2,stage,MBG-C,,,,,,,,,,Stage 2 of train C
+MBG-C2C,cooler,MBG-C,,,,,,,,,,Cools the gas after stage 2 with sea water
+MBG-C3,stage,MBG-C,,,,,,,,,,Stage 3 of train C
+MBG-C3C,cooler,MBG-C,,,,,,,,,,Cools the gas after stage 3 with sea water
+MBF,flare,,,,,,,,,,,"The flare, on a structure of its own"
+PL-1,line,,MBP,,,,,,,,,Line from SAT-1 to the production platform
+SAT-1,satellite,,PL-1,,,,,,,,,"Gathers what its wellhead platforms make, and sends it on"
+PL-2,line,,MBP,,,,,,,,,Line from SAT-2 to the production platform
+SAT-2,satellite,,PL-2,,,,,,,,,"Gathers what its wellhead platforms make, and sends it on"
+FL-1,line,,SAT-1,,,,,,,,,Flowline from WP-1 to SAT-1
+WP-1,wellhead_platform,,FL-1,,,,,,SAT-1,,,"Wellhead platform 1, which nobody lives on"
+M-101,well,WP-1,FL-1,,,MBG,,,,,,Oil well on gas lift
+M-102,well,WP-1,FL-1,,,MBG,,,,,,Oil well on gas lift
+M-103,well,WP-1,FL-1,,,MBG,,,,,,Oil well on gas lift
+M-104,well,WP-1,FL-1,,,MBG,,,,,,Oil well on gas lift
+M-105,well,WP-1,FL-1,,,MBG,,,,,,Oil well on gas lift
+FL-2,line,,SAT-1,,,,,,,,,Flowline from WP-2 to SAT-1
+WP-2,wellhead_platform,,FL-2,,,,,,SAT-1,,,"Wellhead platform 2, which nobody lives on"
+M-201,well,WP-2,FL-2,,,,,,,,,Oil well that flows by itself
+M-202,well,WP-2,FL-2,,,,,,,,,Oil well that flows by itself
+M-203,well,WP-2,FL-2,,,,,,,,,Oil well that flows by itself
+M-204,well,WP-2,FL-2,,,,,,,,,Oil well that flows by itself
+M-205,well,WP-2,FL-2,,,,,,,,,Oil well that flows by itself
+FL-3,line,,WP-2,,,,,,,,,Flowline from WP-3 to WP-2
+WP-3,wellhead_platform,,FL-3,,,,,,SAT-1,,,"Wellhead platform 3, which nobody lives on"
+M-301,well,WP-3,FL-3,,,MBG,,,,,,Oil well on gas lift
+M-302,well,WP-3,FL-3,,,MBG,,,,,,Oil well on gas lift
+M-303,well,WP-3,FL-3,,,MBG,,,,,,Oil well on gas lift
+M-304,well,WP-3,FL-3,,,MBG,,,,,,Oil well on gas lift
+M-305,well,WP-3,FL-3,,,MBG,,,,,,Oil well on gas lift
+FL-4,line,,MBG,,,,,,,,,Flowline from WP-4 to MBG
+WP-4,wellhead_platform,,FL-4,,,,,,,WP-4-MP,,"Wellhead platform 4, which nobody lives on"
+WP-4-MP,doser,WP-4,,,,,,,,,,"Methanol pump, which keeps hydrates out of the flowline"
+M-401,well,WP-4,FL-4,,,,,,,,,"Gas well, which also feeds the lift gas header"
+M-402,well,WP-4,FL-4,,,,,,,,,"Gas well, which also feeds the lift gas header"
+M-403,well,WP-4,FL-4,,,,,,,,,"Gas well, which also feeds the lift gas header"
+M-404,well,WP-4,FL-4,,,,,,,,,"Gas well, which also feeds the lift gas header"
+M-405,well,WP-4,FL-4,,,,,,,,,"Gas well, which also feeds the lift gas header"
+FL-5,line,,SAT-2,,,,,,,,,Flowline from WP-5 to SAT-2
+WP-5,wellhead_platform,,FL-5,,,,,,SAT-2,,,"Wellhead platform 5, which nobody lives on"
+M-501,well,WP-5,FL-5,,,MBG,,,,,,Oil well on gas lift
+M-502,well,WP-5,FL-5,,,MBG,,,,,,Oil well on gas lift
+M-503,well,WP-5,FL-5,,,MBG,,,,,,Oil well on gas lift
+M-504,well,WP-5,FL-5,,,MBG,,,,,,Oil well on gas lift
+M-505,well,WP-5,FL-5,,,MBG,,,,,,Oil well on gas lift
+FL-6,line,,WP-5,,,,,,,,,Flowline from WP-6 to WP-5
+WP-6,wellhead_platform,,FL-6,,,,,,SAT-2,,,"Wellhead platform 6, which nobody lives on"
+M-601,well,WP-6,FL-6,,,MBG,,,,,,Oil well on gas lift
+M-602,well,WP-6,FL-6,,,MBG,,,,,,Oil well on gas lift
+M-603,well,WP-6,FL-6,,,MBG,,,,,,Oil well on gas lift
+M-604,well,WP-6,FL-6,,,MBG,,,,,,Oil well on gas lift
+M-605,well,WP-6,FL-6,,,MBG,,,,,,Oil well on gas lift
+FL-7,line,,SAT-2,,,,,,,,,Flowline from WP-7 to SAT-2
+WP-7,wellhead_platform,,FL-7,,,,,,SAT-2,,,"Wellhead platform 7, which nobody lives on"
+M-701,well,WP-7,FL-7,,,,,,,,,Oil well that flows by itself
+M-702,well,WP-7,FL-7,,,,,,,,,Oil well that flows by itself
+M-703,well,WP-7,FL-7,,,,,,,,,Oil well that flows by itself
+M-704,well,WP-7,FL-7,,,,,,,,,Oil well that flows by itself
+M-705,well,WP-7,FL-7,,,,,,,,,Oil well that flows by itself
+FL-8,line,,,,,,,,,,,Injection line from the production platform to WP-8
+WP-8,wellhead_platform,,,,,,,,,,,"Wellhead platform 8, which nobody lives on"
+M-801,well,WP-8,,,,,MBP-WI,,,,,"Water injector, which keeps the reservoir's pressure up"
+M-802,well,WP-8,,,,,MBP-WI,,,,,"Water injector, which keeps the reservoir's pressure up"
+M-803,well,WP-8,,,,,MBP-WI,,,,,"Water injector, which keeps the reservoir's pressure up"
+M-804,well,WP-8,,,,,MBP-WI,,,,,"Water injector, which keeps the reservoir's pressure up"
+M-805,well,WP-8,,,,,MBP-WI,,,,,"Water injector, which keeps the reservoir's pressure up"

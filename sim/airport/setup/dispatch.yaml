@@ -91,6 +91,9 @@ processes:
             Repair it where it stands: {takes: 45m, at_least: 30m, at_most: 2h, costs: 400, works: 0.4, otherwise: Tow it clear, needs: [A mechanic of the airline],
               risk: People work beside a runway in use}
           opens: {Repair it where it stands: repair, "*": tow}
+          unsafe_while:
+            Tow it clear: {airport-lightning: Nobody works outside with lightning near}
+            Repair it where it stands: {airport-lightning: Nobody works outside with lightning near}
       - name: repair
         title: Does it move after the repair?
         role: airport-techops

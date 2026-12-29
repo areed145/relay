@@ -1,0 +1,4 @@
+# The offshore field, as tools/onboard.py sends it to each piece. What the other pieces get comes with areed145/relay#681.
+site: matagorda
+exercise: true
+lattice: {namespace: bay, ontology: lattice/bay.yaml, register: register}

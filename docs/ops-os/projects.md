@@ -15,7 +15,7 @@ A **project** is a namespace in Lattice and the sites whose things are in it.
 |---|---|---|---|
 | The homes | `home` | `lake`, `hewie` | Yes |
 | The oilfield, a shale gas field near Port O'Connor, Texas | `field` | `northfield` | No, an exercise |
-| An offshore field in Matagorda Bay, planned ([#632](https://github.com/areed145/relay/issues/632)) | its own | its own | No, an exercise |
+| An offshore field in Matagorda Bay, being built ([#632](https://github.com/areed145/relay/issues/632)) | `bay` | `matagorda` | No, an exercise |
 | The airport | `airfield` | `harbor` | No, an exercise |
 
 Nothing new keeps a list of projects. A site's setup says its namespace, as Sigint's already does, and a site with no setup of its own is in
@@ -142,8 +142,8 @@ Ops OS, and would cost money each month.
 
 ## Then an offshore field
 
-The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)). Once it has run its weekly upsets well, an
-offshore field follows as a site of its own ([#632](https://github.com/areed145/relay/issues/632)): platforms, satellites and small wellhead platforms, with
+The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)). It has run each of its upsets well, so an
+offshore field is being built as a site of its own ([#632](https://github.com/areed145/relay/issues/632)), in [`sim/matagorda`](https://github.com/areed145/relay/tree/main/sim/matagorda): platforms, satellites and small wellhead platforms, with
 gas lift, water injection and lines to shore, set up like Ocant, the made-up field in Fuzer that was once called Okan. It is put in Matagorda Bay, which is a few meters
 deep, so its water depths are made up like the rest.
 
@@ -189,7 +189,7 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is on there too.
 
-6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)), once the shale gas field is solid.
+6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)): its world first, then its alarms, crew and upsets, then beside the others.
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or
 its measures, and each finding filed.
