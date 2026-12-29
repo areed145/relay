@@ -311,8 +311,11 @@ class Crew:
             elif task is None:
                 if any(t["state"] in ("ready", "claimed") for t in tasks):  # not there yet
                     return self._again(job, now)
-            else:
-                self.pieces.act("complete_task", task["id"], who, decision={"decided": step["decide"]})
+            elif (own := step["decide"] in (options := task["decision"].get("options") or []) or not options) or (
+                step["decide"] not in [d["decided"] for d in made]
+            ):
+                why = {} if own else {"why": "That is how it looks to me"}  # they took it for something else
+                self.pieces.act("complete_task", task["id"], who, decision={"decided": step["decide"], **why})
                 self._note(now, who, f"decided: {step['decide']}", case=job["ref"])
         elif "finish" in step:
             named = [t for t in case["tasks"] if t["step"] == step["finish"]]

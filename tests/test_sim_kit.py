@@ -815,6 +815,23 @@ def test_a_step_of_another_role_waits_until_they_were_paged_and_have_come() -> N
     assert [(who, what) for who, what, _ in fake.did][2:4] == [("tow", "complete_task"), ("ana", "request_command")]
 
 
+def test_who_takes_a_case_for_something_else_says_why_and_never_decides_the_same_twice() -> None:
+    fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+    c = crew(world(), fake)
+    c.knows = [{"says": "stopped", "does": [{"decide": "The power"}, {"decide": "Start it"}]}]
+    fake.one["tasks"] = [{"id": "t2", "step": "way", "state": "claimed", "decision": {"options": ["Start it", "Rent one"]}}]
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    made = [d["decision"] for _, what, d in fake.did if what == "complete_task"]
+    assert made[0]["decided"] == "The power" and made[0]["why"]
+    fake.did.clear()
+    fake.one |= {"state": "open", "decisions": [{"decided": "The power", "at": "2026-12-01T00:00:00+00:00"}]}
+    steps = [{"decide": "The power"}, {"decide": "Start it"}]
+    c.jobs = [{"do": "work", "who": "ana", "ref": "c1", "steps": steps, "due": START + HOUR}]
+    lives(c, 60, START + HOUR)
+    assert [d["decision"] for _, what, d in fake.did if what == "complete_task"] == [{"decided": "Start it"}]
+
+
 def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_of_it() -> None:
     w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
     w.go_wrong("overload", "W-1")

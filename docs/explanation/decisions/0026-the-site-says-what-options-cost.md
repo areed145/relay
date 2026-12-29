@@ -23,6 +23,7 @@ costs, how often a restart holds, and how much is lost each hour. Whoever gets t
 - An estimate is only as good as whoever wrote it. What a case really took is on the case, and nothing compares the two yet.
 - A step without estimates looks and works as it did.
 - Without Seer the estimates still show, with no totals.
+- Deciding otherwise after the step is done is recorded, and the case doesn't go back.
 - An option that ends only part of the loss counts as ending all of it.
 
 ## Alternatives
