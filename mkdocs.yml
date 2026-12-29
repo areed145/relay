@@ -159,7 +159,7 @@ nav:
           - "24. The eighth piece: Dossier": explanation/decisions/0024-the-eighth-piece-dossier.md
           - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
           - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
-          - "27. Proposed: news on Relay, questions over HTTP, one address": explanation/decisions/0027-one-address-for-the-pieces.md
+          - "27. Proposed: events on NATS, requests over HTTP": explanation/decisions/0027-events-on-nats-requests-over-http.md
   - Project:
       - project/index.md
       - Plan: project/plan.md
