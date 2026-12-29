@@ -42,8 +42,10 @@ Each site's link is also in a NATS account of its own, which walls it off from e
 Whatever else is sent over the link goes nowhere, whether as another site or to delete what the hub stores.
 
 **What a copied key can do.** The secret half is in `leaf.env` at the site and nowhere else. Somebody who copied it can say things as that site, which is what the key is for: false messages, and false answers
-to what the hub asks of it. They also hear what the hub asks of the site and what it answers. They don't hear the site's own messages, can't send it a command, and can't read or delete what it stores: the hub has limits
-on the key for that, in `hub.sitekeys.conf`. They reach no other site. [Replace the key](#a-key-for-each-sites-link) when it may be known.
+to what the hub asks of it. They can also keep the hub from copying what that site really says; the site itself keeps it. And they hear what
+the hub asks of the site. They don't hear the site's own messages, can't send it a command, and can't read or delete what it stores: the hub has limits
+on the key for that, in `hub.sitekeys.conf`. They reach no other site. [Replace the key](#a-key-for-each-sites-link) when it may be known, and compare the site's newest
+messages at both ends afterwards.
 
 NATS doesn't look at the name on a stored message that it copies. So Relay does: it takes a message only from the site that it names. In a consumer the others go to the
 dead letters, and elsewhere they are left out and logged. A program that reads the hub's streams without Relay's client has to check that itself, by `Nats-Stream-Source`.
