@@ -13,6 +13,10 @@ sources:
       - {match: "procedures/*", type: procedure, reader: {type: text}}
       - {match: "scans/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
       - {match: "lists/Critical spares.csv", type: spare part, reader: {type: rows, key: [Part], names: [Fits]}}
+      - match: "lists/Alarm settings.csv"
+        type: settings
+        reader: {type: rows, key: [Asset, Reading], names: [Asset]}
+        limits: [{thing: Asset, reading_in: Reading, low: [Low], high: [High], unit: Unit}]      # for Sigint to show beside its own
       - match: "lists/Nameplates.csv"
         type: survey
         reader: {type: rows, key: [Asset], names: [Asset]}

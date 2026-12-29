@@ -305,6 +305,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | name | Words in a document that name a thing: *matched* by Lattice, *waiting* for a person, or *unknown*. | Dossier | `Name` | `records.<site>.name.*`, `records.<site>.names.*` | mention, tag (that is a control system's, or a name on a drawing) |
 | layer | The features of one map file, as something to draw. A feature that is a thing gives Lattice its shape. | Dossier | `Layer` | | overlay, shapefile (that is a format) |
 | copy | A value that a document says of a thing and that the site's setup has Lattice keep too, such as a serial number. Dated, and under its record source, such as `dossier.cmms`. | Dossier | `CopyRule`, `Fact.copies` | | golden value (that is what Lattice makes of all its sources), sync |
+| document limit | A value that a document says a reading should stay above or below, such as a trip setting on a drawing. Sigint shows it beside its own limit, and a person takes it or turns it down. | Dossier (what is said), Sigint (the answer) | `LimitRule`, `Limit`; `Answer` in Sigint | | setpoint (that is what a control loop aims for), alarm |
 | connection | Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there. | Dossier | `Connection` | `records.<site>.connection.*` | edge, link, relation (that is Lattice's) |
 
 ## Conn: one screen

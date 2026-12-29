@@ -134,7 +134,6 @@ never decides and never approves.
 | Drawings, procedures and tables read into facts, matched with Lattice | What several pieces read had no owner | Built | [#587](https://github.com/areed145/relay/issues/587) |
 | GeoJSON and shapefiles | A map of the real place | Built | [#586](https://github.com/areed145/relay/issues/586) |
 | What documents say, on a case and a thing | A procedure helps only where the work is | 6 | [#589](https://github.com/areed145/relay/issues/589) |
-| A document's limits beside Sigint's | They differ, and nobody is told | 6 | [#591](https://github.com/areed145/relay/issues/591) |
 | Loads on a schedule with quality checks, and packs for known systems | SAP and Maximo, not only a table | 6 | [#508](https://github.com/areed145/relay/issues/508) |
 | Its own sign-in, by project | Real documents aren't for everybody | 6 | [#593](https://github.com/areed145/relay/issues/593) |
 | Scans, with a model and a limit in money | Old drawings are pictures | 6 | [#592](https://github.com/areed145/relay/issues/592) |
