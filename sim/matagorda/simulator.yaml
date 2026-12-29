@@ -11,7 +11,7 @@ pieces:
   dispatch: "${DISPATCH_URL:-http://127.0.0.1:9100}"
   helm: "${HELM_URL:-http://127.0.0.1:9102}"
   lattice: "${LATTICE_URL:-http://127.0.0.1:9095}"
-tokens: {helm: "${HELM_TOKEN}", dispatch: "${DISPATCH_TOKEN:-}"}    # each of them may only read
+tokens: {helm: "${HELM_TOKEN}", dispatch: "${DISPATCH_TOKEN:-}", lattice: "${LATTICE_TOKEN:-}"}    # each of them may only read
 people:   # what each of the crew comes to Conn with, since people sign in there
   tess: "${CREW_TESS}"
   theo: "${CREW_THEO}"

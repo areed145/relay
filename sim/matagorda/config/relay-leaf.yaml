@@ -33,7 +33,7 @@ bridges:
     url: opc.tcp://127.0.0.1:9131/field
     nodes: [{under: "nsu=urn:field:northfield;s=Field"}]
     reread_every: 5m
-    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:9095}", namespace: bay, scheme: tag}
+    entities: {lattice: "${LATTICE_URL:-http://127.0.0.1:9095}", namespace: bay, token_env: LATTICE_TOKEN, scheme: tag}
   - name: historian
     type: influxdb
     url: "${HISTORIAN_URL:-http://127.0.0.1:9186}"
