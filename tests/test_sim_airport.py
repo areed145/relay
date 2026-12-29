@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 import yaml
@@ -180,6 +181,33 @@ def test_the_register_fits_the_ontology_and_the_world() -> None:
     onto, source = onboard.Site(AIRPORT).register() or ({}, {})
     assert onto["strict"]
     assert {t for r in source["records"] if (t := r["identifiers"].get("tag"))} == set(load(AIRPORT).tags)
+
+
+def test_what_the_register_says_of_the_gates_and_the_tank_is_so() -> None:
+    _, source = onboard.Site(AIRPORT).register() or ({}, {})
+    known = {
+        r["name"].removeprefix("harbor/"): {k: v["value"] for k, v in r["attributes"].items() if "value" in v}
+        for r in source["records"]
+        if "element" in r["identifiers"]
+    }
+    w = world()
+    for gate in w.state["gates"]:
+        at, due = START, []
+        while (at := w._after(gate, at)) < START + DAY:
+            due.append(f"{datetime.fromtimestamp(at, ZoneInfo('America/Chicago')):%H:%M}")
+        assert known[gate]["timetable"] == due
+        w._next(gate)
+        assert known[gate]["turn"] == w.state["gates"][gate]["left"]
+    assert known["RWY-28L"]["takes"] + known["RWY-28R"]["takes"] == w.readings()["FEED.rate"]
+    w.state["fluid"] = 100.0
+    w.order_fluid("DEICE")
+    list(w.until(w.at + 60 * (known["DEICE"]["delivery"] - 1)))
+    before = w.state["fluid"]
+    list(w.until(w.at + 60))
+    assert w.state["truck"] == 0 and w.state["fluid"] - before == pytest.approx(known["DEICE"]["truck"], abs=1)
+    w.state["fluid"], w.state["truck"] = 11_990.0, 1
+    list(w.until(w.at + 60))
+    assert w.state["fluid"] == known["DEICE"]["capacity"]
 
 
 def test_everything_at_the_airport_has_a_place_on_its_map() -> None:
