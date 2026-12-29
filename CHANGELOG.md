@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).
 - The roadmap says what runs at the lake as of December 28, 2026, and the gaps, projects and oilfield pages leave out what is fixed (#653, #441).
+- The conventions list only the differences between pieces that are left (#338).
 - What is known about a thing: its words, and the kinds `agents.knowledge.drafted`, `.changed`, `.doubted` and `.declined` (#599).
 - A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
