@@ -280,7 +280,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
   with `sim/kit/plot.py`.
 - The synthetic offshore field has alarms, processes, a made-up crew of eight and seven upsets, each with its answer key, and `sim.yml` lives through all of them each
-  week (#681).
+  week (#681). The score also knows who took over a late step and did it at once.
 
 ### Changed
 
