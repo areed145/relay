@@ -8,6 +8,7 @@ assets:
     id: "mb-{name}"
     limits:
       tripped: {high: 0.5, holds: true, on_delay: 1min}        # the control system's own alarm
+      running: {low: 0.5, holds: true, on_delay: 1min}         # tripped, or stopped on purpose: either way the header's low is its doing
       vibration: {high: 0.3, on_delay: 10min}                  # it trips itself at 0.6
   - select: {kind: cooler}
     id: "mb-{name}"

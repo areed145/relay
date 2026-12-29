@@ -73,6 +73,11 @@ records:
     severity: severe
     response: Look at the line's pressure. If it is steady, prove the meter
     respond_within: 1h
+  - id: mb-down                                 # no response: a trip has an alarm of its own, and a train that is stopped was meant to be
+    match: {monitor: "limits:running", asset: "mb-mbg-?"}
+    summary: "{name} isn't running"
+    consequence: The header drops, and what the others can't take is flared
+    severity: minor
   - id: mb-flare                                # no response, so it is seen in Conn and pages nobody
     match: {monitor: "limits:flow", asset: "mb-mbf"}
     summary: "Gas is flared that could be sold or used"
