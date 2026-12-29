@@ -1,10 +1,11 @@
 # What Seer knows about the field before anything goes wrong, as its people would have written it down.
 lessons:
   - key: field-trip
-    title: When a unit trips, every well on its header alarms within half an hour
+    title: When a unit trips, every gas lift well on its header alarms within half an hour
     body: >-
-      Neither station has a unit to spare. A trip drops the header by 90 to 140 psi, and each well on it then reads low casing pressure.
-      Those wells are not separate problems. Reset the shutdown on the panel, start the unit, and they come back within the hour.
+      Neither station has a unit to spare. A trip drops the header by 90 to 140 psi, and each gas lift well on it
+      then reads low casing pressure. The gathering lines' pressure rises by 120 to 190 psi, so the wells without gas lift make less too. Those
+      wells are not separate problems. Reset the shutdown on the panel, start the unit, and they come back within the hour.
     tags: [compressor, trip]
     entities: [element=northfield/NCS, element=northfield/SCS]
   - key: field-gas
@@ -14,6 +15,13 @@ lessons:
       by one when the detector reads below 5 %.
     tags: [gas, compressor]
     entities: [element=northfield/NCS-GD, element=northfield/SCS-GD]
+  - key: field-wet
+    title: A cold reboiler means wet gas within a quarter of an hour
+    body: >-
+      The buyer takes gas with less than 7 lb of water in a MMcf. When the burner goes out the gas is past that in about twenty minutes, and
+      then all of the station's gas is flared. The wells are fine. Light the burner, and the buyer takes the gas again within the hour.
+    tags: [dehydrator, flare]
+    entities: [element=northfield/NCS-DH, element=northfield/SCS-DH]
   - key: field-disposal
     title: The water tank holds about an hour and a half
     body: >-

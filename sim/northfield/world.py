@@ -1,10 +1,16 @@
-"""A gas lift field: wells on pads, compressor stations, a water disposal system, power lines, radio towers and the weather.
+"""A shale gas field: wells on pads, gathering lines, compressor stations, a sales meter, a water system, power, radio and
+weather.
 
-``register/`` says what there is and what hangs on what, so a well added there is a well here; ``grow.py`` writes one of any size.
-Each well is lifted by gas from its station's header, held open by its pad's power, and heard over its side's tower. A unit that
-trips lowers the header, so every well on it makes less. A pad that loses power shuts its wells, and they stay shut until they are
-opened again. All the wells' water goes through one tank and one pump. A pad's readings come by radio, every few minutes, and
-not at all while its tower is down.
+``register/`` says what there is and what hangs on what, so a well added there is a well here; ``grow.py`` writes one of any
+size. A pad's gas goes down its gathering line to its side's station, which takes out the liquid, compresses the gas, dries it
+and sends it down a trunk line to the buyer. A well makes less each year. New ones flow by themselves, and older ones need a
+plunger, or gas from the station's header, to lift their water. A unit that trips lets the pressure in the gathering lines rise,
+so every well behind it makes less, and lowers the header, so the wells on gas lift lose their lift as well. Gas that is too wet
+isn't sold: it is flared.
+
+Each well is held open by its pad's power, and heard over its side's tower. A pad that loses power shuts its wells, and they
+stay shut until they are opened again. All the wells' water goes through one tank and one pump. A pad's readings come by radio,
+every few minutes, and not at all while its tower is down.
 
 Each week one well is worked on for a day shift, as planned, and its mode says so.
 """
@@ -12,9 +18,12 @@ Each week one well is worked on for a day shift, as planned, and its mode says s
 from __future__ import annotations
 
 import csv
+import json
 import sys
 import zlib
 from collections.abc import Iterator
+from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -36,8 +45,17 @@ def _of(kind: str) -> list[str]:
 
 
 WELLS, PADS, UNITS, STATIONS, TOWERS = map(_of, ("well", "pad", "compressor", "station", "tower"))
-[PUMP], [TANK], [WEATHER], [FIELD] = map(_of, ("pump", "tank", "weather", "production"))
-DETECTOR = {REGISTER[d]["parent"]: d for d in _of("detector")}
+[PUMP], [TANK], [WEATHER], [FIELD], [SALES] = map(_of, ("pump", "tank", "weather", "production", "meter"))
+DETECTOR, DRIER, FLARE, SEPARATOR = (
+    {REGISTER[d]["parent"]: d for d in _of(kind)} for kind in ("detector", "dehydrator", "flare", "separator")
+)  # each station's, and each pad's own test separator
+LINE_OF = {REGISTER[w]["parent"]: REGISTER[w]["flows_to"] for w in WELLS}  # each pad's gathering line
+STATION_OF = {pad: REGISTER[line]["flows_to"] for pad, line in LINE_OF.items()}
+
+
+DETAILS: dict[str, dict[str, Any]] = {}
+for _f in _rows("details"):
+    DETAILS.setdefault(_f["element"], {})[_f["detail"]] = json.loads(_f["value"])
 
 
 def _between(well: str, what: str, low: float, high: float) -> float:
@@ -45,26 +63,51 @@ def _between(well: str, what: str, low: float, high: float) -> float:
     return low + (high - low) * (zlib.crc32(f"{what}/{well}".encode()) % 1000) / 999
 
 
-OIL = {w: round(_between(w, "oil", 40, 260)) for w in WELLS}  # bbl/d
-WATER = {w: OIL[w] * _between(w, "water", 1, 3) for w in WELLS}  # bbl/d
-FLOWING = {w: _between(w, "flowing", 150, 210) for w in WELLS}  # psi at the wellhead
-FREEZES = {w: _between(w, "freezes", 30, 100) for w in WELLS}  # minutes of hard frost that a well's line can take
-PLAN = round(0.97 * sum(OIL.values()), -1)
+LIFT = {w: DETAILS[w]["lift"] for w in WELLS}  # flowing, plunger or gas lift
+FIRST_GAS = {w: datetime.fromisoformat(DETAILS[w]["first_gas"]).replace(tzinfo=UTC).timestamp() for w in WELLS}
+FIRST_RATE = {w: _between(w, "gas", 9000, 15000) for w in WELLS}  # Mcf/d
+FALLS = {w: _between(w, "falls", 4, 6) for w in WELLS}  # how fast at first, per year
+BENDS = {w: _between(w, "bends", 1.2, 1.4) for w in WELLS}  # and how soon that eases off: above 1, as in shale
 
-LIFT = 500.0  # Mscf/d that each well is given
-SPARE = 1.05  # what a station's units give together, of what its wells ask: next to nothing to spare
+
+@cache
+def _makes(well: str, day: int) -> float:
+    """What a well can make on a day, Mcf/d: a hyperbolic decline since its first gas."""
+    years = max(30.0, day - FIRST_GAS[well] / 86400) / 365.25
+    return FIRST_RATE[well] / (1 + BENDS[well] * FALLS[well] * years) ** (1 / BENDS[well])
+
+
+BUILT = 20_727  # the day in October 2026 for which the water system and the stations were sized
+WATER = {w: _between(w, "water 10", 0.04, 0.12) for w in WELLS}  # bbl with each Mcf
+MOST_WATER = sum(_makes(w, BUILT) * WATER[w] for w in WELLS)  # bbl/d
+OVER = {w: _between(w, "flowing", 500, 1200) if LIFT[w] == "flowing" else _between(w, "flowing", 30, 90) for w in WELLS}
+# psi that a well's tubing is above its line while it flows, and here in its casing when it isn't on gas lift
+CASING_OWN = {w: _between(w, "casing", 980, 1080) for w in WELLS}
+CHOKE = {w: round(_between(w, "choke", 30, 55) if LIFT[w] == "flowing" else _between(w, "choke", 80, 100)) for w in WELLS}  # %
+RISES = {w: _between(w, "rises", 8, 13) for w in WELLS}  # minutes that a plunger takes to come up
+FREEZES = {w: _between(w, "freezes", 30, 100) for w in WELLS}  # minutes of hard frost that a well's line can take
+
+SPARE = 1.05  # what a station's units take together, of what its wells make: next to nothing to spare
+LINE, RISE = 350.0, 400.0  # psi in the gathering lines, and how much higher it is when the station takes nothing
 HEADER, SHORT = 1190.0, 300.0  # psi in the header, and how much of it goes if all the gas does
 CASING = 0.8  # of the header's pressure
-SHUT_IN = 480.0  # psi at the wellhead of a well that can't flow
+SHUT_IN = 900.0  # psi more than that at the wellhead of a well that can't flow
 RPM, VOLTS = 1180.0, 480.0
-TANK_HOLDS = 160 * sum(WATER.values()) / 1440  # bbl: what the whole field makes in 160 minutes
-PUMPS = 1.5 * sum(WATER.values()) / 1440  # bbl a minute
+TANK_HOLDS = 160 * MOST_WATER / 1440  # bbl: what the whole field makes in 160 minutes
+PUMPS = 1.5 * MOST_WATER / 1440  # bbl a minute
 START, STOP, HIGH, ROOM = 60.0, 30.0, 90.0, 70.0  # % in the tank: the pump starts and stops, the wells are shut in and let go
 UNITS_OF = {s: [u for u in UNITS if REGISTER[u]["parent"] == s] for s in STATIONS}
-WELLS_OF = {s: [w for w in WELLS if REGISTER[w]["lift_gas_from"] == s] for s in STATIONS}
+WELLS_OF = {s: [w for w in WELLS if STATION_OF[REGISTER[w]["parent"]] == s] for s in STATIONS}
 TRIPS_AT, CLEAR = 40.0, 5.0  # %LEL at which the safety system stops the station, and at which it can start again
 FROST, THAW = 20.0, 36.0  # °F
-POLL = 10  # minutes between two readings of a well
+HOT, DRY, WET, SOLD = (
+    380.0,
+    3.5,
+    7.0,
+    6.0,
+)  # °F in the reboiler; and lb of water in a MMcf: as it is, refused by the buyer, and taken again
+BUYER = 950.0  # psi in the pipeline that the gas is sold into
+POLL, SLOW = 10, 5  # minutes between two readings of a well, and of what no alarm needs by the minute at a station
 WEEK, WORK = 7 * 1440, (5 * 1440 + 14 * 60, 5 * 1440 + 21 * 60)  # planned work, in minutes of a week that begins on Thursday, UTC
 BEFORE, AFTER = 30, 120  # minutes that a well's mode says so before the work, and after it, until the gas is back in the casing
 
@@ -79,11 +122,20 @@ class Northfield(World):
         "methanol": "methanol",
         "repair_radio": "repair_radio",
         "calibrate": "calibrate",
+        "relight": "relight",
     }
     upsets = {
         name: name
         for name in (
-            "unit_trips", "cold_front", "disposal_fails", "power_dip", "tower_down", "gas_leak", "trips_into_gas", "gauge_drifts",
+            "unit_trips",
+            "cold_front",
+            "disposal_fails",
+            "power_dip",
+            "tower_down",
+            "gas_leak",
+            "trips_into_gas",
+            "gauge_drifts",
+            "burner_out",
         )
     }
 
@@ -91,9 +143,14 @@ class Northfield(World):
     def begin(self) -> dict[str, Any]:
         well = {"open": True, "frozen": False, "frost": 0, "treated": False, "drift": 0.0, "drifting": 0.0}
         return {
-            "wells": {w: well | {"flow": OIL[w], "tubing": FLOWING[w], "casing": HEADER * CASING} for w in WELLS},
-            "units": {u: {"on": True, "fault": False, "rpm": RPM} for u in UNITS},
+            "wells": {
+                w: well | {"gas": self._can(w), "tubing": LINE + OVER[w], "casing": self._casing(w, HEADER), "temp": 85.0}
+                for w in WELLS
+            },
+            "units": {u: {"on": True, "fault": False, "rpm": RPM, "temp": 270.0} for u in UNITS},
             "headers": dict.fromkeys(STATIONS, HEADER),
+            "lines": dict.fromkeys(STATIONS, LINE),  # the pressure where a station's gathering lines come in
+            "driers": {s: {"lit": True, "temp": HOT, "refused": False} for s in STATIONS},
             "gas": {s: {"at": 0.0, "leaks": 0} for s in STATIONS},
             "dark": dict.fromkeys(PADS, 0),  # minutes without power that are left
             "shut": dict.fromkeys(PADS, False),  # since the last dip, until somebody opens the pad
@@ -102,6 +159,23 @@ class Northfield(World):
             "weather": {"temp": 50.0, "low": 0.0, "left": 0},
             "said": {},  # what the control system last heard by radio
         }
+
+    def _can(self, well: str) -> float:
+        return _makes(well, int(self.at // 86400))
+
+    def _casing(self, well: str, header: float) -> float:
+        return header * CASING if LIFT[well] == "gas lift" else CASING_OWN[well]
+
+    def _wet(self, station: str) -> float:
+        """The water left in a station's gas, lb in a MMcf: more, the colder its reboiler."""
+        return DRY + 11 * (1 - self.state["driers"][station]["temp"] / HOT)
+
+    def _through(self, station: str) -> float:
+        """The gas that goes through a station, Mcf/d."""
+        return float(sum(self.state["wells"][w]["gas"] for w in WELLS_OF[station]))
+
+    def _sold(self) -> float:
+        return sum(self._through(s) for s in STATIONS if not self.state["driers"][s]["refused"])
 
     def _worked_on(self, well: str, before: int = 0, after: int = 0) -> bool:
         week, minute = divmod(int(self.at) // STEP, WEEK)
@@ -122,6 +196,7 @@ class Northfield(World):
     def step(self) -> None:
         self._weather()
         self._stations()
+        self._driers()
         for name in WELLS:
             self._well(name)
         self._water()
@@ -144,12 +219,22 @@ class Northfield(World):
             if gas["at"] >= TRIPS_AT:  # the station's own safety system, which needs nobody
                 for u in units:
                     s["units"][u]["on"] = False
+            taken_in, squeezed = 510 + 0.4 * s["weather"]["temp"], s["headers"][station] / s["lines"][station]
             for u in units:
-                s["units"][u]["rpm"] = toward(s["units"][u]["rpm"], RPM if s["units"][u]["on"] else 0.0, 1)
-            asks = LIFT * sum(map(self._flows, WELLS_OF[station]))
-            gives = SPARE * LIFT * len(WELLS_OF[station]) * sum(s["units"][u]["on"] for u in units) / len(units)
-            short = max(0.0, 1 - gives / asks) if asks else 0.0
+                unit = s["units"][u]
+                unit["rpm"] = toward(unit["rpm"], RPM if unit["on"] else 0.0, 1)
+                hot = taken_in * squeezed**0.25 - 460 if unit["on"] else s["weather"]["temp"]
+                unit["temp"] = toward(unit["temp"], hot, 5 if unit["on"] else 60)
+            comes = sum(self._can(w) for w in WELLS_OF[station] if self._flows(w))
+            takes = SPARE * sum(map(self._can, WELLS_OF[station])) * sum(s["units"][u]["on"] for u in units) / len(units)
+            short = max(0.0, 1 - takes / comes) if comes else 0.0
             s["headers"][station] = toward(s["headers"][station], HEADER - SHORT * short, 8)
+            s["lines"][station] = toward(s["lines"][station], LINE + RISE * short, 8)
+
+    def _driers(self) -> None:
+        for station, d in self.state["driers"].items():
+            d["temp"] = toward(d["temp"], HOT if d["lit"] else self.state["weather"]["temp"], 20 if d["lit"] else 60)
+            d["refused"] = self._wet(station) >= (SOLD if d["refused"] else WET)
 
     def _well(self, name: str) -> None:
         w, e, cold = self.state["wells"][name], REGISTER[name], self.state["weather"]["temp"]
@@ -162,11 +247,15 @@ class Northfield(World):
             if cold > THAW:
                 w["frozen"] = w["treated"] = False
         worked_on = self._worked_on(name)  # no gas goes to it, and no pressure is left on it
-        w["casing"] = toward(w["casing"], 0.0 if worked_on else self.state["headers"][e["lift_gas_from"]] * CASING, 10)
-        lift = max(0.0, 1 - 6 * max(0.0, 1 - w["casing"] / (HEADER * CASING)))
+        station = STATION_OF[e["parent"]]
+        header, line = self.state["headers"][station], self.state["lines"][station]
+        w["casing"] = toward(w["casing"], 0.0 if worked_on else self._casing(name, header), 10)
+        lift = max(0.0, 1 - 3 * max(0.0, 1 - w["casing"] / self._casing(name, HEADER)))
+        held_back = max(0.0, 1 - max(0.0, line - LINE) / RISE)
         flows = self._flows(name)
-        w["flow"] = toward(w["flow"], OIL[name] * lift * (1 + self.daily(0.02)) if flows else 0.0, 12)
-        w["tubing"] = toward(w["tubing"], 0.0 if worked_on else FLOWING[name] if flows else SHUT_IN, 10)
+        w["gas"] = toward(w["gas"], self._can(name) * lift * held_back * (1 + self.daily(0.02)) if flows else 0.0, 5)
+        w["tubing"] = toward(w["tubing"], 0.0 if worked_on else line + OVER[name] + (0.0 if flows else SHUT_IN), 10)
+        w["temp"] = toward(w["temp"], 85.0 if flows else cold, 30)
         w["drift"] = min(w["drift"] + w["drifting"], 300.0)
 
     def _water(self) -> None:
@@ -177,7 +266,7 @@ class Northfield(World):
             t["on"] = True
         elif t["level"] <= STOP:
             t["on"] = False
-        comes = sum(WATER[n] * w["flow"] / OIL[n] for n, w in self.state["wells"].items()) / 1440
+        comes = sum(WATER[n] * w["gas"] for n, w in self.state["wells"].items()) / 1440
         t["level"] = min(100.0, max(0.0, t["level"] + 100 * (comes - (PUMPS if t["on"] else 0.0)) / TANK_HOLDS))
         t["shut_in"] = t["level"] >= HIGH or (t["shut_in"] and t["level"] > ROOM)
 
@@ -188,13 +277,24 @@ class Northfield(World):
         for pad in filter(self._heard, PADS):
             out[f"{pad}.volts"] = 0.0 if s["dark"][pad] else round(VOLTS + self.noise(f"{pad}.volts", 3), 1)
             out[f"{pad}.shut"] = s["shut"][pad]
+            wells = [w for w in WELLS if REGISTER[w]["parent"] == pad]
+            n = int(self.at // 86400) % len(wells)  # each well flows through the test separator for a day
+            tested, test = s["wells"][wells[n]]["gas"], SEPARATOR[pad]
+            out[f"{test}.well"] = n + 1
+            out[f"{test}.gas"] = max(0.0, round(tested * (1 + self.noise(f"{test}.gas", 0.01))))
+            out[f"{test}.water"] = max(0.0, round(tested * WATER[wells[n]] * (1 + self.noise(f"{test}.water", 0.02)), 1))
         for i, name in enumerate(WELLS):
             if (not every and (self.at // STEP + i) % POLL) or not self._heard(REGISTER[name]["parent"]):
                 continue
             w = s["wells"][name]
             out[f"{name}.casing_p"] = round(w["casing"] - w["drift"] + self.noise(f"{name}.casing_p", 4), 1)
             out[f"{name}.tubing_p"] = round(w["tubing"] + self.noise(f"{name}.tubing_p", 4), 1)
-            out[f"{name}.flow"] = max(0.0, round(w["flow"] + self.noise(f"{name}.flow", 2), 1))
+            out[f"{name}.gas"] = round(w["gas"] * (1 + self.noise(f"{name}.gas", 0.02)), 1)
+            out[f"{name}.water"] = round(w["gas"] * WATER[name] * (1 + self.noise(f"{name}.water", 0.04)), 1)
+            out[f"{name}.wht"] = round(w["temp"] + self.noise(f"{name}.wht", 1), 1)
+            out[f"{name}.choke"] = CHOKE[name]
+            if LIFT[name] == "plunger":
+                out[f"{name}.rise"] = round(RISES[name] + self.noise(f"{name}.rise", 1.5), 1)
             out[f"{name}.open"] = bool(w["open"] and not s["water"]["shut_in"] and not self._worked_on(name))
         return out
 
@@ -202,12 +302,17 @@ class Northfield(World):
         """What the control system hears without the radio."""
         s, out = self.state, dict[str, Reading]()
         out[f"{WEATHER}.temp"] = round(s["weather"]["temp"] + self.noise("temp", 0.5), 1)
-        made = sum(w["flow"] for w in s["wells"].values())
-        out |= {f"{FIELD}.rate": round(made), f"{FIELD}.plan": PLAN, f"{FIELD}.of_plan": round(100 * made / PLAN, 1)}
+        sold, plan = self._sold(), round(0.97 * sum(map(self._can, WELLS)), -1)
+        out |= {f"{FIELD}.rate": round(sold), f"{FIELD}.plan": plan, f"{FIELD}.of_plan": round(100 * sold / plan, 1)}
+        out |= {f"{SALES}.flow": round(sold), f"{SALES}.pressure": round(BUYER + self.noise("sales", 3), 1)}
         for tower, up in s["links"].items():
             out[f"{tower}.link"] = up
         for station in STATIONS:
             out[f"{station}.header_p"] = round(s["headers"][station] + self.noise(f"{station}.header_p", 4), 1)
+            d, drier, through = s["driers"][station], DRIER[station], self._through(station)
+            out[f"{drier}.burner"] = d["lit"]
+            out[f"{drier}.wet"] = round(self._wet(station) + self.noise(f"{drier}.wet", 0.1), 2)
+            out[f"{FLARE[station]}.flow"] = round(through) if d["refused"] else 0
             out[f"{DETECTOR[station]}.gas"] = round(max(0.0, s["gas"][station]["at"] + self.noise(f"{station}.gas", 0.5)), 1)
         for name, u in s["units"].items():
             out[f"{name}.speed"] = max(0.0, round(u["rpm"] + (self.noise(f"{name}.speed", 6) if u["on"] else 0.0)))
@@ -219,23 +324,49 @@ class Northfield(World):
         out[f"{PUMP}.fault"] = bool(s["water"]["blocked"] or s["water"]["stopped"])
         return out
 
+    def _slowly(self, every: bool = False) -> dict[str, Reading]:
+        """What no alarm needs by the minute, and the control system reads every few."""
+        s, out = self.state, dict[str, Reading]()
+        if not every and self.at // STEP % SLOW:
+            return out
+        for pad, line in LINE_OF.items():
+            out[f"{line}.pressure"] = round(s["lines"][STATION_OF[pad]] + self.noise(f"{line}.pressure", 3), 1)
+        for station in STATIONS:
+            out[f"{REGISTER[station]['flows_to']}.pressure"] = round(BUYER + 60 + self.noise(f"{station}.trunk", 3), 1)
+            out[f"{SEPARATOR[station]}.level"] = round(40 + self.noise(f"{station}.level", 4), 1)
+            drier = DRIER[station]
+            out[f"{drier}.temp"] = round(s["driers"][station]["temp"] + self.noise(f"{drier}.temp", 2), 1)
+        for name, u in s["units"].items():
+            station = REGISTER[name]["parent"]
+            out[f"{name}.suction_p"] = round(s["lines"][station] + self.noise(f"{name}.suction_p", 3), 1)
+            out[f"{name}.discharge_p"] = round(s["headers"][station] + self.noise(f"{name}.discharge_p", 4), 1)
+            out[f"{name}.suction_t"] = round(50 + 0.4 * s["weather"]["temp"] + self.noise(f"{name}.suction_t", 1), 1)
+            out[f"{name}.discharge_t"] = round(u["temp"] + self.noise(f"{name}.discharge_t", 1), 1)
+            out[f"{name}.vibration"] = round(0.15 + self.noise(f"{name}.vibration", 0.02), 3) if u["on"] else 0.0
+        return out
+
     def readings(self) -> dict[str, Reading]:
         """All of it, also what a field that has just begun hasn't heard by radio yet."""
-        return self._polled(every=True) | self.state["said"] | self._wired()
+        return self._polled(every=True) | self.state["said"] | self._wired() | self._slowly(every=True)
 
     def until(self, at: float) -> Iterator[tuple[float, dict[str, Reading]]]:
         """As the kit's, but with only what was heard in that minute, or a month would be ten million readings."""
-        for now, _ in super().until(at):
-            yield now, self._polled() | self._wired()
+        while self.at + STEP <= at:
+            self.at += STEP
+            self.step()
+            yield self.at, self._polled() | self._wired() | self._slowly()
 
     def well(self) -> bool:
         s, water = self.state, self.state["water"]
         wells = all(
-            self._worked_on(n, after=AFTER) or (self._flows(n) and w["flow"] > 0.85 * OIL[n] and not w["drifting"])
+            self._worked_on(n, after=AFTER) or (self._flows(n) and w["gas"] > 0.85 * self._can(n) and not w["drifting"])
             for n, w in s["wells"].items()
         )
         gas = all(g["at"] < CLEAR and not g["leaks"] for g in s["gas"].values())
-        plant = all(u["on"] and not u["fault"] for u in s["units"].values()) and not (water["blocked"] or water["stopped"])
+        dry = all(d["lit"] and not d["refused"] for d in s["driers"].values())
+        plant = (
+            dry and all(u["on"] and not u["fault"] for u in s["units"].values()) and not (water["blocked"] or water["stopped"])
+        )
         return wells and gas and plant and all(s["links"].values()) and not any(s["dark"].values()) and water["level"] < START + 5
 
     # what the control system can be told --------------------------------------------------------------------------------------
@@ -304,6 +435,10 @@ class Northfield(World):
     def calibrate(self, thing: str) -> None:
         self._here(self.state["wells"], thing, "gauge").update(drift=0.0, drifting=0.0)
 
+    def relight(self, thing: str) -> None:
+        """Light the reboiler's burner again."""
+        self._here(self.state["driers"], REGISTER[thing]["parent"], "burner")["lit"] = True
+
     # what goes wrong ----------------------------------------------------------------------------------
     def unit_trips(self, thing: str) -> None:
         self.state["units"][thing] |= {"on": False, "fault": True}
@@ -331,6 +466,10 @@ class Northfield(World):
     def gauge_drifts(self, thing: str, psi_per_minute: int) -> None:
         """The casing gauge reads lower and lower, and the well is fine."""
         self.state["wells"][thing] |= {"drift": 1.0, "drifting": float(psi_per_minute)}
+
+    def burner_out(self, thing: str) -> None:
+        """The dehydrator's reboiler goes cold, and the gas gets wetter and wetter."""
+        self.state["driers"][REGISTER[thing]["parent"]]["lit"] = False
 
 
 SITE = Northfield

@@ -565,6 +565,31 @@ def test_the_generic_register_refuses_a_relation_to_nothing(tmp_path: Path) -> N
         reg.load("x", tmp_path)
 
 
+def test_a_register_says_what_is_known_of_its_things(tmp_path: Path) -> None:
+    reg = _load(DRILL.parent / "tools" / "register.py")
+    (tmp_path / "elements.csv").write_text("element,kind,parent,description\nA,line,,To the shed\n")
+    (tmp_path / "attributes.csv").write_text("element,attribute,tag,unit\n")
+
+    def says(*rows: str) -> dict[str, Any]:
+        (tmp_path / "details.csv").write_text("\n".join(["element,detail,value,unit", *rows]) + "\n")
+        return {r["name"]: r.get("attributes") for r in reg.load("s", tmp_path)["records"]}
+
+    wall = {"value": 0.322, "unit": "in"}
+    assert says("A,wall,0.322,in", 'A,grade,"""X52""",')["s/A"] == {
+        "description": "To the shed",
+        "wall": wall,
+        "grade": {"value": "X52"},
+    }
+    for wrong, why in (
+        (["A,wall,1,in", "A,wall,2,in"], "wall twice"),
+        (["A,description,1,"], "description twice"),
+        (["A,grade,X52,"], "isn't JSON"),
+        (["C,wall,1,in"], "details.csv: C not in elements.csv"),
+    ):
+        with pytest.raises(ValueError, match=why):
+            says(*wrong)
+
+
 def test_a_register_says_where_its_things_are(tmp_path: Path) -> None:
     reg = _load(DRILL.parent / "tools" / "register.py")
     (tmp_path / "elements.csv").write_text("element,kind,parent\nA,shed,\nB,pump,A\n")

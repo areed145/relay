@@ -1,4 +1,4 @@
-"""The synthetic oilfield (sim/northfield): that its world does what a field does, and that its folder holds together.
+"""The synthetic shale gas field (sim/northfield): that its world does what a field does, and that its folder holds together.
 
 The whole of it, with every piece, is run by ``sim/kit/stand.py``. The kit itself is tested in ``test_sim_kit.py``.
 """
@@ -87,13 +87,15 @@ def test_a_field_that_was_stopped_goes_on_as_it_would_have() -> None:
 
 def test_a_well_is_heard_every_ten_minutes_and_a_plant_every_minute() -> None:
     said = [r for _, r in world().until(START + 2 * DAY + 20 * 60)]
-    assert sum("W-101.flow" in r for r in said) == 2 and all("NCS.header_p" in r for r in said)
+    assert sum("W-101.gas" in r for r in said) == 2 and all("NCS.header_p" in r for r in said)
+    assert sum("NCS-A.vibration" in r for r in said) == 4
     assert set().union(*said) == set(KIND.tags)
 
 
-@pytest.mark.parametrize(("unit", "wells"), [("NCS-B", 24), ("SCS-A", 16)])
-def test_a_trip_takes_the_lift_from_every_well_on_the_header_and_from_no_other(unit: str, wells: int) -> None:
+@pytest.mark.parametrize(("unit", "wells"), [("NCS-B", 8), ("SCS-A", 16)])
+def test_a_trip_holds_back_every_well_and_takes_the_lift_from_those_on_the_header(unit: str, wells: int) -> None:
     w = world()
+    before = w.readings()
     w.go_wrong("unit_trips", unit)
     with pytest.raises(Refused, match="hasn't been reset"):
         w.order("compressor.start", unit)
@@ -102,6 +104,11 @@ def test_a_trip_takes_the_lift_from_every_well_on_the_header_and_from_no_other(u
     low = {t.removesuffix(".casing_p") for t in first if t.endswith(".casing_p")}
     assert low == {n for n in WELLS if REGISTER[n]["lift_gas_from"] == station} and len(low) == wells
     assert first[f"{unit}.tripped"] < first[f"{station}.header_p"] < min(first[f"{n}.casing_p"] for n in low)
+    now = w.readings()
+    held = {n for n in WELLS if now[f"{n}.gas"] < 0.85 * before[f"{n}.gas"]}  # whether they have gas lift or not
+    lines = {n for n, e in REGISTER.items() if e["flows_to"] == station}
+    assert held == {n for n in WELLS if REGISTER[n]["flows_to"] in lines} and all(now[f"{x}.pressure"] > 450 for x in lines)
+    assert not {t for t in first if t.endswith(".gas")}  # and none of them stands still
     w.hand("reset", unit)
     assert w.order("compressor.start", unit) == {f"{unit}.tripped": False}
     after(w, 2)
@@ -113,8 +120,8 @@ def test_a_frost_freezes_only_the_exposed_wells_and_methanol_brings_them_back() 
     w.go_wrong("cold_front", "WX", low=8, hours=6)
     first = after(w, 4)
     exposed = {n for n in WELLS if REGISTER[n]["exposed_to"]}
-    assert {t.removesuffix(".tubing_p") for t in first if t.endswith(".tubing_p")} == exposed
-    assert first["WX.temp"] < min(first[f"{n}.tubing_p"] for n in exposed)
+    assert {t.removesuffix(".gas") for t in first if t.endswith(".gas")} == exposed
+    assert first["WX.temp"] < min(first[f"{n}.gas"] for n in exposed)
     w.hand("methanol", "NORTH")
     assert not w.well()  # the south's are still frozen
     w.hand("methanol", "SOUTH")
@@ -128,14 +135,14 @@ def test_wells_treated_in_time_do_not_freeze() -> None:
     after(w, 1)
     w.hand("methanol", "NORTH")
     w.hand("methanol", "SOUTH")
-    assert not [t for t in after(w, 8) if t.endswith(".tubing_p")]
+    assert not [t for t in after(w, 8) if t.endswith(".gas")]
 
 
 def test_a_blocked_disposal_pump_shuts_the_whole_field_in_until_there_is_room() -> None:
     w = world()
     w.go_wrong("disposal_fails", "SWD-P")
     first = after(w, 4)
-    assert first["SWD-P.fault"] < first["SWD.level"] < min(first[f"{n}.tubing_p"] for n in WELLS)
+    assert first["SWD-P.fault"] < first["SWD.level"] < min(first[f"{n}.gas"] for n in WELLS)
     with pytest.raises(Refused, match="blocked"):
         w.order("pump.start", "SWD-P")
     w.hand("clear", "SWD-P")
@@ -153,9 +160,7 @@ def test_a_dip_shuts_one_pads_wells_until_somebody_opens_the_pad() -> None:
     with pytest.raises(Refused, match="no power"):
         w.order("pad.open", "PAD-2")
     first = after(w, 3)
-    assert {t.partition(".")[0] for t in first if t.endswith(".tubing_p")} == {
-        n for n in WELLS if REGISTER[n]["parent"] == "PAD-2"
-    }
+    assert {t.partition(".")[0] for t in first if t.endswith(".gas")} == {n for n in WELLS if REGISTER[n]["parent"] == "PAD-2"}
     w.order("pad.open", "PAD-2")
     after(w, 2)
     assert w.well()
@@ -169,7 +174,7 @@ def test_behind_a_tower_that_is_down_nothing_is_heard_or_reached_and_all_goes_on
         assert not {t.partition(".")[0] for t in readings if not t.endswith(".mode")} & (
             south | {n for n in WELLS if REGISTER[n]["parent"] in south}
         )
-        assert crossed(readings) <= {"TWR-S.link"} and readings["OIL.of_plan"] > 95
+        assert crossed(readings) <= {"TWR-S.link"} and readings["GAS.of_plan"] > 95
     with pytest.raises(Refused, match="TWR-S is down"):
         w.order("pad.open", "PAD-5")
     w.hand("repair_radio", "TWR-S")
@@ -221,9 +226,46 @@ def test_a_gauge_that_drifts_says_what_is_not_so() -> None:
     w = world()
     w.go_wrong("gauge_drifts", "W-503", psi_per_minute=3)
     assert set(after(w, 2)) == {"W-503.casing_p"}
-    assert w.readings()["W-503.flow"] > 0.9 * world().readings()["W-503.flow"] and not w.well()
+    assert w.readings()["W-503.gas"] > 0.9 * world().readings()["W-503.gas"] and not w.well()
     w.hand("calibrate", "W-503")
     assert w.well()
+
+
+def test_a_burner_that_goes_out_makes_the_gas_too_wet_to_sell_and_leaves_the_wells_alone() -> None:
+    w = world()
+    w.go_wrong("burner_out", "SCS-DH")
+    first = after(w, 1.5)
+    assert set(first) == {"SCS-DH.wet", "GAS.of_plan"} and first["SCS-DH.wet"] < first["GAS.of_plan"]
+    now = w.readings()
+    assert now["SCS-FL.flow"] > 0 == now["NCS-FL.flow"] and now["SALES.flow"] == now["GAS.rate"]
+    w.hand("relight", "SCS-DH")
+    after(w, 1)
+    assert w.well() and w.readings()["SCS-FL.flow"] == 0
+
+
+def test_a_well_makes_less_each_year_and_a_new_one_loses_the_most() -> None:
+    now, later = KIND("1", START).readings(), KIND("1", START + 365 * DAY).readings()
+    left = {n: later[f"{n}.gas"] / now[f"{n}.gas"] for n in WELLS}
+    new = {n for n in WELLS if REGISTER[n]["parent"] == "PAD-3"}
+    assert max(left[n] for n in new) < 0.7 < min(left[n] for n in left.keys() - new) and max(left.values()) < 1
+
+
+def test_the_test_separator_measures_one_well_a_day() -> None:
+    w = world()
+    seen = {}
+    for _, r in w.until(w.at + 8 * DAY):
+        n = r["PAD-1-TS.well"]
+        if abs(r["PAD-1-TS.gas"] / w.state["wells"][f"W-10{n}"]["gas"] - 1) < 0.02:
+            seen[n] = True
+    assert len(seen) == 8
+
+
+def test_all_gas_finds_its_way_from_each_well_to_the_buyer() -> None:
+    for name in WELLS:
+        way = [name]
+        while onward := REGISTER[way[-1]]["flows_to"]:
+            way.append(onward)
+        assert [REGISTER[x]["kind"] for x in way] == ["well", "line", "station", "line", "meter"]
 
 
 # -- the folder ----------------------------------------------------------------------------------------------------------
@@ -279,7 +321,7 @@ def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None
 # -- its size ------------------------------------------------------------------------------------------------------------
 def test_the_register_in_the_folder_is_what_grow_writes(tmp_path: Path) -> None:
     grow.write(tmp_path, len(WELLS))
-    for name in ("elements.csv", "attributes.csv", "places.geojson"):
+    for name in ("elements.csv", "attributes.csv", "details.csv", "places.geojson"):
         assert (tmp_path / name).read_text() == (FIELD / "register" / name).read_text()
 
 
@@ -305,7 +347,7 @@ def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp
     things = {e["element"]: e for e in grow.register(400)[0]}
     grow.write(tmp_path, 400)
     at = {n: g["coordinates"] for n, g in register.places(tmp_path / "places.geojson").items()}
-    assert things.keys() - at.keys() == {"NORTH", "SOUTH", "OIL"}  # these are not anywhere
+    assert things.keys() - at.keys() == {"NORTH", "SOUTH", "GAS"}  # these are not anywhere
     assert len({json.dumps(c) for c in at.values()}) == len(at)
     for name, e in things.items():
         if e.get("parent"):
@@ -367,7 +409,7 @@ def test_a_wells_mode_is_said_while_its_tower_is_down() -> None:
     list(w.until(START + DAY))
     w.go_wrong("tower_down", "TWR-S")
     said = [r for _, r in w.until(START + 2 * DAY)]
-    assert not any("W-408.flow" in r for r in said[1:])
+    assert not any("W-408.gas" in r for r in said[1:])
     assert {r["W-408.mode"] for r in said} >= {"producing"} and all(r.keys() >= {f"{n}.mode" for n in WELLS} for r in said)
 
 

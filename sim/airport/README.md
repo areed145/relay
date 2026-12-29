@@ -39,6 +39,9 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 
 Somebody of the tow crew is on the ramp when the thunderstorm comes. The case has to name them, though it is about the weather.
 
+A storm is one case until the last gate is back on time (`back_for` in `setup/dispatch.yaml`). Run by day (seed 17), the lightning was over by 15:05, six gates
+were still behind at 18:18, the last was back at 19:39, and the case closed by itself 15 minutes later.
+
 These are irregular operations, as [ACRP Report 65](https://nap.nationalacademies.org/read/14667/chapter/2) has them.
 
 ## Its aircraft

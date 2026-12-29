@@ -19,7 +19,7 @@ In December 2026, on one machine, against the main branch of all seven pieces:
 
 Many field sites on one hub, slow radio links and real field devices weren't tested.
 
-A synthetic field that goes on for weeks, with something going wrong in each, is in
+A synthetic shale gas field that goes on for weeks, with something going wrong in each, is in
 [`sim/northfield`](https://github.com/areed145/relay/tree/main/sim/northfield).
 
 ## Concept by concept

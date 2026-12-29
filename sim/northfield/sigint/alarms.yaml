@@ -13,7 +13,7 @@ records:
     match: {monitor: ["limits:tripped", "limits:speed"], asset: "nf-?cs*-?"}
     summary: "{name} tripped"
     cause: A shutdown on the unit's panel, or the station's gas detector
-    consequence: The header loses its gas, and every well on it makes less
+    consequence: The gathering lines' pressure rises and the header's falls, and every well behind the station makes less
     severity: severe
     response: Read the shutdown on the panel and reset it, then start the unit through Helm
     respond_within: 30min
@@ -21,12 +21,20 @@ records:
     match: {monitor: "limits:header_p", asset: "nf-?cs*"}
     summary: "{name}: the header pressure is low"
     cause: A unit is down, or the header leaks
-    consequence: Every well on it makes less
+    consequence: Every well on gas lift from it makes less
     severity: major
     response: Find which unit or line is short of gas
     respond_within: 1h
+  - id: nf-wet
+    match: {monitor: "limits:wet", asset: "nf-?cs*-dh"}
+    summary: "{name}: the gas is getting too wet to sell"
+    cause: The burner under the dehydrator's reboiler is out
+    consequence: The buyer refuses the station's gas, and all of it is flared
+    severity: severe
+    response: Light the burner again, and watch the water in the gas fall
+    respond_within: 30min
   - id: nf-pad-power
-    match: {monitor: "limits:shut", asset: "nf-pad-*"}
+    match: {monitor: "limits:volts", asset: "nf-pad-*"}
     summary: "{name}: the pad lost its power and shut in"
     cause: A dip or an outage on the pad's line
     consequence: None of its wells makes anything until the pad is opened again
@@ -65,7 +73,7 @@ records:
     response: Treat the exposed wells on both routes with methanol
     respond_within: 1h
   - id: nf-well-shut
-    match: {monitor: "limits:tubing_p", asset: "nf-w-*"}
+    match: {monitor: "limits:gas", asset: "nf-w-*"}
     summary: "{name}: the well isn't flowing"
     cause: Its valve is shut, or its line is frozen
     consequence: It makes nothing
@@ -73,7 +81,7 @@ records:
     response: See whether its valve is open, and treat the line with methanol if it is frozen
     respond_within: 2h
     modes: [producing]                         # a well that is worked on is meant to stand still
-    loss: {value: 160, unit: bbl/d}
+    loss: {value: 1100, unit: Mcf/d}
   - id: nf-well-lift
     match: {monitor: "limits:casing_p", asset: "nf-w-*"}
     summary: "{name}: the casing pressure is low"
@@ -83,9 +91,9 @@ records:
     response: Compare it with what the well makes, and with the header
     respond_within: 2h
     modes: [producing]
-    loss: {value: 80, unit: bbl/d}
+    loss: {value: 500, unit: Mcf/d}
   - id: nf-plan                                # no response, so it is seen in Conn and pages nobody
-    match: {monitor: "limits:of_plan", asset: "nf-oil"}
-    summary: "The field makes a tenth less than its plan"
+    match: {monitor: "limits:of_plan", asset: "nf-gas"}
+    summary: "The field sells a tenth less than its plan"
     consequence: The day ends short
     severity: minor

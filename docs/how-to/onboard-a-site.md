@@ -10,7 +10,7 @@ run sent, so a second run changes nothing.
 sites/hewie/
   site.yaml             # what there is, and where
   lattice/house.yaml    # the ontology of its namespace
-  register/             # its things: elements.csv and attributes.csv, or your own loader. places.geojson puts them on the map
+  register/             # its things: elements.csv and attributes.csv, or your own loader. places.geojson puts them on the map, details.csv says what is known of them
   setup/dispatch.yaml   # processes, triggers, roles, rotas, escalation and page rules
   setup/helm.yaml       # policies, routes and roles
   sigint/assets.yaml    # what Sigint watches, and the limits
@@ -42,7 +42,7 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 
 | Part | What goes in it |
 |---|---|
-| `lattice` | `register` is a folder of two CSV files, described in [`tools/register.py`](https://github.com/areed145/relay/blob/main/tools/register.py). For any other source, `loader` names a Python file in the folder with `load(site, path)` that returns one Lattice source. Leave out `register` when something else already fills the namespace |
+| `lattice` | `register` is a folder of CSV files, described in [`tools/register.py`](https://github.com/areed145/relay/blob/main/tools/register.py). For any other source, `loader` names a Python file in the folder with `load(site, path)` that returns one Lattice source. Leave out `register` when something else already fills the namespace |
 | `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
 | `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
 | `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)) |

@@ -3,7 +3,7 @@
 names:
   scheme: element
   prefix: northfield/
-  patterns: ['W-\d{3}', '[NS]CS(-[ABC]|-GD)?', 'SWD( PUMP|-P)?', 'PAD-\d', 'TWR-[NS]']
+  patterns: ['W-\d{3}', '[NS]CS(-[ABCV]|-GD|-DH|-FL)?', 'SWD( PUMP|-P)?', 'PAD-\d(-TS)?', 'GL-\d', 'TL-[NS]', 'TWR-[NS]']
 sources:
   - name: documents
     type: folder

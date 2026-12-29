@@ -302,6 +302,7 @@ each person, on one or more channels ([decision 10](decisions/0010-a-person-has-
     triage: "https://conn.field.example/m/#/"
     command: "https://conn.field.example/m/#/command/{command_id}"
     handover: "https://conn.field.example/m/#/handover/{handover_id}"
+    note: "https://conn.field.example/m/#/notes"
   routes:
     - {match: "work.*.page.*", page: true}
 ```

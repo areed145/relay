@@ -47,8 +47,11 @@ def late(w: World, hours: float) -> list[float]:
 
 
 def past_a_limit(readings: dict[str, Any]) -> set[str]:
+    """What an alarm would say. A gate's limit has no alarm: it is there to say which gates are back."""
     out = set()
     for asset in read("sigint/assets.yaml")["assets"]:
+        if asset["id"].startswith("airport-gate-"):
+            continue
         thing = asset["entity"].partition("/")[2]
         for what, limit in asset["limits"].items():
             value = float(readings[f"{thing}.{what}"])

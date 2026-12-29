@@ -9,6 +9,7 @@ the register has the things, so run it again when the register is written anew. 
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import zipfile
@@ -69,6 +70,8 @@ def shapes(file: Path, rows: Lines, epsg: int, area: bool = False, says_system: 
 def northfield() -> None:
     at, to = places("northfield"), SIM / "northfield" / "gis"
     side = {"NCS": ("PAD-1", "PAD-2", "PAD-3"), "SCS": ("PAD-4", "PAD-5")}
+    with (SIM / "northfield" / "register" / "elements.csv").open(newline="") as f:
+        lifted = {e["parent"] for e in csv.DictReader(f) if e["lift_gas_from"]}
     lift: Lines = [
         (
             {"name": f"LL-{pad[4:]}", "service": "gas lift", "from": station, "to": pad, "diameter_in": 4},
@@ -76,6 +79,7 @@ def northfield() -> None:
         )
         for station, pads in side.items()
         for pad in pads
+        if pad in lifted
     ]
     water: Lines = [
         ({"name": f"WL-{pad[4:]}", "service": "water", "from_": pad, "to_": "SWD", "diam_in": "6"}, bend(at[pad], at["SWD"]))

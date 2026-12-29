@@ -10,6 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - What isn't safe now has no price (#671): the words, the decision record, and what gas and lightning rule out at the synthetic sites. In a new upset at the
   oilfield, `trips-into-gas`, a unit trips and gas leaks in its building minutes later, and the score checks that nobody chose to start it. In `upsets.yaml` a key
   can have `cases` and `then`, and in `crew.yaml` a step can have `instead`.
+- *The smallest step*, a rule for every screen (#580): every alarm and every thing offers "I know, later", and what stops or silences things says how much before
+  the tap.
+- Words, kinds (`work.note.*`) and links for notes and reminders, for an alarm that is put off, and for a case that waits until everything is back (#578, #580).
+  The synthetic oilfield and airport wait (`back_for`), and the oilfield's alarm is on the pad's power again. A gate at the airport says how long it is behind.
+  Load Dispatch's kinds at the hub before its new release, and give the notify bridge a link for `note`.
 - The options of a decision can be compared by what each costs (#635): the words, the links between Dispatch, Seer and Conn, and a decision record. The synthetic
   airport's stuck aircraft and the synthetic oilfield's tripped compressor have estimates, and the airport has a Seer, with no model, that compares them.
 - The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.
@@ -263,6 +268,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `tools/onboard.py` tells Dispatch and Helm the site's namespace, which is its project (#452), so its rules hear only alarms and commands about
   sites in the same one: [decision 22](docs/explanation/decisions/0022-a-project-is-a-namespace.md). Update Dispatch and Helm first: older ones refuse it.
 - The Ops OS architecture page and the docs menu link to the [product page](https://areed145.github.io/ops-os/) (#603).
+- The synthetic oilfield is a shale gas field (#626): wells that flow by themselves or on plunger or gas lift, with a decline, gathering and trunk lines, separators, dehydrators, flares and a sales
+  meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
+  Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
+- `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
+- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
+  approved sequence (#630), and places on several levels (#631).
 
 ### Changed
 

@@ -10,6 +10,9 @@ The register is a folder of files:
   is another name of the element, and not a thing of its own, so what it says is said of the element: its mode, for one.
 - ``places.geojson``, when the site has a map: a point, line or area for each element that has a place, in longitude and latitude.
   Each feature names its element in the property ``element``.
+- ``details.csv``, when the site has any: ``element, detail, value, unit``: what is known of an element and doesn't change by the
+  minute, such as a pipe's wall. The value is JSON, so a word is in quotes and a curve can be a list. In Lattice each is an
+  attribute of the element's own name, with its ``value`` and ``unit``.
 
 Identifiers: the site (``site=<site>``), each element qualified with the site (``element=<site>/<element>``), and
 each tag by the historian's own name (``tag=<tag>``). Elements without a parent are part of the site.
@@ -39,6 +42,24 @@ def places(file: Path) -> dict[str, Any]:
     return out
 
 
+def details(file: Path) -> dict[str, dict[str, Any]]:
+    """What is known of each element, by its name; none when the site has no such file."""
+    out: dict[str, dict[str, Any]] = {}
+    if not file.exists():
+        return out
+    with file.open(newline="") as f:
+        for row in csv.DictReader(f):
+            name, detail = row["element"], row["detail"]
+            if detail in {"description", "geometry"} or detail in out.get(name, {}):
+                raise ValueError(f"{file.name}: {name} has {detail} twice, here or in another file")
+            try:
+                value = json.loads(row["value"])
+            except ValueError as e:
+                raise ValueError(f"{file.name}: {detail} of {name} isn't JSON: {row['value']}") from e
+            out.setdefault(name, {})[detail] = {"value": value} | ({"unit": row["unit"]} if row.get("unit") else {})
+    return out
+
+
 def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     with (folder / "elements.csv").open(newline="") as f:
         elements = list(csv.DictReader(f))
@@ -54,11 +75,13 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     own: dict[str, list[str]] = defaultdict(list)
     known = {e["element"] for e in elements}
     at = places(folder / "places.geojson")
-    if strays := at.keys() - known:
-        raise ValueError(f"places.geojson: {', '.join(sorted(strays))} not in elements.csv")
+    known_of = details(folder / "details.csv")
+    for file, named in (("places.geojson", at.keys()), ("details.csv", known_of.keys())):
+        if strays := named - known:
+            raise ValueError(f"{file}: {', '.join(sorted(strays))} not in elements.csv")
     for e in elements:
         key = f"element/{e['element']}"
-        attrs: dict[str, Any] = {k: e[k] for k in ("description",) if e.get(k)}
+        attrs: dict[str, Any] = {k: e[k] for k in ("description",) if e.get(k)} | known_of.get(e["element"], {})
         if e["element"] in at:
             attrs["geometry"] = at[e["element"]]
         recs.append(

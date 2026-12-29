@@ -1,7 +1,5 @@
 {"type": "FeatureCollection", "features": [
-{"type": "Feature", "properties": {"name": "LL-1", "service": "gas lift", "from": "NCS", "to": "PAD-1", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.535518, 28.442016], [-96.553514, 28.442016], [-96.553514, 28.44939]]}},
-{"type": "Feature", "properties": {"name": "LL-2", "service": "gas lift", "from": "NCS", "to": "PAD-2", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.535518, 28.442016], [-96.555559, 28.442016], [-96.555559, 28.436799]]}},
-{"type": "Feature", "properties": {"name": "LL-3", "service": "gas lift", "from": "NCS", "to": "PAD-3", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.535518, 28.442016], [-96.512615, 28.442016], [-96.512615, 28.445793]]}},
-{"type": "Feature", "properties": {"name": "LL-4", "service": "gas lift", "from": "SCS", "to": "PAD-4", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.505867, 28.424929], [-96.52284, 28.424929], [-96.52284, 28.417015]]}},
-{"type": "Feature", "properties": {"name": "LL-5", "service": "gas lift", "from": "SCS", "to": "PAD-5", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.505867, 28.424929], [-96.486031, 28.424929], [-96.486031, 28.415216]]}}
+{"type": "Feature", "properties": {"name": "LL-1", "service": "gas lift", "from": "NCS", "to": "PAD-1", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.534803, 28.442016], [-96.553514, 28.442016], [-96.553514, 28.44939]]}},
+{"type": "Feature", "properties": {"name": "LL-4", "service": "gas lift", "from": "SCS", "to": "PAD-4", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.505151, 28.424929], [-96.52284, 28.424929], [-96.52284, 28.417015]]}},
+{"type": "Feature", "properties": {"name": "LL-5", "service": "gas lift", "from": "SCS", "to": "PAD-5", "diameter_in": 4}, "geometry": {"type": "LineString", "coordinates": [[-96.505151, 28.424929], [-96.486031, 28.424929], [-96.486031, 28.415216]]}}
 ]}

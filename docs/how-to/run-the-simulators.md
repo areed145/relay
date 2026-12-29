@@ -62,6 +62,19 @@ says it is an `exercise`. Update them first, and give Relay every file of `examp
 
 Something goes wrong at each site about once a week. `docker compose -f deploy/sims/compose.yaml exec harbor-sim cat /var/lib/relay/report.md` has the scores.
 
+## Bring in a newer version
+
+Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 6, and start the simulators again. When a site's world has
+other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, with a new month of history:
+
+```bash
+docker compose -f deploy/sims/compose.yaml run --rm --no-deps northfield-sim sh -c 'mkdir -p /var/lib/relay/old && mv /var/lib/relay/state.json /var/lib/relay/scores /var/lib/relay/old/'
+docker compose -f deploy/sims/compose.yaml up -d northfield-sim
+```
+
+The field became a shale gas field in December 2026 ([#626](https://github.com/areed145/relay/issues/626)), so it needs this once. Add `--shrink`
+to `onboard.py` if it says that more than half of the records would go.
+
 ## Switch it off, or take it away
 
 - **Off:** stop the machine, or `docker compose -f deploy/sims/compose.yaml stop`. The hub says that both sites are quiet, and nobody is paged. Started again,
