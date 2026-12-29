@@ -509,12 +509,12 @@ missing files and settings.
 
 | Piece | Gap |
 |---|---|
-| Lattice | Starlette instead of FastAPI; errors as `{"error": "..."}`; no MCP server; info at `/api` rather than `/api/info`; lists return their own key (`entities`, `records`) rather than `items`; the default branch on GitHub is not `main` |
-| Sigint | Routes at the root rather than under `/api/`; health at `/health`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098; terminal console uses green as its accent instead of the shared tokens |
-| Lattice and Sigint | Terminal banners still draw the old logos; neither publishes on Relay yet ([phase 2](https://github.com/areed145/relay/milestone/2)) |
+| Lattice | Starlette instead of FastAPI; errors as `{"error": "..."}`; no MCP server; info at `/api` rather than `/api/info`; lists return their own key (`entities`, `records`) rather than `items` |
+| Sigint | Routes at the root rather than under `/api/`; health at `/health` as well as `/healthz`; API key in `X-API-Key` as well as bearer; the `mcp` SDK instead of FastMCP; port 8000 rather than 8098 |
 | Dispatch, Helm, Seer | Resource routes at the root (`/cases`, `/commands`, `/answers`) rather than under `/api/` |
-| Helm, Seer | No terminal console yet |
 | Lattice, Sigint | A terminal console opened without a sign-in can still change things |
-| Dispatch, Helm, Seer, Conn | Lists page by `limit` only and return bare arrays |
+| Dispatch, Helm, Seer | Lists page by `limit` only and return bare arrays |
 | Relay | `/healthz` returns 503 without NATS; that check moves to `/readyz` |
-| All seven | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations; text logs only; no contract tests; with no token configured, all but Sigint serve anyone rather than only loopback |
+| All but Conn | Tables created with `CREATE TABLE IF NOT EXISTS` rather than migrations |
+| All seven | Text logs only; no `/metrics`; no contract tests; with no token configured, each serves anyone rather than only loopback |
+| All but Sigint | No `/readyz` |

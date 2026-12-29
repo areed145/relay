@@ -249,8 +249,8 @@ def test_the_field_fits_its_ontology_and_its_world() -> None:
 
 
 def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -> None:
-    processes = [read("setup/dispatch.yaml")["processes"][p] for p in ("field-alarm", "field-missed-check-in")]
-    options = [o for p in processes for s in p["steps"] if "decision" in s for o in s["decision"]["options"]]
+    asked = [s for p in read("setup/dispatch.yaml")["processes"].values() for s in p["steps"] if "decision" in s]
+    options = [o for s in asked for o in s["decision"]["options"]]
     rotas = read("setup/dispatch.yaml")["on_call"]["rotas"]
     for u in read("upsets.yaml")["upsets"]:
         things = u["thing"] if isinstance(u["thing"], list) else [u["thing"]]
@@ -340,10 +340,10 @@ def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_pa
     site = onboard.Site(lean)
     assert not site.has("seer")
     was, now = read("setup/dispatch.yaml"), yaml.safe_load((lean / "setup" / "dispatch.yaml").read_text())
-    steps = was["processes"]["field-alarm"]["steps"]
-    was["processes"]["field-alarm"]["steps"] = [s for s in steps if "agent" not in s]
-    assert now == was and len(steps) == 4
-    with pytest.raises(ValueError, match="site.yaml has no one line"):
+    for process in was["processes"].values():
+        process["steps"] = [s for s in process["steps"] if "agent" not in s]
+    assert now == was and [len(was["processes"][p]["steps"]) for p in ("field-alarm", "field-unit")] == [3, 4]
+    with pytest.raises(ValueError, match="site.yaml has no line"):
         grow.without_seer(lean)
 
 

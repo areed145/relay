@@ -265,12 +265,12 @@ def write(folder: Path, wells: int) -> None:
 
 
 def without_seer(site: Path) -> None:
-    """Take Seer's part out of a copy: its lessons, and the step that a case would wait at when no Seer works Dispatch's tasks."""
+    """Take Seer's part out of a copy: its lessons, and each step a case would wait at when no Seer works Dispatch's tasks."""
     for file, starts in ((site / "site.yaml", "seer:"), (site / "setup" / "dispatch.yaml", "- {name: brief,")):
         lines = file.read_text().splitlines(keepends=True)
         kept = [x for x in lines if not x.lstrip().startswith(starts)]
-        if len(kept) != len(lines) - 1:
-            raise ValueError(f"{file} has no one line that starts with {starts!r}")
+        if len(kept) == len(lines):
+            raise ValueError(f"{file} has no line that starts with {starts!r}")
         file.write_text("".join(kept))
     shutil.rmtree(site / "seer")
 

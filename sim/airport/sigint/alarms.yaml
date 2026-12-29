@@ -24,6 +24,7 @@ records:
     severity: major
     response: Have it towed clear, and the runway inspected
     respond_within: 15min
+    loss: {value: 4, unit: flights/h}            # what the one runway that is left can't take of what is due
   - id: airport-navaid
     match: {monitor: "limits:ddm", asset: "airport-*"}
     summary: "{name}: the signal is out of tolerance"

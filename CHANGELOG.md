@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The options of a decision can be compared by what each costs (#635): the words, the links between Dispatch, Seer and Conn, and a decision record. The synthetic
+  airport's stuck aircraft and the synthetic oilfield's tripped compressor have estimates, and the airport has a Seer, with no model, that compares them.
 - The architecture page says how Conn runs one of Seer's methods (areed145/seer#78): it reads the readings as the person and hands them to Seer.
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
@@ -25,6 +27,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `--save` leaves them out (#617). `deploy/sims/add.py` adds the made-up sites to a map background that the hub already has for its homes.
 - Seer's ten methods are on the Fuzer page, and a lesson draft can be an agent's own (#514).
 - The roadmap says what runs at the lake as of December 28, 2026, and the gaps, projects and oilfield pages leave out what is fixed (#653, #441).
+- The conventions list only the differences between pieces that are left (#338).
 - What is known about a thing: its words, and the kinds `agents.knowledge.drafted`, `.changed`, `.doubted` and `.declined` (#599).
 - A lesson draft: its words, and the kinds `agents.lesson.drafted` and `agents.lesson.declined` (#28).
 - Bridges for ADS-B receivers (`adsb`, the `aircraft.json` of readsb and dump1090) and radars (`asterix`, categories 048 and 034 over UDP). Both publish `tracks.scan.taken`, with everything the sensor sees as GeoJSON (#597).
