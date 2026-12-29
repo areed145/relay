@@ -14,7 +14,8 @@ but the weather. A screen that shows them together could easily become a place t
 - **Dispatch owns the rest**, and already served it: shifts, shelved alarms, repairs that are put off, check-ins and reminders.
 - **Conn asks both and sorts by time.** It keeps nothing and works nothing out.
 - **What isn't known is said.** The view says when no forecast comes in, when the last one is old, and which piece couldn't be read.
-- **No source is set up for a home.** Asking a weather service about a place tells it where the place is, so that is for whoever lives there to decide.
+- **A home's source is off until whoever lives there decides.** Asking a weather service about a place tells it where the place is. Adam agreed for both houses on
+  December 29, 2026, by county and never by a point ([#704](https://github.com/areed145/relay/issues/704)). The county stays in the house's env file.
 
 ## Consequences
 
