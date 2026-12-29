@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Security
+
+- A copy of a site's key can no longer listen to that site, send it a command, or delete what it stores (#717). The limits are in `deploy/nats/hub.sitekeys.conf` and `hub.twolinks.conf`, so only the hub changes:
+  with `HUB_CONF` set, make NATS there again. *Security* says what a copied key can still do.
+
 ### Added
 
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of

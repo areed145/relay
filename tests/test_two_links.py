@@ -69,9 +69,11 @@ class SlowLink:
 
 
 async def linked(hub: Relay, site: str = "hewie") -> None:
+    """The site answers a request to copy its stream, all that the hub may ask of its JetStream. It refuses an empty one."""
+
     async def there() -> bool:
         try:
-            await hub.nc.request(f"$JS.{site}.API.INFO", b"", timeout=0.5)
+            await hub.nc.request(f"$JS.{site}.API.CONSUMER.CREATE.SITE_{site.upper()}.x", b"", timeout=0.5)
             return True
         except Exception:
             return False
@@ -278,7 +280,7 @@ async def test_the_second_links_key_can_not_reach_the_house_through_the_hub(home
 
         await hewie.nc.subscribe("control.>", cb=on)
         await asyncio.sleep(1)
-        listening = asyncio.create_task(rogue(homes.link, readings, wait=3, listen=True))
+        listening = asyncio.create_task(rogue(homes.link, readings, wait=3, listen=(">",)))
         await asyncio.sleep(1)
         await store(hewie, range(5, 10))
         told = await listening
