@@ -1,11 +1,11 @@
-"""Read the synthetic sites' documents with a real Dossier and a real Lattice, and score it against each site's key.
+"""Read the synthetic sites' documents with a real Dossier, Lattice and Sigint, and score it against each site's key.
 
-    python sim/documents.py                 # in relay's .venv, with lattice and dossier beside it, each with a .venv
+    python sim/documents.py                 # in relay's .venv, with lattice, sigint and dossier beside it, each with a .venv
 
-Both pieces start from nothing in a folder of their own, on ports of their own, and stop at the end. Each site's register goes
-to Lattice and its ``documents.yaml`` to Dossier the way ``tools/onboard.py`` sends them. ``documents/key.yaml`` says what a
-person reading the same documents would say; the reader never sees it. Dossier's rules are also tried: nothing is used before a
-person says so, an agent can't say so, and it can be taken back.
+The pieces start from nothing in a folder of their own, on ports of their own, and stop at the end. Each site's register goes
+to Lattice, its ``sigint/`` to Sigint and its ``documents.yaml`` to Dossier the way ``tools/onboard.py`` sends them.
+``documents/key.yaml`` says what a person reading the same documents would say; the reader never sees it. Dossier's rules are
+also tried: nothing is used before a person says so, an agent can't say so, and it can be taken back.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from onboard import Onboarding, Site  # noqa: E402
 
 NEAR = 0.00001  # degrees: a meter
 SITES = {"northfield": "cmms", "airport": "facilities"}  # each site's folder, and its database's name
-PORTS = {"lattice": 18095, "dossier": 18106}
+PORTS = {"lattice": 18095, "sigint": 18098, "dossier": 18106}
 URLS = {p: f"http://127.0.0.1:{n}" for p, n in PORTS.items()}
 
 
@@ -45,7 +45,7 @@ class Score:
         print(f"  {'pass' if ok else 'FAIL'}  {what}{'' if ok else f': {got!r}, not {want!r}'}")
 
 
-def start(piece: str, env: dict[str, str], folder: Path) -> subprocess.Popen[bytes]:
+def start(piece: str, env: dict[str, str], folder: Path, *more: str) -> subprocess.Popen[bytes]:
     try:  # what answers must be the one started here, not one that somebody left running
         httpx.get(f"{URLS[piece]}/healthz", timeout=2)
     except httpx.HTTPError:
@@ -54,7 +54,7 @@ def start(piece: str, env: dict[str, str], folder: Path) -> subprocess.Popen[byt
         raise SystemExit(f"something already answers at {URLS[piece]}")
     command = ROOT.parent / piece / ".venv" / "bin" / piece
     with (folder / f"{piece}.log").open("wb") as log:
-        args = [str(command), "serve", "--port", str(PORTS[piece])]
+        args = [str(command), "serve", "--port", str(PORTS[piece]), *more]
         run = subprocess.Popen(
             args, env={"PATH": os.environ["PATH"], "HOME": str(folder)} | env, cwd=folder, stdout=log, stderr=log
         )
@@ -146,11 +146,42 @@ def copies(site: Site, s: Score, api: httpx.Client, lattice: httpx.Client, key: 
     s.check("and no other thing's date", [m["observed_at"] for name in others for m in thing(name)["members"]], dates)
 
 
+def limits(site: Site, s: Score, sigint: httpx.Client, wanted: list[dict[str, Any]]) -> None:
+    """Sigint shows what a document says beside its own limit, and goes by it only once a person has taken it."""
+
+    def rows() -> dict[tuple[Any, ...], dict[str, Any]]:
+        got = sigint.get("/ops/document-limits", params={"project": site.ns})
+        got.raise_for_status()
+        named = [
+            (x["entity_name"].removeprefix(f"{site.site}/"), x["reading"], x["way"], x["value"], x) for x in got.json()["items"]
+        ]
+        return {n[:4]: n[4] for n in named}
+
+    def key(w: dict[str, Any]) -> tuple[Any, ...]:
+        return w["of"], w["reading"], w["way"], w["value"]
+
+    got = {k: (x["state"], [o["value"] for o in x["own"]], bool(x["cite"])) for k, x in rows().items()}
+    s.check("each limit in a document is beside Sigint's own", got, {key(w): (w["state"], w["ours"], True) for w in wanted})
+    asked = [w for w in wanted if "take" in w]
+    for w in asked:
+        url, said = f"/ops/document-limits/{rows()[key(w)]['id']}/answer", {"take": w["take"], "value": w["value"]}
+        refused = sigint.post(url, params={"by": "agent:seer"}, json=said).status_code
+        s.check(f"an agent can't answer for {w['of']}, {w['value']}", refused, 403)
+        sigint.post(url, params={"by": "Sam"}, json=said).raise_for_status()
+    after = rows()
+    s.check(
+        "a person's answers are kept, and done",
+        [(after[key(w)]["state"], after[key(w)]["answer"]["by"]) for w in asked],
+        [(w["then"], "Sam") for w in asked],
+    )
+
+
 def score(name: str, s: Score, folder: Path) -> None:
     site = Site(ROOT / "sim" / name)
     print(f"\n{site.site}")
     onboarding = Onboarding(site, dict.fromkeys(site.spec.keys() | {"relay"}, "http://nowhere") | URLS, say=lambda line: None)
-    onboarding._lattice()  # the two parts this is about; the tool's own tests cover the rest
+    onboarding._lattice()  # the parts this is about; the tool's own tests cover the rest
+    onboarding._sigint()
     onboarding._holds("dossier")
     api = httpx.Client(base_url=URLS["dossier"], timeout=60)
     lattice = httpx.Client(base_url=URLS["lattice"], timeout=60)
@@ -222,12 +253,20 @@ def score(name: str, s: Score, folder: Path) -> None:
     decide(f"names/{one['id']}", entity=None).raise_for_status()
     s.check("and none after they take it back", [related(c) for c in new.values()], [0] * len(new))
     s.check("which leaves every thing as it was", count(), things)
+    limits(site, s, httpx.Client(base_url=URLS["sigint"], timeout=60), key["limits"])
 
 
 def main() -> int:
     folder, running, s = Path(tempfile.mkdtemp(prefix="documents-")), [], Score()
     try:
         running.append(start("lattice", {"LATTICE_DATA_DIR": str(folder / "lattice")}, folder))
+        (folder / "exercise").mkdir()  # a historian that has nothing: only the limits matter here
+        (folder / "historians.yaml").write_text(
+            yaml.safe_dump({"historians": {"exercise": {"url": f"file://{folder}/exercise"}}})
+        )
+        env = {"LATTICE_URL": URLS["lattice"], "DOSSIER_URL": URLS["dossier"], "SIGINT_CONSOLE": "0"}
+        env |= {"SIGINT_HISTORIANS": str(folder / "historians.yaml"), "SIGINT_STATE_URL": f"sqlite:///{folder / 'sigint.db'}"}
+        running.append(start("sigint", env, folder, "--source", f"file://{folder}/exercise"))
         (folder / "dossier.yaml").write_text(yaml.safe_dump(node(folder)))
         running.append(start("dossier", {"DOSSIER_CONFIG": str(folder / "dossier.yaml")}, folder))
         for name in SITES:
