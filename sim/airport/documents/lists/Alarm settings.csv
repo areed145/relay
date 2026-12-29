@@ -1,0 +1,5 @@
+Asset,Reading,Low,High,Unit,Basis
+GS-28R,ddm,-15,15,uA,Flight check of 2026-05
+DEICE,level,3500,,gal,Enough for one hour of a storm
+PWR-A,volts,400,,V,Maker's manual
+BAG-1,speed,,480,ft/min,Maker's manual

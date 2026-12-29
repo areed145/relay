@@ -25,6 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Seer holds the calculation methods, and no model does the math: a decision record, the words, and the plan for replacing Fuzer (#507, #514).
 - The synthetic oilfield and airport have a map (#583, #585): `register/places.geojson` gives each thing a made-up place in longitude and latitude, at any size of the field, and `tools/register.py` reads such a file for any site. `sim/northfield/gis` and `sim/airport/gis` have example GeoJSON and shapefiles.
 - The synthetic sites have a scanned datasheet and a scanned drawing, made by `sim/kit/scan.py`, and `sim/documents.py` scores how Dossier reads them (#621).
+- The synthetic sites have limits in their documents, a trip table on the oilfield's drawing and a list of settings at the airport. `sim/documents.py` runs
+  Sigint too, and checks that each is beside Sigint's own and that a person's answer is kept (#591).
 - The synthetic sites have an equipment list in their maintenance systems, and their things have a maker, a model, a serial number and a rating in Lattice from it. A
   datasheet and a walk past the nameplates disagree with it on purpose. `sim/documents.py` checks all of it (#596).
 - The synthetic sites have a list as Excel or CSV and an instruction in Word, and `sim/documents.py` scores how Dossier reads them (#608, #609).
