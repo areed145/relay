@@ -11,7 +11,7 @@ from seer.methods import Example, Inputs, Method, NotEnough, Series
 from seer.methods.base import Number
 from seer.methods.comparing import mean
 
-from .days import Zone, by_day, counted, whole
+from .days import Zone, average, by_day, counted, hours, whole
 
 INCH = 25.4
 HOLDS = {"sand": 0.07, "loam": 0.16, "clay": 0.17}  # water that plants can use, as a share of the soil's depth (FAO-56, table 19)
@@ -74,30 +74,31 @@ def reference_et(
 
 
 def watering_need(x: WateringIn) -> dict[str, Any]:
-    sky = {k: by_day(getattr(x, k), x.zone) for k in ("temperature", "humidity", "wind", "sun", "rain")}
+    end = max((s.points()[-1][0] for s in (x.temperature, x.humidity, x.wind, x.sun) if s.points()), default=None)
+    sky = {k: hours(getattr(x, k), x.zone, end) for k in ("temperature", "humidity", "wind", "sun")}
+    rain = by_day(x.rain, x.zone)
+    if not rain:
+        raise NotEnough("The rain gauge said nothing in that time. If it was dry all along, give one reading of 0.")
     ran = by_day(x.sprinkled, x.zone) if x.sprinkled else {}
     meters = x.wind_height_ft * 0.3048
     to_two = 4.87 / math.log(67.8 * meters - 5.42)
     every = sorted(set().union(*sky.values()))
     used: dict[str, tuple[float, float, float]] = {}  # each whole day's use, rain and sprinkling, in inches
     for d in every:
-        if not all(whole(sky[k].get(d, [])) for k in ("temperature", "humidity", "wind", "sun")) or d not in sky["rain"]:
+        if not all(whole(sky[k].get(d, [])) for k in sky):
             continue
-        temps = [(v - 32) / 1.8 for _, v in sky["temperature"][d]]
-        air = vapor(mean(temps)) * min(mean([v for _, v in sky["humidity"][d]]), 100) / 100
-        by_hour: dict[int, list[float]] = {}
-        for t, v in sky["sun"][d]:
-            by_hour.setdefault(t.hour, []).append(max(v, 0.0))
-        sun = mean([mean(v) for v in by_hour.values()]) * 0.0864
-        wind = mean([v for _, v in sky["wind"][d]]) * 0.44704 * to_two
+        temps = [(v - 32) / 1.8 for h in sky["temperature"][d] for v in h]
+        air = vapor((average(sky["temperature"][d]) - 32) / 1.8) * min(average(sky["humidity"][d]), 100) / 100
+        sun = max(average(sky["sun"][d]), 0.0) * 0.0864
+        wind = average(sky["wind"][d]) * 0.44704 * to_two
         et = reference_et(
             min(temps), max(temps), air, wind, sun, x.latitude, x.elevation_ft * 0.3048, date.fromisoformat(d).timetuple().tm_yday
         )
-        fell = counted(sky["rain"][d])
-        put = counted(ran[d]) / 60 * (x.sprinkler_in_per_hour or 0) if d in ran else 0.0
+        fell = counted(rain.get(d, []))
+        put = counted(ran.get(d, [])) / 60 * (x.sprinkler_in_per_hour or 0)
         used[d] = (et / INCH, fell, put)
     if len(used) < 5:
-        raise NotEnough(f"There are {len(used)} whole days with temperature, humidity, wind, sun and rain, and it takes five.")
+        raise NotEnough(f"There are {len(used)} whole days with temperature, humidity, wind and sun, and it takes five.")
     names = sorted(used)
     today = every[-1] if every[-1] not in used else None  # so far
     until = max(names[-1], every[-2] if today else every[-1])
@@ -117,10 +118,8 @@ def watering_need(x: WateringIn) -> dict[str, Any]:
             thirsty = min((holds - missing) / (holds - dry), 1.0)  # plants use less once it is dry (FAO-56, equation 84)
             missing = min(max(missing - fell - put, 0.0) + et * x.plant_factor * max(thirsty, 0.0), holds)
         if today:  # what fell or was put this morning counts
-            rained = counted(sky["rain"][today]) if today in sky["rain"] else 0.0
-            missing = max(
-                missing - rained - (counted(ran[today]) / 60 * (x.sprinkler_in_per_hour or 0) if today in ran else 0.0), 0.0
-            )
+            put = counted(ran.get(today, [])) / 60 * (x.sprinkler_in_per_hour or 0)
+            missing = max(missing - counted(rain.get(today, [])) - put, 0.0)
         return missing
 
     low, high = gone(0.0), gone(holds)

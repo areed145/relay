@@ -185,3 +185,30 @@ async def test_deep_roots_and_few_days_leave_it_open() -> None:
     assert "9 of the 19 days miss some of the weather" in (await run("watering_need", **gap)).says
     with pytest.raises(ValueError, match="cups"):
         await run("watering_need", **summer(20, minutes={1: 5}) | {"sprinkler_in_per_hour": None})
+
+
+# -- readings as Home Assistant sends them: only when they change
+def changes(given: dict[str, Any]) -> dict[str, Any]:
+    def only(s: dict[str, Any]) -> dict[str, Any]:
+        rs = s["readings"]
+        return {"readings": rs[:1] + [b for a, b in zip(rs, rs[1:], strict=False) if a["value"] != b["value"]]}
+
+    return {k: only(v) if isinstance(v, dict) and "readings" in v else v for k, v in given.items()}
+
+
+async def test_a_dark_night_and_a_dry_day_say_nothing_and_still_count() -> None:
+    for more in ({}, {"rain": {18: 1.2}}, {"minutes": {2: 10, 9: 30}}):
+        given = summer(20, **more)
+        given["wind"] = hourly([6.0 + (h % 3) for h in range(480)], datetime(2026, 7, 1, 5, tzinfo=UTC))
+        full, few = await run("watering_need", **given), await run("watering_need", **changes(given))
+        assert few.value == pytest.approx(full.value, rel=1e-6) and few.detail["days"] == full.detail["days"]
+    dry = summer(20)
+    dry["rain"] = {"readings": []}
+    assert "rain gauge said nothing" in (await run("watering_need", **dry)).says
+
+
+async def test_a_day_without_heating_says_nothing_and_still_counts() -> None:
+    given = season(60, 0.2, worse=0.3, base=58)
+    full, few = await run("heating_need", **given), await run("heating_need", **changes(given))
+    assert few.flag == full.flag == "runs_longer"
+    assert few.detail["change_pct"] == pytest.approx(full.detail["change_pct"], abs=3), "it may end a mild day earlier"
