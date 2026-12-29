@@ -142,7 +142,7 @@ Ops OS, and would cost money each month.
 
 ## Then an offshore field
 
-The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)). It has run each of its upsets well, so an
+The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)), though the lake still runs the older one. It has run each of its upsets well on the test stand, so an
 offshore field is being built as a site of its own ([#632](https://github.com/areed145/relay/issues/632)), in [`sim/matagorda`](https://github.com/areed145/relay/tree/main/sim/matagorda): platforms, satellites and small wellhead platforms, with
 gas lift, water injection and lines to shore, set up like Ocant, the made-up field in Fuzer that was once called Okan. It is put in Matagorda Bay, which is a few meters
 deep, so its water depths are made up like the rest.
