@@ -546,6 +546,19 @@ def test_a_case_that_nobody_has_to_accept_was_answered_by_whoever_took_it() -> N
     assert failed(u, s) == ["the right person"]
 
 
+def test_somebody_who_takes_over_a_late_step_and_does_it_at_once_answered_the_case() -> None:
+    """Dispatch has no claim to tell of then, only that the step ran late, whom it paged next, and who did it."""
+    u, s = overload(), went(overload())
+    s.cases[0]["history"] = [
+        rang(u, 2, "ana", "new"),
+        rang(u, 17, "ben", "overdue"),
+        {"kind": "work.task.completed", "actor": "ben", "data": {"step": "reach"}},
+    ]
+    [right] = [c for c in score.score(u, s, "toyfield") if c.name == "the right person"]
+    assert right.ok and "done by ben, paged next" in right.said
+
+
+
 def _late(u: Upset, s: score.Seen) -> None:
     s.cases[0]["opened"] = iso(u.at + 1800)
 
@@ -1015,6 +1028,20 @@ def test_whoever_is_paged_about_a_late_step_looks_again_and_does_what_they_make_
     assert Crew.kept(c)["came"] == {}
 
 
+def test_whoever_takes_over_goes_on_from_where_the_one_before_them_got_to() -> None:
+    for before, asks in ((["pump.start W-1"], []), ([], ["pump.start"])):
+        fake = Fake("toyfield/W-1: the pump stopped", "W-1")
+        c = crew(world(), fake)
+        c.knows = [{"says": "stopped", "does": [{"hand": "reset"}, {"ask": "pump.start"}]}]
+        c.through = {"c1": ["reset W-1", *before]}  # nobody stops and repairs again what runs again
+        fake.one["triage"] = "accepted"
+        fake.one["tasks"] = [{"id": "t4", "step": "respond", "state": "claimed", "queue": "supervisor", "escalated": True}]
+        c.hear([page("sams_phone", "case/c1")])
+        lives(c, 60)
+        assert [d["action"] for _, what, d in fake.did if what == "request_command"] == asks
+        assert not [x for x in c.did if "by hand" in x["what"]]
+
+
 def test_a_step_that_is_due_as_somebody_takes_over_is_dropped() -> None:
     fake = Fake("toyfield/W-1: the pump stopped", "W-1")
     c = crew(world(), fake)
@@ -1028,7 +1055,7 @@ def test_a_step_that_is_due_as_somebody_takes_over_is_dropped() -> None:
     assert not fake.did and [j["who"] for j in c.jobs if j["do"] == "work"] == ["sam"]
 
 
-@pytest.mark.parametrize("site", ["airport", "northfield"])
+@pytest.mark.parametrize("site", ["airport", "matagorda", "northfield"])
 def test_the_readings_of_a_made_up_site_go_to_a_historian_of_its_own(site: str) -> None:
     def read(name: str) -> Any:
         return yaml.safe_load((TOY.parent / site / name).read_text())

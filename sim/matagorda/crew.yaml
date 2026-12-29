@@ -1,0 +1,37 @@
+# The people of the offshore field, all made up, and what they were taught. sim/kit/crew.py says what is in it. Their shifts are Dispatch's to
+# know (setup/dispatch.yaml). The first of each two has the days.
+people:
+  tess: {phone: tess_phone, role: bay-operator}
+  theo: {phone: theos_phone, role: bay-operator}
+  wade: {phone: wades_phone, role: bay-mechanic}
+  vera: {phone: veras_phone, role: bay-mechanic}
+  hal:  {phone: hals_phone, role: bay-manager}
+  hope: {phone: hopes_phone, role: bay-manager}
+  june: {phone: junes_phone, role: bay-shore}
+  jack: {phone: jacks_phone, role: bay-shore}
+habits:
+  answers: [2m, 8m]
+  works: [4m, 12m]
+  late: {chance: 0.1, by: [12m, 25m]}
+  wrong: {chance: 0.04}
+knows:
+  - says: hasn't checked in
+    does: [{decide: Go and look}, {hand: find}, {heard: them}]
+  - says: shakes more and more
+    does: [{decide: The bearing}, {ask: train.stop}, {hand: change_bearing}, {ask: train.start}]
+  - says: tripped
+    does: [{decide: The bearing}, {hand: change_bearing}, {ask: train.start}]
+  - says: too warm
+    does: [{decide: The cooler}, {hand: wash_cooler}]
+  - says: filling with liquid
+    does: [{decide: "Liquid: free the drain"}, {hand: free_drain}, {ask: train.start, at: [MBG-A, MBG-B, MBG-C]}]
+  - says: methanol pump
+    does: [{decide: The methanol}, {hand: fix_doser}]
+  - says: shutdown valves
+    does: [{decide: The valves}, {ask: platform.open}]
+  - says: more oil than comes ashore
+    unless: {reading: XO.pressure, above: 850}          # a line that leaks doesn't hold its pressure, so the meter is wrong
+    otherwise: [{hand: prove_meter}]
+    does: [{decide: "A leak: shut the line"}]
+  - says: header is low|is shut in
+    does: [{decide: Something else}]

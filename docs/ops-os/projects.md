@@ -189,7 +189,7 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is on there too.
 
-6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)): its world first, then its alarms, crew and upsets, then beside the others.
+6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)): its world, alarms, crew and upsets are there, and it is lived through each week in CI. It runs beside the others next.
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or
 its measures, and each finding filed.
