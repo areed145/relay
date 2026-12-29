@@ -119,6 +119,19 @@ kinds:
           document_id: {type: string}
           title: {type: string}
           type: {type: string}
+  - kind: records.document.back
+    description: A source has a document again that was gone
+    owner: dossier
+    versions:
+      1:
+        type: object
+        required: [site, namespace, document_id, title, type]
+        properties:
+          site: {type: string}
+          namespace: {type: string}
+          document_id: {type: string}
+          title: {type: string}
+          type: {type: string}
   - kind: records.names.waiting
     description: Names in a document wait for a person to say which things they are
     owner: dossier
