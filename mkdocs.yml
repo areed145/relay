@@ -162,6 +162,7 @@ nav:
           - 29. Each site links in with its own key, to its own account: explanation/decisions/0029-a-key-and-an-account-for-each-site.md
           - 30. Relay carries what is expected, and Conn puts it in order: explanation/decisions/0030-relay-carries-what-is-expected.md
           - 31. Readings that catch up have a link of their own: explanation/decisions/0031-a-second-link-for-readings.md
+          - 32. Dispatch keeps the list of people, and Pocket ID keeps their passkeys (proposed): explanation/decisions/0032-dispatch-keeps-the-list-of-people.md
   - Project:
       - project/index.md
       - Plan: project/plan.md
