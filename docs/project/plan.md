@@ -2,8 +2,8 @@
 
 ## Goal
 
-Relay owns getting a message from whoever said it to whoever cares, reliably. Every other piece publishes and
-subscribes through it, with one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.
+Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP.
+Every other piece publishes and subscribes through it, with one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.
 
 **Done when** Home Assistant events from both houses arrive at the hub and survive a link drop
 ([phase 1](https://github.com/areed145/relay/milestone/1) of the Ops OS roadmap). Relay's share of
@@ -12,8 +12,8 @@ piece can fetch, a rule for `correlation`, and version rules.
 
 ## Decisions already made
 
-- **Guiding sentence:** Relay owns getting a message from whoever said it to whoever cares, reliably; nothing about
-  what the message means or what anyone does about it. See [Principle and scope](../explanation/scope.md).
+- **Guiding sentence:** Relay owns how the pieces, and what they listen to, reach each other, with events on NATS and requests over
+  HTTP; nothing about what is said, or what anyone does about it. See [Principle and scope](../explanation/scope.md).
 - **The broker is NATS JetStream.** Broker features come from NATS, not Python.
 - **One envelope** in the shape of CloudEvents, carrying Lattice ids, and subjects as
   `<domain>.<site>.<kind>.<event>`.

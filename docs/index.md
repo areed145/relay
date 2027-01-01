@@ -13,8 +13,7 @@
 
 <div class="principle" markdown>
 
-**Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what the
-message means or what anyone does about it.**
+**Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP.** **It owns nothing about what is said, or what anyone does about it.**
 
 [The guiding principle and what's in scope](explanation/scope.md)
 
