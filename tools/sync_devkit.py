@@ -211,8 +211,8 @@ def claude_md(current: str) -> str:
 
 
 def gitignore(current: str) -> str:
-    have = {line.strip() for line in current.splitlines()}
-    missing = [line for line in GITIGNORE if line not in have and line.rstrip("/") not in have]
+    have = {line.strip().strip("/") for line in current.splitlines()}  # "/site/" is the one at the top only, as in Relay
+    missing = [line for line in GITIGNORE if line.strip("/") not in have]
     if not missing:
         return current
     return current.rstrip() + "\n" + "\n".join(missing) + "\n"

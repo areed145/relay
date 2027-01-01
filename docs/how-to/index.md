@@ -8,6 +8,7 @@ Steps for a job you already know you want to do. To learn Relay from the start, 
 - [Secure Relay](security.md): accounts, sites, tokens and plant networks.
 - [Operate Relay](operate.md): what to watch, and backups.
 - [Write a bridge](write-a-bridge.md): carry messages from a new protocol or broker.
+- [Install a site](install-a-site.md): a wizard that sets up a site that sends its data to a hub, and joins the two.
 - [Onboard a site](onboard-a-site.md): send a site's folder to every piece, over their APIs.
 - [Let a site work alone](a-site-that-works-alone.md): alarms, cases and pages at a site that is cut off from the hub.
 - [Page people](page-people.md): reach them through ntfy, Teams, email, Home Assistant or your own pager.

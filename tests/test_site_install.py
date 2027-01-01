@@ -1,0 +1,189 @@
+"""The wizard that installs a site, and the hub's part of it (#734). ``deploy/site/trial.py`` does it all with containers."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from conftest import NATS_BIN, ROOT
+
+from relay.config import Config
+from relay.registry import Registry
+from relay.topology import plan
+
+sys.path.insert(0, str(ROOT / "deploy" / "site"))
+import links  # noqa: E402
+import ops_os  # noqa: E402
+
+KEYS = [ops_os.link_key.new() for _ in range(4)]
+PUBLIC = [ops_os.link_key.public(k) for k in KEYS]
+HUB = (ROOT / "deploy/nats/hub.twolinks.conf").read_text()
+HUB_RELAY = (ROOT / "deploy/relay.hub.yaml").read_text()
+BUNDLE: dict[str, Any] = {
+    "site": "well-pad", "size": "relay", "hub": {"site": "lake", "address": "hub.example"}, "project": "field", "store": "5GB",
+    "reads": {"homeassistant": {"address": "ha.example:8123"}, "zigbee2mqtt": {"topic": "zigbee2mqtt"},
+              "opcua": {"address": "opc.tcp://scada:4840", "under": "nsu=urn:field;s=Wells"}, "weather": {"county": "TXC057"}},
+    "images": {"relay": "relay:x", "nats": "nats:x"},
+}  # fmt: skip
+
+
+@pytest.fixture(autouse=True)
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("OPS_OS_HOME", str(tmp_path / "machine"))
+    return tmp_path / "machine"
+
+
+def valid(conf: str, tmp_path: Path) -> None:
+    if NATS_BIN is None:
+        pytest.skip("nats-server not on PATH (set NATS_SERVER)")
+    file = tmp_path / "nats.conf"
+    file.write_text(conf)
+    words = {k: f"p-{k}" for k in re.findall(r"\$([A-Z_]+_PASSWORD)", conf)}
+    env = words | {
+        "HEWIE_LINK_KEY": PUBLIC[2],
+        "HEWIE_READINGS_KEY": PUBLIC[3],
+        "HUB_LINK_SEED": KEYS[0],
+        "HUB_READINGS_SEED": KEYS[1],
+    }
+    got = subprocess.run([NATS_BIN, "-c", str(file), "-t"], env=env, capture_output=True, text=True)
+    assert got.returncode == 0, got.stderr
+
+
+def test_a_site_gets_what_hewie_has_under_its_own_name(tmp_path: Path) -> None:
+    new = links.add_to_nats(HUB, "well-pad", *PUBLIC[:2])
+    valid(new, tmp_path)
+    assert links.keys(new, "well-pad") == tuple(PUBLIC[:2])
+    bare = links.renamed(new, "hewie")
+    for theirs, own in (("HEWIE", "WELL_PAD"), ("HEWIE_READINGS", "WELL_PAD_READINGS")):
+        was = links.block(bare, theirs).replace("$HEWIE_LINK_KEY", PUBLIC[0]).replace("$HEWIE_READINGS_KEY", PUBLIC[1])
+        assert links.block(bare, own) == was.replace("HEWIE", "WELL_PAD").replace("hewie", "well-pad")
+    added = set(links.block(new, "HOME").splitlines()) - set(links.block(HUB, "HOME").splitlines())
+    assert (
+        sum("account: WELL_PAD" in x for x in added)
+        == sum("account: HEWIE" in x for x in links.block(HUB, "HOME").splitlines())
+        == 9
+    )
+    assert links.block(new, "HEWIE") == links.block(HUB, "HEWIE")
+
+
+def test_a_hub_by_another_name_and_a_third_site(tmp_path: Path) -> None:
+    new = links.add_to_nats(HUB.replace("lake", "center"), "shed", *PUBLIC[:2])
+    more = [ops_os.link_key.public(ops_os.link_key.new()) for _ in range(2)]
+    new = links.add_to_nats(new, "barn", *more)
+    valid(new, tmp_path)
+    assert "relay.lake" not in new and "accounts: [HEWIE, SHED, BARN]" in new
+
+
+def test_only_that_sites_keys_are_replaced() -> None:
+    one = links.add_to_nats(HUB, "shed", *PUBLIC[:2])
+    two = links.new_keys(one, "shed", *PUBLIC[2:])
+    assert links.keys(two, "shed") == tuple(PUBLIC[2:]) and links.keys(two, "hewie") == links.keys(HUB, "hewie")
+    assert two.replace(PUBLIC[2], PUBLIC[0]).replace(PUBLIC[3], PUBLIC[1]) == one
+
+
+def test_a_hub_that_has_the_site_or_one_password_for_all_is_left_alone() -> None:
+    with pytest.raises(links.Failed, match="already"):
+        links.add_to_nats(HUB, "hewie", *PUBLIC[:2])
+    with pytest.raises(links.Failed, match=r"hub.twolinks.conf"):
+        links.add_to_nats((ROOT / "deploy/nats/hub.conf").read_text(), "shed", *PUBLIC[:2])
+
+
+def test_the_hubs_relay_copies_the_site_too() -> None:
+    new = links.add_to_relay(HUB_RELAY, "shed", ["ha", "z2m"])
+    assert yaml.safe_load(new)["topology"]["sites"] == ["lake", "hewie", "shed"]
+    assert len(new.splitlines()) == len(HUB_RELAY.splitlines())  # one line changed, and no comment lost
+    assert links.add_to_relay(new, "shed", ["ha"]) == new
+    with pytest.raises(links.Failed, match="doesn't carry scada"):
+        links.add_to_relay(HUB_RELAY, "shed", ["ha", "scada"])
+
+
+def test_what_a_site_runs_on_is_valid(tmp_path: Path) -> None:
+    assert ops_os.faults(BUNDLE) == []
+    cfg = Config.model_validate(ops_os.relay_config(BUNDLE | {"lattice": "http://hub:8095"}, tmp_path))
+    assert [s.name for s in plan(cfg)] == ["SITE_WELL_PAD", "DLQ_WELL_PAD"] and set(cfg.topology.domains) == {
+        "ha",
+        "z2m",
+        "scada",
+        "outlook",
+    }
+    assert {b.name for b in cfg.bridges} == {f"well-pad-{x}" for x in BUNDLE["reads"]}
+    known = Registry.from_paths([ROOT / "examples/kinds"])
+    assert {"z2m.device.reported", "ha.state.changed", "scada.tag.changed", "outlook.report.issued"} <= {
+        k.kind for k in known.kinds()
+    }
+    valid(links.leaf("well-pad", ops_os.address(BUNDLE), "5G", ["zigbee2mqtt"]), tmp_path)
+    assert '"nats-leaf://hub.example:7422"' in links.leaf("well-pad", ops_os.address(BUNDLE), "5G", [])
+
+
+def test_each_container_gets_only_its_own_secrets_and_only_mqtt_is_open(tmp_path: Path) -> None:
+    def site(reads: dict[str, Any]) -> dict[str, Any]:
+        return ops_os.compose(BUNDLE | {"reads": reads}, BUNDLE["images"], tmp_path)["services"]  # type: ignore[no-any-return]
+
+    all_of_it = site(BUNDLE["reads"])
+    assert "HA_TOKEN" in all_of_it["relay"]["environment"] and "HA_TOKEN" not in all_of_it["nats"]["environment"]
+    assert not {"HUB_LINK_SEED", "HUB_READINGS_SEED", "DEVICES_PASSWORD"} & set(all_of_it["relay"]["environment"])
+    assert [p for s in all_of_it.values() for p in s["ports"] if not p.startswith("127.0.0.1:")] == ["1883:1883"]
+    less = site({"weather": {"county": "TXC057"}})
+    assert (
+        all(p.startswith("127.0.0.1:") for s in less.values() for p in s["ports"])
+        and "HA_TOKEN" not in less["relay"]["environment"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"size": "hub"}, "size"),
+        ({"site": "Shed"}, "site"),
+        ({"site": "home"}, "uses itself"),
+        ({"site": "lake"}, "the hub has that name"),
+        ({"hub": {"site": "lake", "address": 'x" }'}}, "hub.address"),
+        ({"reads": {}}, "reads"),
+        ({"reads": {"weather": {"county": "here"}}}, "reads.weather.county"),
+        ({"reads": {"weather": {"county": "TXC057", "token": "x"}}}, "reads.weather.token: isn't a setting"),
+        ({"store": "lots"}, "store"),
+        ({"images": {}}, "release"),
+        ({"password": "x"}, "password: isn't a setting"),
+    ],
+)
+def test_a_wrong_bundle_says_what_to_change(change: dict[str, Any], says: str) -> None:
+    assert any(says in x for x in ops_os.faults(BUNDLE | change))
+
+
+def test_secrets_are_made_once_and_only_for_their_owner(home: Path) -> None:
+    ops_os.keep(BUNDLE, {"HA_TOKEN": "abc"})
+    first = ops_os.read_secrets("well-pad")
+    file = home / "well-pad" / "secrets.env"
+    assert file.stat().st_mode & 0o777 == 0o600 and file.parent.stat().st_mode & 0o777 == 0o700
+    assert first["HA_TOKEN"] == "abc" and set(first) == {"HA_TOKEN", *ops_os.made(BUNDLE)}
+    ops_os.keep(BUNDLE, dict(first))
+    assert ops_os.read_secrets("well-pad") == first
+    with pytest.raises(links.Failed, match="quote"):
+        ops_os.write_secrets("well-pad", {"HA_TOKEN": "a'b"})
+
+
+def test_a_size_that_isnt_built_yet_changes_nothing(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("builtins.input", lambda _: "2")
+    with pytest.raises(links.Failed, match="Nothing was changed"):
+        ops_os.setup(tmp_path / "shed")
+    assert not home.exists() and not (tmp_path / "shed").exists()
+
+
+def test_a_release_names_the_images_unless_the_bundle_does(monkeypatch: pytest.MonkeyPatch) -> None:
+    release = {"release": "2027.01.05", "nats": {"image": "nats@sha256:1"}, "pieces": {"relay": {"image": "relay@sha256:2"}}}
+    monkeypatch.setattr(ops_os, "fetch", lambda name: release)
+    said = {k: v for k, v in BUNDLE.items() if k != "images"} | {"release": "2027.01.05"}
+    assert ops_os.find_images(said) == {"relay": "relay@sha256:2", "nats": "nats@sha256:1"}
+    assert ops_os.find_images(said | {"images": {"relay": "mine"}}) == {"relay": "mine", "nats": "nats@sha256:1"}
+
+
+@pytest.mark.parametrize(
+    ("version", "good"), [((2, 14, 9), False), ((2, 14, 10), True), ((2, 15, 0), False), ((2, 15, 3), True), ((2, 16, 0), True)]
+)
+def test_which_nats_a_hub_needs(version: tuple[int, ...], good: bool) -> None:
+    assert ops_os.holds(version) is good

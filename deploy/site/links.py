@@ -1,0 +1,126 @@
+"""NATS's files for any site, made from the ones this repo ships for ``hewie`` and its hub ``lake``.
+
+There is one copy of each limit and import: ``deploy/nats/hub.twolinks.conf`` and ``leaf.twolinks.conf``.
+Another site's are those, with its own name and keys.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+NATS = Path(__file__).resolve().parents[1] / "nats"
+sys.path.insert(0, str(NATS))
+NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")  # as Relay's subjects have it
+KEY = re.compile(r"U[A-Z2-7]{55}")
+
+
+class Failed(Exception):
+    """Said to the person as it is."""
+
+
+def account(site: str) -> str:
+    return site.upper().replace("-", "_")
+
+
+def renamed(text: str, site: str) -> str:
+    """The shipped lines about ``hewie``, about another site. Comments are left behind, since they are about that house."""
+    bare = "\n".join(x.rstrip() for x in re.sub(r"(?m)(^|\s)#.*$", "", text).splitlines() if x.strip())
+    return bare.replace("HEWIE", account(site)).replace("hewie", site)
+
+
+def block(conf: str, name: str) -> str:
+    """One account, as it stands in the file."""
+    found = re.search(rf"(?ms)^  {re.escape(name)} \{{.*?^  \}}\n", conf)
+    if not found:
+        raise Failed(
+            f"The hub's NATS file has no account {name}. "
+            "It has to be one like deploy/nats/hub.twolinks.conf: see Security in the docs."
+        )
+    return found[0]
+
+
+def leaf(site: str, address: str, store: str, devices: list[str]) -> str:
+    """The NATS file of a site. ``devices`` are the topics that MQTT devices there may use."""
+    conf = renamed((NATS / "leaf.twolinks.conf").read_text(), site)
+    conf = conf.replace("$HUB_LEAF_URL", f'"nats-leaf://{address}"').replace(
+        f"${account(site)}_NATS_PASSWORD", "$SITE_NATS_PASSWORD"
+    )
+    conf, n = re.subn(r"max_file_store: \S+", f"max_file_store: {store}", conf)
+    if not devices:
+        return re.sub(r"(?ms)^mqtt \{.*?^\}\n", "", conf)
+    topics = ", ".join(f'"{t}.>"' for t in devices)
+    user = f"""      {{ user: devices, password: $DEVICES_PASSWORD, allowed_connection_types: ["MQTT"],
+        permissions: {{
+          publish: {{ allow: [{topics}] }}
+          subscribe: {{ allow: [{topics}, "$MQTT.sub.>", "$MQTT.deliver.pubrel.>"] }}
+        }} }}
+"""
+    return conf.replace("    users: [\n", "    users: [\n" + user, 1)
+
+
+def add_to_nats(conf: str, site: str, key: str, readings: str) -> str:
+    """The hub's NATS file with one more site. Everything that is there stays as it is."""
+    shipped = (NATS / "hub.twolinks.conf").read_text()
+    name, own = account(site), (account(site), f"{account(site)}_READINGS")
+    if any(re.search(rf"(?m)^  {x} \{{", conf) for x in own):
+        raise Failed(f"The hub's NATS file has an account {name} already.")
+    home = block(conf, "HOME")
+    hub = re.search(r'"relay\.([a-z0-9_-]+)\.site\.heartbeat"', home)
+    imports = re.search(r"(?m)^    imports: \[\n", home)
+    if not hub or not imports:
+        raise Failed(
+            "The hub's NATS file gives no site an account of its own yet. "
+            "Move it to hub.twolinks.conf first: see Security in the docs."
+        )
+    lines = [x for x in block(shipped, "HOME").splitlines() if re.search(r"account: HEWIE(_READINGS)?,", x)]
+    new = home.replace(imports[0], imports[0] + renamed("\n".join(lines), site) + "\n")
+    for subject in (f"relay.{hub[1]}.site.heartbeat", f"rpc.relay.{hub[1]}.reach.read"):
+        new, n = re.subn(rf'("{re.escape(subject)}", accounts: \[)([^\]]*)\]', rf"\g<1>\g<2>, {name}]", new)
+        if n != 1:
+            raise Failed(f"The hub's NATS file doesn't share {subject} with its sites in the way this command knows.")
+    links = renamed(block(shipped, "HEWIE") + block(shipped, "HEWIE_READINGS"), site).replace("relay.lake.", f"relay.{hub[1]}.")
+    links = links.replace(f"${name}_LINK_KEY", key).replace(f"${name}_READINGS_KEY", readings)
+    return conf.replace(home, new + links + "\n")
+
+
+def keys(conf: str, site: str) -> tuple[str, str] | None:
+    """The keys that the hub's file has for a site: each may be the name of a variable."""
+    name = account(site)
+    if not re.search(rf"(?m)^  {name} \{{", conf):
+        return None
+    got = [re.search(r"nkey: (\S+?),", block(conf, x)) for x in (name, f"{name}_READINGS")]
+    if not all(got):
+        raise Failed(f"The account {name} in the hub's NATS file has no key.")
+    return got[0][1], got[1][1]  # type: ignore[index]
+
+
+def new_keys(conf: str, site: str, key: str, readings: str) -> str:
+    was = keys(conf, site)
+    assert was is not None
+    for name, old, new in ((account(site), was[0], key), (f"{account(site)}_READINGS", was[1], readings)):
+        conf = conf.replace(block(conf, name), block(conf, name).replace(f"nkey: {old},", f"nkey: {new},"))
+    return conf
+
+
+def add_to_relay(text: str, site: str, domains: list[str]) -> str:
+    """The hub's Relay config with one more site in ``topology.sites``."""
+    was = yaml.safe_load(text)
+    top = was.get("topology", {})
+    missing = [d for d in domains if d not in top.get("domains", {})]
+    if missing:
+        raise Failed(f"The hub doesn't carry {', '.join(missing)} yet, so it would copy none of it. "
+            "Add it to topology.domains in its Relay config, "
+                     "with how long to keep it, and run this again.")  # fmt: skip
+    if site in top.get("sites", []):
+        return text
+    new = re.sub(r"(?m)^(  sites: \[[^\]]*)\]", rf"\g<1>, {site}]", text, count=1)
+    want = was | {"topology": top | {"sites": [*top.get("sites", []), site]}}
+    if yaml.safe_load(new) != want:
+        raise Failed(
+            f"Couldn't add {site} to topology.sites in the hub's Relay config: it has to be one line, as sites: [lake, hewie]."
+        )
+    return new
