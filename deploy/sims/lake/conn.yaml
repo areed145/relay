@@ -43,12 +43,36 @@ map:
       attribution: "© OpenStreetMap contributors"
       link: "https://www.openstreetmap.org/copyright"
       projects: [offshore]
-cameras:
+cameras:   # the gas field's are those of 200 wells, as keys.py has it drawn
   - name: Lease gate, north
     entity: element=northfield/LG-N-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/LG-N-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/LG-N-CAM/{time}.png"
+    page: true
+  - name: Lease gate, north 2
+    entity: element=northfield/LG-N2-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-N2-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-N2-CAM/{time}.png"
+    page: true
+  - name: Lease gate, north 3
+    entity: element=northfield/LG-N3-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-N3-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-N3-CAM/{time}.png"
+    page: true
+  - name: Lease gate, north 4
+    entity: element=northfield/LG-N4-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-N4-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-N4-CAM/{time}.png"
+    page: true
+  - name: Lease gate, north 5
+    entity: element=northfield/LG-N5-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-N5-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-N5-CAM/{time}.png"
     page: true
   - name: Lease gate, south
     entity: element=northfield/LG-S-CAM
@@ -56,17 +80,89 @@ cameras:
     still: "${SIMS_URL}:8830/cameras/LG-S-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/LG-S-CAM/{time}.png"
     page: true
+  - name: Lease gate, south 2
+    entity: element=northfield/LG-S2-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-S2-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-S2-CAM/{time}.png"
+    page: true
+  - name: Lease gate, south 3
+    entity: element=northfield/LG-S3-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-S3-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-S3-CAM/{time}.png"
+    page: true
+  - name: Lease gate, south 4
+    entity: element=northfield/LG-S4-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-S4-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-S4-CAM/{time}.png"
+    page: true
+  - name: Lease gate, south 5
+    entity: element=northfield/LG-S5-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/LG-S5-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/LG-S5-CAM/{time}.png"
+    page: true
   - name: Station NCS and its flare
     entity: element=northfield/NCS-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/NCS-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/NCS-CAM/{time}.png"
     page: true
+  - name: Station NCS2 and its flare
+    entity: element=northfield/NCS2-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/NCS2-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/NCS2-CAM/{time}.png"
+    page: true
+  - name: Station NCS3 and its flare
+    entity: element=northfield/NCS3-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/NCS3-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/NCS3-CAM/{time}.png"
+    page: true
+  - name: Station NCS4 and its flare
+    entity: element=northfield/NCS4-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/NCS4-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/NCS4-CAM/{time}.png"
+    page: true
+  - name: Station NCS5 and its flare
+    entity: element=northfield/NCS5-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/NCS5-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/NCS5-CAM/{time}.png"
+    page: true
   - name: Station SCS and its flare
     entity: element=northfield/SCS-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/SCS-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/SCS-CAM/{time}.png"
+    page: true
+  - name: Station SCS2 and its flare
+    entity: element=northfield/SCS2-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/SCS2-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/SCS2-CAM/{time}.png"
+    page: true
+  - name: Station SCS3 and its flare
+    entity: element=northfield/SCS3-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/SCS3-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/SCS3-CAM/{time}.png"
+    page: true
+  - name: Station SCS4 and its flare
+    entity: element=northfield/SCS4-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/SCS4-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/SCS4-CAM/{time}.png"
+    page: true
+  - name: Station SCS5 and its flare
+    entity: element=northfield/SCS5-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/SCS5-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/SCS5-CAM/{time}.png"
     page: true
   - name: Pad 1
     entity: element=northfield/PAD-1-CAM
@@ -97,6 +193,126 @@ cameras:
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-5-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-5-CAM/{time}.png"
+    page: true
+  - name: Pad 6
+    entity: element=northfield/PAD-6-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-6-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-6-CAM/{time}.png"
+    page: true
+  - name: Pad 7
+    entity: element=northfield/PAD-7-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-7-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-7-CAM/{time}.png"
+    page: true
+  - name: Pad 8
+    entity: element=northfield/PAD-8-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-8-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-8-CAM/{time}.png"
+    page: true
+  - name: Pad 9
+    entity: element=northfield/PAD-9-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-9-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-9-CAM/{time}.png"
+    page: true
+  - name: Pad 10
+    entity: element=northfield/PAD-10-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-10-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-10-CAM/{time}.png"
+    page: true
+  - name: Pad 11
+    entity: element=northfield/PAD-11-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-11-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-11-CAM/{time}.png"
+    page: true
+  - name: Pad 12
+    entity: element=northfield/PAD-12-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-12-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-12-CAM/{time}.png"
+    page: true
+  - name: Pad 13
+    entity: element=northfield/PAD-13-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-13-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-13-CAM/{time}.png"
+    page: true
+  - name: Pad 14
+    entity: element=northfield/PAD-14-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-14-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-14-CAM/{time}.png"
+    page: true
+  - name: Pad 15
+    entity: element=northfield/PAD-15-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-15-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-15-CAM/{time}.png"
+    page: true
+  - name: Pad 16
+    entity: element=northfield/PAD-16-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-16-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-16-CAM/{time}.png"
+    page: true
+  - name: Pad 17
+    entity: element=northfield/PAD-17-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-17-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-17-CAM/{time}.png"
+    page: true
+  - name: Pad 18
+    entity: element=northfield/PAD-18-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-18-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-18-CAM/{time}.png"
+    page: true
+  - name: Pad 19
+    entity: element=northfield/PAD-19-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-19-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-19-CAM/{time}.png"
+    page: true
+  - name: Pad 20
+    entity: element=northfield/PAD-20-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-20-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-20-CAM/{time}.png"
+    page: true
+  - name: Pad 21
+    entity: element=northfield/PAD-21-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-21-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-21-CAM/{time}.png"
+    page: true
+  - name: Pad 22
+    entity: element=northfield/PAD-22-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-22-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-22-CAM/{time}.png"
+    page: true
+  - name: Pad 23
+    entity: element=northfield/PAD-23-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-23-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-23-CAM/{time}.png"
+    page: true
+  - name: Pad 24
+    entity: element=northfield/PAD-24-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-24-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-24-CAM/{time}.png"
+    page: true
+  - name: Pad 25
+    entity: element=northfield/PAD-25-CAM
+    namespace: field
+    still: "${SIMS_URL}:8830/cameras/PAD-25-CAM/now.png"
+    then: "${SIMS_URL}:8830/cameras/PAD-25-CAM/{time}.png"
     page: true
   - name: Camera at bag line A
     entity: element=harbor/CAM-1

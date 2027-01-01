@@ -22,8 +22,9 @@ from relay.topology import apply, plan
 
 ROOT = Path(__file__).resolve().parent.parent
 SIMS = ROOT / "deploy" / "sims"
-sys.path.insert(0, str(SIMS))
+sys.path[:0] = [str(SIMS), str(ROOT / "sim" / "northfield"), str(ROOT / "sim" / "kit")]
 import add  # noqa: E402
+import grow  # noqa: E402
 import keys  # noqa: E402
 
 SITES = {"northfield": "northfield", "harbor": "airport", "ocant": "ocant"}  # each site's folder under sim/
@@ -67,8 +68,14 @@ def test_the_hub_shows_the_made_up_cameras_beside_its_own() -> None:
     assert add.added({"cameras": [own]}, more)["cameras"] == [own, *more["cameras"]]
     assert {c["namespace"] for c in more["cameras"]} == {"airfield", "field", "offshore"}, "no camera of a home is listed here"
     here = [{k: str(v).replace("${SIMS_URL}", "http://127.0.0.1") for k, v in c.items()} for c in more["cameras"]]
-    assert here == [{k: str(v) for k, v in c.items()} for s in stands for c in s]
+    assert all({k: str(v) for k, v in c.items()} in here for s in stands for c in s), "each site's own, as its own Conn has them"
     assert all(c["page"] is True for c in more["cameras"]), "nobody's home is in the picture, so it needs no case to be looked at"
+
+
+def test_the_hub_lists_every_camera_of_the_field_at_the_size_it_is_drawn_there() -> None:
+    drawn = {r["element"] for r in grow.register(keys.WELLS).things if r["kind"] == "camera"}
+    listed = [c["entity"].rpartition("/")[2] for c in read(SIMS / "lake" / "conn.yaml")["cameras"] if c["namespace"] == "field"]
+    assert len(listed) == len(set(listed)) and set(listed) == drawn
 
 
 @pytest.mark.parametrize(
