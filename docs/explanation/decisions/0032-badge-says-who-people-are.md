@@ -1,0 +1,95 @@
+# 32. Badge, a piece for who people are
+
+Proposed January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). Nothing here is built. Builds on
+[decision 6](0006-who-is-asking.md).
+
+## Context
+
+Adam asked in December for identity management for assigning work, taking in the homelab's passkey sign-in, and in January for it to be a service of its own:
+**Badge**, which does user management, with [Pocket ID](https://github.com/pocket-id/pocket-id) for the passkeys. An earlier draft of this page kept the list of people in Dispatch.
+
+Pocket ID already signs people in to Conn at the lake, and through it to Helm. What is missing is everything around it:
+
+| What | Where it is today |
+|---|---|
+| Account, passkey and groups | Pocket ID |
+| Who can be paged, and who is on call | `roles` and `on_call` in Dispatch's file or a site's setup |
+| Who may approve | Pocket ID's groups for someone who signed in, else `roles` in Helm's file or a setup |
+| How to reach them | Relay, by name |
+| Which projects they belong to, and what they are qualified for | Nowhere |
+| Agents' and services' tokens | In the settings of each piece they call |
+
+A new person is added twice. Someone removed from Pocket ID is still paged. With sign-in on, a step can be handed to a name nobody has
+([dispatch#192](https://github.com/areed145/dispatch/issues/192)).
+
+## Decision
+
+**Badge is the ninth piece. It owns who someone is and which groups they are in. It owns nothing about what a group may do, or who gets which work.**
+
+| Badge owns | Stays where it is |
+|---|---|
+| People: name, sign-in id, whether they are active | **Dispatch**: rotas, who is on call, who gets a step |
+| Accounts, passkeys and invitations, through Pocket ID | **Helm**: which roles may approve, and every approval |
+| Groups, and which projects someone belongs to | **Relay**: how each person is reached, and the keys that link sites |
+| Qualifications, each with an end date | **Every piece**: what each role may do there |
+| Later: the identities of agents and services | **Conn**: the screens, Badge's People page among them |
+
+- **Pocket ID is a part inside Badge, unchanged,** as NATS is in Relay. People still sign in to Pocket ID itself, and Badge never sees a passkey.
+- **Work can use Microsoft Entra in place of Pocket ID.** Accounts are then made there, and Badge only reads them. Both send people and groups over SCIM, the
+  standard for it.
+- **Badge isn't in the middle of a sign-in or a page.** Pieces go on checking a sign-in with the provider, and each keeps its own copy of the people it
+  needs. With Badge stopped, people still sign in, get paged and approve. Only changes to people wait.
+- **A person is known by their sign-in id**, so a changed name is still the same person.
+- **Someone switched off gets no new work or pages.** Dispatch puts their open steps back in the queue and tells whoever is on call.
+- **A list that would leave nobody to page isn't taken.** Dispatch keeps the last good one and says so.
+- **Only a person changes people.** An agent can't, whatever its token.
+- **Made-up people come from a site's setup** and never get an account.
+- **Badge is optional.** Without it, `roles` in each file still works.
+
+Changes go out on Relay as `identity.<site>.person.*`, and pieces read the whole list over HTTP.
+
+## Beside the other two bundles
+
+Both are proposals too.
+
+- **Relay as the network** ([#677](https://github.com/areed145/relay/issues/677)). Relay connects the pieces and Badge says who is calling. Sign-in stays out of Relay,
+  and permissions stay with each piece. Opening MCP through the front door waits until each piece checks who calls. Badge's identities for agents
+  ([#80](https://github.com/areed145/relay/issues/80)) would make that one list, not a token list in every piece.
+- **Conn and Grafana as one site** ([#720](https://github.com/areed145/relay/issues/720)). Grafana takes Conn's sign-in
+  ([#729](https://github.com/areed145/relay/issues/729)), which needs nothing from Badge. Its direct address at home stays open without the internet.
+- **Who sees what in Grafana isn't solved by signing in.** Badge can say which projects someone belongs to. Whoever holds the readings has to refuse the rest: Sigint can,
+  and a dashboard that reads the database directly can't. So other people get only dashboards that read through Sigint, until that is settled.
+
+## In steps, each useful alone
+
+1. **One list.** Badge takes people and groups from Pocket ID, and Dispatch keeps a copy. A wrong name is refused, and someone removed is no longer
+   paged. Sign-in doesn't change, and Pocket ID stays where it runs.
+2. **A People page in Conn:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches them. New
+   installs get Pocket ID with Badge.
+3. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
+4. **Agents and services,** each with one identity in place of a token in every settings file.
+
+## What it costs
+
+- One more piece to build, run, back up and keep to the conventions. At the lake today it would serve one real person, so its worth there is mostly in step 1.
+- The pieces' copies can be minutes old. Pocket ID sends a change after about five minutes, and at least hourly.
+- **The lake's Pocket ID can't change its address:** a passkey belongs to the address it was made for. It can stay in its container while Badge runs beside the
+  other pieces, with one firewall rule between them.
+- Badge's key to Pocket ID can make accounts, so it is among the most sensitive secrets there is. Step 1 doesn't need it, because Pocket ID calls Badge.
+- Invitations need Pocket ID 3.5.0 or later. Before it, a key that may only invite could put someone in any group. The lake was last seen on 3.2.0.
+- Somebody switched off can still use a sign-in they have for up to an hour. Dispatch can refuse them at once from step 1, Helm from step 3.
+- Nobody can sign in to Conn at home while the internet is down ([conn#168](https://github.com/areed145/conn/issues/168)). This doesn't fix that.
+
+## Alternatives
+
+- **The list in Dispatch,** as the earlier draft had it. Less to run, and enough for assigning work. But projects, qualifications and agents matter to Helm, Conn and Seer
+  too, and Dispatch would become the owner of accounts.
+- **Passkeys of our own.** Our own security code to keep, and Cloudflare Access signs in through Pocket ID today, so ours would have to serve it too. Pocket ID is about 55,000
+  lines of Go without its tests.
+- **Badge signs people in and hands out its own tokens.** Then nobody could approve or open Conn while Badge was down, and every piece would have to trust it.
+- **Badge says what each role may do.** One place to look, but Helm's approvals would then rest on another piece.
+- **People in Lattice.** Lattice says what a thing is, and has no accounts. A person can still be an entity there, pointing at the same id.
+
+## What this rests on
+
+Read in the code of the pieces, the homelab's files, Pocket ID 3.5.0's code and Microsoft's documentation. No connection between Pocket ID and a piece of ours has been tried over SCIM.

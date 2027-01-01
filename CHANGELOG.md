@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Decision 32, proposed (#723): Dispatch keeps the list of people work can be given to, sent by the sign-in provider, and Pocket ID is installed with Ops OS. Nothing is built.
+- Decision 32, proposed (#723): Badge, a ninth piece for who people are, with Pocket ID inside it for passkeys. Nothing is built.
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.
