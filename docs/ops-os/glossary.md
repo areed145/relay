@@ -46,6 +46,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | Lattice id | An entity's id. Every message, alert, case, command and lesson names entities by it, never by a tag, a device id or a row number. | Lattice | | | uid, guid, asset id |
 | site | One deployment place with its own Relay node: a house, a field, a platform. The second token of every subject. | Relay | `Source.site` | | location, plant (in subjects), namespace (in subjects) |
 | person | A human who works in Ops OS, by their sign-in id. | Sign-in | | | user, operator (as a role name), human |
+| qualification | Planned: something a person is allowed to do because they were trained or certified for it, until a date. | Badge | | | skill (that is Seer's), certificate, role |
 | agent | Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's `agent:`. Agents may request but never approve. | Sign-in | | | **bot**, AI, assistant |
 | actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | All | `ActorKind` | | user, principal (in payloads) |
 | correlation | The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's `correlation`, or the cause's `id` if it had none. | Relay | `Envelope.correlation` | every envelope | causation id, trace id, chain id; correlation (for a statistical correlation, say *co-movement* or name the statistic) |
@@ -157,7 +158,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
 | site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. [Installed](../how-to/install-a-site.md) by a wizard, so far for a feeder. | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
 | release (of Ops OS) | All eight pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: `2027.01.05`. The plan's six releases are stages of the buildout, and *releasing* a task gives it back. | | | | version (that is one piece's) |
-| gateway | Planned: a site's standard reverse proxy, which gives each piece a name and passes each call to the piece it names ([#737](https://github.com/areed145/relay/issues/737)). It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
+| gateway | A site's standard reverse proxy, which gives each piece [a name](../how-to/a-name-for-each-piece.md) and passes each call to the piece it names. It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
 | last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
 | component | One fact about one entity in the last values: `temperature`, `door`, `power`. | Relay | `Component` | | attribute, point, tag; component (for a piece) |
@@ -326,7 +327,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
-| panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
+| panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | tile, card |
+| widget | A page of another service, such as one chart of a Grafana, that Conn shows in a frame. Conn never reads it, and a panel's rows never come from one. | Conn | `Widget` | | panel, embed, tile |
+| view | A page of charts that a site made, as a file. Conn's own Grafana draws it at `/charts/`. | Conn (the screen), the site (the file) | | | dashboard |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
 | switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
 | project picker | The key (`N`) in every console that shows one project at a time, or all of them. Lattice's picks a namespace. | All | `ProjectList`, `Picking` | | tenant switch, workspace menu |

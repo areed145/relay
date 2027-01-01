@@ -180,6 +180,9 @@ ones a person picked stays in their browser ([decision 16](explanation/decisions
 A panel can be about a thing in Lattice, such as a room or a well. Sigint walks Lattice for what is in it and answers with each reading,
 what watches it, the alert open about it and whether it stands out (`GET /ops/things`). Conn lists them and charts one.
 
+A site's own views are drawn by a Grafana that Conn starts beside it ([decision 33](explanation/decisions/0033-conn-has-a-grafana-of-its-own.md)). It is at `/charts/` of Conn's
+address, and its views ask Conn's API for what they show, so nothing else reads a piece.
+
 It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
 moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
 
@@ -207,6 +210,10 @@ Dispatch keeps the change: a draft first, then on for the next case, while open 
 A sentence can become such a change too. Conn sends it to Seer (`POST /drafts/process`), Seer reads the steps and who can do one from
 Dispatch, and keeps the change there as `agent:seer`. Dispatch refuses an agent anything but a draft, and a draft in place of a
 person's, so a person turns it on.
+
+Seer hears Dispatch's events on Relay (`work.<site>.task.*`, `work.<site>.case.*` and `work.<site>.retrospective.*`) and only then asks
+Dispatch what there is to do. It also asks every five minutes, in case it missed one. While it has no Relay it asks every 15 seconds
+([seer#94](https://github.com/areed145/seer/issues/94)).
 
 Seer looks into each case as it opens. It asks Dispatch for new cases (`GET /cases`) and reads what could explain one: commands from Helm
 (`GET /commands`), mode changes, changed settings and last values from Relay (`GET /api/messages`, `/api/modes`, `/api/state`), what the
