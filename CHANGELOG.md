@@ -417,6 +417,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A made-up camera has a picture as soon as its simulator is up (#819). After a start it had none until the next minute.
 - A site's own Dispatch can answer the hub over a link with a key of its own (#797). NATS at the site refused the answers, so the hub showed none of its cases. Only the site's NATS file
   changes, such as `leaf.twolinks.conf`.
 - A release can be published (#792, #803). GitHub makes the package on the first push of a new image and refuses that push, so each is tried once more. The images are named

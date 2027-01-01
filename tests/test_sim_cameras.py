@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "sim" / "kit"), str(ROOT / "tools")]
 import onboard  # noqa: E402
 import pytest  # noqa: E402
+import simulate  # noqa: E402
 import yaml  # noqa: E402
-from cameras import HIGH, KEEPS, TIMES, WIDE, Pass, Recorder, png, words  # noqa: E402
+from cameras import HIGH, KEEPS, TIMES, WIDE, Pass, Recorder, Scene, png, words  # noqa: E402
 from world import World, load  # noqa: E402
 
 AIRPORT, FIELD, OCANT = (ROOT / "sim" / s for s in ("airport", "northfield", "ocant"))
@@ -67,6 +68,16 @@ def test_what_stays_as_it_was_is_kept_once() -> None:
     r.look(w, START + 60)
     (_, first), (_, second) = r.kept
     assert all(first[c] is second[c] for c in first), "nine cameras for two days would be a hundred megabytes"
+
+
+def test_a_camera_has_a_picture_before_the_first_minute_after_a_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(simulate.historian, "write", lambda *a: len(list(a[3])))
+    monkeypatch.setenv("SIM_TOKEN", "x")
+    site = simulate.Site(ROOT / "sim" / "toy", tmp_path, "1", START)
+    site.recorder, seen = Recorder(), Scene((0, 0, 0), ())
+    monkeypatch.setattr(type(site.world), "scenes", lambda *a: {"CAM": seen}, raising=False)
+    site.catch_up(START + 30)
+    assert site.recorder.picture("CAM", START + 30) == png("CAM", seen, START)
 
 
 @pytest.mark.parametrize("site", [AIRPORT, FIELD, OCANT])
