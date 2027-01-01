@@ -1,0 +1,35 @@
+# A name for each piece of Ops OS under one address: https://dispatch.<address>, and so on. docs/how-to/a-name-for-each-piece.md
+# A site that already has a Caddy imports this file and, in the block for *.<address>, says which pieces it has, each one's MCP
+# server before the piece itself:
+#   import piece_mcp dispatch <address> 192.0.2.10:8101
+#   import piece dispatch <address> 192.0.2.10:8100
+# It passes on the caller's own token and decides nothing: the piece says who may do what.
+(piece) {
+	@{args[0]} host {args[0]}.{args[1]}
+	handle @{args[0]} {
+		reverse_proxy {args[2]} {
+			transport http {
+				# uvicorn closes an idle connection after 5 seconds, and a request sent as it does is lost
+				keepalive 2s
+			}
+		}
+	}
+}
+
+# https://dispatch.<address>/mcp, for agents. Only for a server that asks each agent for a token of its own. "off" is none.
+(piece_mcp) {
+	@{args[0]}_mcp {
+		host {args[0]}.{args[1]}
+		path /mcp /mcp/*
+		expression `"{args[2]}" != "off"`
+	}
+	handle @{args[0]}_mcp {
+		reverse_proxy {args[2]} {
+			# an MCP server on this machine refuses a name it doesn't know, against web pages that pose as it
+			header_up Host {upstream_hostport}
+			transport http {
+				keepalive 2s
+			}
+		}
+	}
+}
