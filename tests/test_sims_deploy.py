@@ -60,6 +60,15 @@ def test_a_photo_that_the_hub_has_for_its_homes_stays_on_them() -> None:
         add.added({"map": {"backgrounds": [photo | {"url": "https://else/{z}/{x}/{y}"}]}}, more)
 
 
+def test_the_hub_shows_the_made_up_cameras_beside_its_own() -> None:
+    more, stand = read(SIMS / "lake" / "conn.yaml"), read(ROOT / "sim" / "airport" / "config" / "conn.yaml")
+    own = {"name": "Driveway", "entity": "ha_entity=lake/camera.driveway", "namespace": "home", "still": "http://ha/a.jpg"}
+    assert add.added({"cameras": [own]}, more)["cameras"] == [own, *more["cameras"]]
+    assert {c["namespace"] for c in more["cameras"]} == {"airfield"}, "no camera of a home is listed here"
+    here = [{k: v.replace("${SIMS_URL}", "http://127.0.0.1") for k, v in c.items()} for c in more["cameras"]]
+    assert here == stand["cameras"]
+
+
 @pytest.mark.parametrize(
     ("have", "says"),
     [

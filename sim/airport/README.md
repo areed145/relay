@@ -73,6 +73,12 @@ Two made-up sensors see them, and speak what real ones do, so the airport's Rela
 
 `traffic.py` is how they fly, `../kit/sensors.py` the sensors, and `examples/` has a scan of each, as it is on Relay.
 
+## Its cameras
+
+`CAM-1` is over the bag line of concourse A and `CAM-2` over that of concourse B, at `/cameras/CAM-1/now.png` of the simulator's door, and `/cameras/CAM-1/<Unix seconds>.png` for
+the last two days. They are drawn, and every picture says that it is made up. A case about a bag line shows the one that sees it. In a jam the bags lie in a heap at the photo eye, and when only the
+eye is dirty they go by as ever, though the instruments say the same of both.
+
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The

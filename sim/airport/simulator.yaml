@@ -26,3 +26,4 @@ sensors:  # what sees the aircraft. Relay reads them as it would read real ones 
   adsb: {at: [-96.1465, 28.6667], range: 150}                                                    # at this door, /adsb/data/aircraft.json
   radar: {at: [-96.1806, 28.6623], range: 60, turn: 5s, to: "127.0.0.1:8932", source: 1/2}
 weather: true   # a made-up weather office at this door, /weather/alerts/active
+cameras: true   # one over each bag line, at this door: /cameras/CAM-1/now.png, and /cameras/CAM-1/<Unix seconds>.png for two days

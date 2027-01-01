@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "kit")]
 import traffic  # noqa: E402
+from cameras import Box, Scene  # noqa: E402
 from sensors import Craft  # noqa: E402
 from world import Reading, Refused, World  # noqa: E402
 
@@ -41,6 +42,7 @@ STRIKES, CLEAR, ALL_CLEAR = (
 OUT = 40.0  # uA: how far a failing glide slope wanders
 FULL, TRUCK, LOW = 12000.0, 8000.0, 4000.0  # gal of deicing fluid
 DAY = 86400
+BAG_COLORS = ((46, 110, 200), (190, 120, 50), (90, 150, 90), (150, 70, 130), (170, 170, 175))
 
 
 class Airport(World):
@@ -252,6 +254,22 @@ class Airport(World):
         )
         out["FEED.age"] = float(s["age"])
         out["FEED.rate"] = 60 * len(self._open()) / SLOT  # how many flights the open runways take
+        return out
+
+    def scenes(self, at: float) -> dict[str, Scene]:
+        """A camera over each bag line: the belt, with its bags and the photo eye at the end. They move while the belt does,
+        also when the eye is dirty, and lie in a heap in front of it when it is jammed."""
+        out = {}
+        for n, b in enumerate(self.state["bags"].values(), 1):
+            boxes = [Box((70, 74, 82), 0, 70, 320, 60), Box((38, 40, 46), 0, 78, 320, 44)]
+            boxes += [Box((200, 60, 50), 262, 52, 8, 18), Box((200, 60, 50), 262, 130, 8, 18)]
+            ride = at / 60 * 47 % 64 if b["on"] else 0.0
+            for i in range(6):
+                x, y, tall = ride + 64 * i - 64, 86.0, 28.0
+                if b["jam"]:
+                    x, y, tall = 262 - 26 * (i // 2 + 1), 84.0 - 14 * (i % 2), 30.0
+                boxes.append(Box(BAG_COLORS[i % len(BAG_COLORS)], x, y, 34, tall))
+            out[f"CAM-{n}"] = Scene((24, 26, 31), tuple(boxes))
         return out
 
     def well(self) -> bool:

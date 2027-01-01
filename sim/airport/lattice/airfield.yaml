@@ -16,9 +16,10 @@ kinds:
   weather:   {label: Weather station}
   feed:      {label: Data feed}
   sensor:    {label: Traffic sensor, description: An ADS-B receiver or a radar. What it sees is on Relay and not in here}
+  camera:    {label: Camera, description: A case about what it sees can show a still from it}
   tag:       {label: Reading}
 relations:
-  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
+  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, camera], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
   gate_of:      {label: Gate of, description: The concourse whose trouble holds it up, from: [gate], to: [concourse], impact: upstream}
   serves:       {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
   powered_by:   {label: Powered by, from: [concourse], to: [supply], impact: upstream}
@@ -27,6 +28,7 @@ relations:
   deiced_from:  {label: Deiced from, from: [concourse], to: [tank], impact: upstream}
   worked_on:    {label: Worked on, description: The ramp its aircraft are loaded on, from: [concourse], to: [ramp], impact: upstream}
   weather_at:   {label: Weather at, description: The station whose weather it works in, from: [concourse, ramp], to: [weather], impact: upstream}
+  sees:         {label: Sees, description: What is in a camera's picture, from: [camera], to: [runway, concourse, gate, bag_line, ramp]}
 source_priority: [dossier.facilities]     # the facilities system before a survey, for what both say of a thing
 identifiers:
   element: {match: exact, unique: true}       # harbor/GS-28R
@@ -37,7 +39,7 @@ hierarchies:
     label: Facilities
     relations: [part_of]
     kinds:
-      tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor], required: true}
+      tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, camera], required: true}
       runway:    {parents: [site], required: true}
       navaid:    {parents: [site], required: true}
       lighting:  {parents: [site], required: true}
@@ -50,3 +52,4 @@ hierarchies:
       weather:   {parents: [site], required: true}
       feed:      {parents: [site], required: true}
       sensor:    {parents: [site], required: true}
+      camera:    {parents: [site], required: true}

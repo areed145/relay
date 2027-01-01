@@ -1,0 +1,106 @@
+"""Made-up cameras, for the stills that a case shows, and a recorder that keeps them for two days.
+
+A world that has any says in ``scenes(at)`` what each one sees: rectangles over a background, which is enough to tell a belt that
+stands still from one that runs. With ``cameras: true`` in ``simulator.yaml`` the simulator serves them at its door::
+
+    /cameras/CAM-1/now.png
+    /cameras/CAM-1/1797753600.png    # as it was then, in Unix seconds
+
+Every picture says that it is made up. A camera shows what is there and not what the instruments say, so it can tell a false alarm
+from a real one. The recorder is in memory: started again, it has nothing from before, as happens to real ones.
+"""
+
+from __future__ import annotations
+
+import struct
+import zlib
+from collections import deque
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Protocol
+
+WIDE, HIGH, TIMES = 320, 180, 2  # pixels of a scene, and how many in the picture each of them becomes
+KEEPS = 2 * 86400  # seconds
+NEAR = 300  # seconds: an older picture would pass for that moment's
+Color = tuple[int, int, int]
+SAYS = (255, 255, 255)
+# Letters three wide and five high, a row each, as bits.
+FONT = (
+    "0:75557 1:26227 2:71747 3:71717 4:55711 5:74717 6:74757 7:71122 8:75757 9:75717 A:25755 B:65656 C:34443 D:65556 E:74647 "
+    "F:74644 G:34553 H:55755 I:72227 J:11152 K:55655 L:44447 M:57755 N:65555 O:25552 P:65644 Q:25563 R:65655 S:34216 T:72222 "
+    "U:55557 V:55552 W:55775 X:55255 Y:55222 Z:71247 -:00700"
+)
+LETTERS = {x[0]: x[2:] for x in FONT.split()} | {":": "02020", " ": "00000"}
+
+
+@dataclass(frozen=True)
+class Box:
+    """A rectangle of one color, ``x`` and ``y`` from the top left. What is outside the picture isn't drawn."""
+
+    color: Color
+    x: float
+    y: float
+    wide: float
+    high: float
+
+
+@dataclass(frozen=True)
+class Scene:
+    behind: Color
+    boxes: tuple[Box, ...]
+
+
+class Watched(Protocol):
+    def scenes(self, at: float) -> dict[str, Scene]: ...
+
+
+def words(text: str, x: int, y: int, size: int = 2) -> list[Box]:
+    """A line of capitals, digits and dashes."""
+    out = []
+    for n, letter in enumerate(text.upper()):
+        for row, bits in enumerate(LETTERS[letter]):
+            for col in range(3):
+                if int(bits) >> (2 - col) & 1:
+                    out.append(Box(SAYS, x + size * (4 * n + col), y + size * row, size, size))
+    return out
+
+
+def png(camera: str, scene: Scene, at: float) -> bytes:
+    """The scene as a picture, with the camera's name, the time and that it is made up in it."""
+    said = f"{camera}  {datetime.fromtimestamp(at, UTC):%Y-%m-%d %H:%M} UTC"
+    label = [Box((0, 0, 0), 0, 0, WIDE, 18), *words(said, 4, 4), Box((0, 0, 0), 0, HIGH - 18, WIDE, 18)]
+    rows = [bytearray(bytes(scene.behind) * WIDE) for _ in range(HIGH)]
+    for b in (*scene.boxes, *label, *words("MADE UP FOR AN EXERCISE", 4, HIGH - 14)):
+        left, right = (min(max(round(v), 0), WIDE) for v in (b.x, b.x + b.wide))
+        top, end = (min(max(round(v), 0), HIGH) for v in (b.y, b.y + b.high))
+        for y in range(top, end):
+            rows[y][3 * left : 3 * right] = bytes(b.color) * (right - left)
+    lines = []
+    for row in rows:
+        line = b"\0" + b"".join(bytes(row[i : i + 3]) * TIMES for i in range(0, 3 * WIDE, 3))  # 0: no filter
+        lines += [line] * TIMES
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    head = struct.pack(">IIBBBBB", WIDE * TIMES, HIGH * TIMES, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(b"".join(lines))) + chunk(b"IEND", b"")
+
+
+class Recorder:
+    """What each camera saw, a scene a minute."""
+
+    def __init__(self) -> None:
+        self.kept: deque[tuple[float, dict[str, Scene]]] = deque()
+
+    def look(self, world: Watched, at: float) -> None:
+        self.kept.append((at, world.scenes(at)))
+        while self.kept[0][0] < at - KEEPS:
+            self.kept.popleft()
+
+    def picture(self, camera: str, at: float) -> bytes | None:
+        """The last one from ``at`` or just before. None when there is none."""
+        for then, scenes in reversed(self.kept):
+            if then <= at:
+                return png(camera, scenes[camera], then) if camera in scenes and at - then <= NEAR else None
+        return None

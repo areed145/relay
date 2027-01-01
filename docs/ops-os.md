@@ -190,6 +190,9 @@ what watches it, the alert open about it and whether it stands out (`GET /ops/th
 A site's own views are drawn by a Grafana that Conn starts beside it ([decision 33](explanation/decisions/0033-conn-has-a-grafana-of-its-own.md)). It is at `/charts/` of Conn's
 address, and its views ask Conn's API for what they show, so nothing else reads a piece.
 
+A case can show a still from the nearest camera ([decision 37](explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera.md)). Lattice says what each camera sees, and
+Conn asks whoever has the camera, such as Home Assistant or a recorder, for the picture. Only cameras that Conn's config lists are asked, and nothing in Ops OS keeps a picture.
+
 It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
 moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
 

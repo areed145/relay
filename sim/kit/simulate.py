@@ -25,6 +25,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     sensors: {adsb: ..., radar: ...}       # for a world in which something moves: see sensors.py
     practice: "${SIMS_PRACTICE_TOKEN:-}"   # what Conn has to have to start an upset for somebody: see practice.py
     weather: true                          # a weather office at the door, /weather/alerts/active: see weather.py
+    cameras: true                          # for a world that says what its cameras see, /cameras/<name>/now.png: see cameras.py
 """
 
 from __future__ import annotations
@@ -45,9 +46,11 @@ from typing import Any
 
 import httpx
 import yaml
+from fastapi import HTTPException, Response
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import historian  # noqa: E402
+from cameras import Recorder  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
 from practice import Practice, doors  # noqa: E402
@@ -108,6 +111,7 @@ class Site:
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)
             self.practice.restore(old.get("practice"))
+        self.recorder = Recorder() if self.cfg.get("cameras") else None
         self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
         for tag, changes in (old.get("words") or {}).items() if old else ():
             if tag in self.system.words:
@@ -154,6 +158,8 @@ class Site:
         for at, readings in self.world.until(now):
             await self.system.tell(at, readings)
             self._goes_wrong(at)
+            if self.recorder:  # after what went wrong, so that the picture of a minute has it
+                self.recorder.look(self.world, at)
 
     def coming_up(self) -> Upset:
         """The upset that is on, or the next: one that somebody practices, or else the week's."""
@@ -289,6 +295,15 @@ async def run(site: Site, scores: int | None) -> None:
 
     if asks := site.cfg.get("practice"):
         doors(api, site.practice, asks, time.time)
+
+    if recorder := site.recorder:
+
+        @api.get("/cameras/{camera}/{moment}.png")
+        async def still(camera: str, moment: str) -> Response:  # open to anyone who can reach it: nothing in it is real
+            at = time.time() if moment == "now" else float(moment) if moment.isdigit() else 0.0
+            if (picture := recorder.picture(camera, at)) is None:
+                raise HTTPException(404, "no picture from then")
+            return Response(picture, media_type="image/png")
 
     if radar := sensors.get("radar"):
         dish = Radar(site.world, tuple(radar["at"]), radar["range"], seconds(radar["turn"]), radar["source"])

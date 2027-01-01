@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic airport has a made-up camera over each bag line (#746), so a case about a jam there shows one, from when the alarm went off and from now. `cameras: true` in
+  a site's `simulator.yaml` serves them, and a new Lattice relation, `sees`, says what each has in its picture. The homes' namespace has that relation too. `deploy/sims` lists
+  the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.
 - The wizard installs a site that works alone (#797): Sigint, Dispatch and a place for readings beside Relay, with its own pager. A feeder can become one, and keeps its keys and messages.
   `onboard.py --only` sends just the parts that are named, and a release names an InfluxDB.
 - A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
