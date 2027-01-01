@@ -62,6 +62,13 @@ class Score:
         return asdict(self) | {"passed": self.passed}
 
 
+def by_the_clock(case: dict[str, Any]) -> bool:
+    """Whether a case is a round's, or about a bad reading on one, which names the round's case. An upset didn't open it. An
+    alarm's case has a reading too, and that one is the upset's."""
+    data = case.get("data") or {}
+    return "routine" in data or "case_id" in (data.get("reading") or {})
+
+
 def when(text: str) -> float:
     return datetime.fromisoformat(text).timestamp()
 
@@ -75,7 +82,7 @@ def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float 
         if when(c["opened"]) < upset.at:
             continue
         if pieces.ours(c):
-            cases.append(c)
+            cases += [] if by_the_clock(c) else [c]
         elif (by := _answered_by(pieces.case(c["id"]))[0]) in crew:
             astray.append(f"case '{c['title']}', which isn't of here, was answered by {by}")
     asked = [c for c in pieces.get("helm", "/commands", limit=500) if when(c["created"]) >= upset.at]

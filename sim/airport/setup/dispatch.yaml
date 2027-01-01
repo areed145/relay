@@ -41,7 +41,33 @@ paging:
       message: "{data[action]} on {thing}"
 # Who is out where, as they say it (areed145/relay#577). One who doesn't check in is looked for, and never by themselves.
 visits: {process: airport-missed-check-in, every: 1h, grace: 10m, hierarchy: equipment}
+# What nobody needs an alarm for (areed145/relay#791): both runways are driven each morning.
+routines:
+  airport-inspection:
+    title: Inspect both runways
+    at: "06:30"
+    within: 3h
+    process: airport-inspection
+    entities: [element=harbor/RWY-28R, element=harbor/RWY-28L]
 processes:
+  airport-inspection:
+    description: Drive both runways, and open a case for what isn't right
+    steps:
+      - name: drive
+        title: Look for debris, and count the edge lights that are out
+        role: airport-techops
+        escalate_to: airport-manager
+        form:
+          type: object
+          required: [lights_28r, lights_28l, debris]
+          properties:
+            lights_28r: {type: integer, minimum: 0, title: Edge lights out on 28R}
+            lights_28l: {type: integer, minimum: 0, title: Edge lights out on 28L}
+            debris: {type: string, enum: [none, 28R, 28L], title: Debris on a runway}
+        findings:
+          lights_28r: {high: 3, title: "{value} edge lights are out on 28R", entities: [element=harbor/RWY-28R], queue: airport-techops}
+          lights_28l: {high: 3, title: "{value} edge lights are out on 28L", entities: [element=harbor/RWY-28L], queue: airport-techops}
+          debris: {bad: [28R, 28L], title: "Debris on {value}", queue: airport-ops, priority: high}
   airport-missed-check-in:
     description: Find somebody who is out at a place and didn't check in
     close_on: [cleared]

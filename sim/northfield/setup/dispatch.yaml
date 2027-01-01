@@ -47,7 +47,39 @@ paging:
 # What is late goes to the foreman, not to the control room: whoever takes it over asks Helm, and nobody approves what they asked for.
 # Who is out where, as they say it (areed145/relay#577). One who doesn't check in is looked for, and never by themselves.
 visits: {process: field-missed-check-in, every: 1h, grace: 10m, hierarchy: equipment}
+# What nobody needs an alarm for (areed145/relay#791): the operator walks both stations each morning and reads the oil in every unit.
+routines:
+  field-round:
+    title: Walk the compressor stations
+    at: "07:00"
+    within: 6h
+    process: field-round
+    entities: [element=northfield/NCS, element=northfield/SCS]
 processes:
+  field-round:
+    description: Look at what no instrument says, and open a case for what isn't right
+    steps:
+      - name: walk
+        title: Read the oil in every unit, and look for leaks
+        role: field-operator
+        escalate_to: field-foreman
+        form:
+          type: object
+          required: [ncs_a_oil, ncs_b_oil, ncs_c_oil, scs_a_oil, scs_b_oil, leak]
+          properties:
+            ncs_a_oil: {type: number, title: "Oil in NCS-A, %"}
+            ncs_b_oil: {type: number, title: "Oil in NCS-B, %"}
+            ncs_c_oil: {type: number, title: "Oil in NCS-C, %"}
+            scs_a_oil: {type: number, title: "Oil in SCS-A, %"}
+            scs_b_oil: {type: number, title: "Oil in SCS-B, %"}
+            leak: {type: boolean, title: Oil or gas leaking anywhere}
+        findings:
+          ncs_a_oil: {low: 30, high: 90, title: "Oil in NCS-A is at {value} %", entities: [element=northfield/NCS-A], queue: field-operator}
+          ncs_b_oil: {low: 30, high: 90, title: "Oil in NCS-B is at {value} %", entities: [element=northfield/NCS-B], queue: field-operator}
+          ncs_c_oil: {low: 30, high: 90, title: "Oil in NCS-C is at {value} %", entities: [element=northfield/NCS-C], queue: field-operator}
+          scs_a_oil: {low: 30, high: 90, title: "Oil in SCS-A is at {value} %", entities: [element=northfield/SCS-A], queue: field-operator}
+          scs_b_oil: {low: 30, high: 90, title: "Oil in SCS-B is at {value} %", entities: [element=northfield/SCS-B], queue: field-operator}
+          leak: {bad: [true], title: Something leaks at a compressor station, queue: field-operator, priority: high}
   field-missed-check-in:
     description: Find somebody who is out at a place and didn't check in
     close_on: [cleared]

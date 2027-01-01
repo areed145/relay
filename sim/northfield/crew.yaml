@@ -16,6 +16,11 @@ habits:
   works: [4m, 12m]
   late: {chance: 0.1, by: [12m, 25m]}
   wrong: {chance: 0.04}
+rounds:
+  - says: Walk the compressor stations
+    does: [{finish: walk, reads: {ncs_a_oil: 65, ncs_b_oil: {usually: 62, sometimes: 18, chance: 0.1}, ncs_c_oil: 65, scs_a_oil: 65, scs_b_oil: 65, leak: false}}]
+  - says: Oil in .* is at
+    does: [{finish: do}]
 knows:
   - says: hasn't checked in
     does: [{decide: Go and look}, {hand: find}, {heard: them}]
