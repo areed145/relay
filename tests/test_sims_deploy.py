@@ -156,7 +156,8 @@ def test_each_piece_gets_the_keys_its_settings_name_and_no_other() -> None:
         "relay": {"SIMS_URL"},
         "sigint": {"SIMS_URL", "SIMS_INFLUX_TOKEN", "ONBOARD_SIGINT_TOKEN", "DISPATCH_SIGINT_TOKEN"},
         "helm": {"SIMS_URL", "SIM_TOKEN", "ONBOARD_HELM_TOKEN", "SIMS_HELM_TOKEN", "SIMS_LATTICE_TOKEN"},
-        "dispatch": {"ONBOARD_DISPATCH_TOKEN", "SIMS_DISPATCH_TOKEN", "DISPATCH_SIGINT_TOKEN"},
+        "dispatch": {"ONBOARD_DISPATCH_TOKEN", "SIMS_DISPATCH_TOKEN", "DISPATCH_SIGINT_TOKEN", "DISPATCH_BADGE_TOKEN"},
+        "badge": {"BADGE_TOKEN", "ONBOARD_BADGE_TOKEN", "DISPATCH_BADGE_TOKEN"},
         "conn": set(),
         "lattice": {"ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN"},
         "onboard": set(keys.ONBOARD),
@@ -181,7 +182,7 @@ def test_a_hub_from_before_keeps_its_keys(
     monkeypatch.setattr(sys, "argv", ["keys.py", "--split"])
     assert keys.main() == 1  # nothing to split
     _, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
-    new = {"ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN", "DISPATCH_SIGINT_TOKEN"}
+    new = {"ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN", *keys.HUB, "ONBOARD_BADGE_TOKEN"}
     (lake / "sims.env").write_text("# ours\n" + "".join(f"{k}={v}\n" for k, v in had.items() if k not in new))
     before = (lake / "sims.env").read_text()
     capsys.readouterr()
@@ -195,6 +196,42 @@ def test_a_hub_from_before_keeps_its_keys(
     assert (lake / "sims.env").read_text() == before
     assert keys.main() == 1  # a second time it replaces nothing
     assert held(lake) == got
+
+
+def test_a_hub_with_the_others_gains_badges_keys_and_loses_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lake = tmp_path / "lake"
+    lake.mkdir()
+    for f in (SIMS / "lake").glob("*.yaml"):
+        (lake / f.name).write_text(f.read_text())
+    monkeypatch.setattr(keys, "HERE", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["keys.py", "--more"])
+    assert keys.main() == 1 and not list(lake.glob("*.env"))  # a hub without any asks for them all
+    _, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
+    new = {"BADGE_TOKEN", "ONBOARD_BADGE_TOKEN", "DISPATCH_BADGE_TOKEN"}
+    for piece, values in keys.apart(had).items():
+        if piece != "badge":
+            (lake / f"{piece}.env").write_text("# ours\n" + "\n".join(f"{k}={v}" for k, v in values.items() if k not in new))
+    capsys.readouterr()
+    assert keys.main() == 0
+    out, got = capsys.readouterr().out, {f.stem: keys.read(f) for f in lake.glob("*.env")}
+    assert {p: set(v) for p, v in got.items()} == {p: set(v) for p, v in keys.apart(had).items()}
+    assert all(v == had[k] for d in got.values() for k, v in d.items() if k not in new)
+    assert got["badge"]["DISPATCH_BADGE_TOKEN"] == got["dispatch"]["DISPATCH_BADGE_TOKEN"]
+    assert got["badge"]["ONBOARD_BADGE_TOKEN"] == got["onboard"]["ONBOARD_BADGE_TOKEN"]
+    assert len(set(got["badge"].values())) == 3 and not [v for v in got["badge"].values() if v in out], "a key was shown"
+    assert (lake / "badge.env").stat().st_mode & 0o77 == 0
+    assert keys.main() == 0 and {f.stem: keys.read(f) for f in lake.glob("*.env")} == got
+
+
+def test_dispatch_goes_by_badge_for_the_made_up_sites_and_no_home() -> None:
+    link = read(SIMS / "lake" / "dispatch.yaml")["badge"]
+    assert set(link["sites"]) == set(SITES)
+    for folder in SITES.values():
+        listed = set(read(ROOT / "sim" / folder / "setup" / "badge.yaml")["people"])
+        assert listed == set(read(ROOT / "sim" / folder / "crew.yaml")["people"])
+        assert listed == set(read(ROOT / "sim" / folder / "setup" / "dispatch.yaml")["roles"])
 
 
 def test_sigints_callers_go_beside_the_hubs_own_or_in_a_file_of_their_own(tmp_path: Path) -> None:
