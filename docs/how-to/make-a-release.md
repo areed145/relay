@@ -26,11 +26,14 @@ drills: libraries that only the image has, such as Sigint's for PI and Kusto, wh
 gh workflow run release.yml --repo areed145/relay -f publish=true
 ```
 
-After the same steps it pushes the images to `ghcr.io/areed145/<piece>:<release>`, and makes a GitHub release `ops-os-<release>` in Relay's repo. Nothing
-is pushed before all eight are built and tried. If a push fails halfway, no release is made, and the images that went up are in none.
+After the same steps it pushes the images to `ghcr.io/areed145/ops-os-<piece>:<release>`, and makes a GitHub release `ops-os-<release>` in Relay's repo. Nothing
+is pushed before all eight are built and tried. If a push fails halfway, no release is made, and the images that went up are in none, though anyone may already be able to fetch them.
 
-GitHub keeps a new image private, whatever its repo is. To let a site fetch one without signing in, open the package's settings on GitHub and make it public,
-once for each piece. That can't be undone.
+!!! warning "Publishing makes the images public"
+
+    GitHub gives an image that a workflow makes [the visibility of the workflow's repo](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions).
+    Relay's is public, so expect that anyone can download them. The run warns about each image that a site has to sign in to fetch.
+    [A public image can't be made private again](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
 
 ## What is in it
 
@@ -41,7 +44,7 @@ once for each piece. That can't be undone.
   "release": "2027.01.05",
   "nats": {"version": "2.14.11", "image": "nats@sha256:..."},
   "pieces": {
-    "relay": {"commit": "b8c6e80...", "version": "0.1.0", "image": "ghcr.io/areed145/relay@sha256:..."}
+    "relay": {"commit": "b8c6e80...", "version": "0.1.0", "image": "ghcr.io/areed145/ops-os-relay@sha256:..."}
   }
 }
 ```

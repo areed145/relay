@@ -36,3 +36,8 @@ map:
       max_zoom: 16
       photo: true
       projects: [field, airfield]
+    - name: Streets   # the USGS has photos of the United States only, and Ocant lies off Nigeria
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution: "© OpenStreetMap contributors"
+      link: "https://www.openstreetmap.org/copyright"
+      projects: [offshore]

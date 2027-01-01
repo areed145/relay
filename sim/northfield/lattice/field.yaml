@@ -1,6 +1,6 @@
 # The field's things, begun from the gas lift and pad drills' ontologies. impact: upstream says that a failure of what the relation points
 # at reaches the thing that points. radio_by has none: a pad that can't be heard makes as much as before.
-label: Shale gas field
+label: Onshore
 description: Gas wells on their pads, the lines and stations their gas goes through to its buyer, where their water goes, and the readings on each.
 strict: true
 kinds:
