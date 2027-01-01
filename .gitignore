@@ -16,3 +16,4 @@ relay.db
 .nats/
 .claude/settings.local.json
 .run/
+deploy/gateway/certs/

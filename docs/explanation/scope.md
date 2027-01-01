@@ -53,7 +53,7 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Site streams, hub sourcing, deduplication | Delivery across sites, through link drops, exactly once in storage |
 | Durable consumers, replay, dead letters | Delivery to a receiver that was down, or failed |
 | Bridges | Translation between protocols, without interpretation |
-| The rules for requests, and a site's gateway (planned, [#737](https://github.com/areed145/relay/issues/737)) | Where a call goes is the same whatever it says. The pieces still call each other directly ([decision 27](decisions/0027-events-on-nats-requests-over-http.md)) |
+| The rules for requests, and a site's [gateway](../how-to/a-name-for-each-piece.md) | Where a call goes is the same whatever it says. The pieces still call each other directly ([decision 27](decisions/0027-events-on-nats-requests-over-http.md)) |
 | The console, HTTP API and MCP server | Seeing what is being delivered, and to whom |
 | The watch on the pieces | A message nobody is there to send or hear isn't delivered. Who hears of it is Dispatch's to say, except when Dispatch can't ([decision 15](decisions/0015-who-says-a-piece-stopped.md)) |
 

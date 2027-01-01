@@ -14,12 +14,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
 - *Widget* in the glossary (#757): a page of another service that Conn shows in a frame, apart from a panel, which asks a piece of Ops OS.
+- What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted.
+- A gateway for a site (#737): `deploy/gateway` runs Caddy with a name for each piece, such as `dispatch.<address>`, for calls between machines. A site that has a Caddy
+  imports `pieces.caddy` there. It passes on the caller's own token and decides nothing. *A name for each piece* has the steps.
+- Agents on other machines reach Dispatch's, Helm's and Sigint's MCP servers through the gateway (#738), at `https://dispatch.<address>/mcp`. Each is off until
+  `gateway.env` names it.
 - Decision 32 (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. It starts with the airport's made-up crew.
 - Releases of all eight pieces together (#733): the **Release** workflow and `tools/release.py` take each piece at one commit, with Relay's client at the release's own,
   run every drill on them, and build, try and publish an image of each. *Make a release* has the steps. The conventions no longer ask each repo for a `release.yml`.
 - A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28). The install and the wizard aren't built yet.
-- What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted. The gateway, a standard proxy
-  with a name for each piece, is planned (#737).
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.

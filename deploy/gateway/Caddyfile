@@ -1,0 +1,41 @@
+# The gateway of a site that has no Caddy of its own. gateway.env has the settings, and docker-compose.gateway.yml runs it.
+{
+	admin off
+	skip_install_trust
+	http_port {$GATEWAY_HTTP_PORT:80}
+	https_port {$GATEWAY_HTTPS_PORT:443}
+}
+
+import pieces.caddy
+
+*.{$GATEWAY_ADDRESS} {
+	tls {$GATEWAY_TLS:internal}
+
+	@outside not remote_ip {$GATEWAY_ALLOW:private_ranges 100.64.0.0/10}
+	handle @outside {
+		# a handle, and the first one: a plain abort comes after every handle, so it would never run
+		abort
+	}
+
+	import piece conn {$GATEWAY_ADDRESS} {$CONN_AT:127.0.0.1:8090}
+	import piece lattice {$GATEWAY_ADDRESS} {$LATTICE_AT:127.0.0.1:8095}
+	import piece relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096}
+	import piece_mcp sigint {$GATEWAY_ADDRESS} {$SIGINT_MCP_AT:off}
+	import piece sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098}
+	import piece_mcp dispatch {$GATEWAY_ADDRESS} {$DISPATCH_MCP_AT:off}
+	import piece dispatch {$GATEWAY_ADDRESS} {$DISPATCH_AT:127.0.0.1:8100}
+	import piece_mcp helm {$GATEWAY_ADDRESS} {$HELM_MCP_AT:off}
+	import piece helm {$GATEWAY_ADDRESS} {$HELM_AT:127.0.0.1:8102}
+	import piece seer {$GATEWAY_ADDRESS} {$SEER_AT:127.0.0.1:8104}
+	import piece dossier {$GATEWAY_ADDRESS} {$DOSSIER_AT:127.0.0.1:8106}
+
+	handle {
+		respond "No piece has this name." 404
+	}
+}
+
+# Whether the gateway itself works, for Relay's watch on it. It says nothing about the pieces.
+http://:{$GATEWAY_HEALTH_PORT:8108} {
+	respond /healthz "ok" 200
+	respond 404
+}

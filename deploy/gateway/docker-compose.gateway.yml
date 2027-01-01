@@ -1,0 +1,19 @@
+# The gateway: one address for the pieces of a site, with a name for each. docs/how-to/a-name-for-each-piece.md
+#   cp gateway.env.example gateway.env   # fill in the address
+#   docker compose -f docker-compose.gateway.yml up -d
+# It uses this machine's own network, so that it sees who calls and reaches pieces that listen only here. It takes ports 80,
+# 443 and 8108. A machine that already has a Caddy imports pieces.caddy there instead.
+services:
+  gateway:
+    image: caddy:${CADDY_TAG:-2.10-alpine}
+    env_file: gateway.env
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./pieces.caddy:/etc/caddy/pieces.caddy:ro
+      - ./certs:/certs:ro
+      - gateway-data:/data          # the certificates it makes itself
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${GATEWAY_HEALTH_PORT:-8108}/healthz"], interval: 30s}
+    restart: unless-stopped
+volumes:
+  gateway-data:
