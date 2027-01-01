@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Conn's web version opens on the map, laid out as Fuzer's Tower (#731): the roadmap, *Replacing Fuzer* and the conventions say so. The panels are at `/panels`.
 - Ocant, the offshore field that Fuzer was tried on, is the synthetic offshore site, `sim/ocant` (#743): 177 wells, 1,145 readings, its own drawings, procedures, work orders and
   logs, and a world that answers, with a crew of eight and seven upsets. It takes the place of the field in Matagorda Bay, which was never released.
 - `sim/kit/records.py` makes the database of a synthetic site's records, with every date moved to the day the exercise begins (#743).
