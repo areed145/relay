@@ -305,11 +305,13 @@ class Link:
 
 
 # -- the stack -------------------------------------------------------------------------------------------------------
-def _bin(piece: str) -> str:
+def _found(piece: str) -> str | None:
     own = SRC / piece / ".venv" / "bin" / piece
-    if own.exists():
-        return str(own)
-    found = shutil.which(piece)
+    return str(own) if own.exists() else shutil.which(piece)
+
+
+def _bin(piece: str) -> str:
+    found = _found(piece)
     if not found:
         raise SystemExit(f"  ✗ no {piece}: run `make install` in {SRC / piece}, or put `{piece}` on the PATH")
     return found
@@ -325,6 +327,9 @@ class Stack:
         self.onboarding = onboard.Site(folder)  # the site being onboarded: at the outage, the hub's leaf
         self.ns = str(self.onboarding.ns)
         self.ports: dict[str, int] = dict(self.spec["ports"])
+        if "badge" in self.ports and not _found("badge"):  # its repository is private, so it isn't on every machine
+            step("no badge here, so who acts is what Dispatch's setup says")
+            del self.ports["badge"]
         self.args = args or argparse.Namespace(keep=False, state=None, report=None, clock=None)
         self.state = Path(self.args.state or tempfile.mkdtemp(prefix=f"ops-os-{folder.name}-"))
         self.state.mkdir(parents=True, exist_ok=True)
@@ -348,9 +353,9 @@ class Stack:
         return f"http://127.0.0.1:{self.ports[piece]}"
 
     def _sign(self, r: httpx.Request) -> None:
-        """Helm has callers and Sigint a key, so both ask everyone for one, and so does a Conn that people sign in to. The drill's
+        """Helm and Badge have callers and Sigint a key, so they ask for one, and so does a Conn with sign-in. The drill's
         calls carry what Conn has, unless somebody makes them."""
-        asks = [self.ports.get("helm"), self.ports.get("sigint"), self.ports.get("conn") if self.people else None]
+        asks = [self.ports.get(p) for p in ("helm", "sigint", "badge", *(["conn"] if self.people else []))]
         if r.url.port in asks:
             r.headers.setdefault("Authorization", f"Bearer {TOKEN}")
 
@@ -378,6 +383,8 @@ class Stack:
         text = (self.dir / "config" / name).read_text()
         for k, v in {"STATE": self.state, "DRILL": self.dir, "RELAY": RELAY, "KINDS": KINDS}.items():
             text = text.replace("${" + k + "}", str(v))
+        if name.startswith("dispatch") and "badge" not in self.ports and "badge" in (said := yaml.safe_load(text)):
+            text = yaml.safe_dump({k: v for k, v in said.items() if k != "badge"})  # without one it goes by the setup alone
         out = self.state / name
         out.write_text(text)
         return out
@@ -454,6 +461,7 @@ class Stack:
             self._run("relay-leaf", [_bin("relay"), "-c", str(self.render("relay-leaf.yaml")), "serve"], env)
             self._wait("relay-leaf", f"http://127.0.0.1:{leaf['relay']}/healthz")
         tokens = {"HELM_TOKEN": TOKEN, "ONBOARD_HELM_TOKEN": ONBOARD, "DISPATCH_HELM_TOKEN": "drill-dispatch"}
+        tokens |= {"BADGE_TOKEN": TOKEN, "ONBOARD_BADGE_TOKEN": ONBOARD, "DISPATCH_BADGE_TOKEN": "drill-dispatch"}
         tokens |= {"SIGINT_API_KEY": TOKEN, "CONN_TOKEN": TOKEN if self.people else ""}
         tokens |= {f"CREW_{p.upper()}": token for p, token in self.people.items()}
         if "id" in self.ports:
@@ -463,9 +471,9 @@ class Stack:
             self.ports["dispatch-leaf"] = leaf["dispatch"]
             self._run("dispatch-leaf", [_bin("dispatch"), "-c", str(self.render("dispatch-leaf.yaml")), "serve"])
             self._wait("dispatch-leaf", f"{self.url('dispatch-leaf')}/healthz")
-        for piece in ("dispatch", "helm", "seer", "conn"):
+        for piece in ("badge", "dispatch", "helm", "seer", "conn"):
             if piece in self.ports:
-                self._run(piece, [_bin(piece), "-c", str(self.render(f"{piece}.yaml")), "serve"], tokens)
+                self._run(piece, [_bin(piece), "--config", str(self.render(f"{piece}.yaml")), "serve"], tokens)
                 self._wait(piece, f"{self.url(piece)}/healthz")
         self._serve_sigint()
         self.pager.start()
@@ -473,7 +481,7 @@ class Stack:
             self.leaf_pager.start()
         up = ", ".join(
             f"{p.title()} :{self.ports[p]}"
-            for p in ("lattice", "relay", "dispatch", "helm", "sigint", "seer", "conn")
+            for p in ("lattice", "relay", "badge", "dispatch", "helm", "sigint", "seer", "conn")
             if p in self.ports
         )
         step(
@@ -571,7 +579,7 @@ class Stack:
         self._empty()
 
         def send(say: Callable[[str], None]) -> Any:
-            tokens = {"helm": ONBOARD, "sigint": TOKEN}
+            tokens = {"helm": ONBOARD, "sigint": TOKEN, "badge": ONBOARD}
             try:
                 if hub:
                     more = onboard.Onboarding(hub, urls, tokens, say).run()

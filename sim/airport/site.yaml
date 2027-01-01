@@ -3,6 +3,7 @@ site: harbor
 exercise: true                                        # it isn't real, so its pages say so and Helm reaches nothing real for it
 taking_part: [ivy, joe, kai, lea, pat, ray, max, mia] # the made-up crew, whose phones are the simulator's. For the others a page is silent
 lattice: {namespace: airfield, ontology: lattice/airfield.yaml, register: register}
+badge: setup/badge.yaml                                # who the crew are; left out where Badge doesn't run
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
 sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}   # never the homes' one

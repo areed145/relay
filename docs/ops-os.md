@@ -3,7 +3,7 @@
 **Ops OS** is a small operating system for running operations: a **decision system** that sits above a control
 layer and helps people sense, understand, decide, act and learn. The same code serves two houses and an oil and gas
 operations center, and the same shape fits mission control and an airport or airline operations center, because only
-configuration changes. It has eight pieces, and each one owns exactly one question. A new capability goes in the
+configuration changes. It has nine pieces, and each one owns exactly one question. A new capability goes in the
 first piece whose question it answers.
 
 The [product page](https://areed145.github.io/ops-os/) shows it at work: a replayed upset, screens of every piece, diagrams,
@@ -18,6 +18,7 @@ and what it promises with how true each promise is today.
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
 | **Seer** (reasoning) | Reasoning over the other pieces, the calculations it needs, and memory of lessons | Advise and learn | Any state the other pieces own | [Seer](https://areed145.github.io/seer/) |
 | **Dossier** (documents) | What documents and other systems say, and where they say it | Knowledge | Whether it is true, which thing is meant, or what to do about it | [Dossier](https://areed145.github.io/dossier/) |
+| **Badge** (identity of who acts) | Who is acting: every person, agent and service, and how each proves it | Knowledge | What they may do, or what work they are given | [Decision 32](explanation/decisions/0032-badge-says-who-is-acting.md) |
 | **Conn** (console) | One screen over all of it | The person's window on every stage | Any data of its own | [Conn](https://areed145.github.io/conn/) |
 
 Three more layers are adopted, not built. The **control layer** (Home Assistant at home; the DCS, PLCs and safety
@@ -38,7 +39,7 @@ flowchart TB
   end
   subgraph OPS[Ops OS: the decision layer]
     CONN[Conn: one screen]
-    LAT[Lattice] --- SIG[Sigint] --- DIS[Dispatch] --- HELM[Helm] --- SEER[Seer] --- DOS[Dossier]
+    LAT[Lattice] --- SIG[Sigint] --- DIS[Dispatch] --- HELM[Helm] --- SEER[Seer] --- DOS[Dossier] --- BAD[Badge]
     R{{Relay}}
   end
   subgraph CTRL[Control layer: reflexes, safety, the operating mode]
@@ -145,6 +146,8 @@ flowchart TB
   DOS -- what a document says --> SEER
   DOS -- limits in documents --> SIG
   DOS -- what was read, what waits --> R
+  BAD[Badge<br/>who is acting] -- who is at a practice site, who is off --> DIS
+  BAD -- who came, left or was switched off --> R
   LAT -. entity ids .- SIG & DIS & HELM & SEER
   LAT -- what a failure reaches --> SIG & DIS & SEER
   LAT -- a target's site, its Home Assistant entity --> HELM
@@ -336,6 +339,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Helm | `control.<site>.command.*`, `control.<site>.hold.*` ([#69](https://github.com/areed145/relay/issues/69)), `control.<site>.setup.*` | Built; `command.confirmed` and `.unconfirmed` say whether it took effect ([#56](https://github.com/areed145/relay/issues/56)) |
 | Seer | `agents.<site>.*`, such as `agents.<site>.answer.given`, with the project it is about (`namespace`) | Built, with `hypothesis.posted`, a possible cause of a case with its evidence ([#67](https://github.com/areed145/relay/issues/67)); `proposal.*` planned ([#79](https://github.com/areed145/relay/issues/79)) |
 | Dossier | `records.<site>.*`, such as `records.<site>.document.read` and `.connection.accepted`, with the site and project it is about | Built ([#587](https://github.com/areed145/relay/issues/587)) |
+| Badge | `identity.<site>.actor.*` (added, changed, left, switched off or on) and `identity.<site>.site.*`, with the site and project it is about | Built ([#750](https://github.com/areed145/relay/issues/750)) for made-up people at practice sites. Dispatch asks Badge over HTTP (`GET /api/actors`) and keeps a copy, so nothing waits on Badge. Real people come next ([#752](https://github.com/areed145/relay/issues/752)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `rpc.relay.<hub>.reach.read` (a request, never stored): a site that delivers its own pages asks the hub how people chose to be reached | Built ([#354](https://github.com/areed145/relay/issues/354)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live), with the project the site is part of (`namespace`, `exercise`), which the hub sorts its lists by; `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |

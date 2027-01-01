@@ -203,6 +203,20 @@ def test_a_piece_that_is_down_or_not_itself_is_named(folder: Path) -> None:
         _at(folder, lambda r: httpx.Response(200, text="<html>")).check()  # type: ignore[arg-type]
 
 
+def test_badge_hears_who_is_there_before_dispatch_gives_them_work(folder: Path) -> None:
+    (folder / "badge.yaml").write_text("people: {ana: {full_name: Ana}}\n")
+    _edit(folder / "site.yaml", badge="badge.yaml", exercise=True)
+    p = Pieces()
+    without = _at(folder, p, {k: v for k, v in URLS.items() if k != "badge"}).run()
+    assert "Badge: left out, BADGE_URL isn't set" in without.lines and "badge" not in p.sent
+    p.calls.clear()
+    _at(folder, p, badge="b").run()
+    order = [piece for piece, _, path in p.calls if "/setups/" in path]
+    assert order.index("badge") < order.index("dispatch")
+    assert p.sent["badge"] == {"people": {"ana": {"full_name": "Ana"}}, "namespace": "airfield", "exercise": True}
+    assert p.headers["badge"]["authorization"] == "Bearer b"
+
+
 def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None:
     (folder / "documents.yaml").write_text("names: {patterns: [x], scheme: element}\n")
     _edit(folder / "site.yaml", dossier="documents.yaml", exercise=True)

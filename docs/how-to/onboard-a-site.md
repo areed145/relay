@@ -25,6 +25,7 @@ lattice:
   namespace: house
   ontology: lattice/house.yaml
   register: register               # or add loader: my_register.py
+badge: setup/badge.yaml             # an exercise only
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
 sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}
@@ -44,6 +45,7 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 |---|---|
 | `lattice` | `register` is a folder of CSV files, described in [`tools/register.py`](https://github.com/areed145/relay/blob/main/tools/register.py). For any other source, `loader` names a Python file in the folder with `load(site, path)` that returns one Lattice source. Leave out `register` when something else already fills the namespace |
 | `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
+| `badge` | Who acts at a made-up site: its `people`, `agents` and `services` ([decision 32](../explanation/decisions/0032-badge-says-who-is-acting.md)). Only with `exercise: true`; real people come from your sign-in. Where `BADGE_URL` isn't set, this part is left out with a line that says so |
 | `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
 | `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)) |
 | `dossier` | The [setup Dossier takes](../explanation/decisions/0024-the-eighth-piece-dossier.md): which documents and tables to read, and how things are written in them. Where `DOSSIER_URL` isn't set, this part is left out with a line that says so |
@@ -86,6 +88,8 @@ Once per node, not per site:
   device added to Lattice needs no edit there.
 - **Dispatch** needs a `paging` section to page anyone (`paging: {}` is enough), and a caller with `may: [setup]` if its
   API asks for a token.
+- **Badge**, where a site has a part for it, needs a caller with `sends: true` and the site under `sites`. Dispatch goes by its list for the sites under its own
+  `badge.sites`. Add a site there only once Badge has its people: until then Dispatch refuses the site's setup.
 - **Sigint** needs `LATTICE_URL`, and `LATTICE_TOKEN` if Lattice asks for one.
 
 ## Run it
@@ -122,7 +126,8 @@ won't do what you may expect, such as a step for a role that pages nobody, or a 
 
 ## Change a site, or take it away
 
-Edit the folder and run it again. What you left out is gone from Dispatch and Helm, and paused in Sigint. A lesson you
+Edit the folder and run it again. Where Dispatch goes by Badge, `--check` warns of somebody new until Badge has them; the run itself sends Badge its part first.
+What you left out is gone from Dispatch and Helm, and paused in Sigint. A lesson you
 left out stays in Seer, and so does a kind in Relay.
 
 An alarm that someone added on its own (`PUT /ops/alarms/<id>` at Sigint) and its recipient rule at Dispatch aren't in the
@@ -131,7 +136,7 @@ folder, and a run leaves them as they are ([decision 11](../explanation/decision
 Lattice refuses a register with fewer than half the records it had, since that is usually a broken export. If they are
 really gone, add `--shrink`.
 
-To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch and Helm, `/ops/setups/<site>` at
+To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch, Helm and Badge, `/ops/setups/<site>` at
 Sigint. Its entities, events, cases and audit log are history, and they stay.
 
 !!! warning "Two sites in one namespace"
