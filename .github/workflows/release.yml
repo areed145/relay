@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the images and the release
+        description: Publish the release and its images, for anyone to download (a public image can't be made private again)
         type: boolean
         default: false
   pull_request:
