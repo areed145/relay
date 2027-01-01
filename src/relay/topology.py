@@ -147,8 +147,8 @@ def plan(cfg: Config) -> list[Planned]:
 
 
 def _ahead() -> int:
-    """Where a new stream's numbers start: the time in milliseconds. A hub goes on from the last number it copied from a site,
-    so a site on a new machine has to start above what its old one got to, or the hub would skip what it says, without a word."""
+    """Where a new stream's numbers start: the time in milliseconds. Whoever copies a stream goes on from the last number it has,
+    so a new machine has to start above what the old one got to, or the hub would skip what it says, without a word."""
     return int(time.time() * 1000)
 
 
@@ -173,6 +173,6 @@ async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> 
             await js.update_stream(p.config)
             done.append((p.name, "updated"))
         else:
-            await js.add_stream(replace(p.config, first_seq=_ahead()) if p.config.subjects else p.config)
+            await js.add_stream(replace(p.config, first_seq=_ahead()))
             done.append((p.name, "created"))
     return done

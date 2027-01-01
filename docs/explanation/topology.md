@@ -29,7 +29,7 @@ Every node keeps its own site's messages, so a house or a field site keeps worki
 | `SITE_<SITE>` | `<domain>.<site>.*.*` for every configured domain | Every node |
 | `DLQ_<SITE>` | `relay.dlq.<site>.>` | Every node |
 
-A new site stream starts its numbers at the time in milliseconds, not at 1. The hub goes on from the last number it copied from a site, so a site on a new machine has to start above
+A new stream starts its numbers at the time in milliseconds, not at 1. The hub goes on from the last number it copied from a site, so a site on a new machine has to start above
 the old one's.
 
 A hub, or a standalone node, also keeps one stream per domain, **sourced** from every site's stream:
