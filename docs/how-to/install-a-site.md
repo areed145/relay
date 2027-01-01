@@ -80,7 +80,7 @@ release: 2027.01.05
 | Let Zigbee2MQTT in | Its server is `mqtt://<this machine>:1883`, its user `devices`, and its password is `DEVICES_PASSWORD` in `secrets.env` |
 | Give it a token for Lattice, if Lattice protects its reads | `LATTICE_TOKEN='...'` in `secrets.env`, then `up` |
 | Replace the keys, when somebody else may have them | Take the two `HUB_..._SEED` lines out of `secrets.env`, run `up`, and run the hub's line that it prints, with `--replace` |
-| Put the site on a new machine | Not yet: the hub would skip the new machine's first messages ([#765](https://github.com/areed145/relay/issues/765)) |
+| Put the site on a new machine | Run `setup` there with the same `bundle.yaml`, and the hub's line with `--replace`: it shuts out the old machine. What the hub had copied from the old one stays. What it hadn't is lost |
 | Stop it | `docker compose -p ops-os-shed stop`. It starts again with the machine unless it is stopped |
 
 Ports 4222 and 8096 answer only on the machine itself. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.

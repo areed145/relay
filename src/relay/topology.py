@@ -35,7 +35,8 @@ sourced streams are what make them durable and replayable.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from nats.js import JetStreamContext
@@ -145,6 +146,12 @@ def plan(cfg: Config) -> list[Planned]:
     return out
 
 
+def _ahead() -> int:
+    """Where a new stream's numbers start: the time in milliseconds. A hub goes on from the last number it copied from a site,
+    so a site on a new machine has to start above what its old one got to, or the hub would skip what it says, without a word."""
+    return int(time.time() * 1000)
+
+
 async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> list[tuple[str, str]]:
     """Create or update this node's streams. Returns ``(name, "created" | "updated" | "would create" ...)``."""
     done: list[tuple[str, str]] = []
@@ -166,6 +173,6 @@ async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> 
             await js.update_stream(p.config)
             done.append((p.name, "updated"))
         else:
-            await js.add_stream(p.config)
+            await js.add_stream(replace(p.config, first_seq=_ahead()) if p.config.subjects else p.config)
             done.append((p.name, "created"))
     return done
