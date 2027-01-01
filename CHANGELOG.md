@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Ocant goes by its name in Conn, and its map has OpenStreetMap under it at a hub that runs the made-up sites (#794): the USGS has photos of the United States only.
 - `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`
   also makes a new crew's keys, and `sim/kit/lean.py` copies any site's folder without Seer's part.
 - Ocant's crew comes from Badge on the test stand too, and the steps for a running hub send Badge the crew before Dispatch asks for it (#695).
