@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic oilfield goes by the name Onshore, and the terminal consoles' project picker shows a project's label where its piece gives one (#798). Its namespace is still `field`.
 - Ocant goes by its name in Conn, and its map has OpenStreetMap under it at a hub that runs the made-up sites (#794): the USGS has photos of the United States only.
 - `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`
   also makes a new crew's keys, and `sim/kit/lean.py` copies any site's folder without Seer's part.
