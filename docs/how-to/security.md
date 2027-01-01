@@ -41,6 +41,12 @@ Each site's link is also in a NATS account of its own, which walls it off from e
 
 Whatever else is sent over the link goes nowhere, whether as another site or to delete what the hub stores.
 
+**What a copied key can do.** The secret half is in `leaf.env` at the site and nowhere else. Somebody who copied it can say things as that site, which is what the key is for: false messages, and false answers
+to what the hub asks of it. They can also keep the hub from copying what that site really says; the site itself keeps it. And they hear what
+the hub asks of the site. They don't hear the site's own messages, can't send it a command, and can't read or delete what it stores: the hub has limits
+on the key for that, in `hub.sitekeys.conf` and `hub.twolinks.conf`. They reach no other site. [Replace the key](#a-key-for-each-sites-link) when it may be known, and compare the site's newest
+messages at both ends afterwards.
+
 NATS doesn't look at the name on a stored message that it copies. So Relay does: it takes a message only from the site that it names. In a consumer the others go to the
 dead letters, and elsewhere they are left out and logged. A program that reads the hub's streams without Relay's client has to check that itself, by `Nats-Stream-Source`.
 
@@ -53,6 +59,8 @@ when NATS is too old. The site's own can be older.
 | Which NATS | `NATS_TAG=2.14.11-alpine` | The same, or without the line the 2.12 it had |
 | The key | `HEWIE_LINK_KEY`, the public half | `HUB_LINK_SEED`, the secret half |
 | The hub's address | | `HUB_LEAF_URL=nats-leaf://<hub>:7422`, with no password in it |
+
+New set-ups use the files for [two links](#a-second-link-for-readings), which take one more key and are otherwise the same.
 
 Without these lines NATS runs as it did before, on `hub.conf` and `leaf.conf`: every site has the same password, `LEAF_NATS_PASSWORD`, and whoever has it can publish as any
 site. To change to keys, first update Relay, at the site and then at the hub. An older one at the site doesn't hear over such a link that the hub is there, and an older one at the
@@ -92,11 +100,36 @@ the newer one stored.
 public half there and giving its secret half to nobody. Either way, no other site's key changes.
 
 **Add a site:** in `nats/hub.sitekeys.conf`, copy the account `HEWIE`, and what `HOME` exports to it and imports from it, with the new site's name in place of `hewie` and
-`HEWIE`, and a key of its own.
+`HEWIE`, and a key of its own. The limits on the key name the site too.
 
 What the limits leave out: a leaf's `topology.from_hub` (decisions made at the hub, copied to the site) doesn't cross a link with a key, because asking for that copy would
 take more than speaking for itself. The simulators' machine links in to the houses' account with a password, and may speak only for its two sites
 ([Run the simulators](run-the-simulators.md)).
+
+## A second link for readings
+
+After an outage the hub copies what a site stored meanwhile. NATS sends what is on a link in turn, so on a slow line with one link a new alarm waits behind the
+readings that were already sent, for seconds or minutes. With a second link, those readings cross on their own. In the test, 40,000 readings catch up and each new alarm
+reaches the hub in less than 2 seconds.
+
+The hub copies the domains in `topology.readings` this way: at home, `ha` and `z2m`. New readings are heard live at once, as alarms are. In the hub's stream they
+come after the older ones, since a stream keeps its order.
+
+It takes a second key, which can send nothing but those copies. The lines are the ones for [a key](#a-key-for-each-sites-link), with these in place of the
+file names there, and one more key at each end:
+
+| | At the hub, `hub.env` | At the site, `leaf.env` |
+|---|---|---|
+| Which file NATS runs on | `HUB_CONF=hub.twolinks.conf` | `LEAF_CONF=leaf.twolinks.conf` |
+| The second key | `HEWIE_READINGS_KEY`, the public half | `HUB_READINGS_SEED`, the secret half |
+
+Make the second key with `link_key.py` too, with `--readings` at the end. Then the order is as it is for the first one: **the hub, then the site**. The hub on this file works with
+a site that has one link. A site with two links and a hub that knows one would get its alarms through, and its stored readings would wait until the hub is changed.
+A house that has no key yet can do both at once. If the site keeps an older NATS, 2.12.3 works.
+
+To go back to one link, put `leaf.sitekeys.conf` back at the site first, and then the hub's file. Nothing is copied twice either way.
+
+**Add a site:** copy the account `HEWIE_READINGS` too, and its line in `HOME`'s imports.
 
 ## Tokens
 

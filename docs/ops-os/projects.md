@@ -142,7 +142,7 @@ Ops OS, and would cost money each month.
 
 ## Then an offshore field
 
-The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)). It has run each of its upsets well, so an
+The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)), though the lake still runs the older one. It has run each of its upsets well on the test stand, so an
 offshore field is being built as a site of its own ([#632](https://github.com/areed145/relay/issues/632)), in [`sim/matagorda`](https://github.com/areed145/relay/tree/main/sim/matagorda): platforms, satellites and small wellhead platforms, with
 gas lift, water injection and lines to shore, set up like Ocant, the made-up field in Fuzer that was once called Okan. It is put in Matagorda Bay, which is a few meters
 deep, so its water depths are made up like the rest.
@@ -153,7 +153,7 @@ It asks for things that neither a house nor the field onshore does, and most sho
 |---|---|---|
 | Who is on board, and who has reached the muster point | A ramp when lightning is close | [#577](https://github.com/areed145/relay/issues/577), without a headcount yet |
 | A job waits for a boat, a helicopter, a seat or the weather | A stand, a tug | [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521) |
-| Leaving ahead of a storm is decided on a forecast, days before | Cancelling flights | [#581](https://github.com/areed145/relay/issues/581) looks 12 hours ahead |
+| Leaving ahead of a storm is decided on a forecast, days before | Cancelling flights | Conn shows the next 12 hours ([#581](https://github.com/areed145/relay/issues/581)). Days ahead isn't built |
 | A platform goes on alone when its link drops | A house | [#89](https://github.com/areed145/relay/issues/89) |
 | What a failure reaches depends on which valves are open | A concourse on its second feeder | [#629](https://github.com/areed145/relay/issues/629) |
 | Starting a whole facility again, in order, as one approved thing | Lighting after a power cut | [#630](https://github.com/areed145/relay/issues/630) |

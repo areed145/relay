@@ -1,6 +1,6 @@
-"""Relay: getting a message from whoever said it to whoever cares, reliably.
+"""Relay: how the pieces reach each other, with events on NATS and requests over HTTP.
 
-Relay owns nothing about what the message means or what anyone does about it.
+Relay owns nothing about what is said, or what anyone does about it.
 """
 
 from .client import Reject, Relay, RelayError, RemoteError

@@ -11,7 +11,7 @@ it may run beside the homes (#464).
 ```sh
 P=sigint/.venv/bin/python
 $P relay/sim/kit/stand.py relay/sim/airport --weeks 9                            # each upset once
-$P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7 # a thunderstorm at eleven in the morning
+$P relay/sim/kit/stand.py relay/sim/airport --seed 5 --start 2026-11-01 --only 1 # a thunderstorm
 ```
 
 ## What it asks that a house doesn't
@@ -27,7 +27,7 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 
 | Goes wrong | Who | What is right |
 |---|---|---|
-| A thunderstorm | Operations | Hold the ramp, and say when work starts again |
+| A thunderstorm | Operations, tow crew, tech ops | Hold the ramp, and say when work starts again |
 | An aircraft stuck on a runway | Operations, tow crew, tech ops | Have it towed, then inspect the runway |
 | Deicing fluid runs short in icy weather | Operations | Order more before the tank is empty |
 | A bag line jams | Tech ops | Clear it, then start it through Helm |
@@ -38,6 +38,12 @@ $P relay/sim/kit/stand.py relay/sim/airport --seed 2 --start 2026-11-01 --only 7
 | Nobody hears from a technician out at a glide slope | Operations | Go and find them |
 
 Somebody of the tow crew is on the ramp when the thunderstorm comes. The case has to name them, though it is about the weather.
+
+Three teams then work that case at the same time (`airport-storm` in `setup/dispatch.yaml`): operations tell the airlines, the tow crew count everyone in, and tech ops
+try the standby power from indoors. Each is paged and has a deadline of its own, and the case goes on to getting flights moving once all three are done.
+
+A thunderstorm watch comes about eight hours before the storm, and an advisory about ten hours before the freezing rain, from a made-up weather office. Conn shows them under
+*The next 12 hours*, and the score checks that it did.
 
 A storm is one case until the last gate is back on time (`back_for` in `setup/dispatch.yaml`). Run by day (seed 17), the lightning was over by 15:05, six gates
 were still behind at 18:18, the last was back at 19:39, and the case closed by itself 15 minutes later.
@@ -86,6 +92,5 @@ Whoever asks takes them from there. A tag needs the site in front, such as `harb
 
 - **A flight isn't a thing of its own.** It lives inside the world, and only its gate is in Lattice. A work order at the oilfield needs the same
   ([#470](https://github.com/areed145/relay/issues/470)).
-- **One team has a case at a time**, since Dispatch's steps come one after another.
 - **Nobody hears whether a command took effect**, until Helm finds a reading that is part of its target
   ([helm#87](https://github.com/areed145/helm/issues/87)).

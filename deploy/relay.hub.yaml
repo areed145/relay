@@ -24,6 +24,8 @@ topology:
     work: {max_age: 1825d}
     control: {max_age: 1825d}
     agents: {max_age: 1825d}
+    outlook: {max_age: 7d, max_bytes: 10MB}   # what a weather office says is coming
+  readings: [ha, z2m]   # copied apart, so a house's second link can carry them and nothing else (nats/leaf.twolinks.conf)
   site_buffer: {max_age: "${LAKE_SITE_BUFFER:-14d}", max_bytes: "${LAKE_SITE_BUFFER_MAX_BYTES:-3GB}"}
   dead_letters: {max_age: "${LAKE_SITE_BUFFER:-14d}", max_bytes: 250MB}
 space:                  # Relay says it is running out of room before NATS refuses new messages, alerts among them
@@ -40,6 +42,7 @@ state:                  # last values (relay state <entity>) and liveness (relay
         light: {stale_after: 12h, expire_after: 7d}
         switch: {stale_after: 12h, expire_after: 7d}
         outlet: {stale_after: 12h, expire_after: 7d}
+    - {match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook, stale_after: 90m, expire_after: 1d}
 liveness:               # every node says it is there; the hub publishes relay.lake.site.quiet when one stops
   interval: 20s
   grace: 2              # heartbeats in a row that may go missing: hewie is quiet within 45 s
@@ -78,6 +81,13 @@ bridges:
     reread_every: 1h      # and this often after that, so a sensor that has stopped working can be told from a quiet one
     entities: {enabled: "${LAKE_LATTICE:-true}", lattice: "http://lattice:8095", namespace: home, scheme: ha_entity, ref: "lake/{ref}",
                token_env: LATTICE_TOKEN}
+
+  # Weather warnings, for Conn's next 12 hours. Off until hub.env names the county, because whoever runs that server learns where the
+  # house is, and never by a point. docs/explanation/bridges.md, "Weather warnings"
+  - name: lake-weather
+    type: nws
+    enabled: "${LAKE_WEATHER:-false}"
+    url: "https://api.weather.gov/alerts/active?zone=${LAKE_WEATHER_COUNTY:-}"
 
   # Readings into the home historian (InfluxDB), where Sigint reads them.
   - name: historian

@@ -5,12 +5,14 @@ upsets:
     does: storm
     thing: WX
     how: {minutes: [60, 150]}
+    foretold: {what: Severe Thunderstorm Watch, ahead: 8h, lasts: "{minutes}m", severity: severe, says: "Thunderstorms with lightning and strong wind are likely"}
     out: [{role: airport-tow, at: RAMP, since: 50m, stays: 4h, note: Moving a parked aircraft}]      # the case has to say so
     key:
       about: [WX]
       within: 15m
       who: airport-ops
       first: Hold the ramp
+      together: [airlines, count, standby]   # operations, the tow crew and the engineers, each paged on their own
       commands: []
       recovered: 10h                 # the last late flight, not the last strike
   - name: disabled-aircraft
@@ -63,6 +65,7 @@ upsets:
     does: fluid_runs_short
     thing: DEICE
     how: {hours: [5, 8]}
+    foretold: {what: Freezing Rain Advisory, ahead: 10h, lasts: "{hours}h", severity: moderate, says: "Freezing rain and ice for about {hours} hours"}
     key:
       about: [DEICE]
       within: 4h                     # from when the truck should have come; there is an hour and a half left when the tank is low

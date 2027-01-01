@@ -9,24 +9,33 @@ off. Everything since goes the way a real reading goes, through the control syst
 The stand-in keeps readings in memory. It takes InfluxDB's writes, and answers only the one question Sigint asks of
 it. It has no clock, so it serves a simulated site at any time and speed. What ``write`` sends in several goes shows there all
 at once, when the last is in. Else Sigint, which reads every second on a fast clock, could find a pump that stood still for an
-hour last week as the newest thing there is, and say that it still does.
+hour last week as the newest thing there is, and say that it still does. That is also why an InfluxDB gets the newest day first.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import re
+import tempfile
+import time
 import uuid
 from bisect import bisect_left, insort
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
-from typing import Any
+from itertools import islice
+from pathlib import Path
+from typing import IO, Any
 
 import httpx
 from fastapi import FastAPI, Request, Response
 
 BATCH = 5000  # points in one write
 LOAD, MORE = "X-Sim-Load", "X-Sim-More"  # which writes belong together, and that this isn't the last of them
+DAY = 86400
+ROOM = 50e6  # bytes that an InfluxDB may hold in memory and not on its disk because of us. The program needs five times that
+PAUSE = 5.0  # seconds between two looks at whether it has room again
+_HELD = re.compile(r"^storage_cache_inuse_bytes\{.*\} (\S+)$", re.M)
 Row = tuple[float, dict[str, float | bool]]
 
 
@@ -44,26 +53,82 @@ def lines(site: str, units: dict[str, str], rows: Iterable[Row]) -> Iterable[str
             yield f"{what},site={_escape(site)},ref={_escape(tag)}{unit},quality=good value={float(value)!r} {int(at * 1e9)}"
 
 
+class Patience:
+    """Waits until an InfluxDB has room for more.
+
+    It keeps what is written to a day in memory until that is 25 MB, or until nothing was written to that day for ten minutes.
+    No day of a site is that much, so a month that is written at once is all in its memory at once. It says how much that is."""
+
+    def __init__(self, http: httpx.Client) -> None:
+        self.http = http
+        self.least = self.held()
+
+    def held(self) -> float | None:
+        """Bytes that are in its memory and not yet on its disk, or None when it doesn't say, as the stand-in doesn't."""
+        r = self.http.get("/metrics")
+        found = _HELD.findall(r.text) if r.is_success else []
+        return sum(map(float, found)) if found else None
+
+    def wait(self) -> None:
+        while self.least is not None and (now := self.held()) is not None:
+            self.least = min(self.least, now)
+            if now <= self.least + ROOM:
+                return
+            time.sleep(PAUSE)
+
+
+def by_day(site: str, units: dict[str, str], rows: Iterable[Row], folder: Path) -> list[Path]:
+    """Put what is to be written in a file for each day; returns them, newest first."""
+    files: dict[str, IO[str]] = {}
+    try:
+        for row in rows:
+            day = f"{int(row[0] // DAY):06d}"
+            if day not in files:
+                for f in files.values():
+                    f.close()
+                files[day] = gzip.open(folder / day, "at", compresslevel=1)
+            files[day].writelines(line + "\n" for line in lines(site, units, [row]))
+    finally:
+        for f in files.values():
+            f.close()
+    return [folder / day for day in sorted(files, reverse=True)]
+
+
+def batches(of: Iterable[str]) -> Iterator[list[str]]:
+    rest = iter(of)
+    while batch := list(islice(rest, BATCH)):
+        yield batch
+
+
 def write(url: str, site: str, units: dict[str, str], rows: Iterable[Row], org: str, bucket: str, token: str = "") -> int:
-    """Send readings, oldest first; returns how many. The headers that say what belongs together are for the stand-in: an
-    InfluxDB passes over them."""
-    n, batch = 0, []
-    headers = {LOAD: uuid.uuid4().hex} | ({"Authorization": f"Token {token}"} if token else {})
+    """Send readings; returns how many. An InfluxDB gets the newest day first, no faster than it has room for. The stand-in gets
+    them oldest first, with headers that say what belongs together."""
+    n = 0
+    headers = {"Authorization": f"Token {token}"} if token else {}
     params = {"org": org, "bucket": bucket, "precision": "ns"}
     with httpx.Client(base_url=url, headers=headers, timeout=60) as http:
 
-        def send(more: bool) -> None:
-            goes_on = {MORE: "yes"} if more else {}
-            http.post("/api/v2/write", params=params, content="\n".join(batch), headers=goes_on).raise_for_status()
-            batch.clear()
+        def send(batch: list[str], headers: dict[str, str]) -> int:
+            http.post("/api/v2/write", params=params, content="\n".join(batch), headers=headers).raise_for_status()
+            return len(batch)
 
-        for line in lines(site, units, rows):
-            if len(batch) >= BATCH:
-                send(more=True)
-            batch.append(line)
-            n += 1
-        if batch:
-            send(more=False)
+        patience = Patience(http)
+        if patience.least is not None:
+            with tempfile.TemporaryDirectory() as folder:
+                for day in by_day(site, units, rows, Path(folder)):
+                    with gzip.open(day, "rt") as f:
+                        for batch in batches(line.rstrip("\n") for line in f):
+                            patience.wait()
+                            n += send(batch, {})
+                    day.unlink()
+            return n
+        load, before = {LOAD: uuid.uuid4().hex}, None
+        for batch in batches(lines(site, units, rows)):
+            if before:
+                n += send(before, load | {MORE: "yes"})
+            before = batch
+        if before:
+            n += send(before, load)
     return n
 
 

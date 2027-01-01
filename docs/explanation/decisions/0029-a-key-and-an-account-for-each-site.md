@@ -11,6 +11,8 @@ Every site linked in to the hub with one password, and whoever had it could spea
 - **Each site's link has a key of its own (an NKEY).** The site keeps the secret half. The hub has the public half in its settings and checks it itself, so nothing
   else has to be running.
 - **Each link is in a NATS account of its own at the hub.** The houses' account takes from it only what is for that site, and gives it only what that site needs.
+- **The key itself has limits too** ([#717](https://github.com/areed145/relay/issues/717)). The hub passes what one link in an account says on to the others in it. So a copy of a key could
+  otherwise listen to its own site, and delete what that site stores.
 - **The hub copies each site on subjects of its own**, `$JS.S.<site>`, whatever its link signs in with.
 - **Relay checks where a stored message came from**, since NATS doesn't: it takes one only from the site that it names.
 - **The hub needs NATS 2.14.10 or later.** Older ones leave part of a link's limits to the machine at the other end. A site can keep an older one.

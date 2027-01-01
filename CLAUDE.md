@@ -2,8 +2,8 @@
 
 ## Guiding principle
 
-Relay owns getting a message from whoever said it to whoever cares, reliably. It owns nothing about what the
-message means or what anyone does about it.
+Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP. It owns
+nothing about what is said, or what anyone does about it.
 
 Before adding a capability, place it with the test in `docs/explanation/scope.md`. Envelopes, subjects, schemas,
 routing, buffering, replay, delivery guarantees, dead letters and protocol translation are in scope. Interpreting a

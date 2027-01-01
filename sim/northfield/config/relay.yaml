@@ -18,9 +18,12 @@ topology:
     agents: {max_age: 7d}
     scada: {max_age: 1d}
     ha: {max_age: 1d}
+    outlook: {max_age: 7d, max_bytes: 10MB}
   site_buffer: {max_age: 14d}
 state:
-  routes: [{match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}]
+  routes:
+    - {match: "scada.*.tag.changed", ref: tag, value: value, attributes: attributes, changed: changed}
+    - {match: "outlook.*.report.issued", ref: source, value: count, attributes: outlook, default_component: outlook, stale_after: 90m, expire_after: 1d}
 modes:                             # each well's own
   northfield: {things: [{ref: "*.mode", names: [producing, workover]}]}
 http: {port: 8796}

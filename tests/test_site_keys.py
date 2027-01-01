@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import re
 import subprocess
@@ -18,6 +19,7 @@ import nkeys
 import pytest
 from conftest import NATS_BIN, ROOT, Server, eventually, free_port
 from nats.aio.msg import Msg
+from nats.nuid import NUID
 
 from relay import Envelope, Kind, Relay, Source
 from relay.client import _decode, holds_links
@@ -67,14 +69,20 @@ class Homes:
         self.servers.append(Server(name, file, port).start())
         return self.servers[-1]
 
-    def hub(self, **keys: str) -> Server:
-        conf = add.link((DEPLOY / "nats" / "hub.sitekeys.conf").read_text())
+    def hub(self, *, behind: int = 0, **keys: str) -> Server:
+        """On the file for two links where there is a key for the second. ``behind`` is its own port, when ``link`` is something
+        in between: it tells a site to come back through that."""
+        file = "hub.twolinks.conf" if "HEWIE_READINGS_KEY" in keys else "hub.sitekeys.conf"
+        conf = add.link((DEPLOY / "nats" / file).read_text())
+        if behind:
+            conf = conf.replace("listen: 0.0.0.0:7422", f'listen: 127.0.0.1:{behind}\n  advertise: "127.0.0.1:{self.link}"')
         return self.server("hub", conf, **keys, **{f"{x}_NATS_PASSWORD": f"p-{x}" for x in ("RELAY", "LAKE", "SYS", "SIMS")})
 
-    def hewie(self, seed: str) -> Server:
-        conf = (DEPLOY / "nats" / "leaf.sitekeys.conf").read_text()
+    def hewie(self, seed: str, readings: str = "") -> Server:
+        conf = (DEPLOY / "nats" / f"leaf.{'twolinks' if readings else 'sitekeys'}.conf").read_text()
         url = f"nats-leaf://127.0.0.1:{self.link}"
-        return self.server("hewie", conf, HUB_LINK_SEED=seed, HUB_LEAF_URL=url, HEWIE_NATS_PASSWORD="p-HEWIE")
+        keys = {"HUB_LINK_SEED": seed, "HUB_READINGS_SEED": readings}
+        return self.server("hewie", conf, **keys, HUB_LEAF_URL=url, HEWIE_NATS_PASSWORD="p-HEWIE")
 
     def northfield(self) -> Server:
         conf = (DEPLOY / "sims" / "nats-leaf.conf").read_text().replace("port: $NATS_PORT", "listen: 127.0.0.1:4222")
@@ -162,25 +170,31 @@ async def test_a_house_with_its_own_key_catches_up_after_a_link_drop(homes: Home
         await lake.stop()
 
 
-async def rogue(port: int, seed: str, *subjects: str, wait: float = 0) -> bytes:
+async def rogue(port: int, seed: str, *subjects: str, listen: tuple[str, ...] = (), wait: float = 0) -> bytes:
     """What the hub tells a machine that has a site's key, but speaks the link's own protocol and doesn't hold itself to the
     limits as NATS would."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     try:
         info = json.loads((await reader.readline()).split(b" ", 1)[1])
         signed = nkeys.from_seed(bytearray(seed.encode())).sign(info["nonce"].encode())
-        who = {"nkey": link_key.public(seed), "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(), "name": "rogue"}
+        who = {
+            "nkey": link_key.public(seed),
+            "sig": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
+            "name": NUID().next().decode(),
+        }
         who |= {"version": "2.14.11", "headers": True, "remote_account": "$G", "compression": "off"}
         writer.write(b"CONNECT " + json.dumps(who).encode() + b"\r\nPING\r\n")
         said = await asyncio.wait_for(reader.readuntil(b"PONG\r\n"), 10)
+        for subject in listen:
+            writer.write(f"LS+ {subject}\r\n".encode())
         await asyncio.sleep(wait)
-        for subject in subjects:
-            writer.write(f"LMSG {subject} 0\r\n\r\n".encode())
-        writer.write(b"PING\r\n")
-        while more := await asyncio.wait_for(reader.read(65536), 10):
-            said += more
-            if b"PONG" in more:
-                break
+        # In one go, since the hub hangs up on a link that says what it may not
+        writer.write(b"".join(f"LMSG {x} 0\r\n\r\n".encode() for x in subjects) + b"PING\r\n")
+        with contextlib.suppress(ConnectionError):
+            while more := await asyncio.wait_for(reader.read(65536), 10):
+                said += more
+                if b"PONG" in more:
+                    break
         return said
     finally:
         writer.close()
@@ -269,6 +283,61 @@ async def test_a_houses_link_learns_nothing_of_what_the_hub_does_with_the_others
         assert not [x for x in subjects if not x.startswith(own) and x.split(".")[1] != "hewie"], subjects
     finally:
         for r in (lake, north):
+            await r.close()
+
+
+@pytest.mark.parametrize("links", [1, 2])
+async def test_a_copied_key_reaches_nothing_of_its_own_house(homes: Homes, links: int) -> None:
+    """The hub passes what one link in an account says on to the others in it, and the house's real link is one (#717)."""
+    seed, second = link_key.new(), link_key.new()
+    more = {"HEWIE_READINGS_KEY": link_key.public(second)} if links == 2 else {}
+    hub, leaf = homes.hub(HEWIE_LINK_KEY=link_key.public(seed), **more), homes.hewie(seed, second if links == 2 else "")
+    lake = await Relay.from_config(cfg("lake", "hub", hub, **AS_RELAY)).connect()
+    hewie = await Relay.from_config(cfg("hewie", "leaf", leaf, **AS_RELAY)).connect()
+    try:
+        await apply(hewie.js, cfg("hewie", "leaf", leaf))
+        await apply(lake.js, cfg("lake", "hub", hub))
+        await hewie.publish("ha.state.changed", {"n": 0})
+        await reaches(lake, 1)
+        heard: list[str] = []
+
+        async def on(m: Msg) -> None:
+            heard.append(m.subject)
+
+        async def answer(env: Envelope) -> dict[str, str]:
+            heard.append("asked")
+            return {}
+
+        for subject in ("control.>", "ha.>", "_INBOX.x.>"):
+            await hewie.nc.subscribe(subject, cb=on)
+        await hewie.serve("work.copy.read", answer)
+        await hewie.nc.flush()
+        await asyncio.sleep(1)
+        api = "$JS.hewie.API"
+        for subject in (
+            "control.hewie.command.sent",
+            "_INBOX.x.y",
+            "rpc.work.hewie.copy.read",
+            f"{api}.STREAM.PURGE.SITE_HEWIE",
+            f"{api}.STREAM.DELETE.SITE_HEWIE",
+            f"{api}.STREAM.MSG.GET.SITE_HEWIE",
+            "$JS.API.STREAM.PURGE.SITE_HEWIE",
+        ):
+            await rogue(homes.link, seed, subject)
+        assert await count(hewie, "SITE_HEWIE") == 1 and not heard
+
+        # Listening, each on a link of its own, since the hub closes one that asks for too much
+        ears = ("ha.hewie.state.changed", "*.hewie.*.*", "$JS.S.hewie.>", "$JS.hewie.API.STREAM.>", "_R_.>", ">")
+        listening = [asyncio.create_task(rogue(homes.link, seed, listen=(x,), wait=2)) for x in ears]
+        await asyncio.sleep(1)
+        await hewie.publish("ha.state.changed", {"n": 1})
+        for subject, told in zip(ears, await asyncio.gather(*listening), strict=True):
+            assert not re.findall(rb"MSG \S+", told), subject  # a wildcard is taken, and nothing that it may not hear comes on it
+        await reaches(lake, 2)
+        assert heard == ["ha.hewie.state.changed"]  # the house's own
+        assert await count(hewie, "SITE_HEWIE") == 2
+    finally:
+        for r in (lake, hewie):
             await r.close()
 
 
@@ -383,9 +452,10 @@ async def test_an_answer_goes_to_an_inbox_and_nowhere_else(nats_server: Server) 
 def lines(name: str) -> list[str]:
     text = re.sub(r"\s*#.*", "", (DEPLOY / "nats" / name).read_text())
     text = re.sub(r"\s*authorization \{[^}]*\}", "", text)  # hub.conf's one password
-    text = re.sub(r"\n  HEWIE \{.*?\n  \}", "", text, flags=re.S)  # the other house's account, and what HOME shares with it
+    text = re.sub(r"\n  HEWIE(?:_READINGS)? \{.*?\n  \}", "", text, flags=re.S)  # the other house's, and what HOME shares
     text = re.sub(r"\n    (?:ex|im)ports: \[.*?\n    \]", "", text, flags=re.S)
     text = re.sub(r"\s*\{ nkey: .*?\} \}|\s*\{ nkey: .*?\n        \} \}", "", text, flags=re.S)  # each link's user
+    text = re.sub(r"\n    \{[^{}]*HUB_READINGS_SEED[^{}]*\}", "", text)  # the second link
     text = re.sub(r"\n\s*nkey: \S+", "", text)
     return [x.strip() for x in text.splitlines() if x.strip()]
 
@@ -401,7 +471,7 @@ def test_a_house_without_the_new_lines_runs_as_before() -> None:
         text = (DEPLOY / f"docker-compose.{house}.yml").read_text()
         assert f"./nats/${{{var}:-{house}.conf}}:" in text and "nats:${NATS_TAG:-2.12-alpine}" in text
         said = dict(x.split("=", 1) for x in (DEPLOY / f"{house}.env.example").read_text().splitlines() if re.match(r"\w+=", x))
-        assert said[var] == f"{house}.sitekeys.conf" and holds_links(said["NATS_TAG"].partition("-")[0])
+        assert said[var] == f"{house}.twolinks.conf" and holds_links(said["NATS_TAG"].partition("-")[0])
 
 
 def test_a_key_is_made_kept_and_never_shown(tmp_path: Path) -> None:

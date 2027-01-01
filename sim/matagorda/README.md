@@ -75,7 +75,7 @@ The first eight platforms stay as they are, whatever the size.
 - **Boats, helicopters and the weather for them** ([#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)). A made-up crew is wherever
   its work is.
 - **A platform shutdown, and the start after it in order** ([#630](https://github.com/areed145/relay/issues/630)).
-- **A storm that is days away** ([#581](https://github.com/areed145/relay/issues/581)).
+- **A storm that is days away.** Conn shows the next 12 hours ([#581](https://github.com/areed145/relay/issues/581)), and leaving a platform is decided days before.
 - **A buyer who takes less, and valves that send oil or lift gas another way** ([#629](https://github.com/areed145/relay/issues/629)).
 - **Whether a command took effect.** Its policies have `confirm: false` until Helm finds a reading that is part of its target
   ([helm#87](https://github.com/areed145/helm/issues/87)).

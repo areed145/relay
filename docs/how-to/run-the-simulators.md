@@ -33,7 +33,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
         sigint=access.yaml
     ```
 
-    NATS's is the one that `HUB_CONF` names in `hub.env`: `nats=hub.sitekeys.conf` where the houses have [keys of their own](security.md#a-key-for-each-sites-link).
+    NATS's is the one that `HUB_CONF` names in `hub.env`: `nats=hub.twolinks.conf` where the houses have [keys of their own](security.md#a-key-for-each-sites-link).
     Without `NATS_TAG` 2.14.10 or later at the hub, part of the simulators' limits are left to their own machine.
     Before you run it at a hub that is already running, [update Relay there](security.md#a-key-for-each-sites-link): an older one copies nothing over the simulators' link.
     Sigint's is the file that its `SIGINT_ACCESS` names. Without one, leave the name out: `sigint=`. Its `SIGINT_API_KEY` goes on working beside it.
@@ -71,8 +71,9 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
     `ONBOARD_LATTICE_TOKEN` works only once [Lattice asks who reads](#have-lattice-ask-who-reads). Until then, use the token that the hub's Lattice takes for
     writing. `--check` only reads, so it doesn't notice a wrong one.
 
-7. **Start the simulators:** `docker compose -f deploy/sims/compose.yaml up -d`. The oilfield first writes a month of history, over nine million readings, which
-   takes several minutes, and `northfield-sim` is `unhealthy` until then. It starts over if it is stopped before that is done.
+7. **Start the simulators:** `docker compose -f deploy/sims/compose.yaml up -d`. The oilfield first writes a month of history, over eighteen million readings.
+   It waits whenever the historian holds too much of it in memory, so that takes about ten minutes,
+   and `northfield-sim` is `unhealthy` until then. It starts over if it is stopped before that is done.
 
 Something goes wrong at each site about once a week. `docker compose -f deploy/sims/compose.yaml exec harbor-sim cat /var/lib/relay/report.md` has the scores.
 
@@ -85,16 +86,19 @@ other things in it than before, its simulator stops and says that what it kept i
 
 ```bash
 C="docker compose -f deploy/sims/compose.yaml"
+$C up -d historian                                           # with the settings that keep its memory down, if they are new
 $C stop northfield-sim
 $C run --rm --no-deps northfield-sim python /relay/sim/kit/anew.py /relay/sim/northfield --state /var/lib/relay --keep oilfield
 $C up -d northfield-sim
 $C restart northfield-relay                                 # it reads what the control system has when it starts
 ```
 
-It copies the site's readings to a bucket of their own, `northfield-oilfield`, counts both, and takes them out of the live one only when none is missing. The other
-site's stay as they are. Then the simulator writes a new month of history. To go back, stop the simulator, run
-`anew.py` with `--back oilfield --keep gasfield`, check out the older commit, start the simulator, and send the older folder to the hub. The live bucket keeps 120
-days, so readings older than that can't come back to it.
+It copies the site's readings to a bucket of their own, `northfield-oilfield`, compares both day by day, and takes them out of the live one only when none is missing.
+The other site's stay as they are. It works in small pieces, and goes on where it stopped when you run it again. Then the simulator writes a new month of history.
+
+To go back, stop the simulator, run `anew.py` with `--back oilfield --keep gasfield`, check out the older commit, start the simulator, and send the older folder
+to the hub. If the simulator was stopped before its new month was done, there is nothing to keep yet: use `--back oilfield` alone, which also takes away what was
+written of that month. The live bucket keeps 120 days, so readings older than that can't come back to it.
 
 The field became a shale gas field in December 2026 ([#626](https://github.com/areed145/relay/issues/626)), so it needs this once. Add `--shrink`
 to `onboard.py` if it says that more than half of the records would go.

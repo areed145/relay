@@ -72,6 +72,11 @@ Live subscriptions cross the leaf link on interest: a subscriber at the hub sees
 happen, and nothing crosses that nobody is listening for. Leaf nodes can also refuse to export a subject
 (`deny_exports` in its NATS file), to keep it at the site.
 
+After an outage the stored messages can take minutes to cross a slow line. The hub copies each domain on its own, so an alert never waits for the readings before it
+in the site's stream. But NATS sends what is on one link in turn, and lets as much as 32 MB of copies wait there. So the domains that carry readings
+(`topology.readings`) are copied on subjects of their own, and a site can give those [a link of their own](../how-to/security.md#a-second-link-for-readings). What happens
+now, and the alerts that were stored, cross on the first link meanwhile ([decision 31](decisions/0031-a-second-link-for-readings.md)).
+
 ## Retention
 
 Each domain has its own `max_age` and `max_bytes` at the hub (`topology.domains`); the site buffers keep
@@ -110,7 +115,7 @@ Ask the hub: a leaf holds only its site buffer, one stream for all its domains, 
 `tests/test_topology.py` runs a real hub and leaf: both houses publish, the hub's subscriber sees both live, then the
 hub is stopped, the other house publishes five more, the hub comes back, and all seven arrive once each.
 `tests/test_sites.py` stops the leaf instead: the hub calls it quiet, then back, and a triage decision made meanwhile
-reaches it when it returns.
+reaches it when it returns. `tests/test_two_links.py` slows the line between them, lets 40,000 readings catch up, and raises alerts all the while.
 
 ## Moving the hub
 

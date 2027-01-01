@@ -24,7 +24,7 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
   which need a paid provider ([#205](https://github.com/areed145/relay/issues/205)), and status updates to others ([#86](https://github.com/areed145/relay/issues/86)).
 - **8. Watching Ops OS itself.** Built for a piece that stops: a case opens, and Relay pages by itself when Dispatch or NATS is what
   stopped ([decision 15](../explanation/decisions/0015-who-says-a-piece-stopped.md)). If the whole hub stops, only another site
-  can say so: Hewie's Relay can watch the lake, but that is off until someone turns it on ([#647](https://github.com/areed145/relay/issues/647)). A piece that runs but falls
+  can say so: Hewie's Relay can watch the lake, but that isn't on yet ([#647](https://github.com/areed145/relay/issues/647)). A piece that runs but falls
   behind raises nothing yet ([#293](https://github.com/areed145/relay/issues/293)).
 - **10. Systems of record.** ([#39](https://github.com/areed145/relay/issues/39)) Raising SAP notifications and shift logs is planned as a Dispatch step through a
   connector, but no connector exists.
@@ -85,7 +85,7 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 From mapping every capability of Fuzer to a piece ([Replacing Fuzer](fuzer.md)).
 
 - **34. Records and documents from elsewhere have no home.** ([#507](https://github.com/areed145/relay/issues/507), [#508](https://github.com/areed145/relay/issues/508)) Work orders, stock, permits, production volumes and drawings are read by several pieces and
-  owned by none. Dossier has a first version for drawings, procedures and tables ([#587](https://github.com/areed145/relay/issues/587)), at the synthetic sites only. It reads the text on a scan ([#621](https://github.com/areed145/relay/issues/621)) and not the lines of a scanned drawing ([#592](https://github.com/areed145/relay/issues/592)), and Conn doesn't show what it has yet ([#589](https://github.com/areed145/relay/issues/589)).
+  owned by none. Dossier has a first version for drawings, procedures and tables ([#587](https://github.com/areed145/relay/issues/587)), and runs at the lake for the synthetic sites only. It reads the text on a scan ([#621](https://github.com/areed145/relay/issues/621)) and not the lines of a scanned drawing ([#592](https://github.com/areed145/relay/issues/592)), and Conn shows the limits and map layers it has, but not yet what the documents say about a case's things ([#589](https://github.com/areed145/relay/issues/589)).
 - **35. There is no plan of the work ahead.** ([#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521)) Dispatch knows what is open, not what happens on Thursday, with whom, or what a job still
   waits for.
 - **36. Nothing starts by the calendar.** ([#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516)) Rounds, maintenance and overdue inspections raise no work.
@@ -119,5 +119,5 @@ decision 4](https://areed145.github.io/dispatch/explanation/decisions/0004-what-
 Each piece's own gaps, the ones inside its scope, are on its Project pages:
 [Lattice](https://areed145.github.io/lattice/project/gaps/), [Relay](../project/gaps.md),
 [Sigint](https://areed145.github.io/sigint/project/gaps/), [Dispatch](https://areed145.github.io/dispatch/project/gaps/),
-[Helm](https://areed145.github.io/helm/project/gaps/), [Seer](https://areed145.github.io/seer/project/gaps/) and
-[Conn](https://areed145.github.io/conn/project/gaps/).
+[Helm](https://areed145.github.io/helm/project/gaps/), [Seer](https://areed145.github.io/seer/project/gaps/),
+[Dossier](https://areed145.github.io/dossier/project/gaps/) and [Conn](https://areed145.github.io/conn/project/gaps/).

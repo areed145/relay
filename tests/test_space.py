@@ -73,7 +73,8 @@ def test_the_lake_gives_way_readings_only_and_fits_its_store() -> None:
     c = shipped()
     streams = {p.name: p.config.max_bytes for p in plan(c)}
     capped = {n: b for n, b in streams.items() if b and b > 0}
-    assert set(capped) == {"SITE_LAKE", "DLQ_LAKE", "RELAY_HA", "RELAY_Z2M", "RELAY_DLQ"}
+    # an old outlook is no use either: each one has all that is expected
+    assert set(capped) == {"SITE_LAKE", "DLQ_LAKE", "RELAY_HA", "RELAY_Z2M", "RELAY_OUTLOOK", "RELAY_DLQ"}
     # a week of the lake's readings, 1.9 GB in each on 2026-12-22, fits: a limit must not drop what is kept today
     assert min(capped["SITE_LAKE"], capped["RELAY_HA"]) > 1.9 * GB
     # with every limit reached there is history to spare before the warning, which would otherwise never go away

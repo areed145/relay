@@ -1,0 +1,27 @@
+# The kind the nws bridge publishes: what somebody outside Ops OS, such as a weather office, says is coming.
+kinds:
+  - kind: outlook.report.issued
+    description: All that a source expects now, whole. What isn't in the newest report isn't expected any more
+    versions:
+      1:
+        type: object
+        required: [source, count, outlook]
+        properties:
+          source: {type: string, description: "The site's own name for where it comes from, which the message is about"}
+          count: {type: integer, minimum: 0, description: "How many periods are in it"}
+          outlook:
+            type: object
+            required: [periods]
+            properties:
+              periods:
+                type: array
+                items:
+                  type: object
+                  required: [id, what, from, until]
+                  properties:
+                    id: {type: string, description: "The source's own name for it"}
+                    what: {type: string, description: "In a few words, such as Freeze Warning"}
+                    from: {type: string, format: date-time, description: "When it is expected to begin"}
+                    until: {type: string, format: date-time, description: "When it is expected to be over"}
+                    says: {type: string, description: "In a sentence, as the source has it"}
+                    severity: {type: string, description: "As the source has it, such as extreme, severe, moderate, minor or unknown"}

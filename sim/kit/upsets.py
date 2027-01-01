@@ -18,11 +18,18 @@ no two weeks bring the same one until each has had its turn::
           recovered: 3h                            # from when it goes wrong until all is well
           cases: 2                                 # left out: one. For two causes that nothing in Lattice connects
           then: Wait                               # the next thing they decide on that case, where there is only one safe choice
+          together: [count, standby]               # steps of that case that several teams have to be at, at the same time
 
 An upset can find somebody out at a place, by the role whose holder it is. They say so in Conn, check in when they are asked to,
 and the case about the upset has to name them::
 
         out: [{role: fitter, at: W-1, since: 50m, stays: 4h, note: Changing a seal}]
+
+A weather office can say beforehand that one is coming, as a real one would. The upset then follows it, not quite on time::
+
+        foretold: {what: Freeze Warning, ahead: 10h, lasts: "{hours}h", severity: severe, says: Down to {low} °F}
+
+``{hours}`` and the like are from ``how``. ``weather.py`` tells it, and the score checks that people saw it coming in Conn.
 
 ``does: goes_quiet`` is an upset of any site: something happens to whoever is out at the ``thing``, and nobody hears from them.
 No instrument says so. The case is the one about the check-in they miss.
@@ -65,6 +72,7 @@ class Key:
     recovered: float
     cases: int = 1
     then: str | None = None
+    together: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -74,6 +82,15 @@ class Outing:
     since: float  # seconds before it goes wrong
     stays: float
     note: str = ""
+
+
+@dataclass(frozen=True)
+class Foretold:
+    what: str
+    ahead: float  # seconds before it that the office says so
+    lasts: float
+    severity: str = "unknown"
+    says: str = ""
 
 
 @dataclass(frozen=True)
@@ -88,6 +105,7 @@ class Upset:
     at: float
     key: Key
     out: tuple[Outing, ...] = ()
+    foretold: Foretold | None = None
 
     @property
     def deadline(self) -> float:
@@ -128,9 +146,12 @@ class Upsets:
             recovered=seconds(k["recovered"]),
             cases=k.get("cases", 1),
             then=k.get("then"),
+            together=tuple(k.get("together") or ()),
         )
         out = tuple(
             Outing(o["role"], fill(o["at"]), seconds(o["since"]), seconds(o["stays"]), o.get("note", ""))
             for o in raw.get("out") or []
         )
-        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key, out)
+        f = {k: str(v).format(thing=thing, **how) for k, v in (raw.get("foretold") or {}).items()}
+        told = Foretold(**f | {k: seconds(f[k]) for k in ("ahead", "lasts")}) if f else None
+        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key, out, told)

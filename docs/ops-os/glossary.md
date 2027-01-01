@@ -150,9 +150,12 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | control system | What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change. | Relay | `OpcUaBridge`, `HomeAssistantBridge` | `scada.<site>.tag.changed`, `ha.<site>.>` | SCADA (for any of them), PLC, DCS |
 | traffic sensor | Something that follows what moves around a site: an ADS-B receiver, a radar. It is a thing in Lattice; what it sees isn't. | Relay | `AdsbBridge`, `AsterixBridge` | `tracks.<site>.scan.taken` | tracker, surveillance source, feed |
 | scan | One look of a traffic sensor at everything it sees, such as one turn of a radar. | Relay | | `tracks.<site>.scan.taken` | sweep, snapshot, frame |
+| outlook | What a source outside expects in the time ahead, such as a weather office: everything it says now, sent whole, so one it leaves out is called off. | Relay | `NwsBridge` | `outlook.<site>.report.issued` | forecast (Sigint's, of a tag), prediction, alert |
+| period | One thing in an outlook, such as a freeze warning, with when it begins and ends. On a screen, by its own name. | Relay | `outlook.periods` | | event, window |
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
+| gateway | Planned: a site's standard reverse proxy, which gives each piece a name and passes each call to the piece it names ([#737](https://github.com/areed145/relay/issues/737)). It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
 | site bundle | Planned: everything a site runs, as one install at one release, in one of three sizes: `relay`, `alone` or `hub` ([#683](https://github.com/areed145/relay/issues/683)). | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
 | last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
@@ -206,6 +209,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | process | A case's definition: its steps in order, and what they are for. A trigger starts one, and can start another for an alarm that has steps of its own. Configuration, never code. | Dispatch | `Process`, `StepsProcess`, `ProcessConfig` | `data.process` | **workflow**, **playbook**, **runbook**, procedure (for the definition) |
 | process change | The steps a person gave a process on a screen, kept in Dispatch beside the site's setup. As a *draft* it does nothing; turned *on*, the next case follows it. Every case keeps the steps it opened with. | Dispatch | `ProcessChange` | `work.<site>.process.*` | workflow edit, process version, override (that is a rota's) |
 | step | One entry in a process; it becomes a task when the case reaches it. It can ask Helm for a *command* and wait for it, and names the step to go to when that isn't done (`otherwise`). | Dispatch | `Step`, `StepCommand` | `data.step` | stage, phase, activity |
+| branch | One of several parts of a process that are worked at the same time, each by a team in its own order. The next step without one waits for all of them. | Dispatch | `Step.branch` | | lane, track, fork, parallel gateway |
 | queue | Where tasks wait for whoever holds a role. | Dispatch | | | inbox, pool, bucket |
 | trigger | A plug-in that starts or updates cases from events on Relay. | Dispatch | `Trigger`, `RuleTrigger` | | rule (alone), listener, subscription, hook |
 | grouping | Putting a knock-on in its root's open case (`group_by`) instead of opening another. Undone when the root is declined. One that comes just after that case closed can wait first, to see whether it lasts (`settle`). | Dispatch | | `joined: grouped` on `work.<site>.case.repeated` | merge (that is a person's), correlation, deduplication |
@@ -461,6 +465,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
+| `outlook.report.issued` | Relay | A source outside, such as a weather office, said what it expects (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 
 ## Names any piece may use

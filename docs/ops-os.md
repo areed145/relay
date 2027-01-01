@@ -12,7 +12,7 @@ and what it promises with how true each promise is today.
 | Piece | Owns | Loop stage | Owns nothing about | Docs |
 |---|---|---|---|---|
 | **Lattice** (identity) | What things exist, which records are the same thing, and how they connect | Knowledge | What things do over time | [Lattice](https://areed145.github.io/lattice/) |
-| **Relay** (messages) | Getting a message from whoever said it to whoever cares, reliably | Sense | What the message means or what anyone does about it | [Relay](index.md) |
+| **Relay** (messages) | How the pieces, and what they listen to, reach each other: events on NATS, requests over HTTP | Sense | What is said, or what anyone does about it | [Relay](index.md) |
 | **Sigint** (behavior) | What's normal, what changed, why, and what comes next | Understand | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
 | **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
@@ -111,6 +111,9 @@ alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold f
 GeoJSON and shapefiles, and serve what in them isn't a thing, such as roads ([#586](https://github.com/areed145/relay/issues/586)). A background from a map service shows that
 service which area is looked at, so Conn asks one only for the projects its config names, and for none by default.
 
+What is coming in the next hours is on one page of Conn's ([decision 30](explanation/decisions/0030-relay-carries-what-is-expected.md)): what a source outside expects from
+Relay's last values, and the next change of shift, what is shelved or put off, the check-ins and the person's reminders from Dispatch.
+
 Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
 person or an agent, is typed: named parameters, who may, the checks that must pass, its side effects and a log entry
 on its owner. Agents use the same verbs under their own identity and a scope no wider than the person they work for.
@@ -147,8 +150,9 @@ flowchart TB
   LAT -- a target's site, its Home Assistant entity --> HELM
 ```
 
-Services publish and subscribe through Relay and call each other's HTTP and MCP APIs. Conn and agents sit on top and
-use every piece. Only Helm's adapters touch equipment.
+The pieces connect through Relay ([decision 27](explanation/decisions/0027-events-on-nats-requests-over-http.md)). What happened goes on NATS, once, for whoever
+cares. A question, or something asked of one piece, goes straight to that piece over HTTP, or MCP for an agent, and it answers, refuses or isn't heard. One piece asks
+another directly, not through Relay's own program. Conn and agents sit on top and use every piece. Only Helm's adapters touch equipment.
 
 Conn is the front door: it asks every piece's `/healthz` and lists them with a link to each one's console, and `0` in any
 console goes to another ([decision 9](explanation/decisions/0009-one-key-to-another-piece.md)).
@@ -286,7 +290,7 @@ Why it is split this way, and what it can't tell, is in
 
 ## The rules that keep them separate
 
-1. **Contracts, not imports.** Pieces talk over HTTP, MCP and Relay, never by importing each other's code. The only
+1. **Contracts, not imports.** The pieces connect through Relay, with events on NATS and requests over HTTP, never by importing each other's code. The only
    shared code is Relay's client: `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`.
 2. **Lattice ids are the only shared keys.** A message, an alert, a case, a command and a lesson all point at the
    same entity id.
@@ -340,7 +344,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Relay | `relay.<hub>.mode.changed` from the hub, stored there, when a site's operating mode changes | Built ([#48](https://github.com/areed145/relay/issues/48)). |
 | Relay | `relay.<hub>.entity_mode.changed` from the hub, stored there, when the operating mode of one thing changes, such as a well's. Sigint goes by it before the site's | Built ([#344](https://github.com/areed145/relay/issues/344)). |
 | Conn | Nothing. It reads APIs and has no Relay connection. | Built |
-| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; `tracks.<site>.scan.taken` from ADS-B receivers and radars, which Conn's map draws from the last values in `GET /api/state`; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
+| Bridges | `ha.<site>.state.changed` and the like, from Home Assistant, MQTT and webhooks; `scada.<site>.tag.changed` from a control system over OPC UA, read only; `tracks.<site>.scan.taken` from ADS-B receivers and radars, which Conn's map draws from the last values in `GET /api/state`; `outlook.<site>.report.issued` from a weather office, which Conn puts beside the next shift; out to InfluxDB (the home historian) and to people through Conn (web push), ntfy, Teams, email or Home Assistant | Built |
 
 ## Sites
 
@@ -387,6 +391,6 @@ deciding well, the home on Ops OS, three projects, work, and Fuzer retired. See 
 
 The first four gaps, about joining the pieces, are closed: at the lake house, an alert opens a case and pages a person,
 on a phone since December 22, 2026 ([#62](https://github.com/areed145/relay/issues/62)). Helm switches lights there. Seer's part of
-[one alert, end to end](#one-alert-end-to-end) waits for a model. What is left is mostly shared sign-in and version
+[one alert, end to end](#one-alert-end-to-end) waits for the key to its model. What is left is mostly shared sign-in and version
 rules between pieces, and what proven operations centers and decision platforms do that Ops OS doesn't yet.
 See [Gaps](ops-os/gaps.md).
