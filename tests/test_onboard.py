@@ -314,3 +314,14 @@ def test_the_command_reads_the_environment(
         monkeypatch.delenv(f"{p.upper()}_URL", raising=False)
     assert onboard.main([str(folder)]) == 1
     assert "set RELAY_URL, LATTICE_URL" in capsys.readouterr().err
+
+
+def test_only_the_parts_that_are_named_are_sent(folder: Path, kinds: list[Any]) -> None:
+    """As at a site that works alone: its own Sigint and Dispatch, while the rest of the folder is the hub's."""
+    p = Pieces()
+    urls = {"dispatch": URLS["dispatch"], "sigint": URLS["sigint"]}
+    send = Onboarding(Site(folder), urls, say=lambda line: None, transport=httpx.MockTransport(p), only=("dispatch", "sigint"))
+    send.run()
+    assert not kinds and [c[0] for c in p.calls] == ["dispatch", "sigint"]
+    with pytest.raises(OnboardError, match="no part for lathe"):
+        Onboarding(Site(folder), urls, only=("lathe",))

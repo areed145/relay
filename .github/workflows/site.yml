@@ -1,6 +1,7 @@
 name: Site install
 
-# The wizard that installs a site, with real containers: a feeder and a test hub, joined, with the link cut once (#734).
+# The wizard that installs a site, with real containers: a feeder and a test hub, joined, with the link cut once (#734), and a site that
+# works alone, which finds a problem while the hub is gone (#797).
 on:
   pull_request:
     paths:
@@ -9,6 +10,8 @@ on:
       - "deploy/nats/**"
       - "deploy/relay.*.yaml"
       - "examples/kinds/**"
+      - "drill/pad/**"
+      - "tools/onboard.py"
       - "src/relay/**"
       - "Dockerfile"
       - "pyproject.toml"
@@ -33,3 +36,21 @@ jobs:
       - run: pip install pyyaml nkeys
       - run: docker build -q -t relay:trial .
       - run: python deploy/site/trial.py --relay relay:trial
+
+  alone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml nkeys
+      - run: docker build -q -t relay:trial .
+      - name: Build the other pieces, at main
+        run: |
+          for p in sigint dispatch lattice; do
+            git clone -q --depth 1 "https://github.com/areed145/$p.git" "$RUNNER_TEMP/$p"
+            docker build -q -t "$p:trial" "$RUNNER_TEMP/$p"
+          done
+      - run: python deploy/site/trial_alone.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial

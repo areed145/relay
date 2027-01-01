@@ -31,6 +31,12 @@ BUNDLE: dict[str, Any] = {
     "images": {"relay": "relay:x", "nats": "nats:x"},
 }  # fmt: skip
 
+ALONE = BUNDLE | {
+    "size": "alone", "lattice": "http://hub:8095", "historian": "own", "timezone": "America/Chicago",
+    "pager": {"homeassistant": "ha.example:8123"}, "people": {"jo": "mobile_app_jos_phone"},
+    "images": {x: f"{x}:x" for x in ("relay", "nats", "sigint", "dispatch", "influxdb")},
+}  # fmt: skip
+
 
 @pytest.fixture(autouse=True)
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -151,6 +157,7 @@ def test_each_container_gets_only_its_own_secrets_and_only_mqtt_is_open(tmp_path
         ({"store": "lots"}, "store"),
         ({"images": {}}, "release"),
         ({"password": "x"}, "password: isn't a setting"),
+        ({"people": {"jo": "x"}}, "people: is only for a site of size alone"),
     ],
 )
 def test_a_wrong_bundle_says_what_to_change(change: dict[str, Any], says: str) -> None:
@@ -170,7 +177,7 @@ def test_secrets_are_made_once_and_only_for_their_owner(home: Path) -> None:
 
 
 def test_a_size_that_isnt_built_yet_changes_nothing(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("builtins.input", lambda _: "2")
+    monkeypatch.setattr("builtins.input", lambda _: "3")
     with pytest.raises(links.Failed, match="Nothing was changed"):
         ops_os.setup(tmp_path / "shed")
     assert not home.exists() and not (tmp_path / "shed").exists()
@@ -223,3 +230,73 @@ def test_going_back_says_which_file_is_not_back(tmp_path: Path, monkeypatch: pyt
     monkeypatch.setattr(ops_os, "put", put)
     said = ops_os.go_back([], files, {}, [])
     assert "nats.conf could NOT be put back (no space left)" in said and (tmp_path / "relay.yaml").read_text() == "relay"
+
+
+def test_a_site_that_works_alone_keeps_its_readings_and_pages_its_own_people(tmp_path: Path) -> None:
+    assert ops_os.faults(ALONE) == []
+    said = ops_os.relay_config(ALONE, tmp_path)
+    Config.model_validate(said)
+    assert {"sigint", "work"} <= set(said["topology"]["domains"])
+    bridges = {b["name"]: b for b in said["bridges"]}
+    assert [r["match"] for r in bridges["historian"]["routes"]] == ["ha.*.state.changed", "scada.*.tag.changed"]
+    assert bridges["pager"]["routes"] == [{"match": "work.well-pad.page.*", "page": True}]
+    assert bridges["pager"]["people"] == {"jo": {"homeassistant": "mobile_app_jos_phone"}}
+    conf = ops_os.dispatch_config(ALONE)
+    assert conf["hub"]["site"] == "lake" and conf["nats"]["user"] == "well-pad"
+    theirs = ALONE | {"historian": {"url": "http://db:8086", "org": "field", "bucket": "raw"}}
+    assert "INFLUX_TOKEN" in ops_os.needed(theirs) and "INFLUX_TOKEN" in ops_os.made(ALONE)
+    services = ops_os.compose(theirs, ALONE["images"], tmp_path)["services"]
+    assert "influxdb" not in services and "influx+http://db:8086?org=field&bucket=raw" in services["sigint"]["command"]
+
+
+def test_what_it_adds_gets_only_its_own_secrets(tmp_path: Path) -> None:
+    services = ops_os.compose(ALONE, ALONE["images"], tmp_path)["services"]
+    got = {k: {x for x in v["environment"] if x in ops_os.SECRETS} for k, v in services.items()}
+    assert got["nats"] == ops_os.OF_NATS
+    assert got["relay"] == {"RELAY_NATS_PASSWORD", "RELAY_TOKEN", "LATTICE_TOKEN", "HA_TOKEN", "INFLUX_TOKEN", "NTFY_TOKEN"}
+    assert got["dispatch"] == {"DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "LATTICE_TOKEN"}
+    assert got["sigint"] == {"SIGINT_API_KEY", "LATTICE_TOKEN"} and got["influxdb"] == set()
+    assert {p for s in services.values() for p in s.get("ports", []) if not p.startswith("127.")} == {"1883:1883", "8100:8100"}
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"lattice": None}, "lattice"),
+        ({"reads": {"weather": {"county": "TXC057"}}}, "nothing to watch"),
+        ({"historian": {"url": "http://db:8086"}}, "historian"),
+        ({"historian": {"url": "http://db:8086", "org": "a&b", "bucket": "raw"}}, "historian"),
+        ({"pager": {"pigeon": "coop"}}, "pager"),
+        ({"pager": {"homeassistant": "other:8123"}}, "there is one token"),
+        ({"people": {}}, "people"),
+        ({"people": {"Jo": "mobile_app_x"}}, "people.Jo: has to be a name"),
+        ({"people": {"jo": "notify.jo"}}, "people.jo: has to be the phone"),
+        ({"timezone": "Chicago"}, "timezone"),
+        ({"images": {"relay": "x", "nats": "x"}}, "release"),
+    ],
+)
+def test_what_a_site_that_works_alone_has_to_say(change: dict[str, Any], says: str) -> None:
+    said = {k: v for k, v in (ALONE | change).items() if v is not None}
+    assert any(says in x for x in ops_os.faults(said))
+
+
+def test_the_hub_leaves_the_pages_of_a_site_that_works_alone_to_it() -> None:
+    new = links.add_to_relay(HUB_RELAY, "shed", ["ha"], alone=True)
+    assert "work.*.page" not in new and '{match: "work.lake.page.*", page: true}' in new
+    assert links.add_to_relay(new, "shed", ["ha"], alone=True) == new
+    with pytest.raises(links.Failed, match="paged twice"):
+        links.add_to_relay(HUB_RELAY.replace('"work.*.page.*"', '"work.>"'), "shed", ["ha"], alone=True)
+
+
+def test_an_older_release_says_what_it_lacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    pieces = {x: {"image": x} for x in ("relay", "sigint", "dispatch")}
+    monkeypatch.setattr(ops_os, "fetch", lambda _: {"release": "2027.01.05", "nats": {"image": "nats"}, "pieces": pieces})
+    with pytest.raises(links.Failed, match="no image of influxdb"):
+        ops_os.find_images({k: v for k, v in ALONE.items() if k != "images"} | {"release": "2027.01.05"})
+
+
+@pytest.mark.parametrize("file", ["leaf.sitekeys.conf", "leaf.twolinks.conf"])
+def test_a_sites_dispatch_may_answer_the_hub(file: str) -> None:
+    """A request that came over a link with a key of its own is answered on _R_, and NATS refused the answer (#797)."""
+    user = re.search(r"user: hewie.*?publish: (.*?)\n", (ROOT / "deploy/nats" / file).read_text(), re.S)
+    assert user and '"_R_.>"' in user[1]

@@ -212,11 +212,14 @@ class Onboarding:
         say: Callable[[str], None] = print,
         transport: httpx.BaseTransport | None = None,
         shrink: bool = False,
+        only: tuple[str, ...] = (),
     ) -> None:
+        if wrong := [p for p in only if p not in PIECES or not site.has(p)]:
+            raise OnboardError(f"{site.dir / 'site.yaml'} has no part for {', '.join(wrong)}")
         self.shrink = shrink  # let the register drop more than half of what Lattice has from it
         self.site, self.say, self.tokens = site, say, tokens or {}
-        self.left_out = [p for p in OPTIONAL if site.has(p) and not urls.get(p)]
-        self.pieces = [p for p in PIECES if site.has(p) and p not in self.left_out]
+        self.left_out = [p for p in OPTIONAL if site.has(p) and not urls.get(p) and not only]
+        self.pieces = [p for p in PIECES if site.has(p) and p not in self.left_out and (not only or p in only)]
         if missing := [f"{p.upper()}_URL" for p in self.pieces if not urls.get(p)]:
             raise OnboardError(f"set {', '.join(missing)}: {site.dir / 'site.yaml'} has a part for each")
         self.urls = {p: [u.strip().rstrip("/") for u in urls[p].split(",") if u.strip()] for p in self.pieces}
@@ -224,13 +227,14 @@ class Onboarding:
         self.done = Done()
 
     @classmethod
-    def from_env(cls, site: Site, shrink: bool = False) -> Onboarding:
+    def from_env(cls, site: Site, shrink: bool = False, only: tuple[str, ...] = ()) -> Onboarding:
         env = os.environ
         return cls(
             site,
             {p: env.get(f"{p.upper()}_URL", "") for p in PIECES},
             {p: t for p in PIECES if (t := env.get(f"ONBOARD_{p.upper()}_TOKEN"))},
             shrink=shrink,
+            only=only,
         )
 
     # -- calls ------------------------------------------------------------------------------------------------------
@@ -280,16 +284,16 @@ class Onboarding:
         Badge, Dispatch, Helm, Sigint and Dossier check their part themselves. Relay, Lattice and Seer have no such check,
         so this reads from each with its token, and looks for what is known to be refused."""
         site, warned = self.site, []
-        reg = site.register() if site.has("lattice") else None
-        lessons = site.lessons() if site.has("seer") else []
+        reg = site.register() if "lattice" in self.pieces else None
+        lessons = site.lessons() if "seer" in self.pieces else []
         for piece in self.pieces:
             for url in self.urls[piece]:
                 self._call(piece, "GET", HEALTH.get(piece, "/healthz"), url)
-        for url in self.urls["relay"]:
+        for url in self.urls.get("relay", []):
             self._call("relay", "GET", "/api/kinds", url)
-        if site.has("lattice"):
+        if "lattice" in self.pieces:
             self._check_lattice(reg, lessons)
-        if site.has("seer"):
+        if "seer" in self.pieces:
             self._lessons()
         for piece in ("badge", "dispatch", "helm", "sigint", "dossier"):
             if piece in self.pieces:
@@ -299,14 +303,15 @@ class Onboarding:
     def run(self) -> Done:
         """Check, then send each piece its part in order. ``OnboardError`` says what stopped it."""
         self.check()
-        self._relay()
-        if self.site.has("lattice"):
+        if "relay" in self.pieces:
+            self._relay()
+        if "lattice" in self.pieces:
             self._lattice()
         for piece in ("badge", "dispatch", "helm"):
             self._holds(piece)
-        if self.site.has("sigint"):
+        if "sigint" in self.pieces:
             self._sigint()
-        if self.site.has("seer"):
+        if "seer" in self.pieces:
             self._seer()
         self._holds("dossier")
         for piece in self.left_out:
@@ -434,10 +439,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("folder", type=Path, help="the site's folder, with its site.yaml")
     p.add_argument("--check", action="store_true", help="only look for what would stop it; change nothing")
     p.add_argument("--shrink", action="store_true", help="let the register drop more than half of its records in Lattice")
+    p.add_argument("--only", default="", help="send these parts and leave the others, such as dispatch,sigint for a site's own")
     a = p.parse_args(argv)
     onboarding, failed, warnings = None, False, []
     try:
-        onboarding = Onboarding.from_env(Site(a.folder), shrink=a.shrink)
+        onboarding = Onboarding.from_env(Site(a.folder), a.shrink, tuple(x for x in a.only.split(",") if x))
         if a.check:
             warnings = onboarding.check()
             print(f"{onboarding.site.site}: nothing found that would stop it. Nothing was changed.")
