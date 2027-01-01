@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Only Ocant comes over from Fuzer (#507): the plan covers its 50 kinds of work, and says where each of Fuzer's workflow features and scheduled jobs goes. Decisions 34 and 35:
+  Dispatch holds the plan of the work ahead, and Seer the skills. *Plan*, *booking*, *work window*, *resource* and *skill* are in the glossary.
 - Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
 - *Widget* in the glossary (#757): a page of another service that Conn shows in a frame, apart from a panel, which asks a piece of Ops OS.
 - What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted.

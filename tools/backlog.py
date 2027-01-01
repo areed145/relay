@@ -97,8 +97,8 @@ PHASES = [
     ),
     Phase(
         "Phase 4: Ops OS replaces Fuzer",
-        "Every kind of work Fuzer closes on its three made-up facilities closes on Ops OS, every row of the Replacing Fuzer "
-        "page is done or dropped by a decision, and Fuzer's repository is archived",
+        "Every kind of work Fuzer closes at Ocant, its made-up offshore field, closes on Ops OS, every row of the Replacing "
+        "Fuzer page but 3D and contracts is done or dropped by a decision, and Fuzer's repository is archived",
     ),
 ]
 

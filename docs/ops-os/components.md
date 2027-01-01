@@ -84,7 +84,8 @@ the new work lands here, because most of an operations center's work is deciding
 | Intent on playbooks and cases; critical information requirements; a battle rhythm of briefs | Mission command | 2 | [#91](https://github.com/areed145/relay/issues/91), [#92](https://github.com/areed145/relay/issues/92), [#93](https://github.com/areed145/relay/issues/93) |
 | After-action reviews | Learn on purpose | 3 | [#59](https://github.com/areed145/relay/issues/59) |
 | BPMN; Fuzer's processes; systems of record | Work at scale | 5, 6 | [#16](https://github.com/areed145/relay/issues/16), [#18](https://github.com/areed145/relay/issues/18), [#39](https://github.com/areed145/relay/issues/39) |
-| A plan on the cases, with crews, resources and what each job waits for | [Replacing Fuzer](fuzer.md) | 6 | [#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521) |
+| A plan on the cases, with crews, resources and what each job waits for | [decision 34](../explanation/decisions/0034-dispatch-holds-the-plan.md) | 6 | [#519](https://github.com/areed145/relay/issues/519), [#520](https://github.com/areed145/relay/issues/520), [#521](https://github.com/areed145/relay/issues/521) |
+| How each process is doing, and where its work waits | [Replacing Fuzer](fuzer.md#fuzers-workflows-and-jobs) | 6 | [#772](https://github.com/areed145/relay/issues/772) |
 | Rounds and routines; work from a date or a record; close-out with a cause; approved changes to other systems | [Replacing Fuzer](fuzer.md) | 6 | [#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516), [#527](https://github.com/areed145/relay/issues/527), [#511](https://github.com/areed145/relay/issues/511) |
 
 ## Helm: act on equipment
@@ -122,7 +123,7 @@ never decides and never approves.
 | Track acceptance per decision type, so autonomy is earned | Aera and Anduril: autonomy per decision | 3 | [#74](https://github.com/areed145/relay/issues/74) |
 | Methods: tested calculations that a model may pick and never does itself; production, reliability and integrity through a pack | [decision 25](../explanation/decisions/0025-seer-holds-the-methods.md) | 6 | [#514](https://github.com/areed145/relay/issues/514), [#517](https://github.com/areed145/relay/issues/517), [#518](https://github.com/areed145/relay/issues/518), [#601](https://github.com/areed145/relay/issues/601) |
 | What is known about a thing, drafted by Seer and accepted by a person: built for each thing, a page for a kind of thing is left | A lesson is one event; this is what they add up to | 6 | [#599](https://github.com/areed145/relay/issues/599) |
-| Skills with scores; options side by side (built for the decision on a case, a changed plan is left) | [Replacing Fuzer](fuzer.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
+| Skills with scores; options side by side (built for the decision on a case, a changed plan is left) | [decision 35](../explanation/decisions/0035-seer-holds-the-skills.md) | 6 | [#533](https://github.com/areed145/relay/issues/533), [#525](https://github.com/areed145/relay/issues/525) |
 
 ## Dossier: what documents say
 
