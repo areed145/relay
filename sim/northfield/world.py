@@ -21,7 +21,7 @@ import csv
 import json
 import sys
 import zlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from functools import cache
 from math import sqrt
@@ -30,6 +30,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
+from cameras import Box, Pass, Scene, truck, words  # noqa: E402
 from world import STEP, Reading, Refused, World, toward  # noqa: E402
 
 
@@ -45,13 +46,26 @@ def _of(kind: str) -> list[str]:
     return [n for n, e in REGISTER.items() if e["kind"] == kind]
 
 
-WELLS, PADS, UNITS, STATIONS, TOWERS = map(_of, ("well", "pad", "compressor", "station", "tower"))
+WELLS, PADS, UNITS = map(_of, ("well", "pad", "compressor"))
+STATIONS, TOWERS, GATES = map(_of, ("station", "tower", "gate"))
 [PUMP], [TANK], [WEATHER], [FIELD], [SALES] = map(_of, ("pump", "tank", "weather", "production", "meter"))
 DETECTOR, DRIER, FLARE, SEPARATOR = (
     {REGISTER[d]["parent"]: d for d in _of(kind)} for kind in ("detector", "dehydrator", "flare", "separator")
 )  # each station's, and each pad's own test separator
 LINE_OF = {REGISTER[w]["parent"]: REGISTER[w]["flows_to"] for w in WELLS}  # each pad's gathering line
 STATION_OF = {pad: REGISTER[line]["flows_to"] for pad, line in LINE_OF.items()}
+
+VISIT, LAST = 3 * 60, 86400  # seconds that a truck is in a gate's picture, and that the count beside the gate goes back
+GRAVEL, STEEL, LIT, RED = (96, 88, 74), (128, 134, 142), (70, 190, 90), (205, 60, 50)
+FROSTY, FLAME = (225, 240, 250), (245, 150, 40)
+
+
+def _gate_of(thing: str) -> str | None:
+    """The lease gate on the way to a thing, or to a whole route."""
+    e = REGISTER[thing]
+    if e["kind"] == "route":
+        return next((g for g in GATES if REGISTER[g]["on_route"] == thing), None)
+    return e["behind"] or (_gate_of(e["parent"]) if e["parent"] else None)
 
 
 DETAILS: dict[str, dict[str, Any]] = {}
@@ -372,6 +386,68 @@ class Northfield(World):
             self.at += STEP
             self.step()
             yield self.at, self._polled() | self._wired() | self._slowly()
+
+    # what the cameras see -------------------------------------------------------------------------------------------------
+    def scenes(self, at: float, passed: Sequence[Pass] = ()) -> dict[str, Scene]:
+        """Each pad from its corner, each lease gate from the road, and each station's flare. Nothing in them moves by itself, so
+        a picture is another one only when something has changed."""
+        hour = (at / 3600 - 6) % 24  # as it is there in winter
+        sky = (118, 146, 170) if 8 <= hour < 17 else (74, 70, 92) if 7 <= hour < 18 else (20, 22, 32)
+        now = [p for p in passed if p[0] <= at]
+        inside: dict[str, int] = {}
+        for _, place, came in now:
+            inside[place] = inside.get(place, 0) + (1 if came else -1)
+        there = {place for place, n in inside.items() if n > 0}
+        out = {f"{p}-CAM": Scene(sky, self._pad_seen(p, there)) for p in PADS}
+        out |= {f"{s}-CAM": Scene(sky, self._flare_seen(s, s in there or bool(there & set(UNITS_OF[s])))) for s in STATIONS}
+        return out | {f"{g}-CAM": Scene(sky, self._gate_seen(g, at, now)) for g in GATES}
+
+    def _pad_seen(self, pad: str, there: set[str]) -> tuple[Box, ...]:
+        """Its eight wells, each with a lamp on its valve: green while that is open and red while shut. Without power the lamps
+        are out, and so is the cabinet's. A frozen well is white, and one that is worked on has a rig over it."""
+        s, wells = self.state, [w for w in WELLS if REGISTER[w]["parent"] == pad]
+        dark = bool(s["dark"][pad])
+        boxes = [Box(GRAVEL, 0, 70, 320, 110), Box(STEEL, 272, 44, 34, 40), Box((0, 0, 0) if dark else LIT, 284, 50, 10, 8)]
+        for i, name in enumerate(wells):
+            x, y, w = 24 + 62 * (i % 4), 62 + 52 * (i // 4), s["wells"][name]
+            if self._worked_on(name):
+                boxes += [Box((220, 180, 60), x - 4, y - 42, 4, 74), Box((220, 180, 60), x + 20, y - 42, 4, 74)]
+                boxes.append(Box((220, 180, 60), x - 4, y - 42, 28, 5))
+            tree = FROSTY if w["frozen"] else STEEL
+            boxes += [Box(tree, x + 6, y, 8, 32), Box(tree, x - 2, y + 10, 24, 5), Box(tree, x, y + 28, 20, 6)]
+            open_ = w["open"] and not s["water"]["shut_in"] and not self._worked_on(name)
+            boxes.append(Box((0, 0, 0) if dark else LIT if open_ else RED, x + 5, y - 8, 10, 8))
+        return (*boxes, *(truck(262, 126) if there & {pad, *wells} else ()))
+
+    def _flare_seen(self, station: str, visited: bool) -> tuple[Box, ...]:
+        """The flare, with its pilot or all of the station's gas, and the compressor building: smoke over each unit that runs, and
+        a red light while there is enough gas in it to stop the station. Gas itself can't be seen."""
+        s, units = self.state, UNITS_OF[station]
+        boxes = [Box(GRAVEL, 0, 140, 320, 40), Box((150, 140, 120), 16, 92, 150, 52), Box((90, 84, 72), 16, 86, 150, 6)]
+        for i, u in enumerate(units):
+            boxes.append(Box(STEEL, 34 + 46 * i, 66, 8, 20))
+            if s["units"][u]["on"]:
+                boxes += [Box((170, 170, 175), 32 + 46 * i, 48, 14, 16), Box((150, 150, 156), 38 + 46 * i, 30, 18, 16)]
+        if s["gas"][station]["at"] >= TRIPS_AT:
+            boxes.append(Box(RED, 144, 74, 14, 12))
+        boxes += [Box(STEEL, 262, 72, 6, 72), Box(FLAME, 263, 67, 4, 5)]
+        if s["driers"][station]["refused"]:
+            boxes += [Box(FLAME, 251, 40, 28, 32), Box(FLAME, 257, 24, 18, 16), Box((255, 225, 120), 259, 50, 12, 22)]
+        return (*boxes, *(truck(186, 126) if visited else ()))
+
+    def _gate_seen(self, gate: str, at: float, passed: list[Pass]) -> tuple[Box, ...]:
+        """The gate, open while a truck goes through, and how many came and left in a day, as the camera counts them."""
+        here = [(when, came) for when, place, came in passed if _gate_of(place) == gate]
+        through = [came for when, came in here if at - when < VISIT]
+        day = [came for when, came in here if at - when < LAST]
+        boxes = [Box(GRAVEL, 0, 100, 320, 80), Box((110, 116, 84), 0, 92, 320, 8)]
+        boxes += [Box(STEEL, 70, 62, 8, 72), Box(STEEL, 242, 62, 8, 72)]
+        if through:
+            boxes += [Box(STEEL, 78, 50, 6, 74), *truck(130, 104, facing_in=through[-1])]
+        else:
+            boxes += [Box(STEEL, 78, y, 164, 5) for y in (72, 90, 108, 124)]
+        said = f"LAST 24 H  IN {day.count(True)} OUT {day.count(False)}"
+        return (*boxes, Box((0, 0, 0), 0, 20, 8 + 8 * len(said), 16), *words(said, 4, 23))
 
     def well(self) -> bool:
         s, water = self.state, self.state["water"]

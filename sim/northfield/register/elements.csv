@@ -1,82 +1,93 @@
-element,kind,parent,flows_to,compressed_by,dried_by,lift_gas_from,powered_by,emptied_by,water_to,tripped_by,exposed_to,radio_by,on_route,description
-NORTH,route,,,,,,,,,,,,,The north pumper's round
-SOUTH,route,,,,,,,,,,,,,The south pumper's round
-WX,weather,,,,,,,,,,,,,The field's weather station
-GAS,production,,,,,,,,,,,,,"What the whole field sells, against the plan for the day"
-SALES,meter,,,,,,,,,,,,,Where the buyer's pipeline takes the gas
-SWD-P,pump,,,,,,,,,,,,,"Disposal pump, which puts the field's water down the disposal wells"
-SWD,tank,,,,,,,SWD-P,,,,,,Water tank ahead of the disposal pump
-TL-N,line,,SALES,,,,,,,,,,,Trunk line from NCS to the sales meter
-TWR-N,tower,,,,,,,,,,,,NORTH,Radio tower for north pads
-NCS,station,,TL-N,NCS-A;NCS-B;NCS-C,NCS-DH,,,,,,,,,Compressor station for north pads
-NCS-V,separator,NCS,,,,,,,,,,,,"Inlet separator, which takes the liquid out before the compressors"
-NCS-DH,dehydrator,NCS,,,,,,,,,,,,"Dries the gas for the buyer, with glycol that its reboiler keeps hot"
-NCS-FL,flare,NCS,,,,,,,,,,,,Burns the gas that can't be sold
-NCS-GD,detector,NCS,,,,,,,,,,,,Gas detector in the compressor building
-NCS-A,compressor,NCS,,,,,,,,NCS-GD,,,,"Gas compressor A, which feeds the trunk line and the lift gas header"
-NCS-B,compressor,NCS,,,,,,,,NCS-GD,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
-NCS-C,compressor,NCS,,,,,,,,NCS-GD,,,,"Gas compressor C, which feeds the trunk line and the lift gas header"
-GL-1,line,,NCS,,,,,,,,,,,Gathering line from pad 1 to NCS
-PAD-1,pad,,,,,,,,,,,TWR-N,NORTH,"Well pad 1, on a power line of its own"
-PAD-1-TS,separator,PAD-1,,,,,,,,,,,,"Test separator, which measures one well a day"
-W-101,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-W-102,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-W-103,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-W-104,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,WX,,NORTH,Gas well on gas lift
-W-105,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-W-106,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,WX,,NORTH,Gas well on gas lift
-W-107,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-W-108,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,Gas well on gas lift
-GL-2,line,,NCS,,,,,,,,,,,Gathering line from pad 2 to NCS
-PAD-2,pad,,,,,,,,,,,TWR-N,NORTH,"Well pad 2, on a power line of its own"
-PAD-2-TS,separator,PAD-2,,,,,,,,,,,,"Test separator, which measures one well a day"
-W-201,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-202,well,PAD-2,GL-2,,,,PAD-2,,SWD,,WX,,NORTH,Gas well on plunger lift
-W-203,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-204,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-205,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-206,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-207,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-W-208,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,Gas well on plunger lift
-GL-3,line,,NCS,,,,,,,,,,,Gathering line from pad 3 to NCS
-PAD-3,pad,,,,,,,,,,,TWR-N,NORTH,"Well pad 3, on a power line of its own"
-PAD-3-TS,separator,PAD-3,,,,,,,,,,,,"Test separator, which measures one well a day"
-W-301,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-W-302,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-W-303,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-W-304,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-W-305,well,PAD-3,GL-3,,,,PAD-3,,SWD,,WX,,NORTH,Gas well that flows by itself
-W-306,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-W-307,well,PAD-3,GL-3,,,,PAD-3,,SWD,,WX,,NORTH,Gas well that flows by itself
-W-308,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,Gas well that flows by itself
-TL-S,line,,SALES,,,,,,,,,,,Trunk line from SCS to the sales meter
-TWR-S,tower,,,,,,,,,,,,SOUTH,Radio tower for south pads
-SCS,station,,TL-S,SCS-A;SCS-B,SCS-DH,,,,,,,,,Compressor station for south pads
-SCS-V,separator,SCS,,,,,,,,,,,,"Inlet separator, which takes the liquid out before the compressors"
-SCS-DH,dehydrator,SCS,,,,,,,,,,,,"Dries the gas for the buyer, with glycol that its reboiler keeps hot"
-SCS-FL,flare,SCS,,,,,,,,,,,,Burns the gas that can't be sold
-SCS-GD,detector,SCS,,,,,,,,,,,,Gas detector in the compressor building
-SCS-A,compressor,SCS,,,,,,,,SCS-GD,,,,"Gas compressor A, which feeds the trunk line and the lift gas header"
-SCS-B,compressor,SCS,,,,,,,,SCS-GD,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
-GL-4,line,,SCS,,,,,,,,,,,Gathering line from pad 4 to SCS
-PAD-4,pad,,,,,,,,,,,TWR-S,SOUTH,"Well pad 4, on a power line of its own"
-PAD-4-TS,separator,PAD-4,,,,,,,,,,,,"Test separator, which measures one well a day"
-W-401,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas well on gas lift
-W-402,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,Gas well on gas lift
-W-403,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas well on gas lift
-W-404,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,Gas well on gas lift
-W-405,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,Gas well on gas lift
-W-406,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,Gas well on gas lift
-W-407,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,Gas well on gas lift
-W-408,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,Gas well on gas lift
-GL-5,line,,SCS,,,,,,,,,,,Gathering line from pad 5 to SCS
-PAD-5,pad,,,,,,,,,,,TWR-S,SOUTH,"Well pad 5, on a power line of its own"
-PAD-5-TS,separator,PAD-5,,,,,,,,,,,,"Test separator, which measures one well a day"
-W-501,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
-W-502,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
-W-503,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
-W-504,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,WX,,SOUTH,Gas well on gas lift
-W-505,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
-W-506,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,WX,,SOUTH,Gas well on gas lift
-W-507,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
-W-508,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,Gas well on gas lift
+element,kind,parent,flows_to,compressed_by,dried_by,lift_gas_from,powered_by,emptied_by,water_to,tripped_by,exposed_to,radio_by,on_route,behind,sees,description
+NORTH,route,,,,,,,,,,,,,,,The north pumper's round
+SOUTH,route,,,,,,,,,,,,,,,The south pumper's round
+WX,weather,,,,,,,,,,,,,,,The field's weather station
+GAS,production,,,,,,,,,,,,,,,"What the whole field sells, against the plan for the day"
+SALES,meter,,,,,,,,,,,,,,,Where the buyer's pipeline takes the gas
+SWD-P,pump,,,,,,,,,,,,,LG-S,,"Disposal pump, which puts the field's water down the disposal wells"
+SWD,tank,,,,,,,SWD-P,,,,,,LG-S,,Water tank ahead of the disposal pump
+TL-N,line,,SALES,,,,,,,,,,,,,Trunk line from NCS to the sales meter
+LG-N,gate,,,,,,,,,,,,NORTH,,,Gate of the lease with the north pads
+LG-N-CAM,camera,,,,,,,,,,,,,,LG-N,Camera at the lease gate
+TWR-N,tower,,,,,,,,,,,,NORTH,LG-N,,Radio tower for north pads
+NCS,station,,TL-N,NCS-A;NCS-B;NCS-C,NCS-DH,,,,,,,,,LG-N,,Compressor station for north pads
+NCS-CAM,camera,,,,,,,,,,,,,,NCS-FL;NCS,"Camera on the flare, with the compressor building"
+NCS-V,separator,NCS,,,,,,,,,,,,,,"Inlet separator, which takes the liquid out before the compressors"
+NCS-DH,dehydrator,NCS,,,,,,,,,,,,,,"Dries the gas for the buyer, with glycol that its reboiler keeps hot"
+NCS-FL,flare,NCS,,,,,,,,,,,,,,Burns the gas that can't be sold
+NCS-GD,detector,NCS,,,,,,,,,,,,,,Gas detector in the compressor building
+NCS-A,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor A, which feeds the trunk line and the lift gas header"
+NCS-B,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
+NCS-C,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor C, which feeds the trunk line and the lift gas header"
+GL-1,line,,NCS,,,,,,,,,,,,,Gathering line from pad 1 to NCS
+PAD-1,pad,,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 1, on a power line of its own"
+PAD-1-CAM,camera,,,,,,,,,,,,,,PAD-1,Camera over well pad 1
+PAD-1-TS,separator,PAD-1,,,,,,,,,,,,,,"Test separator, which measures one well a day"
+W-101,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+W-102,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+W-103,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+W-104,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,WX,,NORTH,,,Gas well on gas lift
+W-105,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+W-106,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,WX,,NORTH,,,Gas well on gas lift
+W-107,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+W-108,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
+GL-2,line,,NCS,,,,,,,,,,,,,Gathering line from pad 2 to NCS
+PAD-2,pad,,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 2, on a power line of its own"
+PAD-2-CAM,camera,,,,,,,,,,,,,,PAD-2,Camera over well pad 2
+PAD-2-TS,separator,PAD-2,,,,,,,,,,,,,,"Test separator, which measures one well a day"
+W-201,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-202,well,PAD-2,GL-2,,,,PAD-2,,SWD,,WX,,NORTH,,,Gas well on plunger lift
+W-203,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-204,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-205,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-206,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-207,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+W-208,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
+GL-3,line,,NCS,,,,,,,,,,,,,Gathering line from pad 3 to NCS
+PAD-3,pad,,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 3, on a power line of its own"
+PAD-3-CAM,camera,,,,,,,,,,,,,,PAD-3,Camera over well pad 3
+PAD-3-TS,separator,PAD-3,,,,,,,,,,,,,,"Test separator, which measures one well a day"
+W-301,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+W-302,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+W-303,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+W-304,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+W-305,well,PAD-3,GL-3,,,,PAD-3,,SWD,,WX,,NORTH,,,Gas well that flows by itself
+W-306,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+W-307,well,PAD-3,GL-3,,,,PAD-3,,SWD,,WX,,NORTH,,,Gas well that flows by itself
+W-308,well,PAD-3,GL-3,,,,PAD-3,,SWD,,,,NORTH,,,Gas well that flows by itself
+TL-S,line,,SALES,,,,,,,,,,,,,Trunk line from SCS to the sales meter
+LG-S,gate,,,,,,,,,,,,SOUTH,,,Gate of the lease with the south pads
+LG-S-CAM,camera,,,,,,,,,,,,,,LG-S,Camera at the lease gate
+TWR-S,tower,,,,,,,,,,,,SOUTH,LG-S,,Radio tower for south pads
+SCS,station,,TL-S,SCS-A;SCS-B,SCS-DH,,,,,,,,,LG-S,,Compressor station for south pads
+SCS-CAM,camera,,,,,,,,,,,,,,SCS-FL;SCS,"Camera on the flare, with the compressor building"
+SCS-V,separator,SCS,,,,,,,,,,,,,,"Inlet separator, which takes the liquid out before the compressors"
+SCS-DH,dehydrator,SCS,,,,,,,,,,,,,,"Dries the gas for the buyer, with glycol that its reboiler keeps hot"
+SCS-FL,flare,SCS,,,,,,,,,,,,,,Burns the gas that can't be sold
+SCS-GD,detector,SCS,,,,,,,,,,,,,,Gas detector in the compressor building
+SCS-A,compressor,SCS,,,,,,,,SCS-GD,,,,,,"Gas compressor A, which feeds the trunk line and the lift gas header"
+SCS-B,compressor,SCS,,,,,,,,SCS-GD,,,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
+GL-4,line,,SCS,,,,,,,,,,,,,Gathering line from pad 4 to SCS
+PAD-4,pad,,,,,,,,,,,TWR-S,SOUTH,LG-S,,"Well pad 4, on a power line of its own"
+PAD-4-CAM,camera,,,,,,,,,,,,,,PAD-4,Camera over well pad 4
+PAD-4-TS,separator,PAD-4,,,,,,,,,,,,,,"Test separator, which measures one well a day"
+W-401,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,,,Gas well on gas lift
+W-402,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-403,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,,,Gas well on gas lift
+W-404,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-405,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-406,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-407,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-408,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,,,Gas well on gas lift
+GL-5,line,,SCS,,,,,,,,,,,,,Gathering line from pad 5 to SCS
+PAD-5,pad,,,,,,,,,,,TWR-S,SOUTH,LG-S,,"Well pad 5, on a power line of its own"
+PAD-5-CAM,camera,,,,,,,,,,,,,,PAD-5,Camera over well pad 5
+PAD-5-TS,separator,PAD-5,,,,,,,,,,,,,,"Test separator, which measures one well a day"
+W-501,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-502,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-503,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-504,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,WX,,SOUTH,,,Gas well on gas lift
+W-505,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-506,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,WX,,SOUTH,,,Gas well on gas lift
+W-507,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift
+W-508,well,PAD-5,GL-5,,,SCS,PAD-5,,SWD,,,,SOUTH,,,Gas well on gas lift

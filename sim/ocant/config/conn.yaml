@@ -24,3 +24,39 @@ neighbors:
   helm:     {url: "http://127.0.0.1:9102", token: "${HELM_TOKEN}", sign_in: true}
 panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
 practice: {ocant: {url: "http://127.0.0.1:9130", token: "${SIMS_PRACTICE_TOKEN}", timeout: 120}}   # simulated seconds
+cameras:   # at the simulator's door. Lattice says what each one sees
+  - name: Compression deck and flare
+    entity: element=ocant/GGCP-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/GGCP-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/GGCP-CAM/{time}.png
+  - name: Gas wells' lines
+    entity: element=ocant/NWP-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/NWP-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/NWP-CAM/{time}.png
+  - name: Landing of Satellite 2
+    entity: element=ocant/ST2-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/ST2-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/ST2-CAM/{time}.png
+  - name: Landing of Jacket 01
+    entity: element=ocant/J01-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/J01-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/J01-CAM/{time}.png
+  - name: Landing of Jacket 05
+    entity: element=ocant/J05-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/J05-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/J05-CAM/{time}.png
+  - name: Landing of Jacket 07
+    entity: element=ocant/J07-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/J07-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/J07-CAM/{time}.png
+  - name: Landing of Jacket 18
+    entity: element=ocant/J18-CAM
+    namespace: offshore
+    still: http://127.0.0.1:9130/cameras/J18-CAM/now.png
+    then: http://127.0.0.1:9130/cameras/J18-CAM/{time}.png

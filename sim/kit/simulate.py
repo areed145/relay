@@ -159,7 +159,7 @@ class Site:
             await self.system.tell(at, readings)
             self._goes_wrong(at)
             if self.recorder:  # after what went wrong, so that the picture of a minute has it
-                self.recorder.look(self.world, at)
+                self.recorder.look(self.world, at, self.crew.passed)
 
     def coming_up(self) -> Upset:
         """The upset that is on, or the next: one that somebody practices, or else the week's."""

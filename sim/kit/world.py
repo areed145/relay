@@ -14,13 +14,13 @@ import importlib.util
 import math
 import sys
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cameras import Scene  # noqa: E402
+from cameras import Pass, Scene  # noqa: E402
 from sensors import Craft  # noqa: E402
 
 STEP = 60  # seconds in a step
@@ -69,8 +69,9 @@ class World:
         Only the made-up sensors in ``sensors.py`` ask, several times a minute, so it must change nothing."""
         return []
 
-    def scenes(self, at: float) -> dict[str, Scene]:
-        """What each camera here sees, by its name in the register. A site has none unless it says so. It changes nothing."""
+    def scenes(self, at: float, passed: Sequence[Pass] = ()) -> dict[str, Scene]:
+        """What each camera here sees, by its name in the register. ``passed`` is who of the crew came to a place or left it.
+        A site has none unless it says so. It changes nothing."""
         return {}
 
     # what the kit does with it --------------------------------------------------------------------------------------

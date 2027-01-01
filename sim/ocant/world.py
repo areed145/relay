@@ -17,13 +17,14 @@ import csv
 import json
 import math
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from functools import cached_property
 from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
+from cameras import Box, Pass, Scene  # noqa: E402
 from world import STEP, Reading, Refused, World, toward  # noqa: E402
 
 
@@ -74,6 +75,9 @@ SLOW = 30  # minutes between two readings of what no alarm needs by the minute
 STOPPED = {"vibration": 0.012, "shaft_vibration": 0.12, "axial_position": 0.001, "flow": 0.0, "asv": 100.0, "seal_vent": 0.9}
 STILL = {"speed": 0.0, "fuel_flow": 0.0, "power": 0.0, "lube_pressure": 0.0}  # a turbine that stands still
 HOT = {"discharge_temperature", "journal_temperature", "thrust_temperature", "lube_temperature", "exhaust_temperature"}
+SEA, DECK, STEEL = (34, 74, 92), (112, 108, 100), (150, 154, 160)
+LIT, RED, FROSTY, FLAME, ORANGE = (70, 190, 90), (205, 60, 50), (225, 240, 250), (245, 150, 40), (250, 120, 20)
+LANDINGS = {f"J{j[4:]}-CAM": j for j in JACKETS if f"J{j[4:]}-CAM" in REGISTER} | {"ST2-CAM": "OKA_ST2"}
 # What is read every minute: all that an alarm goes by
 QUICK = {"running", "tripped", "vibration", "esdv", "apart", "rate", "of_plan"}
 
@@ -304,6 +308,63 @@ class Ocant(World):
             return air + (usual - air) * load
         still = (STOPPED | STILL).get(what)
         return usual if still is None else still + (usual - still) * load
+
+    # what the cameras see -------------------------------------------------------------------------------------------------
+    def scenes(self, at: float, passed: Sequence[Pass] = ()) -> dict[str, Scene]:
+        """The compression deck, the gas wells' lines, and the landings of a satellite and four jackets. Nothing in them moves by
+        itself, so a picture is another one only when something has changed."""
+        hour = (at / 3600 + 1) % 24  # as it is there
+        sky = (150, 176, 190) if 8 <= hour < 18 else (92, 78, 88) if 6 <= hour < 19 else (16, 20, 30)
+        inside: dict[str, int] = {}
+        for when, place, came in passed:
+            while when <= at and place:  # whoever is at a part of something is at all of it
+                inside[place] = inside.get(place, 0) + (1 if came else -1)
+                place = REGISTER[place]["parent"]
+        there = {place for place, n in inside.items() if n > 0}
+        out = {c: self._landing_seen(on, on in there) for c, on in LANDINGS.items()}
+        out |= {"GGCP-CAM": self._deck_seen("OK_GGCP" in there), "NWP-CAM": self._lines_seen("OKA_NWP" in there)}
+        return {c: Scene(sky, boxes) for c, boxes in out.items()}
+
+    @staticmethod
+    def _person(x: float, y: float) -> tuple[Box, ...]:
+        return Box(ORANGE, x, y + 6, 10, 20), Box((240, 240, 240), x + 1, y, 8, 6)
+
+    def _deck_seen(self, visited: bool) -> tuple[Box, ...]:
+        """The three trains, each with the smoke of its turbine while it runs, and the flare boom: its flame is the larger, the
+        more of the gas the trains can't take."""
+        boxes = [Box(SEA, 0, 100, 320, 80), Box(DECK, 0, 124, 226, 40), Box(STEEL, 222, 92, 70, 5), Box(STEEL, 222, 92, 5, 40)]
+        for i, t in enumerate(TRAINS):
+            x = 14 + 68 * i
+            boxes += [Box((170, 120, 70), x, 92, 54, 32), Box(STEEL, x + 8, 62, 10, 30)]
+            if self.state["trains"][t]["load"] > 0.5:
+                boxes += [Box((196, 196, 200), x + 6, 44, 16, 16), Box((176, 176, 182), x + 14, 28, 20, 14)]
+        left = math.ceil(4 * (1 - self._taken()))  # quarters of the gas
+        high = 10 + 14 * left
+        boxes += [
+            Box(FLAME, 284 - 3 * left, 92 - high, 8 + 6 * left, high),
+            Box((255, 225, 120), 286 - left, 90 - high / 2, 4 + 2 * left, high / 2),
+        ]
+        return (*boxes, *(self._person(206, 100) if visited else ()))
+
+    def _lines_seen(self, visited: bool) -> tuple[Box, ...]:
+        """The line of each of the three gas wells, white with ice as far as hydrates have grown in it."""
+        boxes = [Box(SEA, 0, 110, 320, 70), Box(DECK, 0, 150, 320, 14)]
+        for i, w in enumerate(GASSY):
+            y, ice = 52 + 34 * i, math.ceil(4 * self.state["ice"][w]["blocked"]) * 50
+            boxes += [Box(STEEL, 20, y - 14, 10, 34), Box(STEEL, 12, y - 6, 26, 6), Box(STEEL, 30, y, 250, 9)]
+            boxes.append(Box(FROSTY, 50, y - 3, ice, 15))
+        return (*boxes, *(self._person(296, 124) if visited else ()))
+
+    def _landing_seen(self, on: str, visited: bool) -> tuple[Box, ...]:
+        """A small platform from the water, with a boat beside it while somebody is there. A jacket has a lamp on its shutdown
+        valve, green while it is open and red while it is shut."""
+        boxes = [Box(SEA, 0, 120, 320, 60), *(Box(STEEL, x, 84, 7, 62) for x in (70, 120, 170)), Box(DECK, 56, 74, 136, 12)]
+        boxes += [Box(STEEL, 70 + 24 * i, 50, 7, 24) for i in range(4)]
+        if on in JACKETS:
+            boxes += [Box(STEEL, 166, 56, 20, 18), Box(LIT if self._open(on) else RED, 170, 42, 12, 12)]
+        if visited:
+            boxes += [Box((220, 220, 225), 206, 130, 80, 16), Box((60, 110, 170), 236, 112, 26, 18), *self._person(214, 104)]
+        return tuple(boxes)
 
     def well(self) -> bool:
         s = self.state
