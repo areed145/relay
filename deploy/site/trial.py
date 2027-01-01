@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 TOOL = HERE / "ops_os.py"
 sys.path.insert(0, str(HERE))
 import links  # noqa: E402
+from ops_os import fetch  # noqa: E402
 
 link_key = __import__("link_key")
 
@@ -73,9 +74,15 @@ def report(password: str, n: int) -> None:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    p.add_argument("--relay", required=True, help="the image of Relay to try")
-    p.add_argument("--nats", default="nats:2.14.11-alpine", help="the image of NATS")
+    p.add_argument("--relay", help="the image of Relay to try (default: what the newest release has)")
+    p.add_argument("--nats", default="nats:2.14.11-alpine", help="the image of NATS, with --relay")
     a = p.parse_args()
+    bundle = f"images: {{relay: '{a.relay}', nats: '{a.nats}'}}\n"
+    if not a.relay:
+        newest = fetch("latest")
+        bundle = f"release: {newest['release']}\n"
+        a.relay, a.nats = newest["pieces"]["relay"]["image"], newest["nats"]["image"]
+        print(f"Release {newest['release']}")
     top = Path(tempfile.mkdtemp(prefix="ops-os-trial-"))
     hub, site, home = top / "hub", top / "sites" / "shed", top / "machine"
     hub.mkdir()
@@ -128,7 +135,7 @@ def main() -> int:
         gateway = json.loads(run("docker", "network", "inspect", "bridge").stdout)[0]["IPAM"]["Config"][0]["Gateway"]
 
         site.mkdir(parents=True)
-        (site / "bundle.yaml").write_text(f"images: {{relay: '{a.relay}', nats: '{a.nats}'}}\n")
+        (site / "bundle.yaml").write_text(bundle)
         before = (site / "bundle.yaml").read_text()
         answers = ["1", "shed", "lake", gateway, "home", "1,2", "homeassistant.invalid:8123", "", "none"]
         got = run(*tool, "setup", str(site), said="\n".join([*answers, "no", ""]), env=env)
