@@ -290,6 +290,7 @@ A compressor trips and every well it feeds alarms. Lattice's ontology marks the 
 | Conn | Seer: `GET /cases/{id}/options` | Shows what each option would cost where a person decides. Without Seer it shows the site's estimates, with no totals |
 | Conn | Seer: `GET /methods`, `POST /methods/{name}`; Sigint: `GET /ops/history` | Lets a person run a method from the phone. Conn reads the readings with the person's own access and hands them to Seer, so Seer needs no Sigint token for it |
 | Sigint | Dossier: `GET /api/limits` | Shows each limit that a document gives beside its own, at `GET /ops/document-limits`. A person takes it or turns it down, on the phone in Conn; a document never sets an alarm by itself |
+| Conn | Dossier: `GET /api/facts` about a thing, and a page as a picture | Shows what documents say on the page of a thing and of a case, and the thing marked on its drawing |
 | Conn | Dispatch: the case's `alerts`, `impact` and `loss`; Seer: the case's answers | Draws the knock-ons as one block and one line of the timeline, with the first line of the answer. Lists cases by priority, and those of one priority by [what they are losing](explanation/decisions/0021-what-is-lost-orders-one-priority.md) |
 
 A control system's own alarm takes the same path, as a tag that is true while it stands: Relay reads it, the historian keeps it, and Sigint makes the

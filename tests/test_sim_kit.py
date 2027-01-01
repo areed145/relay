@@ -1166,7 +1166,7 @@ def test_a_step_that_is_due_as_somebody_takes_over_is_dropped() -> None:
     assert not fake.did and [j["who"] for j in c.jobs if j["do"] == "work"] == ["sam"]
 
 
-@pytest.mark.parametrize("site", ["airport", "matagorda", "northfield"])
+@pytest.mark.parametrize("site", ["airport", "northfield", "ocant"])
 def test_the_readings_of_a_made_up_site_go_to_a_historian_of_its_own(site: str) -> None:
     def read(name: str) -> Any:
         return yaml.safe_load((TOY.parent / site / name).read_text())

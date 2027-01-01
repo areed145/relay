@@ -1,0 +1,45 @@
+# What Ocant has read: its procedures and manuals, its maintenance system and logs, and its drawings. All of it is Fuzer's, which made it up.
+names:
+  scheme: element
+  prefix: ocant/
+  patterns: ['\d{2}-(K|E|V|P|GT|FT|TT|XV|FL|LIC|PIC|FIC)-\d{4}[A-C]?', 'OK-PL-\d{3}', 'OKJ-\d{2}', 'OK-J\d{2}-\d{2}', 'OK-NWP-(G\d|\d{2})',
+             'GGCP-TRAIN-[ABC]', 'LG-HDR-(GGCP|ST\d)', 'OK_GGCP', 'OKA_(PP|ST\d|NWP|FLJ)', 'ESCRAVOS', 'EGP']
+sources:
+  - name: documents
+    type: folder
+    at: ocant
+    documents:
+      - {match: "drawings/*.png", type: drawing, reader: {type: drawing}}      # pictures, for which Dossier needs its scan extra
+      - {match: "procedures/*", type: procedure, reader: {type: text}}
+      - {match: "manuals/DS-*", type: datasheet, reader: {type: text}}
+      - {match: "manuals/OEM-*", type: manual, reader: {type: text}}
+  - name: records            # sim/kit/records.py makes it from documents/records.sql
+    type: database
+    at: ocant-records
+    tables:
+      - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
+      - {table: notifications, type: notification, title: Notifications, key: [number], names: [equipment]}
+      - {table: maintenance_plans, type: maintenance plan, title: Maintenance plans, key: [plan], names: [equipment]}
+      - table: equipment
+        type: equipment
+        title: Equipment list
+        key: [tag]
+        names: [tag]
+        copies:              # what Lattice gets a copy of
+          - {thing: tag, take: {manufacturer: maker, model: model, serial_number: serial, rated_power: rated_power, installed: installed}}
+      - {table: chokes, type: equipment, title: Chokes, key: [id], names: [well]}
+      - {table: spares, type: spare part, title: Spare parts, key: [id], names: [equipment]}
+      - {table: permits, type: permit, title: Permits, key: [number], names: [equipment]}
+      - {table: isolations, type: isolation, title: Isolations, key: [number], names: [equipment]}
+      - {table: downtime, type: downtime, title: Downtime, key: [number], names: [about]}
+      - {table: log_book, type: log, title: Log book, key: [entry], names: [about]}
+      - {table: wall_thickness, type: inspection, title: Wall thickness, key: [reading], names: [about]}
+      - {table: lab_results, type: lab result, title: Lab results, key: [id], names: [about]}
+      - table: alarm_settings
+        type: settings
+        title: Alarm settings
+        key: [id]
+        names: [equipment]
+        limits:              # for Sigint to show beside its own: only for what Sigint watches, or there would be 1,600 of them
+          - {thing: equipment, reading_in: reading, high: [high], unit: unit, where: {id: '20-K-.*\.vibration|.*-E-.*|20-V-2001\.liquid_level|OK-NWP-G\d\.whp'}}
+          - {thing: equipment, reading_in: reading, low: [low], unit: unit, where: {id: 'LG-HDR-GGCP\.pressure'}}

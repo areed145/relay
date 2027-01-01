@@ -1,0 +1,42 @@
+# What Sigint watches at Ocant, by kind, so that a jacket added to the register needs no change here. What a cause sets off waits
+# longer than the cause does, so that the cause is found first. holds: true is for what can stay at one value. The numbers are those
+# of Ocant's own alarm settings, which Dossier reads (documents.yaml), except where a comment says otherwise.
+lattice: {url: "${LATTICE_URL}", namespace: offshore, token_env: LATTICE_TOKEN}
+tag_scheme: tag
+refresh: 1h
+assets:
+  - select: {kind: train}
+    id: "oc-{name}"
+    limits:
+      tripped: {high: 0.5, holds: true, on_delay: 2min}        # the control system's own alarm
+      running: {low: 0.5, holds: true, on_delay: 2min}         # tripped, or stopped on purpose: either way the header's low is its doing
+  - select: {kind: compressor}
+    id: "oc-{name}"
+    limits: {vibration: {high: 0.177, on_delay: 10min}}        # in/s. It trips its train at 0.28
+  - entity: element=ocant/10-E-3001
+    id: oc-10-e-3001
+    limits: {outlet_temperature: {high: 168, on_delay: 10min}} # the crude cooler, which is warmer. Ocant has no setting for it
+  - select: {kind: cooler}
+    id: "oc-{name}"
+    limits: {outlet_temperature: {high: 119.1, on_delay: 10min}}
+  - entity: element=ocant/20-V-2001
+    id: oc-20-v-2001
+    limits: {liquid_level: {high: 72.1, on_delay: 1min}}       # every train trips at 82.1
+  - entity: element=ocant/LG-HDR-GGCP
+    id: oc-lg-hdr-ggcp
+    limits: {pressure: {low: 1207, on_delay: 15min}}
+  - {entity: element=ocant/OK-NWP-G1, id: oc-ok-nwp-g1, limits: {whp: {high: 1566, on_delay: 5min}}}
+  - {entity: element=ocant/OK-NWP-G2, id: oc-ok-nwp-g2, limits: {whp: {high: 1566, on_delay: 5min}}}
+  - {entity: element=ocant/OK-NWP-G3, id: oc-ok-nwp-g3, limits: {whp: {high: 1566, on_delay: 5min}}}
+  - select: {kind: jacket}
+    id: "oc-{name}"
+    limits: {esdv: {low: 50, holds: true, on_delay: 1min}}     # shut in with the neighbor it sends its oil by way of
+  - entity: element=ocant/10-FT-3001
+    id: oc-10-ft-3001
+    limits: {apart: {high: 1.5, on_delay: 20min}}              # %: Ocant has no setting for it
+  - entity: element=ocant/25-FT-4003
+    id: oc-25-ft-4003
+    limits: {flow: {high: 5000, holds: true, on_delay: 20min}} # Mscf/d: Ocant's own, 1566, is so near to normal that it would always be on
+  - select: {kind: production}
+    id: "oc-{name}"
+    limits: {of_plan: {low: 97, on_delay: 30min}}

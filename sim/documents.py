@@ -1,6 +1,7 @@
 """Read the synthetic sites' documents with a real Dossier, Lattice and Sigint, and score it against each site's key.
 
     python sim/documents.py                 # in relay's .venv, with lattice, sigint and dossier beside it, each with a .venv
+    python sim/documents.py airport         # only one site. Ocant takes minutes, because its drawings are pictures
 
 The pieces start from nothing in a folder of their own, on ports of their own, and stop at the end. Each site's register goes
 to Lattice, its ``sigint/`` to Sigint and its ``documents.yaml`` to Dossier the way ``tools/onboard.py`` sends them.
@@ -10,6 +11,7 @@ also tried: nothing is used before a person says so, an agent can't say so, and 
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -29,8 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from onboard import Onboarding, Site  # noqa: E402
 
+READS = 1200  # seconds: a drawing that is a picture takes a quarter of a minute or more
 NEAR = 0.00001  # degrees: a meter
-SITES = {"northfield": "cmms", "airport": "facilities"}  # each site's folder, and its database's name
+SITES = {"northfield": "cmms", "airport": "facilities", "ocant": "records"}  # each site's folder, and its database's name
 PORTS = {"lattice": 18095, "sigint": 18098, "dossier": 18106}
 URLS = {p: f"http://127.0.0.1:{n}" for p, n in PORTS.items()}
 
@@ -70,13 +73,15 @@ def start(piece: str, env: dict[str, str], folder: Path, *more: str) -> subproce
     raise SystemExit(f"{piece} doesn't start:\n{(folder / f'{piece}.log').read_text()[-2000:]}")
 
 
-def node(folder: Path) -> dict[str, Any]:
-    """Dossier's own file: where the two sites' documents and databases are."""
+def node(folder: Path, sites: list[str]) -> dict[str, Any]:
+    """Dossier's own file: where the sites' documents and databases are."""
     folders, databases = {}, {}
-    for name, db in SITES.items():
+    for name in sites:
+        db = SITES[name]
         site = Site(ROOT / "sim" / name)
         folders[site.site] = str(site.dir / "documents")
-        folders[f"{site.site}-maps"] = str(site.dir / "gis")
+        if (site.dir / "gis").is_dir():
+            folders[f"{site.site}-maps"] = str(site.dir / "gis")
         conn = sqlite3.connect(folder / f"{db}.db")
         conn.executescript((site.dir / "documents" / f"{db}.sql").read_text())
         conn.close()
@@ -176,6 +181,46 @@ def limits(site: Site, s: Score, sigint: httpx.Client, wanted: list[dict[str, An
     )
 
 
+def connections(s: Score, site: Site, get: Any, lattice: httpx.Client, decide: Any, wanted: dict[str, str]) -> None:
+    """A connection on a drawing that the register lacks is in Lattice once a person says so, until they take it back."""
+
+    def short(entity: str) -> str:
+        return entity.removeprefix(f"{site.site}/")
+
+    new = {
+        f"{short(c['start']['entity_name'])} > {short(c['end']['entity_name'])}": c for c in get("connections", state="waiting")
+    }
+    s.check("the connections that the register lacks", {k: c["relation"] for k, c in new.items()}, wanted)
+
+    def related(c: dict[str, Any]) -> int:
+        ends = {c["start"]["entity"], c["end"]["entity"]}
+        got = lattice.get(f"/api/ns/{site.ns}/relations", params={"entity": c["start"]["entity"], "limit": 10_000}).json()[
+            "relations"
+        ]
+        return sum({r["from_entity"], r["to_entity"]} == ends for r in got)
+
+    s.check("Lattice has none of them yet", [related(c) for c in new.values()], [0] * len(new))
+    for c in new.values():
+        decide(f"connections/{c['id']}", accept=True).raise_for_status()
+    s.check("and has each once a person says so", [related(c) for c in new.values()], [1] * len(new))
+    for c in new.values():
+        decide(f"connections/{c['id']}", accept=False).raise_for_status()
+    s.check("and none after they take it back", [related(c) for c in new.values()], [0] * len(new))
+
+
+def pictures(s: Score, site: Site, get: Any, wanted: dict[str, dict[str, list[str]]]) -> None:
+    """Which things of the register were recognized on each drawing that is a picture."""
+    titles = {d["title"]: d["id"] for d in get("documents")}
+    found = {}
+    for title in wanted:
+        names = [n["entity_name"] for f in get("facts", document=titles[title]) for n in f["names"] if n["entity_name"]]
+        found[title] = {n.removeprefix(f"{site.site}/") for n in names}
+    missed = {t: sorted(set(w["has"]) - found[t]) for t, w in wanted.items()}
+    s.check("the things on each picture of a drawing are found", missed, {t: w.get("missed", []) for t, w in wanted.items()})
+    extra = {t: sorted(found[t] - set(w["has"])) for t, w in wanted.items()}
+    s.check("and nothing that isn't on it", extra, dict.fromkeys(wanted, []))
+
+
 def score(name: str, s: Score, folder: Path) -> None:
     site = Site(ROOT / "sim" / name)
     print(f"\n{site.site}")
@@ -201,12 +246,13 @@ def score(name: str, s: Score, folder: Path) -> None:
     def short(entity: str | None) -> str:
         return (entity or "").removeprefix(f"{site.site}/")
 
-    away = api.post("/api/look").json()["away"]
+    away = api.post("/api/look", timeout=READS).json()["away"]
     s.check("every source answers", away, {})
     key = yaml.safe_load((site.dir / "documents" / "key.yaml").read_text())
     things = count()
 
-    maps(site, s, api, key["maps"])
+    if "maps" in key:
+        maps(site, s, api, key["maps"])
     drawn = {f["text"] for f in get("facts", kind="connection")}
     s.check(f"the {len(key['connections'])} connections drawn, and no other", sorted(drawn), sorted(key["connections"]))
     told = {d["title"]: api.get(f"/api/documents/{d['id']}").json()["versions"][0]["problems"] for d in get("documents")}
@@ -221,42 +267,31 @@ def score(name: str, s: Score, folder: Path) -> None:
     for q, cites in key["found"].items():
         s.check(f"where “{q}” is said", [f["cite"] for f in get("facts", q=q)], cites)
 
-    one = next(n for n in names if n["state"] == "waiting")
-    s.check(
-        "an agent can't settle a name",
-        decide(f"names/{one['id']}", entity=one["could_be"][0]["id"], by="agent:seer").status_code,
-        403,
-    )
+    one = next((n for n in names if n["state"] == "waiting"), None)
+    if one:
+        refused = decide(f"names/{one['id']}", entity=one["could_be"][0]["id"], by="agent:seer").status_code
+        s.check("an agent can't settle a name", refused, 403)
     for n in names:
         if n["state"] == "waiting":
             decide(f"names/{n['id']}", entity=n["could_be"][0]["id"]).raise_for_status()
     s.check("no new thing came of it", count(), things)
     copies(site, s, api, lattice, key, folder / f"{SITES[name]}.db")
-    new = {
-        f"{short(c['start']['entity_name'])} > {short(c['end']['entity_name'])}": c for c in get("connections", state="waiting")
-    }
-    s.check("the connections that the register lacks", {k: c["relation"] for k, c in new.items()}, key["new"])
-
-    def related(c: dict[str, Any]) -> int:
-        ends = {c["start"]["entity"], c["end"]["entity"]}
-        got = lattice.get(f"/api/ns/{site.ns}/relations", params={"entity": c["start"]["entity"], "limit": 10_000}).json()[
-            "relations"
-        ]
-        return sum({r["from_entity"], r["to_entity"]} == ends for r in got)
-
-    s.check("Lattice has none of them yet", [related(c) for c in new.values()], [0] * len(new))
-    for c in new.values():
-        decide(f"connections/{c['id']}", accept=True).raise_for_status()
-    s.check("and has each once a person says so", [related(c) for c in new.values()], [1] * len(new))
-    for c in new.values():
-        decide(f"connections/{c['id']}", accept=False).raise_for_status()
-    decide(f"names/{one['id']}", entity=None).raise_for_status()
-    s.check("and none after they take it back", [related(c) for c in new.values()], [0] * len(new))
+    if "drawn" in key:
+        pictures(s, site, get, key["drawn"])
+    if "new" in key:
+        connections(s, site, get, lattice, decide, key["new"])
+    if one:
+        decide(f"names/{one['id']}", entity=None).raise_for_status()
     s.check("which leaves every thing as it was", count(), things)
     limits(site, s, httpx.Client(base_url=URLS["sigint"], timeout=60), key["limits"])
 
 
 def main() -> int:
+    p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    p.add_argument("site", nargs="*", help=f"which of {', '.join(SITES)}; default all of them")
+    sites = p.parse_args().site or list(SITES)
+    if unknown := set(sites) - SITES.keys():
+        p.error(f"no such site: {', '.join(sorted(unknown))}")
     folder, running, s = Path(tempfile.mkdtemp(prefix="documents-")), [], Score()
     try:
         running.append(start("lattice", {"LATTICE_DATA_DIR": str(folder / "lattice")}, folder))
@@ -267,14 +302,17 @@ def main() -> int:
         env = {"LATTICE_URL": URLS["lattice"], "DOSSIER_URL": URLS["dossier"], "SIGINT_CONSOLE": "0"}
         env |= {"SIGINT_HISTORIANS": str(folder / "historians.yaml"), "SIGINT_STATE_URL": f"sqlite:///{folder / 'sigint.db'}"}
         running.append(start("sigint", env, folder, "--source", f"file://{folder}/exercise"))
-        (folder / "dossier.yaml").write_text(yaml.safe_dump(node(folder)))
+        (folder / "dossier.yaml").write_text(yaml.safe_dump(node(folder, sites)))
         running.append(start("dossier", {"DOSSIER_CONFIG": str(folder / "dossier.yaml")}, folder))
-        for name in SITES:
+        for name in sites:
             score(name, s, folder)
     finally:
         for r in reversed(running):
             r.terminate()
-            r.wait(20)
+            try:
+                r.wait(20)
+            except subprocess.TimeoutExpired:  # Dossier finishes the page that it is at
+                r.kill()
         shutil.rmtree(folder, ignore_errors=True)
     print(f"\n{'everything passed' if not s.failed else f'{s.failed} failed'}")
     return min(s.failed, 1)

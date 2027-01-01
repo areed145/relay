@@ -1,0 +1,84 @@
+# What goes wrong at Ocant, and the answer key. No piece is ever sent this file. sim/kit/upsets.py says what is in it.
+upsets:
+  - name: bearing-wears
+    says: "{thing}'s bearing wears, and it trips its train unless somebody stops it first"
+    does: bearing_wears
+    thing: [20-K-2200B, 20-K-2100A, 20-K-2300C]
+    how: {hours: [5, 6]}
+    key:
+      about: ["{thing}"]
+      within: 5h                     # it shakes too much after three fifths of its time
+      who: offshore-mechanic
+      first: The bearing
+      commands: [{train.stop: "{thing}"}, {train.start: "{thing}"}]
+      recovered: 10h
+  - name: cooler-fouls
+    says: "{thing} fouls, and its train takes less and less"
+    does: cooler_fouls
+    thing: [20-E-2250B, 20-E-2150A, 20-E-2150C]
+    how: {hours: [5, 8]}
+    key:
+      about: ["{thing}"]
+      within: 5h
+      who: offshore-mechanic
+      first: The cooler
+      commands: []
+      recovered: 9h
+  - name: liquid-carries-over
+    says: The inlet separator fills, and all three trains trip
+    does: liquid_carries_over
+    thing: 20-V-2001
+    how: {per_minute: [3, 5]}
+    key:
+      about: [20-V-2001]
+      within: 30m
+      who: offshore-operator
+      first: "Liquid: free the drain"
+      commands: [{train.start: GGCP-TRAIN-A}, {train.start: GGCP-TRAIN-B}, {train.start: GGCP-TRAIN-C}]
+      recovered: 6h
+  - name: hydrates-form
+    says: "Hydrates grow in {thing}'s line until hardly any gas gets through"
+    does: hydrates_form
+    thing: [OK-NWP-G2, OK-NWP-G1, OK-NWP-G3]
+    key:
+      about: ["{thing}"]
+      within: 45m
+      who: offshore-operator
+      first: Hydrates in the line
+      commands: []
+      recovered: 5h
+  - name: valve-shuts
+    says: "{thing}'s shutdown valve closes for no good reason, and all behind it is shut in"
+    does: valve_shuts
+    thing: [OKJ-01, OKJ-07, OKJ-18]
+    key:
+      about: ["{thing}"]
+      within: 15m
+      who: offshore-operator
+      first: The valve
+      commands: [{jacket.open: "{thing}"}]
+      recovered: 5h
+  - name: meter-drifts
+    says: The platform's oil meter drifts, and no oil is lost
+    does: meter_drifts
+    thing: 10-FT-3001
+    how: {per_hour: [1, 2]}
+    key:
+      about: [10-FT-3001]
+      within: 150m
+      who: offshore-operator
+      first: decline                 # a false alarm
+      commands: []
+      recovered: 6h
+  - name: goes-quiet
+    says: Something happens to whoever is at {thing}, and nobody hears from them
+    does: goes_quiet
+    thing: [OK_GGCP, OKA_ST2, OKJ-05]
+    out: [{role: offshore-mechanic, at: "{thing}", since: 20m, stays: 4h, note: Rounds}]
+    key:
+      about: ["{thing}"]
+      within: 65m                    # the check-in is due 40 minutes later, and the case opens 10 after that
+      who: offshore-operator         # never who is missing
+      first: Go and look
+      commands: []
+      recovered: 3h

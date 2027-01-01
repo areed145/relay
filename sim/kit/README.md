@@ -86,6 +86,7 @@ A site is a folder. Copy `sim/toy`, and change these:
 | `scenario.yaml` | The ports and the configuration files of the test setup, and the `packs` that its Seer gets. With `historian` under `sigint` in `site.yaml`, `node_historian` is a second one, which must stay empty |
 | `site.yaml`, `lattice/`, `register/`, `setup/`, `sigint/` | What the site adds to each piece, as `tools/onboard.py` reads it for a real one |
 | `config/` | Each piece's own configuration, on the test setup |
+| `documents.yaml`, `documents/` | What Dossier reads, where a site has any. `records.py` makes a database of `documents/records.sql`, with its dates moved to the day the exercise begins |
 
 - **A forecast belongs to its upset.** `foretold` in `upsets.yaml` is what the weather office says and how long before. With `weather: true` in `simulator.yaml` the
   simulator serves it in the National Weather Service's own form, marked as an exercise. When it begins is up to half an hour off.

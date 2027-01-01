@@ -1,0 +1,1126 @@
+element,detail,value,unit
+OKA_PP,water_depth,14.2,ft
+OKA_PP,installed,1998,
+OK_GGCP,water_depth,20.7,ft
+OK_GGCP,installed,1998,
+OKA_ST1,water_depth,16.3,ft
+OKA_ST1,installed,1998,
+OKA_ST2,water_depth,12.4,ft
+OKA_ST2,installed,1998,
+OKA_NWP,water_depth,17.3,ft
+OKA_NWP,installed,2022,
+OKJ-01,water_depth,19.6,ft
+OKJ-01,installed,1998,
+OKJ-02,water_depth,16.6,ft
+OKJ-02,installed,2011,
+OKJ-03,water_depth,22.6,ft
+OKJ-03,installed,2011,
+OKJ-04,water_depth,21.8,ft
+OKJ-04,installed,2011,
+OKJ-05,water_depth,16.2,ft
+OKJ-05,installed,2004,
+OKJ-06,water_depth,18.1,ft
+OKJ-06,installed,2011,
+OKJ-07,water_depth,11.2,ft
+OKJ-07,installed,1998,
+OKJ-08,water_depth,16.2,ft
+OKJ-08,installed,2011,
+OKJ-09,water_depth,14.1,ft
+OKJ-09,installed,2011,
+OKJ-10,water_depth,17.9,ft
+OKJ-10,installed,1998,
+OKJ-11,water_depth,17.3,ft
+OKJ-11,installed,2011,
+OKJ-12,water_depth,13.6,ft
+OKJ-12,installed,2011,
+OKJ-13,water_depth,15.3,ft
+OKJ-13,installed,2011,
+OKJ-14,water_depth,12.9,ft
+OKJ-14,installed,1998,
+OKJ-15,water_depth,23.6,ft
+OKJ-15,installed,2011,
+OKJ-16,water_depth,13.8,ft
+OKJ-16,installed,2004,
+OKJ-17,water_depth,12.8,ft
+OKJ-17,installed,2011,
+OKJ-18,water_depth,11.6,ft
+OKJ-18,installed,1998,
+OKJ-19,water_depth,18.5,ft
+OKJ-19,installed,1998,
+OKJ-20,water_depth,17.5,ft
+OKJ-20,installed,1998,
+OKJ-21,water_depth,17.2,ft
+OKJ-21,installed,2004,
+OKJ-22,water_depth,17.6,ft
+OKJ-22,installed,2011,
+OKJ-23,water_depth,11.7,ft
+OKJ-23,installed,1998,
+OKJ-24,water_depth,19.7,ft
+OKJ-24,installed,1998,
+EGP,installed,1997,
+ESCRAVOS,installed,1997,
+OKA_FLJ,water_depth,17.1,ft
+OKA_FLJ,installed,1998,
+OK-PL-001,service,"""production flowline""",
+OK-PL-001,outside_diameter,10,in
+OK-PL-001,length,0.907,mi
+OK-PL-001,mop,1015.0,psig
+OK-PL-001,installed,2004,
+OK-PL-001,status,"""in service""",
+OK-PL-002,service,"""gas lift""",
+OK-PL-002,outside_diameter,6,in
+OK-PL-002,length,0.932,mi
+OK-PL-002,mop,1740.0,psig
+OK-PL-002,installed,2004,
+OK-PL-002,status,"""in service""",
+OK-PL-003,service,"""production flowline""",
+OK-PL-003,outside_diameter,6,in
+OK-PL-003,length,0.64,mi
+OK-PL-003,mop,1015.0,psig
+OK-PL-003,installed,1998,
+OK-PL-003,status,"""in service""",
+OK-PL-004,service,"""gas lift""",
+OK-PL-004,outside_diameter,4,in
+OK-PL-004,length,0.634,mi
+OK-PL-004,mop,1740.0,psig
+OK-PL-004,installed,2004,
+OK-PL-004,status,"""in service""",
+OK-PL-005,service,"""production flowline""",
+OK-PL-005,outside_diameter,8,in
+OK-PL-005,length,1.578,mi
+OK-PL-005,mop,1015.0,psig
+OK-PL-005,installed,1998,
+OK-PL-005,status,"""in service""",
+OK-PL-006,service,"""gas lift""",
+OK-PL-006,outside_diameter,4,in
+OK-PL-006,length,1.529,mi
+OK-PL-006,mop,1740.0,psig
+OK-PL-006,installed,2011,
+OK-PL-006,status,"""in service""",
+OK-PL-007,service,"""production flowline""",
+OK-PL-007,outside_diameter,8,in
+OK-PL-007,length,0.721,mi
+OK-PL-007,mop,1015.0,psig
+OK-PL-007,installed,1998,
+OK-PL-007,status,"""in service""",
+OK-PL-008,service,"""gas lift""",
+OK-PL-008,outside_diameter,4,in
+OK-PL-008,length,0.708,mi
+OK-PL-008,mop,1740.0,psig
+OK-PL-008,installed,1998,
+OK-PL-008,status,"""in service""",
+OK-PL-009,service,"""production flowline""",
+OK-PL-009,outside_diameter,10,in
+OK-PL-009,length,0.938,mi
+OK-PL-009,mop,1015.0,psig
+OK-PL-009,installed,1998,
+OK-PL-009,status,"""in service""",
+OK-PL-010,service,"""gas lift""",
+OK-PL-010,outside_diameter,6,in
+OK-PL-010,length,0.963,mi
+OK-PL-010,mop,1740.0,psig
+OK-PL-010,installed,1998,
+OK-PL-010,status,"""in service""",
+OK-PL-011,service,"""production flowline""",
+OK-PL-011,outside_diameter,8,in
+OK-PL-011,length,2.628,mi
+OK-PL-011,mop,1015.0,psig
+OK-PL-011,installed,1998,
+OK-PL-011,status,"""in service""",
+OK-PL-012,service,"""gas lift""",
+OK-PL-012,outside_diameter,4,in
+OK-PL-012,length,2.647,mi
+OK-PL-012,mop,1740.0,psig
+OK-PL-012,installed,1998,
+OK-PL-012,status,"""in service""",
+OK-PL-013,service,"""production flowline""",
+OK-PL-013,outside_diameter,10,in
+OK-PL-013,length,0.926,mi
+OK-PL-013,mop,1015.0,psig
+OK-PL-013,installed,2004,
+OK-PL-013,status,"""in service""",
+OK-PL-014,service,"""gas lift""",
+OK-PL-014,outside_diameter,6,in
+OK-PL-014,length,0.913,mi
+OK-PL-014,mop,1740.0,psig
+OK-PL-014,installed,1998,
+OK-PL-014,status,"""in service""",
+OK-PL-015,service,"""production flowline""",
+OK-PL-015,outside_diameter,6,in
+OK-PL-015,length,0.404,mi
+OK-PL-015,mop,1015.0,psig
+OK-PL-015,installed,2011,
+OK-PL-015,status,"""in service""",
+OK-PL-016,service,"""gas lift""",
+OK-PL-016,outside_diameter,6,in
+OK-PL-016,length,0.559,mi
+OK-PL-016,mop,1740.0,psig
+OK-PL-016,installed,2011,
+OK-PL-016,status,"""in service""",
+OK-PL-017,service,"""production flowline""",
+OK-PL-017,outside_diameter,10,in
+OK-PL-017,length,0.901,mi
+OK-PL-017,mop,1015.0,psig
+OK-PL-017,installed,2011,
+OK-PL-017,status,"""in service""",
+OK-PL-018,service,"""gas lift""",
+OK-PL-018,outside_diameter,6,in
+OK-PL-018,length,1.013,mi
+OK-PL-018,mop,1740.0,psig
+OK-PL-018,installed,1998,
+OK-PL-018,status,"""in service""",
+OK-PL-019,service,"""production flowline""",
+OK-PL-019,outside_diameter,8,in
+OK-PL-019,length,2.616,mi
+OK-PL-019,mop,1015.0,psig
+OK-PL-019,installed,2011,
+OK-PL-019,status,"""in service""",
+OK-PL-020,service,"""gas lift""",
+OK-PL-020,outside_diameter,6,in
+OK-PL-020,length,2.597,mi
+OK-PL-020,mop,1740.0,psig
+OK-PL-020,installed,2011,
+OK-PL-020,status,"""in service""",
+OK-PL-021,service,"""production flowline""",
+OK-PL-021,outside_diameter,8,in
+OK-PL-021,length,0.932,mi
+OK-PL-021,mop,1015.0,psig
+OK-PL-021,installed,2011,
+OK-PL-021,status,"""in service""",
+OK-PL-022,service,"""gas lift""",
+OK-PL-022,outside_diameter,4,in
+OK-PL-022,length,0.777,mi
+OK-PL-022,mop,1740.0,psig
+OK-PL-022,installed,2011,
+OK-PL-022,status,"""in service""",
+OK-PL-023,service,"""production flowline""",
+OK-PL-023,outside_diameter,10,in
+OK-PL-023,length,0.777,mi
+OK-PL-023,mop,1015.0,psig
+OK-PL-023,installed,2011,
+OK-PL-023,status,"""in service""",
+OK-PL-024,service,"""gas lift""",
+OK-PL-024,outside_diameter,4,in
+OK-PL-024,length,0.777,mi
+OK-PL-024,mop,1740.0,psig
+OK-PL-024,installed,2004,
+OK-PL-024,status,"""in service""",
+OK-PL-025,service,"""production flowline""",
+OK-PL-025,outside_diameter,6,in
+OK-PL-025,length,1.305,mi
+OK-PL-025,mop,1015.0,psig
+OK-PL-025,installed,2004,
+OK-PL-025,status,"""in service""",
+OK-PL-026,service,"""gas lift""",
+OK-PL-026,outside_diameter,6,in
+OK-PL-026,length,1.292,mi
+OK-PL-026,mop,1740.0,psig
+OK-PL-026,installed,2011,
+OK-PL-026,status,"""in service""",
+OK-PL-027,service,"""production flowline""",
+OK-PL-027,outside_diameter,10,in
+OK-PL-027,length,0.938,mi
+OK-PL-027,mop,1015.0,psig
+OK-PL-027,installed,1998,
+OK-PL-027,status,"""in service""",
+OK-PL-028,service,"""gas lift""",
+OK-PL-028,outside_diameter,6,in
+OK-PL-028,length,0.982,mi
+OK-PL-028,mop,1740.0,psig
+OK-PL-028,installed,1998,
+OK-PL-028,status,"""in service""",
+OK-PL-029,service,"""production flowline""",
+OK-PL-029,outside_diameter,6,in
+OK-PL-029,length,1.951,mi
+OK-PL-029,mop,1015.0,psig
+OK-PL-029,installed,2011,
+OK-PL-029,status,"""in service""",
+OK-PL-030,service,"""gas lift""",
+OK-PL-030,outside_diameter,6,in
+OK-PL-030,length,1.97,mi
+OK-PL-030,mop,1740.0,psig
+OK-PL-030,installed,2004,
+OK-PL-030,status,"""in service""",
+OK-PL-031,service,"""production flowline""",
+OK-PL-031,outside_diameter,8,in
+OK-PL-031,length,0.628,mi
+OK-PL-031,mop,1015.0,psig
+OK-PL-031,installed,2004,
+OK-PL-031,status,"""in service""",
+OK-PL-032,service,"""gas lift""",
+OK-PL-032,outside_diameter,4,in
+OK-PL-032,length,0.516,mi
+OK-PL-032,mop,1740.0,psig
+OK-PL-032,installed,2004,
+OK-PL-032,status,"""in service""",
+OK-PL-033,service,"""production flowline""",
+OK-PL-033,outside_diameter,8,in
+OK-PL-033,length,0.957,mi
+OK-PL-033,mop,1015.0,psig
+OK-PL-033,installed,2004,
+OK-PL-033,status,"""in service""",
+OK-PL-034,service,"""gas lift""",
+OK-PL-034,outside_diameter,4,in
+OK-PL-034,length,1.031,mi
+OK-PL-034,mop,1740.0,psig
+OK-PL-034,installed,1998,
+OK-PL-034,status,"""in service""",
+OK-PL-035,service,"""production flowline""",
+OK-PL-035,outside_diameter,8,in
+OK-PL-035,length,1.908,mi
+OK-PL-035,mop,1015.0,psig
+OK-PL-035,installed,2004,
+OK-PL-035,status,"""in service""",
+OK-PL-036,service,"""gas lift""",
+OK-PL-036,outside_diameter,4,in
+OK-PL-036,length,1.914,mi
+OK-PL-036,mop,1740.0,psig
+OK-PL-036,installed,2011,
+OK-PL-036,status,"""in service""",
+OK-PL-037,service,"""production flowline""",
+OK-PL-037,outside_diameter,6,in
+OK-PL-037,length,0.59,mi
+OK-PL-037,mop,1015.0,psig
+OK-PL-037,installed,1998,
+OK-PL-037,status,"""in service""",
+OK-PL-038,service,"""gas lift""",
+OK-PL-038,outside_diameter,6,in
+OK-PL-038,length,0.534,mi
+OK-PL-038,mop,1740.0,psig
+OK-PL-038,installed,2004,
+OK-PL-038,status,"""in service""",
+OK-PL-039,service,"""production flowline""",
+OK-PL-039,outside_diameter,10,in
+OK-PL-039,length,2.268,mi
+OK-PL-039,mop,1015.0,psig
+OK-PL-039,installed,1998,
+OK-PL-039,status,"""in service""",
+OK-PL-040,service,"""gas lift""",
+OK-PL-040,outside_diameter,6,in
+OK-PL-040,length,2.225,mi
+OK-PL-040,mop,1740.0,psig
+OK-PL-040,installed,2011,
+OK-PL-040,status,"""in service""",
+OK-PL-041,service,"""production flowline""",
+OK-PL-041,outside_diameter,10,in
+OK-PL-041,length,0.87,mi
+OK-PL-041,mop,1015.0,psig
+OK-PL-041,installed,2004,
+OK-PL-041,status,"""in service""",
+OK-PL-042,service,"""gas lift""",
+OK-PL-042,outside_diameter,6,in
+OK-PL-042,length,0.951,mi
+OK-PL-042,mop,1740.0,psig
+OK-PL-042,installed,2004,
+OK-PL-042,status,"""in service""",
+OK-PL-043,service,"""production flowline""",
+OK-PL-043,outside_diameter,8,in
+OK-PL-043,length,1.075,mi
+OK-PL-043,mop,1015.0,psig
+OK-PL-043,installed,2004,
+OK-PL-043,status,"""in service""",
+OK-PL-044,service,"""gas lift""",
+OK-PL-044,outside_diameter,4,in
+OK-PL-044,length,1.019,mi
+OK-PL-044,mop,1740.0,psig
+OK-PL-044,installed,1998,
+OK-PL-044,status,"""in service""",
+OK-PL-045,service,"""production flowline""",
+OK-PL-045,outside_diameter,10,in
+OK-PL-045,length,1.193,mi
+OK-PL-045,mop,1015.0,psig
+OK-PL-045,installed,2004,
+OK-PL-045,status,"""in service""",
+OK-PL-046,service,"""gas lift""",
+OK-PL-046,outside_diameter,6,in
+OK-PL-046,length,1.162,mi
+OK-PL-046,mop,1740.0,psig
+OK-PL-046,installed,1998,
+OK-PL-046,status,"""in service""",
+OK-PL-047,service,"""production flowline""",
+OK-PL-047,outside_diameter,8,in
+OK-PL-047,length,1.535,mi
+OK-PL-047,mop,1015.0,psig
+OK-PL-047,installed,1998,
+OK-PL-047,status,"""in service""",
+OK-PL-048,service,"""gas lift""",
+OK-PL-048,outside_diameter,6,in
+OK-PL-048,length,1.46,mi
+OK-PL-048,mop,1740.0,psig
+OK-PL-048,installed,1998,
+OK-PL-048,status,"""in service""",
+OK-PL-049,service,"""gas lift""",
+OK-PL-049,outside_diameter,10,in
+OK-PL-049,length,2.703,mi
+OK-PL-049,mop,1740.0,psig
+OK-PL-049,installed,1998,
+OK-PL-049,status,"""in service""",
+OK-PL-050,service,"""gas lift""",
+OK-PL-050,outside_diameter,10,in
+OK-PL-050,length,2.809,mi
+OK-PL-050,mop,1740.0,psig
+OK-PL-050,installed,1999,
+OK-PL-050,status,"""in service""",
+OK-PL-051,service,"""gas lift""",
+OK-PL-051,outside_diameter,6,in
+OK-PL-051,length,1.106,mi
+OK-PL-051,mop,1740.0,psig
+OK-PL-051,installed,2022,
+OK-PL-051,status,"""in service""",
+OK-PL-052,service,"""production trunkline""",
+OK-PL-052,outside_diameter,16,in
+OK-PL-052,length,2.703,mi
+OK-PL-052,mop,1015.0,psig
+OK-PL-052,installed,1998,
+OK-PL-052,status,"""in service""",
+OK-PL-053,service,"""production trunkline""",
+OK-PL-053,outside_diameter,14,in
+OK-PL-053,length,2.796,mi
+OK-PL-053,mop,1015.0,psig
+OK-PL-053,installed,1999,
+OK-PL-053,status,"""in service""",
+OK-PL-054,service,"""production trunkline""",
+OK-PL-054,outside_diameter,10,in
+OK-PL-054,length,1.212,mi
+OK-PL-054,mop,1015.0,psig
+OK-PL-054,installed,2022,
+OK-PL-054,status,"""in service""",
+OK-PL-055,service,"""gas""",
+OK-PL-055,outside_diameter,10,in
+OK-PL-055,length,1.075,mi
+OK-PL-055,mop,1595.0,psig
+OK-PL-055,installed,2022,
+OK-PL-055,status,"""in service""",
+OK-PL-056,service,"""gas export""",
+OK-PL-056,outside_diameter,16,in
+OK-PL-056,length,17.541,mi
+OK-PL-056,mop,1450.0,psig
+OK-PL-056,installed,1998,
+OK-PL-056,status,"""in service""",
+OK-PL-057,service,"""gas export""",
+OK-PL-057,outside_diameter,12,in
+OK-PL-057,length,16.466,mi
+OK-PL-057,mop,1450.0,psig
+OK-PL-057,installed,2022,
+OK-PL-057,status,"""in service""",
+OK-PL-058,service,"""oil export""",
+OK-PL-058,outside_diameter,20,in
+OK-PL-058,length,14.677,mi
+OK-PL-058,mop,870.2,psig
+OK-PL-058,installed,1998,
+OK-PL-058,status,"""in service""",
+OK-PL-059,service,"""production flowline""",
+OK-PL-059,outside_diameter,8,in
+OK-PL-059,length,0.913,mi
+OK-PL-059,mop,1015.0,psig
+OK-PL-059,installed,1998,
+OK-PL-059,status,"""abandoned""",
+OK-PL-060,service,"""flare""",
+OK-PL-060,outside_diameter,10,in
+OK-PL-060,length,0.05,mi
+OK-PL-060,mop,145.0,psig
+OK-PL-060,installed,1998,
+OK-PL-060,status,"""in service""",
+OK-PL-061,service,"""flare""",
+OK-PL-061,outside_diameter,20,in
+OK-PL-061,length,0.093,mi
+OK-PL-061,mop,145.0,psig
+OK-PL-061,installed,1998,
+OK-PL-061,status,"""in service""",
+10-P-1001A,rated_power,349.0,hp
+10-P-1001B,rated_power,349.0,hp
+10-P-1001C,rated_power,349.0,hp
+20-K-2100A,kind,"""centrifugal""",
+20-K-2100A,stage,1,
+20-K-2100A,trips_at,0.28,in/s
+20-K-2200A,kind,"""centrifugal""",
+20-K-2200A,stage,2,
+20-K-2200A,trips_at,0.28,in/s
+20-K-2300A,kind,"""centrifugal""",
+20-K-2300A,stage,3,
+20-K-2300A,trips_at,0.28,in/s
+20-K-2100B,kind,"""centrifugal""",
+20-K-2100B,stage,1,
+20-K-2100B,trips_at,0.28,in/s
+20-K-2200B,kind,"""centrifugal""",
+20-K-2200B,stage,2,
+20-K-2200B,trips_at,0.28,in/s
+20-K-2300B,kind,"""centrifugal""",
+20-K-2300B,stage,3,
+20-K-2300B,trips_at,0.28,in/s
+20-K-2100C,kind,"""centrifugal""",
+20-K-2100C,stage,1,
+20-K-2100C,trips_at,0.28,in/s
+20-K-2200C,kind,"""centrifugal""",
+20-K-2200C,stage,2,
+20-K-2200C,trips_at,0.28,in/s
+20-K-2300C,kind,"""centrifugal""",
+20-K-2300C,stage,3,
+20-K-2300C,trips_at,0.28,in/s
+OK-J01-01,duty,"""gas lift""",
+OK-J01-01,makes,383.9,bbl/d
+OK-J01-01,well_tests,"[[""2026-09-08"", 297.0, 368.0, 342.4, 227.4], [""2026-10-07"", 311.0, 368.6, 351.3, 254.7], [""2026-11-06"", 424.0, 384.3, 373.7, 336.6], [""2026-12-16"", 519.0, 414.5, 412.8, 256.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-01,lift_knee,248.1,Mscf/d
+OK-J01-02,duty,"""gas lift""",
+OK-J01-02,makes,200.2,bbl/d
+OK-J01-02,well_tests,"[[""2026-09-16"", 498.0, 203.8, 113.2, 131.7], [""2026-10-25"", 332.0, 191.8, 108.4, 107.6], [""2026-11-21"", 321.0, 190.0, 109.2, 129.0], [""2026-12-22"", 632.0, 215.1, 125.8, 146.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-02,lift_knee,195.6,Mscf/d
+OK-J01-03,duty,"""gas lift""",
+OK-J01-03,makes,377.7,bbl/d
+OK-J01-03,well_tests,"[[""2026-09-27"", 600.0, 398.8, 207.3, 237.3], [""2026-10-09"", 304.0, 361.0, 191.0, 271.5], [""2026-11-21"", 247.0, 342.8, 184.6, 300.3], [""2026-12-09"", 533.0, 408.2, 223.7, 291.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-03,lift_knee,230.5,Mscf/d
+OK-J01-04,duty,"""gas lift""",
+OK-J01-04,makes,242.9,bbl/d
+OK-J01-04,well_tests,"[[""2026-09-27"", 357.0, 233.4, 61.3, 124.4], [""2026-10-14"", 678.0, 257.3, 69.6, 195.0], [""2026-11-17"", 438.0, 237.1, 66.1, 193.0], [""2026-12-22"", 385.0, 244.0, 70.0, 157.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-04,lift_knee,335.7,Mscf/d
+OK-J01-05,duty,"""gas lift""",
+OK-J01-05,makes,209.4,bbl/d
+OK-J01-05,well_tests,"[[""2026-09-18"", 639.0, 218.9, 105.4, 162.2], [""2026-10-12"", 653.0, 216.4, 107.1, 172.5], [""2026-11-25"", 586.0, 210.7, 107.1, 186.9], [""2026-12-07"", 265.0, 191.8, 99.7, 105.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-05,lift_knee,288.8,Mscf/d
+OK-J01-06,duty,"""gas lift""",
+OK-J01-06,makes,399.4,bbl/d
+OK-J01-06,well_tests,"[[""2026-09-06"", 604.0, 422.7, 103.7, 280.3], [""2026-10-09"", 254.0, 353.5, 88.4, 307.5], [""2026-11-25"", 614.0, 413.2, 105.2, 304.1], [""2026-12-15"", 463.0, 408.2, 105.9, 222.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J01-06,lift_knee,434.0,Mscf/d
+OK-J02-01,duty,"""gas lift""",
+OK-J02-01,makes,239.7,bbl/d
+OK-J02-01,well_tests,"[[""2026-09-16"", 562.0, 240.9, 218.0, 182.6], [""2026-10-14"", 625.0, 242.2, 224.5, 157.7], [""2026-11-17"", 307.0, 222.0, 211.6, 163.4], [""2026-12-24"", 636.0, 253.5, 248.5, 140.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J02-01,lift_knee,198.3,Mscf/d
+OK-J02-02,duty,"""gas lift""",
+OK-J02-02,makes,478.9,bbl/d
+OK-J02-02,well_tests,"[[""2026-09-10"", 279.0, 451.6, 201.9, 306.6], [""2026-10-26"", 279.0, 449.1, 209.4, 310.3], [""2026-11-08"", 357.0, 469.8, 227.2, 316.6], [""2026-12-19"", 607.0, 545.3, 273.5, 324.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J02-02,lift_knee,423.6,Mscf/d
+OK-J02-03,duty,"""gas lift""",
+OK-J02-03,makes,344.4,bbl/d
+OK-J02-03,well_tests,"[[""2026-09-11"", 378.0, 334.6, 120.6, 246.3], [""2026-10-10"", 653.0, 364.2, 135.4, 316.9], [""2026-11-24"", 279.0, 306.3, 116.8, 199.4], [""2026-12-19"", 604.0, 372.4, 146.3, 299.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J02-03,lift_knee,366.0,Mscf/d
+OK-J02-04,duty,"""gas lift""",
+OK-J02-04,makes,494.1,bbl/d
+OK-J02-04,well_tests,"[[""2026-09-09"", 353.0, 477.4, 260.5, 372.4], [""2026-10-23"", 614.0, 522.7, 288.9, 290.6], [""2026-11-12"", 441.0, 491.9, 276.7, 295.6], [""2026-12-20"", 328.0, 484.3, 276.0, 399.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J02-04,lift_knee,338.2,Mscf/d
+OK-J02-05,duty,"""gas lift""",
+OK-J02-05,makes,363.7,bbl/d
+OK-J02-05,well_tests,"[[""2026-09-19"", 318.0, 344.7, 238.5, 191.7], [""2026-10-15"", 505.0, 362.3, 259.1, 325.3], [""2026-11-24"", 491.0, 359.1, 265.4, 322.5], [""2026-12-07"", 678.0, 388.7, 296.8, 268.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J02-05,lift_knee,193.1,Mscf/d
+OK-J02-06,duty,"""flowing""",
+OK-J02-06,makes,401.4,bbl/d
+OK-J02-06,well_tests,"[[""2026-09-27"", 0.0, 405.1, 573.4, 304.6], [""2026-10-24"", 0.0, 398.8, 581.1, 351.3], [""2026-11-05"", 0.0, 393.7, 593.0, 198.8], [""2026-12-26"", 0.0, 408.2, 635.8, 298.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-01,duty,"""gas lift""",
+OK-J03-01,makes,452.9,bbl/d
+OK-J03-01,well_tests,"[[""2026-09-25"", 321.0, 457.3, 628.9, 233.7], [""2026-10-13"", 230.0, 429.6, 613.1, 296.9], [""2026-11-22"", 219.0, 420.2, 622.5, 214.7], [""2026-12-17"", 593.0, 504.4, 775.8, 331.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-01,lift_knee,187.2,Mscf/d
+OK-J03-02,duty,"""flowing""",
+OK-J03-02,makes,319.7,bbl/d
+OK-J03-02,well_tests,"[[""2026-09-13"", 0.0, 322.0, 1248.7, 209.6], [""2026-10-05"", 0.0, 320.2, 1458.7, 285.9], [""2026-11-16"", 0.0, 318.9, 1738.5, 257.7], [""2026-12-22"", 0.0, 317.6, 2125.5, 171.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-03,duty,"""gas lift""",
+OK-J03-03,makes,418.8,bbl/d
+OK-J03-03,well_tests,"[[""2026-09-16"", 438.0, 420.8, 393.1, 302.6], [""2026-10-10"", 459.0, 420.8, 405.9, 330.7], [""2026-11-18"", 272.0, 390.6, 387.5, 328.9], [""2026-12-05"", 463.0, 442.8, 453.6, 352.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-03,lift_knee,193.5,Mscf/d
+OK-J03-04,duty,"""gas lift""",
+OK-J03-04,makes,562.1,bbl/d
+OK-J03-04,well_tests,"[[""2026-09-09"", 675.0, 560.4, 511.1, 430.9], [""2026-10-04"", 657.0, 556.0, 519.4, 393.1], [""2026-11-06"", 618.0, 546.6, 521.0, 488.1], [""2026-12-09"", 703.0, 585.6, 569.4, 315.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-04,lift_knee,389.5,Mscf/d
+OK-J03-05,duty,"""gas lift""",
+OK-J03-05,makes,380.9,bbl/d
+OK-J03-05,well_tests,"[[""2026-09-12"", 614.0, 413.9, 227.8, 262.4], [""2026-10-10"", 427.0, 380.5, 217.8, 254.2], [""2026-11-15"", 335.0, 357.3, 212.6, 266.9], [""2026-12-12"", 318.0, 371.7, 229.8, 223.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-05,lift_knee,440.3,Mscf/d
+OK-J03-06,duty,"""gas lift""",
+OK-J03-06,makes,361.5,bbl/d
+OK-J03-06,well_tests,"[[""2026-09-20"", 268.0, 325.8, 121.1, 247.0], [""2026-10-15"", 572.0, 374.9, 142.2, 191.6], [""2026-11-21"", 607.0, 375.5, 144.6, 309.8], [""2026-12-15"", 417.0, 369.8, 145.2, 328.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-06,lift_knee,461.0,Mscf/d
+OK-J03-07,duty,"""flowing""",
+OK-J03-07,makes,232.9,bbl/d
+OK-J03-07,well_tests,"[[""2026-09-14"", 0.0, 231.5, 52.9, 152.1], [""2026-10-13"", 0.0, 230.2, 53.6, 157.7], [""2026-11-21"", 0.0, 227.7, 54.1, 161.0], [""2026-12-26"", 0.0, 242.2, 58.7, 202.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-08,duty,"""gas lift""",
+OK-J03-08,makes,361.8,bbl/d
+OK-J03-08,well_tests,"[[""2026-09-18"", 413.0, 368.0, 303.5, 270.8], [""2026-10-09"", 226.0, 323.3, 271.0, 197.9], [""2026-11-15"", 523.0, 375.5, 321.2, 278.2], [""2026-12-27"", 441.0, 380.5, 330.7, 296.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-08,lift_knee,400.8,Mscf/d
+OK-J03-09,duty,"""flowing""",
+OK-J03-09,makes,346.3,bbl/d
+OK-J03-09,well_tests,"[[""2026-09-10"", 0.0, 346.6, 260.4, 274.5], [""2026-10-16"", 0.0, 342.2, 264.5, 266.9], [""2026-11-05"", 0.0, 337.8, 269.8, 189.5], [""2026-12-15"", 0.0, 358.5, 294.5, 285.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J03-10,duty,"""flowing""",
+OK-J03-10,makes,283.6,bbl/d
+OK-J03-10,well_tests,"[[""2026-09-09"", 0.0, 279.9, 161.6, 230.9], [""2026-10-14"", 0.0, 276.1, 162.9, 175.0], [""2026-11-26"", 0.0, 291.2, 174.7, 243.7], [""2026-12-12"", 0.0, 287.4, 176.1, 153.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-01,duty,"""gas lift""",
+OK-J04-01,makes,298.0,bbl/d
+OK-J04-01,well_tests,"[[""2026-09-16"", 530.0, 299.4, 344.5, 237.1], [""2026-10-10"", 456.0, 294.4, 348.4, 152.2], [""2026-11-20"", 597.0, 295.6, 358.4, 184.2], [""2026-12-05"", 353.0, 302.5, 377.3, 202.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-01,lift_knee,126.0,Mscf/d
+OK-J04-02,duty,"""gas lift""",
+OK-J04-02,makes,389.6,bbl/d
+OK-J04-02,well_tests,"[[""2026-09-12"", 293.0, 386.2, 331.6, 310.1], [""2026-10-11"", 554.0, 396.3, 348.6, 275.8], [""2026-11-05"", 251.0, 369.8, 334.6, 232.6], [""2026-12-13"", 463.0, 406.3, 378.1, 321.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-02,lift_knee,127.2,Mscf/d
+OK-J04-03,duty,"""gas lift""",
+OK-J04-03,makes,194.4,bbl/d
+OK-J04-03,well_tests,"[[""2026-09-13"", 346.0, 183.0, 220.1, 155.2], [""2026-10-16"", 547.0, 198.8, 245.0, 142.9], [""2026-11-08"", 399.0, 184.3, 232.7, 125.1], [""2026-12-22"", 622.0, 211.3, 272.2, 169.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-03,lift_knee,437.0,Mscf/d
+OK-J04-04,duty,"""gas lift""",
+OK-J04-04,makes,195.8,bbl/d
+OK-J04-04,well_tests,"[[""2026-09-08"", 614.0, 218.3, 120.1, 117.7], [""2026-10-19"", 297.0, 187.4, 104.5, 109.4], [""2026-11-19"", 272.0, 181.8, 103.2, 144.0], [""2026-12-27"", 314.0, 195.6, 112.9, 139.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-04,lift_knee,372.5,Mscf/d
+OK-J04-05,duty,"""gas lift""",
+OK-J04-05,makes,254.8,bbl/d
+OK-J04-05,well_tests,"[[""2026-09-05"", 247.0, 234.0, 335.3, 198.4], [""2026-10-10"", 569.0, 266.1, 394.2, 177.8], [""2026-11-27"", 427.0, 266.1, 407.6, 146.4], [""2026-12-18"", 332.0, 252.9, 400.6, 159.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J04-05,lift_knee,281.1,Mscf/d
+OK-J05-01,duty,"""gas lift""",
+OK-J05-01,makes,243.1,bbl/d
+OK-J05-01,well_tests,"[[""2026-09-04"", 678.0, 259.1, 116.4, 228.3], [""2026-10-16"", 360.0, 230.8, 108.1, 163.2], [""2026-11-17"", 385.0, 230.8, 112.7, 138.7], [""2026-12-12"", 706.0, 251.6, 127.3, 170.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-01,lift_knee,328.7,Mscf/d
+OK-J05-02,duty,"""gas lift""",
+OK-J05-02,makes,444.7,bbl/d
+OK-J05-02,well_tests,"[[""2026-09-13"", 399.0, 448.5, 369.9, 319.8], [""2026-10-09"", 392.0, 440.9, 374.1, 289.7], [""2026-11-17"", 533.0, 446.6, 391.3, 285.8], [""2026-12-06"", 554.0, 442.8, 399.0, 377.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-02,lift_knee,178.5,Mscf/d
+OK-J05-03,duty,"""gas lift""",
+OK-J05-03,makes,351.4,bbl/d
+OK-J05-03,well_tests,"[[""2026-09-19"", 516.0, 355.4, 210.5, 217.5], [""2026-10-21"", 643.0, 366.1, 224.4, 326.9], [""2026-11-15"", 417.0, 332.7, 211.8, 220.6], [""2026-12-11"", 583.0, 351.6, 232.5, 262.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-03,lift_knee,488.2,Mscf/d
+OK-J05-04,duty,"""gas lift""",
+OK-J05-04,makes,204.6,bbl/d
+OK-J05-04,well_tests,"[[""2026-09-09"", 572.0, 216.4, 142.5, 177.4], [""2026-10-07"", 452.0, 205.7, 137.1, 160.4], [""2026-11-16"", 272.0, 184.9, 124.8, 113.2], [""2026-12-17"", 632.0, 211.3, 145.0, 175.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-04,lift_knee,319.0,Mscf/d
+OK-J05-05,duty,"""gas lift""",
+OK-J05-05,makes,294.2,bbl/d
+OK-J05-05,well_tests,"[[""2026-09-09"", 480.0, 296.3, 241.4, 183.1], [""2026-10-06"", 473.0, 294.4, 244.8, 161.9], [""2026-11-20"", 611.0, 296.3, 250.4, 189.6], [""2026-12-24"", 406.0, 290.0, 250.0, 210.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-05,lift_knee,140.4,Mscf/d
+OK-J05-06,duty,"""gas lift""",
+OK-J05-06,makes,457.6,bbl/d
+OK-J05-06,well_tests,"[[""2026-09-22"", 526.0, 471.1, 204.8, 396.7], [""2026-10-22"", 381.0, 440.9, 198.1, 299.4], [""2026-11-21"", 593.0, 476.8, 220.3, 393.4], [""2026-12-08"", 406.0, 441.5, 210.6, 344.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-06,lift_knee,431.1,Mscf/d
+OK-J05-07,duty,"""flowing""",
+OK-J05-07,makes,349.6,bbl/d
+OK-J05-07,well_tests,"[[""2026-09-09"", 0.0, 356.6, 408.6, 282.4], [""2026-10-06"", 0.0, 351.6, 416.1, 299.9], [""2026-11-10"", 0.0, 347.8, 426.8, 177.7], [""2026-12-17"", 0.0, 342.2, 435.5, 188.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-08,duty,"""gas lift""",
+OK-J05-08,makes,531.5,bbl/d
+OK-J05-08,well_tests,"[[""2026-09-27"", 350.0, 498.8, 467.9, 285.8], [""2026-10-26"", 537.0, 535.9, 512.8, 424.4], [""2026-11-11"", 614.0, 542.2, 529.3, 447.3], [""2026-12-14"", 692.0, 549.1, 546.9, 434.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J05-08,lift_knee,330.1,Mscf/d
+OK-J06-01,duty,"""gas lift""",
+OK-J06-01,makes,248.9,bbl/d
+OK-J06-01,well_tests,"[[""2026-09-18"", 533.0, 247.2, 199.8, 174.8], [""2026-10-18"", 456.0, 244.0, 201.3, 206.9], [""2026-11-27"", 551.0, 257.9, 216.2, 214.3], [""2026-12-16"", 279.0, 246.6, 210.1, 162.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-01,lift_knee,117.3,Mscf/d
+OK-J06-02,duty,"""gas lift""",
+OK-J06-02,makes,337.0,bbl/d
+OK-J06-02,well_tests,"[[""2026-09-06"", 332.0, 336.5, 337.8, 174.0], [""2026-10-24"", 519.0, 362.9, 373.2, 222.1], [""2026-11-13"", 332.0, 327.7, 345.2, 200.6], [""2026-12-15"", 233.0, 320.8, 344.8, 190.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-02,lift_knee,468.6,Mscf/d
+OK-J06-03,duty,"""gas lift""",
+OK-J06-03,makes,234.3,bbl/d
+OK-J06-03,well_tests,"[[""2026-09-26"", 438.0, 234.6, 252.1, 129.0], [""2026-10-22"", 420.0, 230.2, 255.5, 153.8], [""2026-11-09"", 562.0, 240.3, 275.4, 136.3], [""2026-12-06"", 357.0, 232.1, 274.7, 178.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-03,lift_knee,368.8,Mscf/d
+OK-J06-04,duty,"""gas lift""",
+OK-J06-04,makes,467.4,bbl/d
+OK-J06-04,well_tests,"[[""2026-09-10"", 636.0, 485.6, 344.5, 310.8], [""2026-10-17"", 268.0, 435.3, 319.1, 251.6], [""2026-11-19"", 445.0, 463.6, 351.2, 291.6], [""2026-12-07"", 484.0, 484.9, 379.4, 384.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-04,lift_knee,192.5,Mscf/d
+OK-J06-05,duty,"""gas lift""",
+OK-J06-05,makes,257.8,bbl/d
+OK-J06-05,well_tests,"[[""2026-09-19"", 618.0, 261.7, 115.4, 185.0], [""2026-10-25"", 452.0, 249.1, 113.5, 163.7], [""2026-11-04"", 664.0, 256.0, 120.5, 229.9], [""2026-12-20"", 600.0, 264.2, 127.8, 151.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-05,lift_knee,221.7,Mscf/d
+OK-J06-06,duty,"""gas lift""",
+OK-J06-06,makes,489.6,bbl/d
+OK-J06-06,well_tests,"[[""2026-09-09"", 643.0, 556.6, 157.0, 303.3], [""2026-10-19"", 240.0, 461.0, 132.3, 357.3], [""2026-11-13"", 212.0, 448.5, 131.7, 246.7], [""2026-12-19"", 265.0, 492.5, 147.9, 395.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J06-06,lift_knee,363.3,Mscf/d
+OK-J07-01,duty,"""gas lift""",
+OK-J07-01,makes,281.8,bbl/d
+OK-J07-01,well_tests,"[[""2026-09-20"", 251.0, 271.7, 219.6, 222.8], [""2026-10-07"", 505.0, 286.8, 234.7, 202.8], [""2026-11-18"", 487.0, 284.9, 235.9, 201.4], [""2026-12-25"", 625.0, 283.7, 237.8, 199.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J07-01,lift_knee,143.4,Mscf/d
+OK-J07-02,duty,"""flowing""",
+OK-J07-02,makes,219.9,bbl/d
+OK-J07-02,well_tests,"[[""2026-09-26"", 0.0, 223.3, 211.1, 145.4], [""2026-10-13"", 0.0, 221.4, 214.4, 195.1], [""2026-11-12"", 0.0, 218.3, 216.6, 191.2], [""2026-12-19"", 0.0, 216.4, 219.9, 182.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J07-03,duty,"""gas lift""",
+OK-J07-03,makes,274.6,bbl/d
+OK-J07-03,well_tests,"[[""2026-09-26"", 441.0, 293.7, 305.7, 224.4], [""2026-10-07"", 314.0, 273.6, 295.2, 158.1], [""2026-11-15"", 353.0, 278.0, 311.0, 185.7], [""2026-12-21"", 226.0, 252.9, 293.3, 194.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J07-03,lift_knee,272.3,Mscf/d
+OK-J07-04,duty,"""gas lift""",
+OK-J07-04,makes,436.8,bbl/d
+OK-J07-04,well_tests,"[[""2026-09-21"", 350.0, 451.0, 85.9, 243.1], [""2026-10-07"", 403.0, 456.6, 88.3, 295.0], [""2026-11-06"", 247.0, 409.5, 80.9, 324.3], [""2026-12-24"", 332.0, 430.2, 86.2, 352.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J07-04,lift_knee,295.2,Mscf/d
+OK-J07-05,duty,"""gas lift""",
+OK-J07-05,makes,256.8,bbl/d
+OK-J07-05,well_tests,"[[""2026-09-27"", 487.0, 256.6, 261.8, 132.7], [""2026-10-27"", 576.0, 262.3, 271.9, 159.0], [""2026-11-14"", 445.0, 247.8, 261.0, 160.1], [""2026-12-10"", 604.0, 260.4, 279.8, 175.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J07-05,lift_knee,380.5,Mscf/d
+OK-J08-01,duty,"""flowing""",
+OK-J08-01,makes,372.7,bbl/d
+OK-J08-01,well_tests,"[[""2026-09-17"", 0.0, 374.9, 401.3, 288.3], [""2026-10-21"", 0.0, 368.6, 400.9, 250.3], [""2026-11-11"", 0.0, 366.1, 406.3, 277.5], [""2026-12-13"", 0.0, 381.2, 431.6, 308.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J08-02,duty,"""gas lift""",
+OK-J08-02,makes,312.1,bbl/d
+OK-J08-02,well_tests,"[[""2026-09-26"", 434.0, 318.9, 104.0, 284.8], [""2026-10-06"", 438.0, 314.5, 103.7, 212.0], [""2026-11-07"", 212.0, 269.2, 90.2, 216.2], [""2026-12-20"", 653.0, 345.9, 117.2, 190.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J08-02,lift_knee,360.6,Mscf/d
+OK-J08-03,duty,"""gas lift""",
+OK-J08-03,makes,262.9,bbl/d
+OK-J08-03,well_tests,"[[""2026-09-21"", 554.0, 270.5, 86.8, 189.9], [""2026-10-05"", 512.0, 265.4, 87.1, 192.1], [""2026-11-16"", 452.0, 259.8, 87.1, 220.3], [""2026-12-20"", 286.0, 256.0, 87.6, 176.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J08-03,lift_knee,189.9,Mscf/d
+OK-J08-04,duty,"""gas lift""",
+OK-J08-04,makes,437.8,bbl/d
+OK-J08-04,well_tests,"[[""2026-09-17"", 678.0, 392.5, 244.7, 271.2], [""2026-10-24"", 487.0, 564.8, 359.6, 472.7], [""2026-11-18"", 487.0, 387.5, 251.9, 195.7], [""2026-12-22"", 667.0, 406.3, 270.9, 273.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J08-04,lift_knee,96.5,Mscf/d
+OK-J08-05,duty,"""gas lift""",
+OK-J08-05,makes,411.7,bbl/d
+OK-J08-05,well_tests,"[[""2026-09-10"", 554.0, 430.2, 264.8, 357.5], [""2026-10-15"", 473.0, 414.5, 259.5, 211.8], [""2026-11-20"", 494.0, 413.9, 262.4, 297.6], [""2026-12-25"", 279.0, 388.1, 249.2, 285.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J08-05,lift_knee,421.0,Mscf/d
+OK-J09-01,duty,"""gas lift""",
+OK-J09-01,makes,245.0,bbl/d
+OK-J09-01,well_tests,"[[""2026-09-14"", 434.0, 249.7, 120.8, 190.8], [""2026-10-09"", 583.0, 247.2, 120.7, 208.1], [""2026-11-12"", 307.0, 241.5, 118.9, 157.2], [""2026-12-25"", 498.0, 241.5, 120.0, 150.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J09-01,lift_knee,91.0,Mscf/d
+OK-J09-02,duty,"""gas lift""",
+OK-J09-02,makes,373.0,bbl/d
+OK-J09-02,well_tests,"[[""2026-09-16"", 247.0, 362.3, 356.5, 282.6], [""2026-10-27"", 675.0, 384.9, 383.4, 304.8], [""2026-11-12"", 653.0, 381.2, 384.3, 293.1], [""2026-12-13"", 325.0, 363.6, 370.9, 257.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J09-02,lift_knee,131.7,Mscf/d
+OK-J09-03,duty,"""flowing""",
+OK-J09-03,makes,398.1,bbl/d
+OK-J09-03,well_tests,"[[""2026-09-20"", 0.0, 403.8, 381.8, 251.6], [""2026-10-10"", 0.0, 399.4, 391.5, 280.4], [""2026-11-23"", 0.0, 396.3, 401.1, 342.8], [""2026-12-10"", 0.0, 393.1, 410.8, 227.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J09-04,duty,"""gas lift""",
+OK-J09-04,makes,510.4,bbl/d
+OK-J09-04,well_tests,"[[""2026-09-07"", 547.0, 515.8, 304.2, 338.9], [""2026-10-13"", 562.0, 513.9, 311.0, 314.5], [""2026-11-23"", 565.0, 510.1, 316.6, 323.4], [""2026-12-27"", 509.0, 501.9, 319.5, 312.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J09-04,lift_knee,197.3,Mscf/d
+OK-J09-05,duty,"""gas lift""",
+OK-J09-05,makes,309.3,bbl/d
+OK-J09-05,well_tests,"[[""2026-09-09"", 494.0, 329.0, 467.6, 210.6], [""2026-10-13"", 434.0, 319.5, 471.3, 278.0], [""2026-11-15"", 378.0, 308.8, 473.0, 240.9], [""2026-12-16"", 240.0, 279.9, 443.4, 229.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J09-05,lift_knee,254.5,Mscf/d
+OK-J10-01,duty,"""gas lift""",
+OK-J10-01,makes,358.0,bbl/d
+OK-J10-01,well_tests,"[[""2026-09-18"", 335.0, 362.9, 154.1, 242.4], [""2026-10-25"", 653.0, 374.2, 162.7, 254.1], [""2026-11-14"", 441.0, 349.7, 154.9, 229.8], [""2026-12-27"", 268.0, 345.3, 155.9, 178.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-01,lift_knee,208.9,Mscf/d
+OK-J10-02,duty,"""gas lift""",
+OK-J10-02,makes,297.7,bbl/d
+OK-J10-02,well_tests,"[[""2026-09-15"", 357.0, 306.3, 153.6, 185.6], [""2026-10-21"", 350.0, 303.2, 154.1, 253.8], [""2026-11-07"", 311.0, 294.4, 151.0, 198.4], [""2026-12-20"", 279.0, 286.8, 149.1, 177.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-02,lift_knee,410.7,Mscf/d
+OK-J10-03,duty,"""flowing""",
+OK-J10-03,makes,328.8,bbl/d
+OK-J10-03,well_tests,"[[""2026-09-13"", 0.0, 335.2, 76.1, 235.3], [""2026-10-22"", 0.0, 330.8, 76.6, 223.0], [""2026-11-26"", 0.0, 326.4, 77.1, 188.7], [""2026-12-14"", 0.0, 322.7, 77.7, 179.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-04,duty,"""gas lift""",
+OK-J10-04,makes,323.6,bbl/d
+OK-J10-04,well_tests,"[[""2026-09-16"", 586.0, 339.0, 293.5, 278.0], [""2026-10-04"", 590.0, 337.8, 298.4, 259.8], [""2026-11-19"", 593.0, 334.0, 299.8, 170.7], [""2026-12-27"", 265.0, 283.7, 259.8, 143.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-04,lift_knee,345.2,Mscf/d
+OK-J10-05,duty,"""gas lift""",
+OK-J10-05,makes,420.0,bbl/d
+OK-J10-05,well_tests,"[[""2026-09-22"", 219.0, 411.4, 168.0, 369.4], [""2026-10-09"", 413.0, 429.6, 182.4, 340.2], [""2026-11-10"", 664.0, 430.9, 190.0, 295.2], [""2026-12-15"", 247.0, 408.2, 186.0, 233.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-05,lift_knee,112.3,Mscf/d
+OK-J10-06,duty,"""gas lift""",
+OK-J10-06,makes,213.7,bbl/d
+OK-J10-06,well_tests,"[[""2026-09-23"", 434.0, 223.9, 230.3, 186.1], [""2026-10-10"", 445.0, 220.8, 231.7, 128.9], [""2026-11-08"", 215.0, 195.6, 209.4, 139.5], [""2026-12-23"", 441.0, 214.5, 234.2, 158.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-06,lift_knee,181.0,Mscf/d
+OK-J10-07,duty,"""gas lift""",
+OK-J10-07,makes,272.5,bbl/d
+OK-J10-07,well_tests,"[[""2026-09-09"", 290.0, 261.0, 113.5, 171.5], [""2026-10-21"", 247.0, 250.3, 112.5, 154.7], [""2026-11-16"", 565.0, 291.2, 135.2, 161.9], [""2026-12-14"", 544.0, 287.4, 137.7, 227.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-07,lift_knee,355.4,Mscf/d
+OK-J10-08,duty,"""flowing""",
+OK-J10-08,makes,283.4,bbl/d
+OK-J10-08,well_tests,"[[""2026-09-13"", 0.0, 287.4, 114.6, 172.7], [""2026-10-13"", 0.0, 285.6, 117.8, 150.8], [""2026-11-22"", 0.0, 281.8, 120.2, 207.4], [""2026-12-20"", 0.0, 278.6, 122.8, 241.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-09,duty,"""flowing""",
+OK-J10-09,makes,480.1,bbl/d
+OK-J10-09,well_tests,"[[""2026-09-18"", 0.0, 486.2, 208.4, 294.6], [""2026-10-07"", 0.0, 483.1, 214.0, 417.9], [""2026-11-06"", 0.0, 477.4, 217.5, 407.2], [""2026-12-07"", 0.0, 473.6, 221.8, 289.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-10,duty,"""gas lift""",
+OK-J10-10,makes,350.1,bbl/d
+OK-J10-10,well_tests,"[[""2026-09-26"", 459.0, 363.6, 246.5, 277.8], [""2026-10-10"", 452.0, 357.3, 246.2, 192.6], [""2026-11-11"", 261.0, 330.8, 231.8, 189.5], [""2026-12-13"", 459.0, 348.5, 249.3, 180.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J10-10,lift_knee,162.7,Mscf/d
+OK-J11-01,duty,"""gas lift""",
+OK-J11-01,makes,311.7,bbl/d
+OK-J11-01,well_tests,"[[""2026-09-15"", 240.0, 290.6, 352.3, 225.2], [""2026-10-25"", 424.0, 320.8, 398.5, 245.1], [""2026-11-26"", 586.0, 334.6, 427.6, 204.8], [""2026-12-18"", 307.0, 300.7, 395.4, 184.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-01,lift_knee,265.3,Mscf/d
+OK-J11-02,duty,"""gas lift""",
+OK-J11-02,makes,373.5,bbl/d
+OK-J11-02,well_tests,"[[""2026-09-04"", 572.0, 400.0, 63.5, 294.4], [""2026-10-10"", 660.0, 407.0, 65.7, 340.7], [""2026-11-18"", 307.0, 352.9, 58.4, 239.6], [""2026-12-20"", 233.0, 334.0, 56.2, 204.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-02,lift_knee,346.3,Mscf/d
+OK-J11-03,duty,"""gas lift""",
+OK-J11-03,makes,405.4,bbl/d
+OK-J11-03,well_tests,"[[""2026-09-04"", 632.0, 412.0, 220.9, 240.6], [""2026-10-25"", 494.0, 406.3, 224.6, 289.7], [""2026-11-25"", 498.0, 402.5, 229.4, 291.4], [""2026-12-10"", 689.0, 400.7, 236.3, 267.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-03,lift_knee,103.3,Mscf/d
+OK-J11-04,duty,"""gas lift""",
+OK-J11-04,makes,494.1,bbl/d
+OK-J11-04,well_tests,"[[""2026-09-20"", 381.0, 491.9, 148.6, 295.6], [""2026-10-16"", 650.0, 539.0, 164.7, 284.6], [""2026-11-24"", 275.0, 454.1, 140.3, 390.1], [""2026-12-27"", 417.0, 491.2, 154.3, 399.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-04,lift_knee,378.3,Mscf/d
+OK-J11-05,duty,"""gas lift""",
+OK-J11-05,makes,219.8,bbl/d
+OK-J11-05,well_tests,"[[""2026-09-14"", 417.0, 226.4, 108.5, 173.0], [""2026-10-05"", 226.0, 199.4, 98.2, 108.7], [""2026-11-20"", 452.0, 223.3, 112.5, 130.4], [""2026-12-17"", 636.0, 230.2, 119.1, 189.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-05,lift_knee,252.3,Mscf/d
+OK-J11-06,duty,"""flowing""",
+OK-J11-06,makes,389.2,bbl/d
+OK-J11-06,well_tests,"[[""2026-09-10"", 0.0, 392.5, 118.6, 319.5], [""2026-10-27"", 0.0, 391.2, 122.2, 237.1], [""2026-11-22"", 0.0, 387.5, 125.1, 241.4], [""2026-12-07"", 0.0, 385.6, 127.8, 210.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-07,duty,"""flowing""",
+OK-J11-07,makes,403.4,bbl/d
+OK-J11-07,well_tests,"[[""2026-09-19"", 0.0, 407.0, 291.1, 208.0], [""2026-10-27"", 0.0, 405.7, 297.4, 243.8], [""2026-11-22"", 0.0, 401.3, 301.5, 245.6], [""2026-12-23"", 0.0, 399.4, 308.8, 204.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-08,duty,"""gas lift""",
+OK-J11-08,makes,408.7,bbl/d
+OK-J11-08,well_tests,"[[""2026-09-18"", 258.0, 363.6, 155.8, 302.2], [""2026-10-18"", 664.0, 433.4, 192.0, 345.4], [""2026-11-23"", 682.0, 429.6, 196.6, 299.0], [""2026-12-25"", 537.0, 408.2, 192.1, 334.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-08,lift_knee,473.1,Mscf/d
+OK-J11-09,duty,"""gas lift""",
+OK-J11-09,makes,202.8,bbl/d
+OK-J11-09,well_tests,"[[""2026-09-17"", 675.0, 209.5, 95.4, 118.8], [""2026-10-09"", 523.0, 203.2, 95.6, 175.8], [""2026-11-08"", 696.0, 206.9, 100.5, 160.3], [""2026-12-12"", 381.0, 191.8, 96.2, 106.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-09,lift_knee,256.5,Mscf/d
+OK-J11-10,duty,"""gas lift""",
+OK-J11-10,makes,233.8,bbl/d
+OK-J11-10,well_tests,"[[""2026-09-06"", 413.0, 241.5, 99.1, 135.5], [""2026-10-07"", 660.0, 257.9, 109.5, 231.6], [""2026-11-27"", 226.0, 213.2, 93.1, 162.9], [""2026-12-09"", 290.0, 222.7, 100.5, 176.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J11-10,lift_knee,305.7,Mscf/d
+OK-J12-01,duty,"""gas lift""",
+OK-J12-01,makes,419.9,bbl/d
+OK-J12-01,well_tests,"[[""2026-09-13"", 275.0, 395.6, 383.1, 204.5], [""2026-10-15"", 590.0, 456.6, 447.6, 351.1], [""2026-11-06"", 583.0, 454.8, 453.0, 339.7], [""2026-12-09"", 222.0, 372.4, 375.4, 313.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-01,lift_knee,485.7,Mscf/d
+OK-J12-02,duty,"""gas lift""",
+OK-J12-02,makes,347.6,bbl/d
+OK-J12-02,well_tests,"[[""2026-09-27"", 466.0, 361.0, 202.2, 273.6], [""2026-10-19"", 463.0, 358.5, 207.0, 279.6], [""2026-11-12"", 219.0, 310.1, 183.7, 224.5], [""2026-12-04"", 533.0, 361.0, 219.4, 188.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-02,lift_knee,259.0,Mscf/d
+OK-J12-03,duty,"""gas lift""",
+OK-J12-03,makes,270.1,bbl/d
+OK-J12-03,well_tests,"[[""2026-09-07"", 346.0, 263.5, 101.5, 216.1], [""2026-10-22"", 466.0, 277.4, 111.7, 169.8], [""2026-11-22"", 696.0, 295.0, 124.0, 238.4], [""2026-12-10"", 275.0, 244.7, 107.4, 171.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-03,lift_knee,432.0,Mscf/d
+OK-J12-04,duty,"""gas lift""",
+OK-J12-04,makes,367.8,bbl/d
+OK-J12-04,well_tests,"[[""2026-09-07"", 325.0, 368.6, 117.7, 204.9], [""2026-10-17"", 466.0, 389.3, 127.7, 341.0], [""2026-11-06"", 343.0, 363.6, 122.5, 314.5], [""2026-12-08"", 307.0, 349.7, 121.6, 274.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-04,lift_knee,316.1,Mscf/d
+OK-J12-05,duty,"""gas lift""",
+OK-J12-05,makes,354.4,bbl/d
+OK-J12-05,well_tests,"[[""2026-09-26"", 629.0, 371.7, 327.0, 319.3], [""2026-10-13"", 611.0, 366.1, 332.6, 189.3], [""2026-11-26"", 427.0, 344.1, 322.8, 185.5], [""2026-12-06"", 403.0, 335.9, 325.3, 286.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-05,lift_knee,282.4,Mscf/d
+OK-J12-06,duty,"""gas lift""",
+OK-J12-06,makes,262.0,bbl/d
+OK-J12-06,well_tests,"[[""2026-09-18"", 554.0, 266.7, 256.2, 215.5], [""2026-10-15"", 547.0, 262.3, 255.1, 175.2], [""2026-11-07"", 516.0, 257.9, 252.8, 186.7], [""2026-12-23"", 583.0, 261.0, 258.9, 174.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-06,lift_knee,317.9,Mscf/d
+OK-J12-07,duty,"""gas lift""",
+OK-J12-07,makes,300.2,bbl/d
+OK-J12-07,well_tests,"[[""2026-09-08"", 413.0, 296.9, 292.2, 158.2], [""2026-10-11"", 297.0, 274.9, 280.5, 146.5], [""2026-11-27"", 667.0, 319.5, 337.9, 170.3], [""2026-12-22"", 586.0, 309.5, 338.0, 246.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-07,lift_knee,451.7,Mscf/d
+OK-J12-08,duty,"""gas lift""",
+OK-J12-08,makes,405.1,bbl/d
+OK-J12-08,well_tests,"[[""2026-09-09"", 607.0, 430.2, 511.2, 354.9], [""2026-10-16"", 509.0, 415.8, 508.2, 233.3], [""2026-11-19"", 258.0, 363.6, 459.0, 257.1], [""2026-12-07"", 569.0, 410.7, 535.6, 352.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-08,lift_knee,279.1,Mscf/d
+OK-J12-09,duty,"""gas lift""",
+OK-J12-09,makes,514.7,bbl/d
+OK-J12-09,well_tests,"[[""2026-09-15"", 547.0, 559.8, 736.0, 399.1], [""2026-10-04"", 219.0, 464.8, 628.8, 349.5], [""2026-11-21"", 653.0, 570.5, 797.6, 365.1], [""2026-12-17"", 222.0, 463.6, 667.1, 327.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J12-09,lift_knee,394.3,Mscf/d
+OK-J13-01,duty,"""gas lift""",
+OK-J13-01,makes,405.9,bbl/d
+OK-J13-01,well_tests,"[[""2026-09-08"", 286.0, 409.5, 467.4, 289.5], [""2026-10-08"", 307.0, 408.2, 481.1, 350.6], [""2026-11-07"", 364.0, 417.0, 507.6, 327.8], [""2026-12-17"", 272.0, 388.7, 488.7, 331.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J13-01,lift_knee,324.1,Mscf/d
+OK-J13-02,duty,"""gas lift""",
+OK-J13-02,makes,284.9,bbl/d
+OK-J13-02,well_tests,"[[""2026-09-26"", 335.0, 291.8, 327.7, 157.3], [""2026-10-13"", 339.0, 288.7, 334.8, 241.6], [""2026-11-24"", 431.0, 293.7, 351.8, 225.9], [""2026-12-24"", 233.0, 265.4, 328.3, 148.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J13-02,lift_knee,173.7,Mscf/d
+OK-J13-03,duty,"""gas lift""",
+OK-J13-03,makes,334.6,bbl/d
+OK-J13-03,well_tests,"[[""2026-09-10"", 247.0, 321.4, 141.7, 272.5], [""2026-10-12"", 275.0, 326.4, 150.1, 263.7], [""2026-11-09"", 251.0, 317.0, 151.9, 227.9], [""2026-12-26"", 625.0, 373.6, 185.7, 209.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J13-03,lift_knee,364.7,Mscf/d
+OK-J13-04,duty,"""gas lift""",
+OK-J13-04,makes,288.7,bbl/d
+OK-J13-04,well_tests,"[[""2026-09-08"", 399.0, 293.7, 203.3, 214.4], [""2026-10-11"", 526.0, 292.5, 207.5, 206.8], [""2026-11-20"", 509.0, 287.4, 209.8, 164.7], [""2026-12-25"", 445.0, 281.2, 210.4, 169.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J13-04,lift_knee,115.5,Mscf/d
+OK-J13-05,duty,"""gas lift""",
+OK-J13-05,makes,348.3,bbl/d
+OK-J13-05,well_tests,"[[""2026-09-20"", 696.0, 378.6, 239.0, 310.5], [""2026-10-08"", 569.0, 367.3, 239.8, 228.8], [""2026-11-17"", 304.0, 328.3, 221.6, 184.2], [""2026-12-09"", 272.0, 318.9, 221.6, 263.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J13-05,lift_knee,307.7,Mscf/d
+OK-J14-01,duty,"""flowing""",
+OK-J14-01,makes,456.6,bbl/d
+OK-J14-01,well_tests,"[[""2026-09-22"", 0.0, 461.7, 131.0, 274.7], [""2026-10-08"", 0.0, 457.9, 131.4, 342.1], [""2026-11-18"", 0.0, 454.8, 132.0, 240.1], [""2026-12-22"", 0.0, 452.2, 133.6, 314.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-02,duty,"""gas lift""",
+OK-J14-02,makes,273.9,bbl/d
+OK-J14-02,well_tests,"[[""2026-09-13"", 551.0, 284.3, 123.6, 185.1], [""2026-10-21"", 265.0, 262.3, 116.7, 162.1], [""2026-11-06"", 657.0, 278.0, 126.1, 142.1], [""2026-12-27"", 434.0, 271.1, 125.8, 165.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-02,lift_knee,147.1,Mscf/d
+OK-J14-03,duty,"""gas lift""",
+OK-J14-03,makes,465.9,bbl/d
+OK-J14-03,well_tests,"[[""2026-09-27"", 667.0, 515.1, 233.6, 408.0], [""2026-10-22"", 576.0, 501.3, 235.9, 419.6], [""2026-11-13"", 254.0, 426.4, 208.1, 222.6], [""2026-12-12"", 240.0, 420.8, 212.0, 234.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-03,lift_knee,340.1,Mscf/d
+OK-J14-04,duty,"""gas lift""",
+OK-J14-04,makes,432.2,bbl/d
+OK-J14-04,well_tests,"[[""2026-09-19"", 396.0, 425.8, 461.3, 361.1], [""2026-10-23"", 614.0, 458.5, 515.0, 324.2], [""2026-11-07"", 392.0, 416.4, 483.0, 240.7], [""2026-12-25"", 463.0, 428.3, 515.1, 355.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-04,lift_knee,423.0,Mscf/d
+OK-J14-05,duty,"""gas lift""",
+OK-J14-05,makes,445.0,bbl/d
+OK-J14-05,well_tests,"[[""2026-09-22"", 247.0, 425.2, 347.9, 338.9], [""2026-10-13"", 431.0, 469.8, 393.8, 295.5], [""2026-11-26"", 219.0, 409.5, 350.2, 273.5], [""2026-12-07"", 512.0, 475.5, 416.6, 299.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-05,lift_knee,276.3,Mscf/d
+OK-J14-06,duty,"""gas lift""",
+OK-J14-06,makes,431.0,bbl/d
+OK-J14-06,well_tests,"[[""2026-09-08"", 364.0, 431.5, 121.0, 256.7], [""2026-10-11"", 547.0, 435.9, 125.1, 371.8], [""2026-11-19"", 547.0, 430.9, 127.3, 329.2], [""2026-12-12"", 554.0, 425.8, 129.3, 368.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-06,lift_knee,137.1,Mscf/d
+OK-J14-07,duty,"""flowing""",
+OK-J14-07,makes,445.3,bbl/d
+OK-J14-07,well_tests,"[[""2026-09-08"", 0.0, 449.7, 245.4, 295.5], [""2026-10-14"", 0.0, 447.8, 250.8, 344.4], [""2026-11-08"", 0.0, 443.4, 254.9, 251.4], [""2026-12-16"", 0.0, 440.3, 259.7, 393.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J14-08,duty,"""flowing""",
+OK-J14-08,makes,323.3,bbl/d
+OK-J14-08,well_tests,"[[""2026-09-16"", 0.0, 326.4, 96.9, 199.8], [""2026-10-10"", 0.0, 324.6, 98.6, 195.1], [""2026-11-11"", 0.0, 322.7, 100.8, 221.0], [""2026-12-21"", 0.0, 319.5, 102.0, 253.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-01,duty,"""gas lift""",
+OK-J15-01,makes,350.0,bbl/d
+OK-J15-01,well_tests,"[[""2026-09-27"", 604.0, 366.7, 206.3, 308.8], [""2026-10-05"", 544.0, 357.3, 204.5, 224.7], [""2026-11-25"", 473.0, 345.9, 200.5, 227.3], [""2026-12-24"", 381.0, 330.2, 194.8, 220.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-01,lift_knee,323.0,Mscf/d
+OK-J15-02,duty,"""gas lift""",
+OK-J15-02,makes,383.7,bbl/d
+OK-J15-02,well_tests,"[[""2026-09-23"", 484.0, 396.9, 166.1, 296.5], [""2026-10-09"", 703.0, 413.2, 177.1, 359.5], [""2026-11-11"", 240.0, 338.4, 148.5, 269.7], [""2026-12-06"", 526.0, 386.2, 174.3, 232.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-02,lift_knee,318.8,Mscf/d
+OK-J15-03,duty,"""gas lift""",
+OK-J15-03,makes,358.5,bbl/d
+OK-J15-03,well_tests,"[[""2026-09-24"", 526.0, 381.8, 178.0, 278.7], [""2026-10-23"", 335.0, 354.7, 167.7, 235.2], [""2026-11-20"", 311.0, 344.7, 165.2, 278.5], [""2026-12-23"", 388.0, 352.9, 172.2, 281.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-03,lift_knee,211.2,Mscf/d
+OK-J15-04,duty,"""flowing""",
+OK-J15-04,makes,326.6,bbl/d
+OK-J15-04,well_tests,"[[""2026-09-21"", 0.0, 332.1, 426.1, 179.0], [""2026-10-09"", 0.0, 328.3, 435.2, 228.5], [""2026-11-18"", 0.0, 324.6, 444.6, 284.3], [""2026-12-10"", 0.0, 321.4, 454.9, 279.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-05,duty,"""gas lift""",
+OK-J15-05,makes,302.2,bbl/d
+OK-J15-05,well_tests,"[[""2026-09-07"", 261.0, 279.9, 234.6, 169.6], [""2026-10-27"", 572.0, 322.7, 277.1, 224.6], [""2026-11-12"", 367.0, 292.5, 257.3, 169.1], [""2026-12-22"", 565.0, 313.9, 282.9, 267.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-05,lift_knee,479.2,Mscf/d
+OK-J15-06,duty,"""gas lift""",
+OK-J15-06,makes,165.7,bbl/d
+OK-J15-06,well_tests,"[[""2026-09-26"", 487.0, 174.2, 62.5, 131.0], [""2026-10-25"", 226.0, 152.2, 55.7, 123.9], [""2026-11-18"", 586.0, 173.0, 64.6, 136.0], [""2026-12-25"", 399.0, 163.5, 62.3, 126.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J15-06,lift_knee,215.0,Mscf/d
+OK-J15-07,duty,"""flowing""",
+OK-J15-07,makes,465.1,bbl/d
+OK-J15-07,well_tests,"[[""2026-09-15"", 0.0, 470.5, 383.4, 295.9], [""2026-10-09"", 0.0, 466.7, 391.2, 319.7], [""2026-11-06"", 0.0, 463.6, 401.3, 372.3], [""2026-12-13"", 0.0, 459.8, 409.4, 252.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-01,duty,"""gas lift""",
+OK-J16-01,makes,224.6,bbl/d
+OK-J16-01,well_tests,"[[""2026-09-27"", 268.0, 207.6, 283.2, 104.8], [""2026-10-16"", 501.0, 232.7, 326.7, 129.4], [""2026-11-12"", 614.0, 241.5, 347.5, 174.8], [""2026-12-27"", 357.0, 216.4, 320.6, 183.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-01,lift_knee,369.1,Mscf/d
+OK-J16-02,duty,"""gas lift""",
+OK-J16-02,makes,442.4,bbl/d
+OK-J16-02,well_tests,"[[""2026-09-09"", 562.0, 450.4, 165.7, 361.7], [""2026-10-23"", 385.0, 442.8, 167.1, 372.8], [""2026-11-20"", 346.0, 437.8, 169.4, 258.3], [""2026-12-20"", 417.0, 438.4, 173.9, 270.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-02,lift_knee,109.7,Mscf/d
+OK-J16-03,duty,"""gas lift""",
+OK-J16-03,makes,443.4,bbl/d
+OK-J16-03,well_tests,"[[""2026-09-14"", 600.0, 489.3, 444.5, 272.1], [""2026-10-26"", 381.0, 444.7, 417.1, 329.5], [""2026-11-15"", 293.0, 417.6, 404.4, 258.1], [""2026-12-24"", 328.0, 422.0, 422.0, 265.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-03,lift_knee,364.4,Mscf/d
+OK-J16-04,duty,"""gas lift""",
+OK-J16-04,makes,424.4,bbl/d
+OK-J16-04,well_tests,"[[""2026-09-04"", 618.0, 467.3, 627.1, 236.0], [""2026-10-06"", 367.0, 417.0, 575.9, 341.9], [""2026-11-21"", 286.0, 388.7, 552.5, 201.0], [""2026-12-24"", 466.0, 424.6, 621.2, 219.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-04,lift_knee,484.6,Mscf/d
+OK-J16-05,duty,"""gas lift""",
+OK-J16-05,makes,532.4,bbl/d
+OK-J16-05,well_tests,"[[""2026-09-19"", 614.0, 564.8, 742.6, 285.2], [""2026-10-09"", 332.0, 506.3, 685.0, 449.1], [""2026-11-09"", 653.0, 565.5, 787.4, 336.5], [""2026-12-13"", 300.0, 493.1, 709.6, 384.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-05,lift_knee,311.2,Mscf/d
+OK-J16-06,duty,"""gas lift""",
+OK-J16-06,makes,450.8,bbl/d
+OK-J16-06,well_tests,"[[""2026-09-04"", 505.0, 459.8, 417.7, 402.8], [""2026-10-06"", 480.0, 453.5, 420.3, 310.6], [""2026-11-22"", 614.0, 466.7, 441.3, 414.0], [""2026-12-20"", 350.0, 423.3, 408.3, 372.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-06,lift_knee,303.8,Mscf/d
+OK-J16-07,duty,"""flowing""",
+OK-J16-07,makes,475.5,bbl/d
+OK-J16-07,well_tests,"[[""2026-09-17"", 0.0, 468.6, 241.4, 313.0], [""2026-10-26"", 0.0, 462.9, 240.6, 322.2], [""2026-11-10"", 0.0, 457.9, 241.2, 280.2], [""2026-12-21"", 0.0, 512.6, 272.4, 397.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J16-08,duty,"""flowing""",
+OK-J16-08,makes,292.6,bbl/d
+OK-J16-08,well_tests,"[[""2026-09-27"", 0.0, 296.3, 244.4, 164.7], [""2026-10-07"", 0.0, 294.4, 250.8, 201.7], [""2026-11-24"", 0.0, 291.8, 255.7, 150.9], [""2026-12-14"", 0.0, 288.1, 259.6, 212.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-01,duty,"""gas lift""",
+OK-J17-01,makes,442.0,bbl/d
+OK-J17-01,well_tests,"[[""2026-09-17"", 544.0, 458.5, 486.9, 332.0], [""2026-10-20"", 466.0, 440.3, 484.7, 262.0], [""2026-11-23"", 523.0, 446.6, 509.7, 310.8], [""2026-12-17"", 417.0, 422.7, 500.2, 268.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-01,lift_knee,361.7,Mscf/d
+OK-J17-02,duty,"""gas lift""",
+OK-J17-02,makes,418.6,bbl/d
+OK-J17-02,well_tests,"[[""2026-09-15"", 399.0, 408.2, 334.0, 307.0], [""2026-10-12"", 685.0, 449.1, 373.4, 234.4], [""2026-11-16"", 639.0, 441.5, 371.6, 312.1], [""2026-12-25"", 286.0, 375.5, 321.2, 233.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-02,lift_knee,449.1,Mscf/d
+OK-J17-03,duty,"""gas lift""",
+OK-J17-03,makes,353.6,bbl/d
+OK-J17-03,well_tests,"[[""2026-09-10"", 318.0, 332.1, 171.1, 192.0], [""2026-10-10"", 406.0, 345.3, 179.5, 234.5], [""2026-11-20"", 675.0, 371.7, 194.9, 294.4], [""2026-12-16"", 653.0, 365.4, 194.2, 223.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-03,lift_knee,344.9,Mscf/d
+OK-J17-04,duty,"""gas lift""",
+OK-J17-04,makes,246.9,bbl/d
+OK-J17-04,well_tests,"[[""2026-09-14"", 297.0, 242.2, 246.1, 213.4], [""2026-10-08"", 258.0, 233.4, 245.9, 178.3], [""2026-11-16"", 399.0, 250.3, 273.3, 205.2], [""2026-12-24"", 604.0, 261.7, 296.3, 154.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-04,lift_knee,242.0,Mscf/d
+OK-J17-05,duty,"""gas lift""",
+OK-J17-05,makes,268.2,bbl/d
+OK-J17-05,well_tests,"[[""2026-09-27"", 268.0, 258.5, 100.0, 181.5], [""2026-10-22"", 403.0, 275.5, 110.9, 179.4], [""2026-11-15"", 569.0, 287.4, 120.8, 148.6], [""2026-12-27"", 286.0, 251.6, 109.9, 149.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J17-05,lift_knee,297.0,Mscf/d
+OK-J18-01,duty,"""gas lift""",
+OK-J18-01,makes,387.5,bbl/d
+OK-J18-01,well_tests,"[[""2026-09-21"", 441.0, 390.0, 199.1, 339.3], [""2026-10-15"", 477.0, 392.5, 204.9, 277.5], [""2026-11-12"", 297.0, 356.0, 189.2, 221.8], [""2026-12-27"", 657.0, 411.4, 223.5, 260.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-01,lift_knee,362.6,Mscf/d
+OK-J18-02,duty,"""gas lift""",
+OK-J18-02,makes,227.5,bbl/d
+OK-J18-02,well_tests,"[[""2026-09-15"", 385.0, 228.3, 180.8, 161.4], [""2026-10-24"", 604.0, 229.6, 184.8, 149.5], [""2026-11-11"", 516.0, 228.3, 187.5, 151.4], [""2026-12-11"", 434.0, 223.9, 187.7, 168.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-02,lift_knee,116.8,Mscf/d
+OK-J18-03,duty,"""gas lift""",
+OK-J18-03,makes,318.8,bbl/d
+OK-J18-03,well_tests,"[[""2026-09-06"", 307.0, 309.5, 161.6, 186.0], [""2026-10-10"", 343.0, 312.0, 166.5, 184.1], [""2026-11-24"", 466.0, 325.8, 177.8, 217.6], [""2026-12-07"", 523.0, 327.7, 181.9, 226.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-03,lift_knee,266.8,Mscf/d
+OK-J18-04,duty,"""flowing""",
+OK-J18-04,makes,280.2,bbl/d
+OK-J18-04,well_tests,"[[""2026-09-13"", 0.0, 283.7, 154.1, 194.3], [""2026-10-17"", 0.0, 281.2, 156.1, 205.3], [""2026-11-08"", 0.0, 279.3, 157.8, 239.9], [""2026-12-16"", 0.0, 276.8, 159.1, 180.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-05,duty,"""gas lift""",
+OK-J18-05,makes,319.9,bbl/d
+OK-J18-05,well_tests,"[[""2026-09-18"", 279.0, 301.3, 256.7, 230.2], [""2026-10-15"", 283.0, 300.7, 259.3, 199.4], [""2026-11-08"", 667.0, 353.5, 309.7, 287.7], [""2026-12-22"", 427.0, 323.9, 287.2, 192.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-05,lift_knee,419.2,Mscf/d
+OK-J18-06,duty,"""gas lift""",
+OK-J18-06,makes,375.2,bbl/d
+OK-J18-06,well_tests,"[[""2026-09-15"", 357.0, 365.4, 340.0, 266.7], [""2026-10-06"", 480.0, 383.7, 367.2, 277.8], [""2026-11-08"", 459.0, 377.4, 371.4, 320.0], [""2026-12-23"", 473.0, 374.2, 378.7, 329.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-06,lift_knee,330.9,Mscf/d
+OK-J18-07,duty,"""gas lift""",
+OK-J18-07,makes,273.0,bbl/d
+OK-J18-07,well_tests,"[[""2026-09-17"", 459.0, 279.9, 89.4, 182.2], [""2026-10-13"", 300.0, 262.9, 86.7, 141.7], [""2026-11-06"", 328.0, 266.1, 90.6, 171.9], [""2026-12-12"", 699.0, 283.0, 99.4, 167.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-07,lift_knee,193.3,Mscf/d
+OK-J18-08,duty,"""gas lift""",
+OK-J18-08,makes,304.6,bbl/d
+OK-J18-08,well_tests,"[[""2026-09-06"", 325.0, 299.4, 293.5, 238.6], [""2026-10-08"", 523.0, 308.2, 309.4, 202.5], [""2026-11-23"", 689.0, 306.3, 315.0, 158.4], [""2026-12-08"", 604.0, 304.4, 320.7, 230.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-08,lift_knee,137.2,Mscf/d
+OK-J18-09,duty,"""gas lift""",
+OK-J18-09,makes,285.4,bbl/d
+OK-J18-09,well_tests,"[[""2026-09-22"", 491.0, 296.9, 172.1, 263.4], [""2026-10-25"", 650.0, 308.2, 184.1, 233.6], [""2026-11-06"", 420.0, 286.8, 176.5, 149.7], [""2026-12-06"", 219.0, 249.7, 158.3, 190.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-09,lift_knee,327.9,Mscf/d
+OK-J18-10,duty,"""gas lift""",
+OK-J18-10,makes,212.0,bbl/d
+OK-J18-10,well_tests,"[[""2026-09-25"", 283.0, 213.9, 143.2, 162.1], [""2026-10-13"", 540.0, 214.5, 147.8, 163.9], [""2026-11-27"", 537.0, 211.3, 150.5, 166.1], [""2026-12-27"", 434.0, 208.2, 152.6, 154.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J18-10,lift_knee,90.3,Mscf/d
+OK-J19-01,duty,"""gas lift""",
+OK-J19-01,makes,427.9,bbl/d
+OK-J19-01,well_tests,"[[""2026-09-24"", 300.0, 415.1, 366.6, 361.1], [""2026-10-05"", 222.0, 390.6, 353.4, 256.6], [""2026-11-26"", 678.0, 460.4, 426.7, 346.2], [""2026-12-07"", 523.0, 445.3, 422.7, 390.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J19-01,lift_knee,244.8,Mscf/d
+OK-J19-02,duty,"""gas lift""",
+OK-J19-02,makes,393.4,bbl/d
+OK-J19-02,well_tests,"[[""2026-09-08"", 300.0, 366.7, 243.4, 325.3], [""2026-10-16"", 540.0, 409.5, 279.9, 280.5], [""2026-11-07"", 459.0, 395.0, 276.8, 224.0], [""2026-12-10"", 519.0, 402.5, 290.3, 318.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J19-02,lift_knee,390.1,Mscf/d
+OK-J19-03,duty,"""gas lift""",
+OK-J19-03,makes,357.6,bbl/d
+OK-J19-03,well_tests,"[[""2026-09-16"", 283.0, 356.0, 238.3, 207.9], [""2026-10-23"", 558.0, 364.2, 250.0, 268.1], [""2026-11-23"", 321.0, 354.1, 249.1, 248.6], [""2026-12-25"", 427.0, 356.0, 256.7, 313.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J19-03,lift_knee,104.4,Mscf/d
+OK-J19-04,duty,"""gas lift""",
+OK-J19-04,makes,471.7,bbl/d
+OK-J19-04,well_tests,"[[""2026-09-22"", 388.0, 464.2, 128.6, 281.3], [""2026-10-18"", 371.0, 456.0, 129.4, 391.7], [""2026-11-15"", 501.0, 475.5, 138.0, 379.0], [""2026-12-13"", 664.0, 491.2, 146.7, 264.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J19-04,lift_knee,321.0,Mscf/d
+OK-J19-05,duty,"""gas lift""",
+OK-J19-05,makes,275.0,bbl/d
+OK-J19-05,well_tests,"[[""2026-09-14"", 484.0, 284.3, 143.9, 199.6], [""2026-10-07"", 625.0, 290.6, 152.4, 208.9], [""2026-11-10"", 660.0, 288.1, 156.5, 207.1], [""2026-12-12"", 215.0, 237.1, 133.4, 170.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J19-05,lift_knee,264.5,Mscf/d
+OK-J20-01,duty,"""gas lift""",
+OK-J20-01,makes,374.1,bbl/d
+OK-J20-01,well_tests,"[[""2026-09-20"", 558.0, 390.6, 173.9, 206.2], [""2026-10-24"", 413.0, 372.4, 169.7, 203.0], [""2026-11-07"", 332.0, 355.4, 166.5, 309.2], [""2026-12-14"", 501.0, 378.0, 181.2, 314.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J20-01,lift_knee,262.6,Mscf/d
+OK-J20-02,duty,"""gas lift""",
+OK-J20-02,makes,308.5,bbl/d
+OK-J20-02,well_tests,"[[""2026-09-17"", 406.0, 306.9, 121.1, 265.5], [""2026-10-15"", 544.0, 317.0, 130.1, 174.3], [""2026-11-14"", 328.0, 292.5, 124.8, 216.7], [""2026-12-15"", 636.0, 317.6, 140.0, 265.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J20-02,lift_knee,234.1,Mscf/d
+OK-J20-03,duty,"""gas lift""",
+OK-J20-03,makes,331.5,bbl/d
+OK-J20-03,well_tests,"[[""2026-09-12"", 385.0, 339.6, 210.8, 282.2], [""2026-10-25"", 265.0, 325.2, 207.9, 228.3], [""2026-11-21"", 551.0, 333.4, 219.5, 290.1], [""2026-12-15"", 494.0, 327.7, 222.1, 285.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J20-03,lift_knee,117.5,Mscf/d
+OK-J20-04,duty,"""flowing""",
+OK-J20-04,makes,512.6,bbl/d
+OK-J20-04,well_tests,"[[""2026-09-26"", 0.0, 517.0, 498.7, 386.2], [""2026-10-09"", 0.0, 514.5, 508.4, 386.9], [""2026-11-11"", 0.0, 510.1, 516.3, 332.1], [""2026-12-25"", 0.0, 508.8, 527.5, 260.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J20-05,duty,"""gas lift""",
+OK-J20-05,makes,373.4,bbl/d
+OK-J20-05,well_tests,"[[""2026-09-06"", 353.0, 372.4, 236.1, 246.9], [""2026-10-13"", 438.0, 376.1, 245.6, 268.2], [""2026-11-09"", 540.0, 378.6, 255.6, 261.6], [""2026-12-16"", 378.0, 366.7, 255.9, 259.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J20-05,lift_knee,142.5,Mscf/d
+OK-J20-06,duty,"""flowing""",
+OK-J20-06,makes,332.6,bbl/d
+OK-J20-06,well_tests,"[[""2026-09-13"", 0.0, 339.6, 353.5, 293.8], [""2026-10-21"", 0.0, 335.2, 354.5, 242.7], [""2026-11-23"", 0.0, 329.6, 352.8, 271.9], [""2026-12-25"", 0.0, 325.8, 354.4, 230.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-01,duty,"""flowing""",
+OK-J21-01,makes,357.8,bbl/d
+OK-J21-01,well_tests,"[[""2026-09-20"", 0.0, 355.4, 471.1, 273.3], [""2026-10-20"", 0.0, 353.5, 480.2, 220.2], [""2026-11-09"", 0.0, 351.6, 489.5, 309.8], [""2026-12-05"", 0.0, 370.5, 528.8, 241.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-02,duty,"""gas lift""",
+OK-J21-02,makes,169.2,bbl/d
+OK-J21-02,well_tests,"[[""2026-09-07"", 314.0, 165.4, 162.8, 126.4], [""2026-10-16"", 364.0, 167.9, 170.6, 109.3], [""2026-11-07"", 364.0, 166.1, 175.0, 90.5], [""2026-12-21"", 434.0, 177.4, 193.0, 103.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-02,lift_knee,300.4,Mscf/d
+OK-J21-03,duty,"""flowing""",
+OK-J21-03,makes,185.6,bbl/d
+OK-J21-03,well_tests,"[[""2026-09-12"", 0.0, 186.2, 61.7, 130.7], [""2026-10-05"", 0.0, 184.3, 62.8, 134.5], [""2026-11-24"", 0.0, 181.1, 63.0, 147.4], [""2026-12-09"", 0.0, 190.6, 68.0, 131.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-04,duty,"""gas lift""",
+OK-J21-04,makes,297.9,bbl/d
+OK-J21-04,well_tests,"[[""2026-09-19"", 540.0, 307.6, 103.6, 222.7], [""2026-10-15"", 547.0, 305.1, 105.5, 159.3], [""2026-11-20"", 501.0, 297.5, 105.6, 203.8], [""2026-12-11"", 300.0, 281.2, 102.4, 238.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-04,lift_knee,484.4,Mscf/d
+OK-J21-05,duty,"""gas lift""",
+OK-J21-05,makes,411.1,bbl/d
+OK-J21-05,well_tests,"[[""2026-09-19"", 632.0, 422.7, 83.5, 346.6], [""2026-10-19"", 244.0, 395.0, 80.3, 284.0], [""2026-11-06"", 254.0, 395.0, 82.6, 255.2], [""2026-12-18"", 346.0, 431.5, 92.8, 343.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-05,lift_knee,120.1,Mscf/d
+OK-J21-06,duty,"""gas lift""",
+OK-J21-06,makes,245.8,bbl/d
+OK-J21-06,well_tests,"[[""2026-09-17"", 431.0, 243.4, 295.1, 210.5], [""2026-10-27"", 410.0, 239.0, 298.1, 162.3], [""2026-11-07"", 660.0, 258.5, 333.0, 222.1], [""2026-12-26"", 381.0, 242.2, 321.1, 188.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-06,lift_knee,423.7,Mscf/d
+OK-J21-07,duty,"""gas lift""",
+OK-J21-07,makes,368.7,bbl/d
+OK-J21-07,well_tests,"[[""2026-09-24"", 604.0, 371.7, 131.3, 271.3], [""2026-10-16"", 533.0, 359.1, 129.5, 310.6], [""2026-11-14"", 607.0, 363.6, 133.1, 200.0], [""2026-12-21"", 611.0, 380.5, 141.4, 226.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-07,lift_knee,371.7,Mscf/d
+OK-J21-08,duty,"""flowing""",
+OK-J21-08,makes,254.6,bbl/d
+OK-J21-08,well_tests,"[[""2026-09-07"", 0.0, 254.7, 248.7, 137.3], [""2026-10-13"", 0.0, 252.9, 251.9, 186.1], [""2026-11-22"", 0.0, 249.1, 252.1, 173.4], [""2026-12-04"", 0.0, 261.7, 270.2, 196.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-09,duty,"""gas lift""",
+OK-J21-09,makes,407.9,bbl/d
+OK-J21-09,well_tests,"[[""2026-09-10"", 215.0, 368.0, 148.1, 248.0], [""2026-10-04"", 675.0, 456.6, 185.6, 284.5], [""2026-11-21"", 403.0, 410.7, 169.4, 302.3], [""2026-12-04"", 244.0, 396.3, 165.8, 220.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-09,lift_knee,450.3,Mscf/d
+OK-J21-10,duty,"""gas lift""",
+OK-J21-10,makes,449.3,bbl/d
+OK-J21-10,well_tests,"[[""2026-09-21"", 233.0, 396.3, 223.9, 235.8], [""2026-10-19"", 318.0, 418.3, 241.5, 319.6], [""2026-11-13"", 664.0, 481.8, 285.4, 270.3], [""2026-12-15"", 632.0, 500.7, 304.3, 255.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J21-10,lift_knee,473.1,Mscf/d
+OK-J22-01,duty,"""gas lift""",
+OK-J22-01,makes,314.3,bbl/d
+OK-J22-01,well_tests,"[[""2026-09-16"", 410.0, 307.6, 337.3, 196.9], [""2026-10-25"", 526.0, 322.0, 363.1, 235.1], [""2026-11-21"", 611.0, 328.3, 379.2, 189.8], [""2026-12-15"", 388.0, 299.4, 355.7, 233.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-01,lift_knee,435.5,Mscf/d
+OK-J22-02,duty,"""gas lift""",
+OK-J22-02,makes,375.4,bbl/d
+OK-J22-02,well_tests,"[[""2026-09-20"", 519.0, 386.8, 183.7, 312.5], [""2026-10-17"", 618.0, 384.3, 188.4, 278.2], [""2026-11-05"", 339.0, 370.5, 187.5, 247.5], [""2026-12-15"", 286.0, 359.8, 187.8, 236.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-02,lift_knee,123.1,Mscf/d
+OK-J22-03,duty,"""gas lift""",
+OK-J22-03,makes,228.5,bbl/d
+OK-J22-03,well_tests,"[[""2026-09-24"", 396.0, 226.4, 177.2, 153.7], [""2026-10-19"", 403.0, 223.3, 176.2, 140.5], [""2026-11-26"", 604.0, 235.9, 187.6, 120.5], [""2026-12-25"", 544.0, 228.3, 183.1, 141.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-03,lift_knee,319.2,Mscf/d
+OK-J22-04,duty,"""gas lift""",
+OK-J22-04,makes,245.6,bbl/d
+OK-J22-04,well_tests,"[[""2026-09-21"", 300.0, 240.9, 109.8, 147.4], [""2026-10-14"", 381.0, 249.1, 116.1, 201.3], [""2026-11-12"", 399.0, 250.3, 118.9, 168.7], [""2026-12-22"", 346.0, 242.2, 117.1, 199.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-04,lift_knee,252.2,Mscf/d
+OK-J22-05,duty,"""gas lift""",
+OK-J22-05,makes,467.2,bbl/d
+OK-J22-05,well_tests,"[[""2026-09-04"", 523.0, 475.5, 410.0, 315.3], [""2026-10-18"", 272.0, 459.2, 408.9, 355.9], [""2026-11-09"", 498.0, 468.0, 430.3, 349.6], [""2026-12-15"", 706.0, 466.1, 442.5, 306.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-05,lift_knee,99.4,Mscf/d
+OK-J22-06,duty,"""gas lift""",
+OK-J22-06,makes,466.1,bbl/d
+OK-J22-06,well_tests,"[[""2026-09-15"", 343.0, 471.1, 478.7, 288.3], [""2026-10-07"", 325.0, 462.3, 483.1, 249.2], [""2026-11-09"", 367.0, 468.6, 501.6, 307.9], [""2026-12-19"", 360.0, 462.3, 508.9, 358.3]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-06,lift_knee,327.0,Mscf/d
+OK-J22-07,duty,"""gas lift""",
+OK-J22-07,makes,299.1,bbl/d
+OK-J22-07,well_tests,"[[""2026-09-15"", 279.0, 303.8, 182.3, 232.1], [""2026-10-10"", 403.0, 306.9, 188.9, 162.0], [""2026-11-09"", 420.0, 302.5, 190.2, 180.0], [""2026-12-22"", 222.0, 283.0, 182.5, 211.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J22-07,lift_knee,111.1,Mscf/d
+OK-J23-01,duty,"""flowing""",
+OK-J23-01,makes,181.9,bbl/d
+OK-J23-01,well_tests,"[[""2026-09-10"", 0.0, 183.0, 97.7, 94.6], [""2026-10-08"", 0.0, 180.5, 98.0, 115.5], [""2026-11-19"", 0.0, 178.0, 98.0, 152.9], [""2026-12-21"", 0.0, 186.2, 104.3, 165.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J23-02,duty,"""gas lift""",
+OK-J23-02,makes,407.2,bbl/d
+OK-J23-02,well_tests,"[[""2026-09-18"", 321.0, 376.1, 137.0, 198.6], [""2026-10-13"", 477.0, 405.7, 150.8, 216.2], [""2026-11-12"", 509.0, 408.2, 155.6, 279.6], [""2026-12-26"", 586.0, 439.0, 170.7, 308.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J23-02,lift_knee,391.8,Mscf/d
+OK-J23-03,duty,"""gas lift""",
+OK-J23-03,makes,385.9,bbl/d
+OK-J23-03,well_tests,"[[""2026-09-16"", 562.0, 392.5, 430.4, 244.5], [""2026-10-15"", 237.0, 374.9, 419.4, 317.9], [""2026-11-18"", 335.0, 378.0, 429.7, 280.1], [""2026-12-15"", 540.0, 398.1, 461.7, 290.6]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J23-03,lift_knee,91.4,Mscf/d
+OK-J23-04,duty,"""gas lift""",
+OK-J23-04,makes,340.2,bbl/d
+OK-J23-04,well_tests,"[[""2026-09-21"", 614.0, 361.0, 327.9, 255.2], [""2026-10-25"", 650.0, 361.0, 340.0, 202.5], [""2026-11-26"", 286.0, 327.7, 318.7, 277.9], [""2026-12-16"", 230.0, 311.3, 313.8, 250.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J23-04,lift_knee,304.3,Mscf/d
+OK-J23-05,duty,"""flowing""",
+OK-J23-05,makes,409.8,bbl/d
+OK-J23-05,well_tests,"[[""2026-09-26"", 0.0, 406.3, 154.1, 280.8], [""2026-10-21"", 0.0, 406.3, 158.8, 328.3], [""2026-11-11"", 0.0, 402.5, 162.8, 325.2], [""2026-12-17"", 0.0, 423.9, 176.5, 326.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J24-01,duty,"""gas lift""",
+OK-J24-01,makes,394.8,bbl/d
+OK-J24-01,well_tests,"[[""2026-09-13"", 614.0, 425.8, 497.8, 349.2], [""2026-10-19"", 346.0, 379.9, 455.0, 341.2], [""2026-11-15"", 357.0, 378.0, 465.8, 201.5], [""2026-12-07"", 477.0, 395.6, 499.4, 210.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J24-01,lift_knee,343.4,Mscf/d
+OK-J24-02,duty,"""gas lift""",
+OK-J24-02,makes,311.7,bbl/d
+OK-J24-02,well_tests,"[[""2026-09-14"", 643.0, 322.7, 424.3, 228.1], [""2026-10-08"", 215.0, 306.3, 414.4, 220.2], [""2026-11-11"", 279.0, 308.2, 427.4, 204.3], [""2026-12-25"", 590.0, 309.5, 439.9, 201.5]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J24-02,lift_knee,89.3,Mscf/d
+OK-J24-03,duty,"""gas lift""",
+OK-J24-03,makes,480.7,bbl/d
+OK-J24-03,well_tests,"[[""2026-09-27"", 533.0, 498.2, 202.5, 369.2], [""2026-10-24"", 554.0, 495.6, 204.4, 389.5], [""2026-11-12"", 265.0, 449.1, 187.9, 262.3], [""2026-12-13"", 466.0, 479.9, 203.7, 415.1]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J24-03,lift_knee,188.7,Mscf/d
+OK-J24-04,duty,"""gas lift""",
+OK-J24-04,makes,271.7,bbl/d
+OK-J24-04,well_tests,"[[""2026-09-09"", 636.0, 295.0, 122.8, 246.9], [""2026-10-04"", 321.0, 267.9, 113.2, 213.5], [""2026-11-16"", 381.0, 276.1, 118.9, 192.2], [""2026-12-13"", 215.0, 247.8, 108.7, 150.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-J24-04,lift_knee,229.2,Mscf/d
+OK-J24-05,duty,"""flowing""",
+OK-J24-05,makes,312.1,bbl/d
+OK-J24-05,well_tests,"[[""2026-09-25"", 0.0, 315.7, 491.7, 239.3], [""2026-10-06"", 0.0, 313.2, 504.6, 262.1], [""2026-11-16"", 0.0, 312.0, 520.0, 189.1], [""2026-12-11"", 0.0, 307.6, 530.5, 272.8]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-01,duty,"""gas lift""",
+OK-NWP-01,makes,314.2,bbl/d
+OK-NWP-01,well_tests,"[[""2026-09-11"", 297.0, 291.2, 210.0, 243.7], [""2026-10-09"", 569.0, 327.1, 243.8, 257.1], [""2026-11-12"", 565.0, 323.3, 248.9, 241.5], [""2026-12-23"", 512.0, 315.1, 251.6, 221.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-01,lift_knee,403.3,Mscf/d
+OK-NWP-02,duty,"""gas lift""",
+OK-NWP-02,makes,418.7,bbl/d
+OK-NWP-02,well_tests,"[[""2026-09-09"", 685.0, 433.4, 396.9, 226.2], [""2026-10-08"", 600.0, 426.4, 395.2, 371.0], [""2026-11-19"", 304.0, 400.0, 375.2, 238.0], [""2026-12-06"", 547.0, 415.1, 394.1, 296.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-02,lift_knee,149.5,Mscf/d
+OK-NWP-03,duty,"""flowing""",
+OK-NWP-03,makes,170.4,bbl/d
+OK-NWP-03,well_tests,"[[""2026-09-20"", 0.0, 173.6, 69.2, 120.0], [""2026-10-22"", 0.0, 171.7, 70.1, 125.3], [""2026-11-06"", 0.0, 169.2, 70.8, 134.0], [""2026-12-04"", 0.0, 167.3, 72.0, 91.2]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-04,duty,"""gas lift""",
+OK-NWP-04,makes,294.2,bbl/d
+OK-NWP-04,well_tests,"[[""2026-09-18"", 314.0, 293.1, 164.2, 149.8], [""2026-10-21"", 247.0, 278.0, 159.1, 209.1], [""2026-11-19"", 226.0, 271.7, 158.2, 195.4], [""2026-12-26"", 678.0, 334.0, 198.7, 269.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-04,lift_knee,434.8,Mscf/d
+OK-NWP-05,duty,"""gas lift""",
+OK-NWP-05,makes,200.3,bbl/d
+OK-NWP-05,well_tests,"[[""2026-09-25"", 671.0, 206.3, 55.2, 128.5], [""2026-10-25"", 611.0, 200.0, 55.4, 150.4], [""2026-11-08"", 689.0, 201.3, 57.4, 106.3], [""2026-12-12"", 600.0, 193.7, 57.2, 166.4]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-05,lift_knee,388.9,Mscf/d
+OK-NWP-06,duty,"""flowing""",
+OK-NWP-06,makes,245.9,bbl/d
+OK-NWP-06,well_tests,"[[""2026-09-19"", 0.0, 251.0, 46.4, 195.8], [""2026-10-23"", 0.0, 247.8, 47.2, 201.7], [""2026-11-06"", 0.0, 244.0, 47.9, 171.3], [""2026-12-08"", 0.0, 240.9, 48.6, 167.7]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-07,duty,"""gas lift""",
+OK-NWP-07,makes,298.9,bbl/d
+OK-NWP-07,well_tests,"[[""2026-09-09"", 222.0, 285.6, 102.4, 205.3], [""2026-10-08"", 523.0, 336.5, 125.7, 292.8], [""2026-11-19"", 219.0, 281.8, 109.6, 200.9], [""2026-12-26"", 268.0, 291.8, 118.6, 218.0]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-07,lift_knee,476.2,Mscf/d
+OK-NWP-08,duty,"""gas lift""",
+OK-NWP-08,makes,459.4,bbl/d
+OK-NWP-08,well_tests,"[[""2026-09-26"", 381.0, 471.1, 496.3, 322.7], [""2026-10-12"", 403.0, 469.8, 511.0, 393.2], [""2026-11-18"", 212.0, 431.5, 486.6, 237.3], [""2026-12-12"", 445.0, 465.4, 542.0, 242.9]]","day, lift gas Mscf/d, oil bbl/d, water bbl/d, gas Mscf/d"
+OK-NWP-08,lift_knee,138.6,Mscf/d
+OK-NWP-G1,duty,"""gas""",
+OK-NWP-G2,duty,"""gas""",
+OK-NWP-G3,duty,"""gas""",

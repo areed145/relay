@@ -1,0 +1,82 @@
+# Ocant's alarm records. Only a record with a response is an alarm, and only an alarm opens a case and pages somebody.
+targets: {low: 80, normal: 15, high: 5}
+records:
+  - id: oc-trip
+    match: {monitor: "limits:tripped", asset: "oc-ggcp-train-?"}
+    summary: "{name} tripped"
+    cause: A bearing of one of its compressors, or liquid at its inlet
+    consequence: Two trains can't take all the gas. The rest is flared, and every well on gas lift gets less
+    severity: severe
+    response: Find out why it tripped and put that right, then start it through Helm
+    respond_within: 30min
+  - id: oc-shake
+    match: {monitor: "limits:vibration", asset: "oc-20-k-*"}
+    summary: "{name} shakes more and more"
+    cause: A bearing that wears
+    consequence: It trips its whole train within hours, and may break first
+    severity: severe
+    response: Stop its train through Helm, change the bearing, and start the train again
+    respond_within: 2h                          # changing it takes an hour, and the train trips an hour and a half or more after this
+  - id: oc-cooler
+    match: {monitor: "limits:outlet_temperature", asset: "oc-*-e-*"}
+    summary: "{name}: what leaves the cooler is too warm"
+    cause: Scale and silt inside it
+    consequence: The next stage takes less gas
+    severity: major
+    response: Wash the cooler, one at a time, while the train runs
+    respond_within: 2h
+  - id: oc-liquid
+    match: {monitor: "limits:liquid_level", asset: "oc-20-v-2001"}
+    summary: "{name} is filling with liquid"
+    cause: Its drain valve sticks
+    consequence: Every train trips at 82 %, within minutes. There is no lift gas for the wells
+    severity: severe
+    response: Free the drain, and start each train through Helm once the level is down
+    respond_within: 10min
+  - id: oc-header
+    match: {monitor: "limits:pressure", asset: "oc-lg-hdr-ggcp"}
+    summary: "{name}: the lift gas header is low"
+    cause: A train is down, or a gas well gives less
+    consequence: Every well on gas lift makes less
+    severity: major
+    response: See which train is down, or which gas well
+    respond_within: 1h
+  - id: oc-gas-well
+    match: {monitor: "limits:whp", asset: "oc-ok-nwp-g*"}
+    summary: "{name}: the wellhead pressure climbs"
+    cause: Hydrates, which are ice of gas and water, in its line
+    consequence: The line is shut within the hour. Without the largest gas well the lift gas header drops
+    severity: severe
+    response: Put methanol into the line. What has begun to block then clears within the hour
+    respond_within: 30min
+  - id: oc-jacket
+    match: {monitor: "limits:esdv", asset: "oc-okj-*"}
+    summary: "{name}: the shutdown valve closed"
+    cause: "A shutdown signal, true or false, here or at the jacket it sends its oil by way of"
+    consequence: None of its wells makes anything, nor do those of the jackets behind it
+    severity: severe
+    response: See that nothing is wrong there, then open it through Helm
+    respond_within: 30min
+  - id: oc-meter
+    match: {monitor: "limits:apart", asset: "oc-10-ft-3001"}
+    summary: "{name}: the platform says it sends more oil than comes ashore"
+    cause: The meter drifts, or the line leaks
+    consequence: If it is the line, there is oil in the sea
+    severity: severe
+    response: Look at the export pumps' pressure. If it is steady, prove the meter
+    respond_within: 1h
+  - id: oc-down                                 # no response: a trip has an alarm of its own, and a train that is stopped was meant to be
+    match: {monitor: "limits:running", asset: "oc-ggcp-train-?"}
+    summary: "{name} isn't running"
+    consequence: The header drops, and what the others can't take is flared
+    severity: minor
+  - id: oc-flare                                # no response, so it is seen in Conn and pages nobody
+    match: {monitor: "limits:flow", asset: "oc-25-ft-4003"}
+    summary: "Gas is flared that could lift oil"
+    consequence: It is lost, and counts against the permit
+    severity: minor
+  - id: oc-plan
+    match: {monitor: "limits:of_plan", asset: "oc-ocant-oil"}
+    summary: "The field makes less than its plan"
+    consequence: The day ends short
+    severity: minor
