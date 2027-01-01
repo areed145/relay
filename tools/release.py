@@ -4,7 +4,7 @@
     python tools/release.py fetch ..                # those commits beside this repo, each with Relay's client at Relay's commit
     python tools/release.py libraries ..            # note the libraries in each piece's .venv, which the drills ran with
     python tools/release.py build ..                # an image of each, from what was fetched, with those libraries
-    python tools/release.py try                     # start each image, and wait until it answers
+    python tools/release.py try ..                  # start each image, and wait until it answers
     python tools/release.py publish                 # push the images, and write their digests into release.json
     python tools/release.py notes                   # what is in it, as Markdown
 
@@ -180,8 +180,11 @@ def build(release: Release, root: Path) -> None:
         print(f"built {image(piece, release)}", flush=True)
 
 
-def try_out(release: Release, wait: float = 90) -> None:
-    """Starts each image with no settings, beside the release's NATS, and waits until its own health check gets an answer."""
+def try_out(release: Release, root: Path, wait: float = 90) -> None:
+    """Starts each image beside the release's NATS, and waits until its own health check gets an answer.
+
+    None has any settings but Relay, which has those of its example.
+    """
     nats = f"ops-os-try-{release['release']}"
     run("docker", "run", "-d", "--rm", "--name", nats, f"nats:{release['nats']['version']}-alpine", "-js")
     names = {piece: f"{nats}-{piece}" for piece in release["pieces"]}
@@ -190,8 +193,9 @@ def try_out(release: Release, wait: float = 90) -> None:
             # Each in NATS's network, where localhost:4222 is NATS and no two pieces have the same port. An empty setting
             # for the config file starts a piece without one.
             own = ["-e", f"{piece.upper()}_CONFIG=", "--health-interval", "2s", "--network", f"container:{nats}"]
-            if piece == "relay":
-                own += ["-w", "/var/lib/relay"]  # without a file, its store is in the folder it starts in
+            if piece == "relay":  # it doesn't start without a list of domains; the example's paths count from where it starts
+                home, examples = "/var/lib/relay", (root / "relay" / "examples").resolve()
+                own += ["-w", home, "-v", f"{examples}:{home}/examples:ro", "-e", "RELAY_CONFIG=examples/relay.local.yaml"]
             run("docker", "run", "-d", "--name", name, *own, image(piece, release))
         end = time.monotonic() + wait
         left = dict(names)
@@ -248,12 +252,12 @@ def notes(release: Release, last: Release | None) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("step", choices=["plan", "fetch", "libraries", "build", "try", "publish", "notes"])
-    p.add_argument("root", nargs="?", type=Path, help="fetch, libraries, build: the folder that holds the pieces' repos")
+    p.add_argument("root", nargs="?", type=Path, help="fetch, libraries, build, try: the folder that holds the pieces' repos")
     p.add_argument("--file", type=Path, default=Path("release.json"), help="the release (default: release.json)")
     p.add_argument("--use", action="append", default=[], metavar="PIECE=COMMIT", help="plan: a piece at this commit, not at main")
     p.add_argument("--last", type=Path, help="notes: the release before, if there is one")
     a = p.parse_args(argv)
-    if a.step in ("fetch", "libraries", "build") and not a.root:
+    if a.step in ("fetch", "libraries", "build", "try") and not a.root:
         p.error(f"{a.step} needs the folder that holds the pieces' repos")
     try:
         if a.step == "plan":
@@ -267,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.step == "build":
             build(release, a.root)
         elif a.step == "try":
-            try_out(release)
+            try_out(release, a.root)
         elif a.step == "publish":
             publish(release)
         elif a.step == "notes":

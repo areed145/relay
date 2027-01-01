@@ -60,5 +60,5 @@ python ~/src/relay/tools/release.py fetch .
 for p in lattice relay sigint dispatch helm seer dossier conn; do make -C $p install; done
 python ~/src/relay/tools/release.py libraries .
 python ~/src/relay/tools/release.py build .
-python ~/src/relay/tools/release.py try
+python ~/src/relay/tools/release.py try .
 ```

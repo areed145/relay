@@ -107,7 +107,7 @@ jobs:
           path: libraries
       - run: python3 relay/tools/release.py fetch .
       - run: python3 relay/tools/release.py build .
-      - run: python3 relay/tools/release.py try
+      - run: python3 relay/tools/release.py try .
       - name: Say what is in it
         run: |
           curl -fsSL -o last.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/release.json" || echo "no release before this one"
