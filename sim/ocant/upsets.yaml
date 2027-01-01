@@ -28,7 +28,7 @@ upsets:
     says: The inlet separator fills, and all three trains trip
     does: liquid_carries_over
     thing: 20-V-2001
-    how: {per_minute: [2, 4]}
+    how: {per_minute: [3, 5]}
     key:
       about: [20-V-2001]
       within: 30m

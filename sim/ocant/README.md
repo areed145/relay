@@ -66,7 +66,16 @@ The drawings are pictures, so Dossier needs its `scan` extra to read them. That 
 
 ## What it costs
 
-COST
+Measured on a machine with four cores, where everything runs sixty times as fast as it will for good:
+
+| | |
+|---|---|
+| Readings | About 147,000 a day: 66 of the instruments every minute, which are those that the alarms need, and the rest every half hour, in turns |
+| The simulator | 170 MB, and less than a hundredth of a core at real speed |
+| Its small Relay, and that Relay's NATS | 140 MB and 90 MB, and a hundredth of a core or two |
+| Sigint's pass over its 54 assets | 3 s as a rule, and 35 s for the first, which reads ten days |
+
+A thousand instruments that all report in the same minute make everything after them wait, which is why the slow ones take turns.
 
 ## Where its files come from
 
