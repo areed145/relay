@@ -471,8 +471,8 @@ class RelayService:
         return await (await self.by_project()).listed()
 
     async def entities_state(self, site: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
-        rows = await self.state.entities(site)
-        return (await self.by_project()).rows(project, rows) if project else rows
+        of = await self.by_project() if project else None
+        return await self.state.entities(site, (lambda s: of.of_site(s) == project) if of else None)
 
     async def sources(self, site: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
         """Every source's liveness: online or offline, since when, and its last heartbeat."""
