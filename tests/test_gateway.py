@@ -149,6 +149,19 @@ def test_each_name_leads_to_its_piece_with_the_callers_own_token(tmp_path: Path)
 
 
 @needs_caddy
+def test_an_mcp_server_is_reached_only_where_a_setting_names_one(tmp_path: Path) -> None:
+    dispatch, mcp, helm = Piece("dispatch"), Piece("dispatch-mcp"), Piece("helm")
+    with gateway(tmp_path, DISPATCH_AT=dispatch.at, DISPATCH_MCP_AT=mcp.at, HELM_AT=helm.at) as (call, _):
+        r = call("POST", "dispatch", "/mcp", token="dispatch-mcp", content="{}")
+        assert (r.status_code, r.json()["piece"], r.json()["path"]) == (200, "dispatch-mcp", "/mcp")
+        assert r.json()["host"] == mcp.at  # a server refuses a name that it doesn't know as its own
+        assert call("POST", "dispatch", "/mcp", content="{}").status_code == 401
+        assert call("GET", "dispatch", "/api/cases", token="dispatch").json()["piece"] == "dispatch"
+        assert call("GET", "dispatch", "/mcprint", token="dispatch").json()["piece"] == "dispatch"
+        assert call("POST", "helm", "/mcp", token="helm", content="{}").json()["piece"] == "helm"  # which has no such page
+
+
+@needs_caddy
 def test_a_request_is_never_sent_twice(tmp_path: Path) -> None:
     helm = Piece("helm")
     helm.hang_up = True
@@ -188,7 +201,8 @@ def test_an_idle_connection_ends_before_the_piece_ends_it() -> None:
                 look(v)
 
     look(json.loads(out))
-    assert found == {f"127.0.0.1:{port}": 2_000_000_000 for port in PIECES.values()}
+    off = {"off:80"}  # where no MCP server is, until a setting names one
+    assert found == {at: 2_000_000_000 for at in off | {f"127.0.0.1:{port}" for port in PIECES.values()}}
 
 
 def test_the_container_is_given_what_the_caddyfile_reads() -> None:

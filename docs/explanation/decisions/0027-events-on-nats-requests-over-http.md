@@ -1,6 +1,6 @@
 # 27. Relay is how the pieces connect: events on NATS, requests over HTTP
 
-Accepted January 2027. Issue: [#677](https://github.com/areed145/relay/issues/677). The gateway is built ([A name for each piece](../../how-to/a-name-for-each-piece.md)), and MCP through it isn't.
+Accepted January 2027. Issue: [#677](https://github.com/areed145/relay/issues/677). The gateway is built ([A name for each piece](../../how-to/a-name-for-each-piece.md)), and so is MCP through it for Dispatch, Helm and Sigint.
 
 ## Context
 

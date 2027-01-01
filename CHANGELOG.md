@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted.
 - A gateway for a site (#737): `deploy/gateway` runs Caddy with a name for each piece, such as `dispatch.<address>`, for calls between machines. A site that has a Caddy
   imports `pieces.caddy` there. It passes on the caller's own token and decides nothing. *A name for each piece* has the steps.
+- Agents on other machines reach Dispatch's, Helm's and Sigint's MCP servers through the gateway (#738), at `https://dispatch.<address>/mcp`. Each is off until
+  `gateway.env` names it.
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.
