@@ -23,3 +23,4 @@ neighbors:
   seer:     {url: "http://127.0.0.1:9104"}
   helm:     {url: "http://127.0.0.1:9102", token: "${HELM_TOKEN}", sign_in: true}
 panels: [triage, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
+practice: {ocant: {url: "http://127.0.0.1:9130", token: "${SIMS_PRACTICE_TOKEN}", timeout: 120}}   # simulated seconds

@@ -386,10 +386,14 @@ class Crew:
         if todo:
             steps = self._placed(todo, thing)
             if more.get("again"):  # they go on from where the one before them got to
-                steps = [s for s in steps if self._names(s) not in self.through.get(ref, [])]
+                steps = [s for s in steps if self.names(s) not in self.through.get(ref, [])]
             if not steps:
                 return
             self.jobs.append({"do": "work", "who": who, "ref": ref, "steps": steps, "due": now + self._takes("works")} | more)
+
+    def taught(self, todo: list[dict[str, Any]], thing: str) -> list[dict[str, Any]]:
+        """All the steps of some knowledge, each team's too, with what each is done at."""
+        return self._placed(each(todo), thing)
 
     def _placed(self, todo: list[dict[str, Any]], thing: str) -> list[dict[str, Any]]:
         """The steps, each with what it is done at."""
@@ -409,12 +413,45 @@ class Crew:
             return
         if not any(t.get("escalated") for t in theirs):
             self.came[f"{ref}/{role}"] = who
+            self._own_part(case, who, role, now)
             for t in (t for t in theirs if t["state"] == "ready"):
                 self.pieces.act("claim_task", t["id"], who)
                 self._note(now, who, f"took '{t.get('title') or t['step']}'", case=ref)
             return
         if self._takes_over(who, ref, {t["step"] for t in theirs if t.get("escalated")}, now):
             return
+        self._afresh(case, who, now)
+
+    def _own_part(self, case: dict[str, Any], who: str, role: str, now: float) -> None:
+        """A real person has the case, so nobody made up has all of it in mind: a team that is paged does its own part."""
+        holder, title = case["data"].get("assignee"), case["title"]
+        if holder is None or self.made_up(holder):
+            return
+        means = next((k for k in self.knows if re.search(k["says"], title, re.IGNORECASE)), None)
+        thing = next((self.pieces.thing(e) for e in case["entities"]), "")
+        steps = [s for s in self.taught(means["does"] if means else [], thing) if s.get("by") == role]
+        there = [s for s in case["tasks"] if s["state"] in ("ready", "claimed")]
+        last = next((i for i, s in enumerate(steps) if s.get("finish") in [t["step"] for t in there]), None)
+        todo = [{k: v for k, v in s.items() if k != "by"} for s in steps[: last + 1 if last is not None else 0]]
+        todo = [s for s in todo if "finish" not in s or s["finish"] in [t["step"] for t in there]]
+        todo = [s for s in todo if self.names(s) not in self.through.get(case["id"], [])]
+        if todo:
+            job = {"do": "work", "who": who, "ref": case["id"], "steps": todo, "again": who}
+            self.jobs.append(job | {"due": now + self._takes("works")})
+
+    def relieves(self, ref: str, who: str, now: float) -> None:
+        """Somebody made up goes on with a case that a real person leaves."""
+        case = self.pieces.case(ref)
+        if case["state"] != "open":
+            return
+        if case.get("triage") == "pending" or (not case.get("triage") and self._free(case, who)):
+            self.jobs.append({"do": "answer", "who": who, "ref": ref, "due": now + self._takes("answers", False)})
+        else:
+            self._afresh(case, who, now)
+
+    def _afresh(self, case: dict[str, Any], who: str, now: float) -> None:
+        """Look at a case that somebody else had, and do what this one makes of it."""
+        ref = case["id"]
         if any(j["do"] == "work" and j["ref"] == ref and j.get("again") == who for j in self.jobs):
             return  # they are at it already
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
@@ -442,7 +479,7 @@ class Crew:
         return True
 
     @staticmethod
-    def _names(step: dict[str, Any]) -> str:
+    def names(step: dict[str, Any]) -> str:
         return f"{step.get('hand') or step.get('ask')} {step['at']}"
 
     @staticmethod
@@ -496,7 +533,7 @@ class Crew:
         elif "hand" in step:
             try:
                 self.world.hand(step["hand"], step["at"])
-                self.through.setdefault(job["ref"], []).append(self._names(step))
+                self.through.setdefault(job["ref"], []).append(self.names(step))
                 self._note(now, who, f"did by hand: {step['hand']} at {step['at']}", case=job["ref"])
             except Refused as e:
                 self._note(now, who, f"couldn't {step['hand']} at {step['at']}: {e}", case=job["ref"], refused=True)
@@ -537,7 +574,7 @@ class Crew:
             self._again(job, now)
             return False
         if command["state"] == "succeeded":
-            self.through.setdefault(job["ref"], []).append(self._names(step))
+            self.through.setdefault(job["ref"], []).append(self.names(step))
             return True
         why = "; ".join(command.get("reasons") or []) or command["state"]
         self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)

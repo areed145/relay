@@ -57,6 +57,7 @@ class Stand(Stack):
         source = RELAY / "sim" / "lake" / "fastclock.c"
         subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-o", str(self.lib), str(source), "-ldl"], check=True)
         self.secrets = {"SIM_TOKEN": "stand", "HELM_TOKEN": drillkit.TOKEN, "SIGINT_API_KEY": drillkit.TOKEN}
+        self.secrets["SIMS_PRACTICE_TOKEN"] = "stand"
         crew = yaml.safe_load((folder / "crew.yaml").read_text())["people"]
         self.secrets |= {f"CREW_{p.upper()}": f"stand-{p}" for p in crew}  # what each of them comes to Conn with
         self.simulator = [sys.executable, str(HERE / "simulate.py"), str(folder), "--state", str(self.state / "sim")]

@@ -1,5 +1,6 @@
 # What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there, for their own site only
 # (`exercises`: Dispatch and Helm need the same people), and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
+# `practice` is where a person can ask for an upset (areed145/relay#745), and needs a Conn that knows it: update Conn before adding it.
 http:
   callers:
     - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
@@ -41,3 +42,7 @@ map:
       attribution: "© OpenStreetMap contributors"
       link: "https://www.openstreetmap.org/copyright"
       projects: [offshore]
+practice:   # the made-up sites' simulators. Without the key in Conn's environment these are off
+  northfield: {url: "${SIMS_URL}:8830", token: "${SIMS_PRACTICE_TOKEN}"}
+  harbor: {url: "${SIMS_URL}:8930", token: "${SIMS_PRACTICE_TOKEN}"}
+  ocant: {url: "${SIMS_URL}:9130", token: "${SIMS_PRACTICE_TOKEN}"}

@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
+  once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
+  *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
+- In a synthetic crew, a team that is paged for its own step does it also when a real person has the case (#745). It waited for good before.
 - The synthetic oilfield goes by the name Onshore, and the terminal consoles' project picker shows a project's label where its piece gives one (#798). Its namespace is still `field`.
 - Ocant goes by its name in Conn, and its map has OpenStreetMap under it at a hub that runs the made-up sites (#794): the USGS has photos of the United States only.
 - `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`

@@ -130,6 +130,15 @@ class Upsets:
         random.Random(f"{self.seed}/turn/{turn}").shuffle(deck)
         raw, rng = self.raw[deck[place]], random.Random(f"{self.seed}/{n}")
         at = self.start + n * WEEK + rng.uniform(APART, WEEK)
+        return self._made(raw, rng, n, f"{self.seed}/{n}", at)
+
+    def again(self, name: str, seed: str, at: float) -> Upset:
+        """One by its name, as it follows from a seed of its own, at a time. It is for no week, so its ``n`` is -1."""
+        raw = next(u for u in self.raw if u["name"] == name)
+        return self._made(raw, random.Random(f"{seed}/{name}"), -1, seed, at)
+
+    @staticmethod
+    def _made(raw: dict[str, Any], rng: random.Random, n: int, seed: str, at: float) -> Upset:
         thing = rng.choice(raw["thing"]) if isinstance(raw["thing"], list) else raw["thing"]
         how = {k: rng.randint(*v) if isinstance(v, list) else v for k, v in (raw.get("how") or {}).items()}
 
@@ -154,4 +163,4 @@ class Upsets:
         )
         f = {k: str(v).format(thing=thing, **how) for k, v in (raw.get("foretold") or {}).items()}
         told = Foretold(**f | {k: seconds(f[k]) for k in ("ahead", "lasts")}) if f else None
-        return Upset(n, f"{self.seed}/{n}", raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key, out, told)
+        return Upset(n, seed, raw["name"], fill(raw["says"]), raw["does"], thing, how, at - at % 60, key, out, told)

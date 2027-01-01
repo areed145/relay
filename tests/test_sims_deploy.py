@@ -160,7 +160,7 @@ def test_each_piece_gets_the_keys_its_settings_name_and_no_other() -> None:
         "helm": {"SIMS_URL", "SIM_TOKEN", "ONBOARD_HELM_TOKEN", "SIMS_HELM_TOKEN", "SIMS_LATTICE_TOKEN"},
         "dispatch": {"ONBOARD_DISPATCH_TOKEN", "SIMS_DISPATCH_TOKEN", "DISPATCH_SIGINT_TOKEN", "DISPATCH_BADGE_TOKEN"},
         "badge": {"BADGE_TOKEN", "ONBOARD_BADGE_TOKEN", "DISPATCH_BADGE_TOKEN"},
-        "conn": set(),
+        "conn": {"SIMS_URL", "SIMS_PRACTICE_TOKEN"},
         "lattice": {"ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN"},
         "onboard": set(keys.ONBOARD),
     }
@@ -184,7 +184,7 @@ def test_a_hub_from_before_keeps_its_keys(
     monkeypatch.setattr(sys, "argv", ["keys.py", "--split"])
     assert keys.main() == 1  # nothing to split
     _, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
-    new = {"ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN", *keys.HUB, "ONBOARD_BADGE_TOKEN"}
+    new = {"ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "SIMS_LATTICE_TOKEN", *keys.HUB, "ONBOARD_BADGE_TOKEN", keys.PRACTICE}
     (lake / "sims.env").write_text("# ours\n" + "".join(f"{k}={v}\n" for k, v in had.items() if k not in new))
     before = (lake / "sims.env").read_text()
     capsys.readouterr()
@@ -247,6 +247,33 @@ def test_a_new_crews_keys_are_for_both_machines(
         got = keys.read(lake / f"{piece}.env")
         assert theirs.items() <= got.items() and all(got[k] == had[k] for k in got.keys() - new)
     assert (tmp_path / "sims.more.env").stat().st_mode & 0o77 == 0
+
+
+def test_a_practice_can_be_asked_for_at_the_made_up_sites_with_a_key_that_both_machines_get(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """areed145/relay#745: Conn asks at each simulator's door, with a key that no piece and no crew has."""
+    practice = read(SIMS / "lake" / "conn.yaml")["practice"]
+    doors = {site: read(ROOT / "sim" / folder / "simulator.yaml")["ports"]["door"] for site, folder in SITES.items()}
+    token = f"${{{keys.PRACTICE}}}"
+    assert practice == {site: {"url": f"${{SIMS_URL}}:{door}", "token": token} for site, door in doors.items()}
+    sims, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
+    assert sims[keys.PRACTICE] == had[keys.PRACTICE] != had["SIM_TOKEN"]
+    assert [p for p, v in keys.apart(had).items() if keys.PRACTICE in v] == ["conn"]
+
+    lake = tmp_path / "lake"  # a hub from before there was a practice
+    lake.mkdir()
+    for f in (SIMS / "lake").glob("*.yaml"):
+        (lake / f.name).write_text(f.read_text())
+    for piece, values in keys.apart(had).items():
+        new = (keys.PRACTICE, "SIMS_URL") if piece == "conn" else ()
+        (lake / f"{piece}.env").write_text("".join(f"{k}={v}\n" for k, v in values.items() if k not in new))
+    monkeypatch.setattr(keys, "HERE", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["keys.py", "--more"])
+    assert keys.main() == 0
+    got, theirs = keys.read(lake / "conn.env"), keys.read(tmp_path / "sims.more.env")
+    assert theirs == {keys.PRACTICE: got[keys.PRACTICE]} and got["SIMS_URL"] == had["SIMS_URL"]
+    assert theirs[keys.PRACTICE] not in capsys.readouterr().out, "a key was shown"
 
 
 def test_dispatch_goes_by_badge_for_the_made_up_sites_and_no_home() -> None:
