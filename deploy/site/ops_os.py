@@ -909,7 +909,8 @@ url, org, bucket = sys.argv[1:]
 ask = {"query": "from(bucket: %s) |> range(start: -5m) |> limit(n: 1)" % json.dumps(bucket), "type": "flux"}
 head = {"Authorization": "Token " + os.environ["SIGINT_INFLUX_TOKEN"], "Content-Type": "application/json"}
 try:
-    u.urlopen(u.Request(url.rstrip("/") + "/api/v2/query?" + q.urlencode({"org": org}), json.dumps(ask).encode(), head), timeout=20).read()
+    at = url.rstrip("/") + "/api/v2/query?" + q.urlencode({"org": org})
+    u.urlopen(u.Request(at, json.dumps(ask).encode(), head), timeout=20).read()
     u.urlopen("http://127.0.0.1:8000/readyz", timeout=20)
 except urllib.error.HTTPError as e:
     sys.exit("%s %s" % (e.code, e.read().decode(errors="replace")[:300]))
