@@ -1,0 +1,11 @@
+# What the mqtt bridge publishes for Zigbee2MQTT: what a device said, as it said it.
+kinds:
+  - kind: z2m.device.reported
+    description: What a Zigbee device reported, as Zigbee2MQTT sent it
+    versions:
+      1:
+        type: object
+        required: [topic, payload]
+        properties:
+          topic: {type: string, description: "The MQTT topic it came on, such as zigbee2mqtt/front_door"}
+          payload: {description: "What was sent, as JSON where it was JSON"}

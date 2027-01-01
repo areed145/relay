@@ -157,7 +157,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
-| site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. Releases are built, and the install is planned ([#683](https://github.com/areed145/relay/issues/683)). | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
+| site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. [Installed](../how-to/install-a-site.md) by a wizard, so far for a feeder. | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
 | release (of Ops OS) | All eight pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: `2027.01.05`. The plan's six releases are stages of the buildout, and *releasing* a task gives it back. | | | | version (that is one piece's) |
 | gateway | A site's standard reverse proxy, which gives each piece [a name](../how-to/a-name-for-each-piece.md) and passes each call to the piece it names. It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
@@ -490,6 +490,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
+| `z2m.device.reported` | Relay | A Zigbee device said something, as Zigbee2MQTT sent it (bridge) | Built |
 | `outlook.report.issued` | Relay | A source outside, such as a weather office, said what it expects (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 

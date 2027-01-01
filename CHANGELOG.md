@@ -29,7 +29,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   taken out of `lake/dispatch.yaml`.
 - Releases of all eight pieces together (#733): the **Release** workflow and `tools/release.py` take each piece at one commit, with Relay's client at the release's own,
   run every drill on them, and build, try and publish an image of each. *Make a release* has the steps. The conventions no longer ask each repo for a `release.yml`.
-- A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28). The install and the wizard aren't built yet.
+- A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28).
+- A wizard that installs a site that sends its data to a hub (#734): `deploy/site/ops_os.py setup`. `add-site` is the hub's part, in one command that puts everything back if the
+  hub doesn't take it. *Install a site* has the steps. Relay's image now has the message kinds of its bridges, and `z2m.device.reported` is one of them.
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.
