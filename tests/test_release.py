@@ -112,6 +112,22 @@ def test_build_refuses_a_piece_whose_client_wasnt_pinned(tool: ModuleType, repo:
         tool.build(r, folder.parent)
 
 
+def test_an_image_gets_the_libraries_that_the_drills_ran_with(tool: ModuleType) -> None:
+    lines = tool.dockerfile("# a piece\nFROM python:3.13-slim\nRUN pip install .\n").splitlines()
+    assert lines[1].startswith("FROM") and lines[2].startswith("COPY ") and lines[3].startswith("ENV PIP_CONSTRAINT=")
+    assert lines[4] == "RUN pip install ."
+    with pytest.raises(tool.Failed):
+        tool.dockerfile("FROM a\nFROM b\n")
+
+
+def test_build_refuses_when_nothing_says_what_was_tested(tool: ModuleType, repo: tuple[Path, str]) -> None:
+    folder, commit = repo
+    project = folder / "pyproject.toml"
+    project.write_text(tool.pin(project.read_text(), A))
+    with pytest.raises(tool.Failed, match="run libraries first"):
+        tool.build({**release(), "pieces": {"helm": {"commit": commit}, "relay": {"commit": A}}}, folder.parent)
+
+
 def test_a_short_commit_or_an_unknown_piece_is_refused(tool: ModuleType) -> None:
     with pytest.raises(tool.Failed, match="whole commit"):
         tool.plan({"conn": "12bb1cb"})

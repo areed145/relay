@@ -2,13 +2,14 @@
 
     python tools/release.py plan                    # release.json: a name, and each piece's commit on main now
     python tools/release.py fetch ..                # those commits beside this repo, each with Relay's client at Relay's commit
-    python tools/release.py build ..                # an image of each, from what was fetched
-    python tools/release.py try                     # start each image, and wait until it says that it is well
+    python tools/release.py libraries ..            # note the libraries in each piece's .venv, which the drills ran with
+    python tools/release.py build ..                # an image of each, from what was fetched, with those libraries
+    python tools/release.py try                     # start each image, and wait until it answers
     python tools/release.py publish                 # push the images, and write their digests into release.json
     python tools/release.py notes                   # what is in it, as Markdown
 
-``.github/workflows/release.yml`` runs these in order, with the drills between ``fetch`` and ``build``. ``release.json`` is the
-release: a site needs nothing else to run exactly what was tested. It needs only Python, git and docker. See
+``.github/workflows/release.yml`` runs these in order, with the drills between ``libraries`` and ``build``. ``release.json`` is
+the release: a site needs nothing else to run what was tested. This needs only Python, git, uv and docker. See
 https://areed145.github.io/relay/how-to/make-a-release/.
 """
 
@@ -32,6 +33,8 @@ NATS = "2.14.11"  # the NATS that the drills run, and a site gets
 TAG = "ops-os-"  # a release's tag in this repo is this and its name
 CLIENT = re.compile(rf"(relay-bus(?:\[[\w,]+\])? @ git\+https://github\.com/{OWNER}/relay)(?:\.git)?(?:@[\w./-]+)?(?=[\"'\s;])")
 COMMIT = re.compile(r"[0-9a-f]{40}")
+LIBRARIES = "libraries"  # the folder of a file for each piece: name==version, a line for each library
+IN_IMAGE = "ops-os-libraries.txt"
 
 Release = dict[str, Any]
 
@@ -117,6 +120,26 @@ def image(piece: str, release: Release) -> str:
     return f"ghcr.io/{OWNER}/{piece}:{release['release']}"
 
 
+def libraries(release: Release, root: Path) -> None:
+    (root / LIBRARIES).mkdir(exist_ok=True)
+    for piece in release["pieces"]:
+        found = run("uv", "pip", "freeze", "-p", str(root / piece / ".venv" / "bin" / "python"))
+        lines = [line for line in found.splitlines() if re.fullmatch(r"[\w.-]+==\S+", line)]  # not the pieces' own code
+        if not lines:
+            raise Failed(f"{piece} has nothing installed: run make install in it first")
+        (root / LIBRARIES / f"{piece}.txt").write_text("\n".join(lines) + "\n")
+
+
+def dockerfile(text: str) -> str:
+    """The piece's own, with pip held to the versions that the drills ran with, also for what is added to the image later."""
+    lines = text.splitlines()
+    first = [i for i, line in enumerate(lines) if line.upper().startswith("FROM ")]
+    if len(first) != 1:
+        raise Failed("a Dockerfile with more than one FROM: tools/release.py doesn't know where pip runs")
+    lines[first[0] + 1 : first[0] + 1] = [f"COPY {IN_IMAGE} /etc/{IN_IMAGE}", f"ENV PIP_CONSTRAINT=/etc/{IN_IMAGE}"]
+    return "\n".join(lines) + "\n"
+
+
 def build(release: Release, root: Path) -> None:
     relay = release["pieces"]["relay"]["commit"]
     for piece, one in release["pieces"].items():
@@ -125,6 +148,12 @@ def build(release: Release, root: Path) -> None:
         project = (folder / "pyproject.toml").read_text()
         if piece != "relay" and project != pin(project, relay):
             raise Failed(f"{piece} isn't at this release's Relay client: run fetch first")
+        tested = root / LIBRARIES / f"{piece}.txt"
+        if not tested.exists():
+            raise Failed(f"nothing says which libraries {piece} was tested with: run libraries first")
+        (folder / IN_IMAGE).write_text(tested.read_text())
+        made = folder / "Dockerfile.ops-os"
+        made.write_text(dockerfile((folder / "Dockerfile").read_text()))
         labels = {
             "org.opencontainers.image.source": url("relay"),  # the repo whose workflow may push it
             "org.opencontainers.image.url": f"{url(piece)}/tree/{one['commit']}",
@@ -134,12 +163,25 @@ def build(release: Release, root: Path) -> None:
         args = [a for k, v in labels.items() for a in ("--label", f"{k}={v}")]
         # COMMIT: for a piece that shows its version (Conn's menu). Docker only warns when a Dockerfile doesn't take it.
         commit = f"COMMIT={one['commit']}"
-        run("docker", "build", "-q", "--pull", "--build-arg", commit, *args, "-t", image(piece, release), str(folder))
+        run(
+            "docker",
+            "build",
+            "-q",
+            "--pull",
+            "-f",
+            str(made),
+            "--build-arg",
+            commit,
+            *args,
+            "-t",
+            image(piece, release),
+            str(folder),
+        )
         print(f"built {image(piece, release)}", flush=True)
 
 
 def try_out(release: Release, wait: float = 90) -> None:
-    """Starts each image with no settings, beside the release's NATS, and waits for its own health check."""
+    """Starts each image with no settings, beside the release's NATS, and waits until its own health check gets an answer."""
     nats = f"ops-os-try-{release['release']}"
     run("docker", "run", "-d", "--rm", "--name", nats, f"nats:{release['nats']['version']}-alpine", "-js")
     names = {piece: f"{nats}-{piece}" for piece in release["pieces"]}
@@ -158,10 +200,10 @@ def try_out(release: Release, wait: float = 90) -> None:
                 state = json.loads(run("docker", "inspect", "-f", "{{json .State}}", name))
                 if state["Running"] and state["Health"]["Status"] == "healthy":
                     del left[piece]
-                    print(f"{piece} is well", flush=True)
+                    print(f"{piece} answers", flush=True)
                 elif not state["Running"] or time.monotonic() > end:
                     log = subprocess.run(["docker", "logs", "--tail", "20", name], capture_output=True, text=True)
-                    raise Failed(f"{piece} {'is not well' if state['Running'] else 'stopped'}:\n{log.stdout}{log.stderr}")
+                    raise Failed(f"{piece} {'does not answer' if state['Running'] else 'stopped'}:\n{log.stdout}{log.stderr}")
             time.sleep(1)
     finally:
         subprocess.run(["docker", "rm", "-f", *names.values(), nats], capture_output=True)
@@ -175,8 +217,7 @@ def publish(release: Release) -> None:
         one["image"] = digest(name)
         print(f"pushed {one['image']}", flush=True)
     nats = f"nats:{release['nats']['version']}-alpine"
-    run("docker", "pull", "-q", nats)
-    release["nats"]["image"] = digest(nats)
+    release["nats"]["image"] = digest(nats)  # the one that ``try`` pulled: the tag may have moved since
 
 
 def digest(name: str) -> str:
@@ -206,13 +247,13 @@ def notes(release: Release, last: Release | None) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["plan", "fetch", "build", "try", "publish", "notes"])
-    p.add_argument("root", nargs="?", type=Path, help="fetch, build: the folder that holds the pieces' repos")
+    p.add_argument("step", choices=["plan", "fetch", "libraries", "build", "try", "publish", "notes"])
+    p.add_argument("root", nargs="?", type=Path, help="fetch, libraries, build: the folder that holds the pieces' repos")
     p.add_argument("--file", type=Path, default=Path("release.json"), help="the release (default: release.json)")
     p.add_argument("--use", action="append", default=[], metavar="PIECE=COMMIT", help="plan: a piece at this commit, not at main")
     p.add_argument("--last", type=Path, help="notes: the release before, if there is one")
     a = p.parse_args(argv)
-    if a.step in ("fetch", "build") and not a.root:
+    if a.step in ("fetch", "libraries", "build") and not a.root:
         p.error(f"{a.step} needs the folder that holds the pieces' repos")
     try:
         if a.step == "plan":
@@ -221,6 +262,8 @@ def main(argv: list[str] | None = None) -> int:
             release = json.loads(a.file.read_text())
         if a.step == "fetch":
             fetch(release, a.root)
+        elif a.step == "libraries":
+            libraries(release, a.root)
         elif a.step == "build":
             build(release, a.root)
         elif a.step == "try":

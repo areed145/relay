@@ -15,9 +15,10 @@ It takes about half an hour, and the run's summary says what would be in the rel
 |---|---|---|
 | Plan | Names the release by its day, and takes each piece's commit on `main` | A piece has no `main` |
 | Drills | Runs every drill on those commits, with the release's NATS, and has Dossier read the synthetic sites' documents | One fails |
-| Images | Builds each image, with Relay's client at the release's own commit, and starts it | One doesn't say that it is well within 90 seconds |
+| Images | Builds each image, with Relay's client at the release's own commit and the libraries that the drills ran with, and starts it | One doesn't answer within 90 seconds |
 
-The drills run the pieces from their code, not from the images. Starting an image shows that it runs and answers, and no more.
+The drills run the pieces from their code, not from the images. Starting an image shows that it runs and answers, and no more. Two things in an image weren't in the
+drills: libraries that only the image has, such as Sigint's for PI and Kusto, which are the newest at the time, and Sigint's Python, which is 3.12 there.
 
 ## Publish
 
@@ -56,6 +57,8 @@ folder: it writes Relay's commit into each piece's `pyproject.toml`.
 mkdir /tmp/release && cd /tmp/release
 python ~/src/relay/tools/release.py plan --use conn=<commit>
 python ~/src/relay/tools/release.py fetch .
+for p in lattice relay sigint dispatch helm seer dossier conn; do make -C $p install; done
+python ~/src/relay/tools/release.py libraries .
 python ~/src/relay/tools/release.py build .
 python ~/src/relay/tools/release.py try
 ```

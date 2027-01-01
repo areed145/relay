@@ -13,10 +13,14 @@ on:
     paths: [".github/workflows/release.yml", "tools/release.py"]
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.ref }}-${{ inputs.publish || false }}   # so a trial never takes the place of one that waits to publish
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash   # with pipefail, which GitHub's own default leaves out
 
 jobs:
   plan:
@@ -63,6 +67,12 @@ jobs:
         run: |
           for p in $(jq -r '.pieces | keys[]' release.json); do make -C "$p" install; done
           uv pip install -p sigint/.venv/bin/python -e relay
+      - name: Note the libraries they run with
+        run: python relay/tools/release.py libraries .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libraries
+          path: libraries/
       - name: Run the drills
         run: |
           failed=0
@@ -91,14 +101,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: plan
+      - uses: actions/download-artifact@v4
+        with:
+          name: libraries
+          path: libraries
       - run: python3 relay/tools/release.py fetch .
       - run: python3 relay/tools/release.py build .
       - run: python3 relay/tools/release.py try
       - name: Say what is in it
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern release.json --output last.json || echo "no release before this one"
+          curl -fsSL -o last.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/release.json" || echo "no release before this one"
           python3 relay/tools/release.py notes --last last.json | tee notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the images
         if: inputs.publish
