@@ -39,6 +39,19 @@ flowchart LR
 **The place is as Ocant has it,** off the coast of Nigeria, and nothing of it is there. Where things are on a platform is made up here: they stand in rows, so
 that each can be seen.
 
+## Its cameras
+
+They are drawn, and every picture says that it is made up. Ocant has none of its own. They are at the simulator's door, `/cameras/GGCP-CAM/now.png`, and for the last two days at
+`/cameras/GGCP-CAM/<Unix seconds>.png`. A case shows the nearest one.
+
+| Camera | What it shows |
+|---|---|
+| `GGCP-CAM` | The compression deck: smoke over each train that runs, and the flare, which is larger the more of the gas the trains can't take |
+| `NWP-CAM` | The line of each gas well, white with ice as far as hydrates have grown in it |
+| `ST2-CAM`, and `J01-CAM`, `J05-CAM`, `J07-CAM` and `J18-CAM` | The landing of Satellite 2, and of four jackets. A jacket's lamp is green while its shutdown valve is open and red while it is shut |
+
+A landing has a boat at it while one of the crew is there, and the deck has a person on it. Only the made-up crew is seen, not a real person who practices.
+
 ## What goes wrong
 
 | Upset | What follows by itself | Who should have it | What puts it right |

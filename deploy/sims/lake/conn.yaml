@@ -99,6 +99,41 @@ cameras:
     namespace: airfield
     still: "${SIMS_URL}:8930/cameras/CAM-2/now.png"
     then: "${SIMS_URL}:8930/cameras/CAM-2/{time}.png"
+  - name: Compression deck and flare
+    entity: element=ocant/GGCP-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/GGCP-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/GGCP-CAM/{time}.png"
+  - name: Gas wells' lines
+    entity: element=ocant/NWP-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/NWP-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/NWP-CAM/{time}.png"
+  - name: Landing of Satellite 2
+    entity: element=ocant/ST2-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/ST2-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/ST2-CAM/{time}.png"
+  - name: Landing of Jacket 01
+    entity: element=ocant/J01-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/J01-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/J01-CAM/{time}.png"
+  - name: Landing of Jacket 05
+    entity: element=ocant/J05-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/J05-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/J05-CAM/{time}.png"
+  - name: Landing of Jacket 07
+    entity: element=ocant/J07-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/J07-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/J07-CAM/{time}.png"
+  - name: Landing of Jacket 18
+    entity: element=ocant/J18-CAM
+    namespace: offshore
+    still: "${SIMS_URL}:9130/cameras/J18-CAM/now.png"
+    then: "${SIMS_URL}:9130/cameras/J18-CAM/{time}.png"
 practice:   # the made-up sites' simulators. Without the key in Conn's environment these are off
   northfield: {url: "${SIMS_URL}:8830", token: "${SIMS_PRACTICE_TOKEN}"}
   harbor: {url: "${SIMS_URL}:8930", token: "${SIMS_PRACTICE_TOKEN}"}
