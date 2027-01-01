@@ -26,6 +26,7 @@ LAKE = Path(__file__).resolve().parent / "lake"
 SITES = ("northfield", "harbor", "ocant")
 # lists that take more entries
 GROWS = {("topology", "sites"), ("state", "routes"), ("http", "callers"), ("callers",), ("bridges",), ("map", "backgrounds")}
+GROWS |= {("cameras",)}
 
 
 class Clash(Exception):

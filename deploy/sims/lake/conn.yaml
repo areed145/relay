@@ -1,5 +1,6 @@
 # What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there, for their own site only
-# (`exercises`: Dispatch and Helm need the same people), and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
+# (`exercises`: Dispatch and Helm need the same people), and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251),
+# and `cameras` one that knows those (#746): an older one doesn't start with them. They are made up too, and no camera of a home is here.
 http:
   callers:
     - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
@@ -41,3 +42,14 @@ map:
       attribution: "© OpenStreetMap contributors"
       link: "https://www.openstreetmap.org/copyright"
       projects: [offshore]
+cameras:
+  - name: Camera at bag line A
+    entity: element=harbor/CAM-1
+    namespace: airfield
+    still: "${SIMS_URL}:8930/cameras/CAM-1/now.png"
+    then: "${SIMS_URL}:8930/cameras/CAM-1/{time}.png"
+  - name: Camera at bag line B
+    entity: element=harbor/CAM-2
+    namespace: airfield
+    still: "${SIMS_URL}:8930/cameras/CAM-2/now.png"
+    then: "${SIMS_URL}:8930/cameras/CAM-2/{time}.png"

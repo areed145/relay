@@ -23,3 +23,14 @@ neighbors:
   seer:     {url: "http://127.0.0.1:8904"}
   helm:     {url: "http://127.0.0.1:8902", token: "${HELM_TOKEN}", sign_in: true}
 panels: [triage, ahead, health, sites, sources, state, work, notes, cases, alerts, commands, answers]
+cameras:   # over the bag lines, at the simulator's door. Lattice says which line each one sees
+  - name: Camera at bag line A
+    entity: element=harbor/CAM-1
+    namespace: airfield
+    still: http://127.0.0.1:8930/cameras/CAM-1/now.png
+    then: http://127.0.0.1:8930/cameras/CAM-1/{time}.png
+  - name: Camera at bag line B
+    entity: element=harbor/CAM-2
+    namespace: airfield
+    still: http://127.0.0.1:8930/cameras/CAM-2/now.png
+    then: http://127.0.0.1:8930/cameras/CAM-2/{time}.png

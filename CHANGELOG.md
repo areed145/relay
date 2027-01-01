@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic airport has a made-up camera over each bag line (#746), so a case about a jam there shows one, from when the alarm went off and from now. `cameras: true` in
+  a site's `simulator.yaml` serves them, and a new Lattice relation, `sees`, says what each has in its picture. The homes' namespace has that relation too. `deploy/sims` lists
+  the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.
 - The synthetic oilfield goes by the name Onshore, and the terminal consoles' project picker shows a project's label where its piece gives one (#798). Its namespace is still `field`.
 - Ocant goes by its name in Conn, and its map has OpenStreetMap under it at a hub that runs the made-up sites (#794): the USGS has photos of the United States only.
 - `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`

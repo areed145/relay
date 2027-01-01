@@ -24,6 +24,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     people: {ana: "${CREW_ANA}"}           # each one's own token at Conn, where people sign in (its http.callers)
     sensors: {adsb: ..., radar: ...}       # for a world in which something moves: see sensors.py
     weather: true                          # a weather office at the door, /weather/alerts/active: see weather.py
+    cameras: true                          # for a world that says what its cameras see, /cameras/<name>/now.png: see cameras.py
 """
 
 from __future__ import annotations
@@ -44,9 +45,11 @@ from typing import Any
 
 import httpx
 import yaml
+from fastapi import HTTPException, Response
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import historian  # noqa: E402
+from cameras import Recorder  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
 from score import Score, Seen, score, seen, told, when  # noqa: E402
@@ -104,6 +107,7 @@ class Site:
             self.crew.restore(old["crew"])
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)
+        self.recorder = Recorder() if self.cfg.get("cameras") else None
         self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
         for tag, changes in (old.get("words") or {}).items() if old else ():
             if tag in self.system.words:
@@ -150,6 +154,8 @@ class Site:
         for at, readings in self.world.until(now):
             await self.system.tell(at, readings)
             self._goes_wrong(at)
+            if self.recorder:  # after what went wrong, so that the picture of a minute has it
+                self.recorder.look(self.world, at)
 
     # the upset ---------------------------------------------------------------------------------------------------------
     def _goes_wrong(self, at: float) -> None:
@@ -271,6 +277,15 @@ async def run(site: Site, scores: int | None) -> None:
         @api.get("/weather/alerts/active")
         async def weather() -> dict[str, Any]:  # open to anyone, as a real office's is
             return alerts_json(site.upsets, site.n, time.time())
+
+    if recorder := site.recorder:
+
+        @api.get("/cameras/{camera}/{moment}.png")
+        async def still(camera: str, moment: str) -> Response:  # open to anyone who can reach it: nothing in it is real
+            at = time.time() if moment == "now" else float(moment) if moment.isdigit() else 0.0
+            if (picture := recorder.picture(camera, at)) is None:
+                raise HTTPException(404, "no picture from then")
+            return Response(picture, media_type="image/png")
 
     if radar := sensors.get("radar"):
         dish = Radar(site.world, tuple(radar["at"]), radar["range"], seconds(radar["turn"]), radar["source"])

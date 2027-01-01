@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cameras import Scene  # noqa: E402
 from sensors import Craft  # noqa: E402
 
 STEP = 60  # seconds in a step
@@ -67,6 +68,10 @@ class World:
         """What moves here and where it is, at a moment within the minute after ``self.at``. A site has none unless it says so.
         Only the made-up sensors in ``sensors.py`` ask, several times a minute, so it must change nothing."""
         return []
+
+    def scenes(self, at: float) -> dict[str, Scene]:
+        """What each camera here sees, by its name in the register. A site has none unless it says so. It changes nothing."""
+        return {}
 
     # what the kit does with it --------------------------------------------------------------------------------------
     def until(self, at: float) -> Iterator[tuple[float, dict[str, Reading]]]:
