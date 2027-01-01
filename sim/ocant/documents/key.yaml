@@ -1,0 +1,116 @@
+# What a person finds in Ocant's documents, to score Dossier against (sim/documents.py). No reader ever sees it. What is on each drawing is
+# what Fuzer says it drew there. The drawings are pictures, so Dossier follows no line on them and there are no connections.
+connections: []
+waiting: {}
+unknown: ["10-P-1001A; 10-P-1001C", "20-V-2101C; 20-V-2001"]      # two things in one cell, which Dossier doesn't part
+drawn:
+  OCANT-10-PFD-001: {has: [10-E-3001, 10-P-1001A, 10-P-1001B, 10-P-1001C, 10-V-2001, 10-V-2002, 10-V-2003, 10-V-2004]}
+  OCANT-10-PID-001: {has: [10-E-3001, 10-FT-3001, 10-V-2001, 10-V-2002, 10-V-2003, 10-V-2004]}
+  OCANT-10-PID-002: {has: [10-P-1001A, 10-P-1001B, 10-P-1001C]}
+  OCANT-20-PFD-002: {has: [20-E-2150A, 20-E-2150B, 20-E-2150C, 20-E-2250A, 20-E-2250B, 20-E-2250C, 20-E-2350A, 20-E-2350B, 20-E-2350C, 20-K-2100A, 20-K-2100B, 20-K-2100C, 20-K-2200A, 20-K-2200B, 20-K-2200C, 20-K-2300A, 20-K-2300B, 20-K-2300C, 20-V-2001, 20-V-2101A, 20-V-2101B, 20-V-2101C, 20-V-2201A, 20-V-2201B, 20-V-2201C, 20-V-2301A, 20-V-2301B, 20-V-2301C]}
+  OCANT-20-PID-003: {has: [20-FT-3001, 20-TT-3004, 20-V-2001, 20-V-2002, 20-V-2400, 20-XV-3100]}
+  OCANT-20-PID-004: {has: [20-E-2150A, 20-E-2250A, 20-E-2350A, 20-GT-2000A, 20-K-2100A, 20-K-2200A, 20-K-2300A, 20-V-2101A, 20-V-2201A, 20-V-2301A]}
+  OCANT-20-PID-005: {has: [20-E-2150B, 20-E-2250B, 20-E-2350B, 20-GT-2000B, 20-K-2100B, 20-K-2200B, 20-K-2300B, 20-V-2101B, 20-V-2201B, 20-V-2301B]}
+  OCANT-20-PID-006: {has: [20-E-2150C, 20-E-2250C, 20-E-2350C, 20-GT-2000C, 20-K-2100C, 20-K-2200C, 20-K-2300C, 20-V-2101C, 20-V-2201C, 20-V-2301C]}
+  OCANT-25-PFD-003: {has: [25-FL-4010, 25-V-4001]}
+  OCANT-25-PID-010: {has: [25-FL-4010, 25-FT-4003, 25-V-4001]}
+  OCANT-26-PID-011: {has: [26-FL-4030, 26-V-4032]}
+  OCANT-30-PID-007: {has: [30-FT-3001, 30-V-2001, 30-V-2002]}
+  OCANT-40-PID-008: {has: [40-FT-3001, 40-V-2001, 40-V-2002]}
+  OCANT-50-PID-009: {has: [50-FT-3001, 50-V-2001, 50-V-2002, 50-XV-3100]}
+problems:
+  DS-FLO-600 Flowserve FLO-600 performance curve datasheet:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+  DS-MCV-40 Mokveld MCV-40 flow characteristic datasheet:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+  DS-SUL-200 Sulzer SUL-200 performance curve datasheet:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+  DS-SUL-600 Sulzer SUL-600 performance curve datasheet:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+  OCANT-10-PFD-001:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-10-PID-001:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-10-PID-002:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1: rows of tables with a cell in which nothing was recognized: 2. A digit that stands alone can be missed"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-20-PFD-002:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-20-PID-003:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-20-PID-004:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-20-PID-005:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1: rows of tables with a cell in which nothing was recognized: 11. A digit that stands alone can be missed"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-20-PID-006:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1: rows of tables with a cell in which nothing was recognized: 1. A digit that stands alone can be missed"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-25-PFD-003:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-25-PID-010:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-26-PID-011:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-30-PID-007:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-40-PID-008:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1: rows of tables with a cell in which nothing was recognized: 8. A digit that stands alone can be missed"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+  OCANT-50-PID-009:
+    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture, so its lines weren't followed: it has no connections here"
+found:
+  methanol:
+    - "Downtime, version 1, row OKDT-00010"
+    - "Downtime, version 1, row OKDT-00011"
+    - TG-50-001 NWP gas producer problems, version 1, “Symptoms and actions”, line 7
+copies:
+  20-K-2200B: {manufacturer: Solar Turbines, model: C40, serial_number: "SN82758", installed: "2010-06-02"}
+  20-E-2150C: {manufacturer: Alfa Laval, model: ALF-400, serial_number: "SN86351", installed: "2023-03-02"}
+copied_from: dossier.records
+differ: {}
+swapped: {thing: 20-K-2200B, serial_number: SWAPPED-1, sql: "UPDATE equipment SET serial = 'SWAPPED-1' WHERE tag = '20-K-2200B'"}
+# What Sigint shows beside its own limits. Two of the gas coolers' settings are wrong in Ocant's own table, which is what this is for: on
+# 20-E-2150C the two levels changed places, and that of 20-E-2350C is set too high
+limits:
+  - {of: 20-E-2150A, reading: outlet_temperature, way: high, value: 119.1, ours: [119.1], state: same}
+  - {of: 20-E-2150B, reading: outlet_temperature, way: high, value: 119.1, ours: [119.1], state: same}
+  - {of: 20-E-2150C, reading: outlet_temperature, way: high, value: 137.1, ours: [119.1], state: differs, take: false, then: turned_down}
+  - {of: 20-E-2250A, reading: outlet_temperature, way: high, value: 119.1, ours: [119.1], state: same}
+  - {of: 20-E-2250B, reading: outlet_temperature, way: high, value: 119.3, ours: [119.1], state: differs}
+  - {of: 20-E-2250C, reading: outlet_temperature, way: high, value: 119.3, ours: [119.1], state: differs}
+  - {of: 20-E-2350A, reading: outlet_temperature, way: high, value: 119.1, ours: [119.1], state: same}
+  - {of: 20-E-2350B, reading: outlet_temperature, way: high, value: 119.1, ours: [119.1], state: same}
+  - {of: 20-E-2350C, reading: outlet_temperature, way: high, value: 128.1, ours: [119.1], state: differs, take: false, then: turned_down}
+  - {of: 20-K-2100A, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2100B, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2100C, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2200A, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2200B, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2200C, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2300A, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2300B, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-K-2300C, reading: vibration, way: high, value: 0.177, ours: [0.177], state: same}
+  - {of: 20-V-2001, reading: liquid_level, way: high, value: 72.1, ours: [72.1], state: same}
+  - {of: LG-HDR-GGCP, reading: pressure, way: low, value: 1207, ours: [1207], state: same}
+  - {of: OK-NWP-G1, reading: whp, way: high, value: 1566, ours: [1566], state: same}
+  - {of: OK-NWP-G2, reading: whp, way: high, value: 1566, ours: [1566], state: same}
+  - {of: OK-NWP-G3, reading: whp, way: high, value: 1566, ours: [1566], state: same}

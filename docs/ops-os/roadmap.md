@@ -469,8 +469,8 @@ investigations (step 8) wait for the model's key, and the three real days (step 
 Two synthetic projects, an oilfield and an airport, run on the same pieces as the homes since December 28, 2026, with an upset at each about once a week.
 [Three projects, one Ops OS](projects.md) has the plan and its order. Every console can show one project at a time ([#550](https://github.com/areed145/relay/issues/550)), and this is on at the lake.
 
-The oilfield is now built as a shale gas field onshore ([#626](https://github.com/areed145/relay/issues/626)); the lake still runs the older field with gas lift. An [offshore field](projects.md#then-an-offshore-field) in Matagorda Bay
-is being built beside it ([#632](https://github.com/areed145/relay/issues/632)): it has its world, a crew and seven upsets, and isn't at the lake yet.
+The oilfield is now built as a shale gas field onshore ([#626](https://github.com/areed145/relay/issues/626)); the lake still runs the older field with gas lift. The [offshore field](projects.md#then-an-offshore-field)
+is Ocant, which Fuzer was tried on ([#743](https://github.com/areed145/relay/issues/743)): it has its world, its documents and records, a crew and seven upsets, and isn't at the lake yet ([#695](https://github.com/areed145/relay/issues/695)).
 
 ## After that: Fuzer
 

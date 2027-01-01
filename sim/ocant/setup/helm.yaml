@@ -1,0 +1,20 @@
+# What the offshore field adds to Helm: whoever has the case asks, and the platform's manager approves. The superintendent onshore may too,
+# so that there is always somebody to approve what the manager asked for.
+place: site=ocant          # what the field itself is in Lattice
+hierarchy: equipment           # and the hierarchy that leads up to it
+roles:
+  tess: [offshore-operator]
+  theo: [offshore-operator]
+  wade: [offshore-mechanic]
+  vera: [offshore-mechanic]
+  hal: [offshore-manager]
+  hope: [offshore-manager]
+  june: [offshore-shore]
+  jack: [offshore-shore]
+routes:
+  - {match: {action: "train.*"}, adapter: ocant}
+  - {match: {action: "jacket.*"}, adapter: ocant}
+policies:
+  # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
+  - {name: offshore-trains, match: {action: "train.*"}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false}
+  - {name: offshore-jackets, match: {action: jacket.open}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false}

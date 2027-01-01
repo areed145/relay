@@ -1,0 +1,45 @@
+# What Seer knows about Ocant before anything goes wrong, as its people would have written it down.
+lessons:
+  - key: offshore-trip
+    title: Two trains can't do the work of three
+    body: >-
+      The three trains have 15 % to spare between them. With one down, close to a quarter of the gas has nowhere to go and is flared, and the lift gas header
+      drops by about 400 psi within the hour. Every well on gas lift then gets less than half of its gas, and the field makes a tenth less. Those wells are not
+      separate problems.
+    tags: [train, lift gas]
+    entities: [element=ocant/LG-HDR-GGCP, element=ocant/GGCP-TRAIN-A, element=ocant/GGCP-TRAIN-B, element=ocant/GGCP-TRAIN-C]
+  - key: offshore-bearing
+    title: A bearing that wears shakes faster and faster
+    body: >-
+      From the alarm at 0.177 in/s to the trip at 0.28 takes about two hours. Stop the train and change the bearing while that is still a choice. The three
+      compressors of a train turn on one shaft, so one worn bearing stops all three, and the train can't be started on it.
+    tags: [train, compressor, vibration]
+    entities: [element=ocant/GGCP-TRAIN-A, element=ocant/GGCP-TRAIN-B, element=ocant/GGCP-TRAIN-C]
+  - key: offshore-liquid
+    title: The inlet separator trips all three trains at 82 %
+    body: >-
+      When its drain sticks it goes from the alarm at 72 % to the trip in five minutes or less. Free the drain first. No train starts until the level is below 72 %.
+    tags: [separator, train]
+    entities: [element=ocant/20-V-2001]
+  - key: offshore-hydrates
+    title: A gas well whose pressure climbs while it cools has hydrates in its line
+    body: >-
+      Wet gas at 1,450 psi makes ice in the line when it gets cold. Put methanol in early, and it clears within the hour. Never let the pressure off one end
+      of a line that is blocked. OK-NWP-G2 gives close to a quarter of the gas in the lift gas header: without it the header drops, and without either of the other two
+      it doesn't.
+    tags: [methanol, hydrates, gas well]
+    entities: [element=ocant/OK-NWP-G1, element=ocant/OK-NWP-G2, element=ocant/OK-NWP-G3]
+  - key: offshore-behind
+    title: Some jackets are shut because their neighbor is
+    body: >-
+      OKJ-08 and OKJ-04 send their oil by way of OKJ-01, and there are more such pairs. When one closes, so do those behind it, and they open again by
+      themselves with it. Look for the one that the others flow to.
+    tags: [jacket, shutdown valve]
+    entities: [element=ocant/OKJ-01, element=ocant/OKJ-07, element=ocant/OKJ-18]
+  - key: offshore-meters
+    title: Two oil meters that disagree are a leak until the pressure says otherwise
+    body: >-
+      Look at the export pumps' discharge pressure first, which is about 575 psi. A line that leaks loses pressure. If it is steady, the platform's meter has
+      drifted: prove it.
+    tags: [meter, leak]
+    entities: [element=ocant/10-FT-3001, element=ocant/10-P-1001A]
