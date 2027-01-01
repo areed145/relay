@@ -1,6 +1,6 @@
 # 27. Relay is how the pieces connect: events on NATS, requests over HTTP
 
-Accepted January 2027. Issue: [#677](https://github.com/areed145/relay/issues/677). The gateway and MCP through it aren't built.
+Accepted January 2027. Issue: [#677](https://github.com/areed145/relay/issues/677). The gateway is built ([A name for each piece](../../how-to/a-name-for-each-piece.md)), and MCP through it isn't.
 
 ## Context
 
@@ -89,7 +89,7 @@ flowchart LR
 
 Each house has had a Caddy of its own since December 30, 2026, in the homelab repo, with names such as `dispatch.lake.kk6gpv.net` that open at home and on Tailscale. It
 also serves pages that have nothing to do with Ops OS. So the bundle's file has to be one that an existing Caddy can import, and the houses change nothing until it has
-been tried elsewhere. Their names were tried with consoles in a browser, not with one piece calling another.
+been tried elsewhere. Their names were tried with consoles in a browser, not with one piece calling another. At the synthetic airport Conn did all its reading and acting in the tower drill through the gateway.
 
 ## In steps
 
