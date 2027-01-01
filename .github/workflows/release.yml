@@ -1,0 +1,134 @@
+name: Release
+
+# A release of Ops OS: all eight pieces at one commit each, tested together, with an image of each (#733). Run it by hand from main.
+# Without "publish", and on a pull request that changes how it works, it does everything but push. docs/how-to/make-a-release.md
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the images and the release
+        type: boolean
+        default: false
+  pull_request:
+    paths: [".github/workflows/release.yml", "tools/release.py"]
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.publish || false }}   # so a trial never takes the place of one that waits to publish
+  cancel-in-progress: ${{ !inputs.publish }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # with pipefail, which GitHub's own default leaves out
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Only main is published
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: echo "::error::run it from main to publish" && exit 1
+      - run: python3 tools/release.py plan --use "relay=$(git rev-parse HEAD)" && cat release.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: release.json
+
+  drills:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: relay
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Take each piece at its commit
+        run: python relay/tools/release.py fetch .
+      - name: Install nats-server and uv
+        run: |
+          v="v$(jq -r .nats.version release.json)"
+          curl -fsSL -o /tmp/nats.tgz "https://github.com/nats-io/nats-server/releases/download/$v/nats-server-$v-linux-amd64.tar.gz"
+          tar -xzf /tmp/nats.tgz -C /tmp
+          sudo install "/tmp/nats-server-$v-linux-amd64/nats-server" /usr/local/bin/
+          pip install uv
+      - name: Install the pieces
+        run: |
+          for p in $(jq -r '.pieces | keys[]' release.json); do make -C "$p" install; done
+          uv pip install -p sigint/.venv/bin/python -e relay
+      - name: Note the libraries they run with
+        run: python relay/tools/release.py libraries .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libraries
+          path: libraries/
+      - name: Run the drills
+        run: |
+          failed=0
+          for d in $(ls relay/drill/*/drill.py | xargs -n1 dirname | xargs -n1 basename); do
+            echo "::group::$d"
+            sigint/.venv/bin/python "relay/drill/$d/drill.py" || { failed=1; echo "::error::drill $d failed"; }
+            echo "::endgroup::"
+          done
+          exit $failed
+      - name: Read the synthetic sites' documents with Dossier, which no drill runs
+        run: cd relay && .venv/bin/python sim/documents.py
+
+  images:
+    needs: drills
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the release and its tag
+      packages: write   # the images
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: relay
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - uses: actions/download-artifact@v4
+        with:
+          name: libraries
+          path: libraries
+      - run: python3 relay/tools/release.py fetch .
+      - run: python3 relay/tools/release.py build .
+      - run: python3 relay/tools/release.py try .
+      - name: Say what is in it
+        run: |
+          curl -fsSL -o last.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/release.json" || echo "no release before this one"
+          python3 relay/tools/release.py notes --last last.json | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the images
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 relay/tools/release.py publish
+          docker logout ghcr.io
+      - name: Publish the release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="$(jq -r .release release.json)"
+          gh release create "ops-os-$name" release.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ops OS $name" --notes-file notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.json

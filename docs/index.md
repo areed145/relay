@@ -13,8 +13,7 @@
 
 <div class="principle" markdown>
 
-**Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what the
-message means or what anyone does about it.**
+**Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP.** **It owns nothing about what is said, or what anyone does about it.**
 
 [The guiding principle and what's in scope](explanation/scope.md)
 
@@ -113,15 +112,15 @@ question:
 | Piece | Owns |
 |---|---|
 | [Lattice](https://areed145.github.io/lattice/) | What things exist, which records are the same thing, and how they connect |
-| **Relay** (this one) | Getting a message from whoever said it to whoever cares, reliably |
+| **Relay** (this one) | How the pieces reach each other: events on NATS, requests over HTTP |
 | [Sigint](https://areed145.github.io/sigint/) | What's normal, what changed, why, and what comes next |
 | [Dispatch](https://areed145.github.io/dispatch/) | Who does what about it, and by when |
 | [Helm](https://areed145.github.io/helm/) | Changing the world safely, with approvals, interlocks, limits and a record of every command |
 | [Seer](https://areed145.github.io/seer/) | Reasoning over the other pieces, and memory of lessons |
 | [Conn](https://areed145.github.io/conn/) | One screen over all of it |
 
-The pieces talk over HTTP, MCP and Relay, never by importing each other's code. Lattice ids are the only keys they
-share.
+The pieces connect through Relay, with events on NATS and requests over HTTP, never by importing each other's code.
+Lattice ids are the only keys they share.
 
 How they work together, with one alert followed end to end: [Ops OS architecture](ops-os.md).
 

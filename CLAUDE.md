@@ -2,8 +2,8 @@
 
 ## Guiding principle
 
-Relay owns getting a message from whoever said it to whoever cares, reliably. It owns nothing about what the
-message means or what anyone does about it.
+Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP. It owns
+nothing about what is said, or what anyone does about it.
 
 Before adding a capability, place it with the test in `docs/explanation/scope.md`. Envelopes, subjects, schemas,
 routing, buffering, replay, delivery guarantees, dead letters and protocol translation are in scope. Interpreting a
@@ -13,8 +13,9 @@ message, deciding identity (Lattice), judging behavior (Sigint), assigning work 
 ## Ops OS
 
 Relay is one of the seven pieces of Ops OS: Lattice (identity), Relay (messages), Sigint (behavior), Dispatch (work),
-Helm (control), Seer (reasoning and lessons) and Conn (one screen). The pieces talk over HTTP, MCP and Relay, never by
-importing each other's code. Lattice ids are the only keys they share.
+Helm (control), Seer (reasoning and lessons) and Conn (one screen). The pieces connect through Relay,
+with events on NATS and requests over HTTP, never by importing each other's code. Lattice ids are the only keys they
+share.
 
 The architecture, with the subjects each piece publishes and what is built or planned, is
 https://areed145.github.io/relay/ops-os/ (source: `docs/ops-os.md` in the relay repo).

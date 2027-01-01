@@ -37,7 +37,6 @@ Every repo has the same shape:
 │   ├── workflows/ci.yml      lint, types, tests, docs
 │   ├── workflows/claude.yml  @claude on issues and pull requests (and claude-review.yml)
 │   ├── workflows/docs.yml    publish the docs site
-│   ├── workflows/release.yml build and push the image on a tag
 │   ├── dependabot.yml
 │   ├── pull_request_template.md
 │   └── ISSUE_TEMPLATE/
@@ -125,6 +124,16 @@ A person-facing tool and a remote one use the same calls: the terminal console r
 `--url URL`, against a running server over its HTTP API.
 
 ## APIs
+
+### Events and requests
+
+How the pieces connect is [decision 27](explanation/decisions/0027-events-on-nats-requests-over-http.md).
+
+- **What happened is an event, on NATS.** The piece that did it says so once. See [Messages](#messages).
+- **A question, or something asked of one piece, is a request to its owner, over HTTP,** or MCP for an agent. The caller knows at once whether it was answered, refused
+  or not heard. The one exception is between sites joined only by the NATS link, where it may go as `rpc.*`.
+- **An event says when to look, and the owner says what is true.** A piece that waits for something its neighbor publishes wakes on the event.
+- **Asking on a timer is the backup,** for an event that was missed. A piece that only asks on a timer writes down why.
 
 ### HTTP
 
@@ -360,7 +369,7 @@ the owner's API.
 |---|---|
 | Configuration | One YAML file per node, then `<PIECE>_*` environment variables (`OPS_OS_LINKS` alone is shared by all), then command-line flags, each overriding the last. An empty `<PIECE>_TOKEN` is the same as an unset one. Models refuse unknown keys. `<piece> check` validates a file without starting anything. |
 | Container image | One `Dockerfile`: `python:3.13-slim`, a non-root user named after the piece, the piece's own port, `HEALTHCHECK` on `/healthz`, and `CMD ["<piece>", "serve"]`. |
-| Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104, Dossier 8106. |
+| Ports | Conn 8090, Lattice 8095, Relay 8096, Sigint 8098, Dispatch 8100, Helm 8102, Seer 8104, Dossier 8106, and 8108 for the health of a site's [gateway](how-to/a-name-for-each-piece.md). |
 | Demo | `<piece> demo` runs the piece alone, with an embedded store and sample data, so anyone can try it in one command. |
 | Neighbors | Every neighbor is optional. A missing one is logged once and retried with backoff; the rest of the piece keeps working, and `/readyz` names it. |
 | Idle connections | A client of another piece keeps an idle connection for 2 seconds (httpx's `keepalive_expiry`), since uvicorn closes its end after 5. A request sent as the other end closes is lost. |
@@ -434,8 +443,10 @@ the owner's API.
   exposes `__version__` from the installed metadata.
 - **CHANGELOG.md** in [Keep a Changelog](https://keepachangelog.com) form, with an `Unreleased` section that each
   pull request adds to.
-- **Releases** are a `vX.Y.Z` tag on `main`. The release workflow builds the image and pushes it as
-  `ghcr.io/areed145/<piece>:X.Y.Z` and `:latest`.
+- **Releases** are of all eight pieces together, named by their day: `2027.01.05`. The **Release** workflow in Relay takes each piece at one
+  commit, runs every drill on them, and builds and pushes the images as `ghcr.io/areed145/<piece>:<release>`
+  ([Make a release](how-to/make-a-release.md), [decision 28](explanation/decisions/0028-a-site-is-one-install.md)). No piece publishes an image of its own,
+  and there is no `:latest`. A `vX.Y.Z` tag on a piece's `main` marks its own version and publishes nothing.
 - **Compatibility between pieces.** A consumer accepts the current and the previous schema version of every kind
   it reads, so producers and consumers can upgrade one at a time. A piece's HTTP API keeps every route its
   neighbors call until none does. Each piece's docs list the Relay client version and neighbor API versions it was

@@ -6,6 +6,7 @@ on:
 
 env:
   NATS_VERSION: v2.14.11
+  CADDY_VERSION: "2.10.2"
 
 jobs:
   test:
@@ -21,6 +22,12 @@ jobs:
           tar -xzf /tmp/nats.tgz -C /tmp
           sudo install /tmp/nats-server-${NATS_VERSION}-linux-amd64/nats-server /usr/local/bin/
           nats-server --version
+      - name: Install Caddy
+        run: |
+          curl -sSL -o /tmp/caddy.tgz "https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}/caddy_${CADDY_VERSION}_linux_amd64.tar.gz"
+          tar -xzf /tmp/caddy.tgz -C /tmp caddy
+          sudo install /tmp/caddy /usr/local/bin/
+          caddy version
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: mypy

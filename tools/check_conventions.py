@@ -88,7 +88,6 @@ def check_files(r: Repo) -> None:
         "examples",
         ".github/workflows/ci.yml",
         ".github/workflows/docs.yml",
-        ".github/workflows/release.yml",
         ".github/dependabot.yml",
         ".github/pull_request_template.md",
         ".github/ISSUE_TEMPLATE",

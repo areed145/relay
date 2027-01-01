@@ -12,7 +12,7 @@ and what it promises with how true each promise is today.
 | Piece | Owns | Loop stage | Owns nothing about | Docs |
 |---|---|---|---|---|
 | **Lattice** (identity) | What things exist, which records are the same thing, and how they connect | Knowledge | What things do over time | [Lattice](https://areed145.github.io/lattice/) |
-| **Relay** (messages) | Getting a message from whoever said it to whoever cares, reliably | Sense | What the message means or what anyone does about it | [Relay](index.md) |
+| **Relay** (messages) | How the pieces, and what they listen to, reach each other: events on NATS, requests over HTTP | Sense | What is said, or what anyone does about it | [Relay](index.md) |
 | **Sigint** (behavior) | What's normal, what changed, why, and what comes next | Understand | What things are, or what anyone does about it | [Sigint](https://areed145.github.io/sigint/) |
 | **Dispatch** (work) | Who does what about it, and by when | Decide, and act through people | What things are or how they behave | [Dispatch](https://areed145.github.io/dispatch/) |
 | **Helm** (control) | Changing the world safely: approvals, interlocks, limits and a record of every command | Act on equipment | Deciding to change it | [Helm](https://areed145.github.io/helm/) |
@@ -150,8 +150,9 @@ flowchart TB
   LAT -- a target's site, its Home Assistant entity --> HELM
 ```
 
-Services publish and subscribe through Relay and call each other's HTTP and MCP APIs. Conn and agents sit on top and
-use every piece. Only Helm's adapters touch equipment.
+The pieces connect through Relay ([decision 27](explanation/decisions/0027-events-on-nats-requests-over-http.md)). What happened goes on NATS, once, for whoever
+cares. A question, or something asked of one piece, goes straight to that piece over HTTP, or MCP for an agent, and it answers, refuses or isn't heard. One piece asks
+another directly, not through Relay's own program. Conn and agents sit on top and use every piece. Only Helm's adapters touch equipment.
 
 Conn is the front door: it asks every piece's `/healthz` and lists them with a link to each one's console, and `0` in any
 console goes to another ([decision 9](explanation/decisions/0009-one-key-to-another-piece.md)).
@@ -178,6 +179,9 @@ Conn's terminal console charts readings too. Sigint gives the past of each with 
 ones a person picked stays in their browser ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 A panel can be about a thing in Lattice, such as a room or a well. Sigint walks Lattice for what is in it and answers with each reading,
 what watches it, the alert open about it and whether it stands out (`GET /ops/things`). Conn lists them and charts one.
+
+A site's own views are drawn by a Grafana that Conn starts beside it ([decision 33](explanation/decisions/0033-conn-has-a-grafana-of-its-own.md)). It is at `/charts/` of Conn's
+address, and its views ask Conn's API for what they show, so nothing else reads a piece.
 
 It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
 moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
@@ -206,6 +210,10 @@ Dispatch keeps the change: a draft first, then on for the next case, while open 
 A sentence can become such a change too. Conn sends it to Seer (`POST /drafts/process`), Seer reads the steps and who can do one from
 Dispatch, and keeps the change there as `agent:seer`. Dispatch refuses an agent anything but a draft, and a draft in place of a
 person's, so a person turns it on.
+
+Seer hears Dispatch's events on Relay (`work.<site>.task.*`, `work.<site>.case.*` and `work.<site>.retrospective.*`) and only then asks
+Dispatch what there is to do. It also asks every five minutes, in case it missed one. While it has no Relay it asks every 15 seconds
+([seer#94](https://github.com/areed145/seer/issues/94)).
 
 Seer looks into each case as it opens. It asks Dispatch for new cases (`GET /cases`) and reads what could explain one: commands from Helm
 (`GET /commands`), mode changes, changed settings and last values from Relay (`GET /api/messages`, `/api/modes`, `/api/state`), what the
@@ -289,7 +297,7 @@ Why it is split this way, and what it can't tell, is in
 
 ## The rules that keep them separate
 
-1. **Contracts, not imports.** Pieces talk over HTTP, MCP and Relay, never by importing each other's code. The only
+1. **Contracts, not imports.** The pieces connect through Relay, with events on NATS and requests over HTTP, never by importing each other's code. The only
    shared code is Relay's client: `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`.
 2. **Lattice ids are the only shared keys.** A message, an alert, a case, a command and a lesson all point at the
    same entity id.
