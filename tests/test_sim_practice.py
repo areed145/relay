@@ -244,6 +244,32 @@ def test_a_practice_goes_on_when_the_simulator_starts_again(stage: Stage) -> Non
     assert stage.site.on and stage.site.coming_up() == upset and stage.view()["now"]["id"] == seat
 
 
+def test_one_whose_upset_is_gone_after_an_update_is_dropped(stage: Stage) -> None:
+    stage.sits(upset="overload")
+    stage.site.practice.now["name"] = "earthquake"  # type: ignore[index]
+    stage.site.on = {"over": None}
+    stage.restart()
+    assert stage.site.practice.now is None and stage.site.on is None
+    stage.until(stage.now + 120)
+    assert stage.desk.seat is None and not stage.site.practice.owed
+
+
+def test_a_role_that_nobody_made_up_has_is_no_seat(stage: Stage) -> None:
+    for p in stage.site.crew.people.values():
+        p["real"] = p["role"] == "operator"
+    assert stage.view()["seats"] == [] and stage.ask().status_code == 409
+
+
+def test_the_crew_goes_on_with_a_round_as_a_round(stage: Stage) -> None:
+    crew = stage.site.crew
+    crew.rounds = [{"says": "the pump", "does": [{"finish": "walk"}]}]
+    walk = {"id": "t1", "step": "walk", "state": "claimed", "queue": "operator"}
+    case = {"id": "r1", "title": "Walk by the pump", "state": "open", "triage": None, "tasks": [walk], "entities": []}
+    stage.desk.cases = [case | {"opened": iso(stage.now), "data": {"routine": "walk", "assignee": "pat"}}]
+    crew.relieves("r1", "sam", stage.now)
+    assert [j["steps"] for j in crew.jobs if j["do"] == "work"] == [[{"finish": "walk", "at": ""}]]
+
+
 def test_by_hand_only_what_the_world_knows_and_a_mistake_changes_nothing(stage: Stage) -> None:
     stage.sits(upset="overload")
     before = json.dumps(stage.site.world.state, default=str)

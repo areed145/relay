@@ -107,10 +107,19 @@ class Practice:
 
     def restore(self, kept: Row | None) -> None:
         self.now, self.owed = (kept or {}).get("now"), (kept or {}).get("owed") or []
+        if (n := self.now) and not any(u["name"] == n["name"] for u in self.site.upsets.raw):
+            log.warning("there is no %s any more, which %s was practicing", n["name"], n["person"])
+            self._owe(n)
+            self.now = None
+            if n["override"]:  # the weekly one that comes next hasn't begun
+                self.site.on = None
 
     # what can be asked for ---------------------------------------------------------------------------------------------
     def _for(self, role: str) -> list[Row]:
-        """The upsets that this role has to answer, without any that needs its holder to be the one in trouble."""
+        """The upsets that this role has to answer, without any that needs its holder to be the one in trouble. None for a role
+        that nobody made up has, as they couldn't take the seat back."""
+        if not any(x["role"] == role and self.site.crew.made_up(p) for p, x in self.site.crew.people.items()):
+            return []
         raw = self.site.upsets.raw
         return [u for u in raw if u["key"]["who"] == role and not any(o["role"] == role for o in u.get("out") or [])]
 

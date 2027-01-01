@@ -337,6 +337,12 @@ class Crew:
             self._note(now, o["who"], f"is out of {o['at']}")
 
     # what they do ----------------------------------------------------------------------------------------------------
+    def _round(self, case: dict[str, Any]) -> dict[str, Any] | None:
+        """What they know of the work that a case is for, when Dispatch started it by the clock."""
+        if "routine" not in (case.get("data") or {}):
+            return None
+        return next((k for k in self.rounds if re.search(k["says"], case["title"], re.IGNORECASE)), None)
+
     def _meaning(self, title: str) -> tuple[dict[str, Any] | None, bool]:
         """What someone makes of a case, and whether that is what they were taught."""
         right = next((k for k in self.knows if re.search(k["says"], title, re.IGNORECASE)), None)
@@ -471,7 +477,9 @@ class Crew:
         if any(j["do"] == "work" and j["ref"] == ref and j.get("again") == who for j in self.jobs):
             return  # they are at it already
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
-        means, right = self._meaning(case["title"])
+        means, right = self._round(case), True
+        if means is None:
+            means, right = self._meaning(case["title"])
         todo: list[dict[str, Any]] = []
         if means:
             todo = (means.get("otherwise") or []) if self._sees(means.get("unless"), thing) else means["does"]
