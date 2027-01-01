@@ -165,5 +165,33 @@ def test_the_workflow_publishes_last_and_only_when_asked() -> None:
 
 
 def test_an_image_has_a_name_of_the_releases_own(tool: ModuleType) -> None:
-    """GitHub refused ghcr.io/areed145/lattice (#792): that package was there already, and wasn't this repo's to write."""
     assert tool.image("lattice", {"release": "2027.01.05"}) == "ghcr.io/areed145/ops-os-lattice:2027.01.05"
+
+
+@pytest.mark.parametrize(
+    ("said", "tries", "works"),
+    [
+        (["docker push: denied", ""], 2, True),
+        (["docker push: denied", "docker push: denied"], 2, False),
+        (["docker push: no space left on device"], 1, False),
+    ],
+)
+def test_a_refused_push_is_tried_once_more(
+    tool: ModuleType, monkeypatch: pytest.MonkeyPatch, said: list[str], tries: int, works: bool
+) -> None:
+    """GitHub refuses the first push of a new image, which makes its package (#803)."""
+    left, pushed = list(said), []
+
+    def run(*cmd: str) -> str:
+        pushed.append(cmd)
+        if why := left.pop(0):
+            raise tool.Failed(why)
+        return ""
+
+    monkeypatch.setattr(tool, "run", run)
+    if works:
+        tool.push("x", wait=0)
+    else:
+        with pytest.raises(tool.Failed):
+            tool.push("x", wait=0)
+    assert len(pushed) == tries
