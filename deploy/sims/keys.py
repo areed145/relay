@@ -3,7 +3,8 @@
     python deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20
 
 ``deploy/sims/sims.env`` is for the simulators' machine. It holds no key that can change anything real: it may speak on NATS for
-the synthetic sites, read what is theirs in Dispatch, Helm and Lattice, and act at Conn as the made-up crews. The files in
+the synthetic sites, read what is theirs in Dispatch, Helm and Lattice, act at Conn as the made-up crews, and know Conn by the
+key it asks for a practice with. The files in
 ``deploy/sims/lake`` are for the hub's machine: one for each piece, with the keys that its own settings name and no other, and
 ``onboard.env`` for ``tools/onboard.py``. It needs only Python. Run it once: another run stops rather than replace the keys.
 
@@ -15,8 +16,8 @@ are new since, and writes the pieces' files.
     python deploy/sims/keys.py --more
 
 is for a hub that has those files already, when a newer version of this repository asks for a key they don't have. It adds what is
-missing and changes no key. A new crew's keys are for the simulators' machine too: those go in ``deploy/sims/sims.more.env``, to
-add to its ``sims.env``. ``badge.env`` is what Badge's own ``deploy/lake.env`` holds.
+missing and changes no key. A new crew's keys, and Conn's for a practice, are for the simulators' machine too: those go in
+``deploy/sims/sims.more.env``, to add to its ``sims.env``. ``badge.env`` is what Badge's own ``deploy/lake.env`` holds.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 KEYS = ("SIMS_NATS_PASSWORD", "SIMS_INFLUX_TOKEN", "SIMS_DISPATCH_TOKEN", "SIMS_HELM_TOKEN", "SIMS_LATTICE_TOKEN", "SIM_TOKEN")
 # for tools/onboard.py, on the hub's machine only
 ONBOARD = ("ONBOARD_DISPATCH_TOKEN", "ONBOARD_HELM_TOKEN", "ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "ONBOARD_BADGE_TOKEN")
+PRACTICE = "SIMS_PRACTICE_TOKEN"  # Conn asks the simulators for an upset with it, for a person who wants to practice
 HUB = ("DISPATCH_SIGINT_TOKEN", "DISPATCH_BADGE_TOKEN", "BADGE_TOKEN")  # between two pieces there, and Badge's own
 PIECES = ("nats", "relay", "sigint", "helm", "dispatch", "conn", "lattice", "badge")
 
@@ -58,7 +60,7 @@ def new() -> str:
 def files(hub: str, sims: str, site: str, deployment: str, wells: int, seed: str) -> tuple[dict[str, str], dict[str, str]]:
     """What the simulators' machine gets, and what the hub's gets."""
     crews = re.findall(r"\$\{(CREW_\w+)\}", (HERE / "lake" / "conn.yaml").read_text())
-    key = {name: new() for name in (*KEYS, *ONBOARD, *HUB, *crews, "INFLUX_PASSWORD")}
+    key = {name: new() for name in (*KEYS, PRACTICE, *ONBOARD, *HUB, *crews, "INFLUX_PASSWORD")}
     crew = {name: key[name] for name in crews}
     here = {
         "DEPLOYMENT": deployment,
@@ -76,11 +78,12 @@ def files(hub: str, sims: str, site: str, deployment: str, wells: int, seed: str
         "INFLUX_PASSWORD": key["INFLUX_PASSWORD"],
         "SIM_HOST": "0.0.0.0",
         "SIM_TOKEN": key["SIM_TOKEN"],
+        PRACTICE: key[PRACTICE],
         "WELLS": str(wells),
         "SEED": seed,
         **crew,
     }
-    there = {"SIMS_URL": f"http://{sims}"} | {name: key[name] for name in (*KEYS, *ONBOARD, *HUB)} | crew
+    there = {"SIMS_URL": f"http://{sims}"} | {name: key[name] for name in (*KEYS, PRACTICE, *ONBOARD, *HUB)} | crew
     return here, there
 
 
@@ -109,11 +112,11 @@ def more() -> int:
         return 1
     there = {k: v for d in have.values() for k, v in d.items()}
     crews = re.findall(r"\$\{(CREW_\w+)\}", (lake / "conn.yaml").read_text())
-    made = {k: new() for k in (*ONBOARD, *HUB, *crews) if k not in there}
+    made = {k: new() for k in (PRACTICE, *ONBOARD, *HUB, *crews) if k not in there}
     wrote = False
-    if crew := {k: v for k, v in made.items() if k in crews}:
+    if both := {k: v for k, v in made.items() if k in (PRACTICE, *crews)}:
         theirs = HERE / "sims.more.env"
-        if done := write({theirs: crew}):  # from an earlier run: it has keys that the pieces' files don't
+        if done := write({theirs: both}):  # from an earlier run: it has keys that the pieces' files don't
             return done
         print(f"Add what is in {theirs} to sims.env on the simulators' machine, and then remove it here.")
     for piece, wanted in apart(there | made).items():
@@ -136,13 +139,15 @@ def split() -> int:
         print(f"{old} isn't there, so there is nothing to split.", file=sys.stderr)
         return 1
     there = read(old)
-    made = {k: new() for k in (*KEYS, *ONBOARD, *HUB) if k not in there}
+    made = {k: new() for k in (*KEYS, PRACTICE, *ONBOARD, *HUB) if k not in there}
     if done := write({HERE / "lake" / f"{p}.env": v for p, v in apart(there | made).items()}):
         return done
     if made:
         print(f"made {', '.join(made)}")
     if "SIMS_LATTICE_TOKEN" in made:
         print("The simulators' machine needs LATTICE_TOKEN in its sims.env: SIMS_LATTICE_TOKEN, which is in lake/lattice.env.")
+    if PRACTICE in made:
+        print(f"It needs {PRACTICE} there too, which is in lake/conn.env.")
     print(f"Remove {old} once every piece runs without it.")
     return 0
 

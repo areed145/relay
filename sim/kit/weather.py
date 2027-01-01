@@ -38,7 +38,7 @@ def warning(u: Upset, at: float) -> dict[str, Any] | None:
     return {"type": "Feature", "geometry": None, "properties": body}
 
 
-def alerts_json(upsets: Upsets, n: int, at: float) -> dict[str, Any]:
-    """What is in force: of the upset before the ``n``th, of that one, and of the next."""
-    found = [warning(upsets[i], at) for i in range(max(0, n - 1), n + 2)]
+def alerts_json(upsets: Upsets, n: int, at: float, asked: Upset | None = None) -> dict[str, Any]:
+    """What is in force: of the upset before the ``n``th, of that one, and of the next, and of one that somebody ``asked`` for."""
+    found = [warning(u, at) for u in (*(upsets[i] for i in range(max(0, n - 1), n + 2)), *([asked] if asked else []))]
     return {"type": "FeatureCollection", "features": [f for f in found if f], "updated": _said(at)}

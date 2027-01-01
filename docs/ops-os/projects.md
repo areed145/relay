@@ -65,7 +65,8 @@ flowchart LR
 - **The world** steps in real time. A compressor that trips lowers a pressure, which lowers what each well makes. It first writes a month of
   history, so that Sigint knows what is normal.
 - **Other data** comes too: weather and work orders at both, a production plan at the field, a flight schedule at the airport.
-- **The crew** accepts, does the steps, hands over at shift change, and is sometimes late or wrong. A real person can take any place in it.
+- **The crew** accepts, does the steps, hands over at shift change, and is sometimes late or wrong. A real person can take a seat in it from Conn,
+  for an upset of their own ([Practice at a made-up site](https://areed145.github.io/conn/how-to/practice/)).
 - **The answer key** stays with the simulator. No piece can read it.
 
 | | Oilfield | Airport |

@@ -5,6 +5,7 @@ history: 10d       # a tenth of a million readings a day: see the README
 ports: {opcua: 9131, door: 9130}
 host: "${SIM_HOST:-127.0.0.1}"    # who can reach the door: Helm with its orders, and the pager
 token: "${SIM_TOKEN}"
+practice: "${SIMS_PRACTICE_TOKEN:-}"    # what Conn asks with for a person who wants to practice; without it nobody can
 historian: {url: "${HISTORIAN_URL:-http://127.0.0.1:9186}", org: home, bucket: readings, token: "${HISTORIAN_TOKEN:-}"}
 pieces:
   conn: "${CONN_URL:-http://127.0.0.1:9110}"
