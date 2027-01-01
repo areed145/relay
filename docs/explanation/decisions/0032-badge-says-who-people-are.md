@@ -43,10 +43,24 @@ A new person is added twice. Someone removed from Pocket ID is still paged. With
 - **Someone switched off gets no new work or pages.** Dispatch puts their open steps back in the queue and tells whoever is on call.
 - **A list that would leave nobody to page isn't taken.** Dispatch keeps the last good one and says so.
 - **Only a person changes people.** An agent can't, whatever its token.
-- **Made-up people come from a site's setup** and never get an account.
+- **Made-up people are in Badge too,** marked as such: see [below](#made-up-people).
 - **Badge is optional.** Without it, `roles` in each file still works.
 
 Changes go out on Relay as `identity.<site>.person.*`, and pieces read the whole list over HTTP.
+
+### Made-up people
+
+The synthetic sites at the lake have 18: eight at the airport and ten at the oilfield. Each is written down in up to seven places: the crew file, who takes part, Dispatch's and Helm's parts of the
+setup, and the settings of Conn, Dispatch and Helm, which each need their token. In Badge each is one person, sent with the site's setup.
+
+- **The mark is for good.** A made-up person never becomes a real one, or the other way round, and belongs to one exercise and its project.
+- **No account and no passkey.** They never reach Pocket ID. They act with a key of their own, as today.
+- **Each piece still keeps them apart.** Conn, Dispatch and Helm already refuse them anything real, and go on doing so from the mark in their own copy. A piece that
+  doesn't know someone refuses them, because today an unmarked name counts as real.
+- **A real person can take part in an exercise,** by name, as the setup's `taking_part` has it. They stay real.
+- **Paging isn't fully apart yet:** an exercise's page can still show, silently, on a real phone ([dispatch#171](https://github.com/areed145/dispatch/issues/171)). With the mark,
+  Dispatch can check each person and not only the role's name.
+- **What they do stays with the simulator:** when they answer, how often they are wrong, and their pretend phones.
 
 ## Beside the other two bundles
 
@@ -62,22 +76,24 @@ Both are proposals too.
 
 ## In steps, each useful alone
 
-1. **One list.** Badge takes people and groups from Pocket ID, and Dispatch keeps a copy. A wrong name is refused, and someone removed is no longer
-   paged. Sign-in doesn't change, and Pocket ID stays where it runs.
-2. **A People page in Conn:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches them. New
+1. **One list, first for the airport's crew.** Badge takes those eight from the site's setup and Dispatch keeps a copy, for that site only. The weekly exercises try it, and no real
+   person, sign-in or Pocket ID is touched. The oilfield's ten follow.
+2. **Real people.** Badge takes people and groups from Pocket ID. A wrong name is refused, and someone removed is no longer paged. Sign-in doesn't change, and Pocket ID
+   stays where it runs.
+3. **A People page in Conn:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches them. New
    installs get Pocket ID with Badge.
-3. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
-4. **Agents and services,** each with one identity in place of a token in every settings file.
+4. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
+5. **Agents, services and made-up people,** each with one key in place of a token in every settings file.
 
 ## What it costs
 
-- One more piece to build, run, back up and keep to the conventions. At the lake today it would serve one real person, so its worth there is mostly in step 1.
+- One more piece to build, run, back up and keep to the conventions. At the lake today it would serve one real person and 18 made-up ones.
 - The pieces' copies can be minutes old. Pocket ID sends a change after about five minutes, and at least hourly.
 - **The lake's Pocket ID can't change its address:** a passkey belongs to the address it was made for. It can stay in its container while Badge runs beside the
   other pieces, with one firewall rule between them.
-- Badge's key to Pocket ID can make accounts, so it is among the most sensitive secrets there is. Step 1 doesn't need it, because Pocket ID calls Badge.
+- Badge's key to Pocket ID can make accounts, so it is among the most sensitive secrets there is. Steps 1 and 2 don't need it, because Pocket ID calls Badge.
 - Invitations need Pocket ID 3.5.0 or later. Before it, a key that may only invite could put someone in any group. The lake was last seen on 3.2.0.
-- Somebody switched off can still use a sign-in they have for up to an hour. Dispatch can refuse them at once from step 1, Helm from step 3.
+- Somebody switched off can still use a sign-in they have for up to an hour. Dispatch can refuse them at once from step 2, Helm from step 4.
 - Nobody can sign in to Conn at home while the internet is down ([conn#168](https://github.com/areed145/conn/issues/168)). This doesn't fix that.
 
 ## Alternatives
