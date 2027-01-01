@@ -71,6 +71,20 @@ $P relay/sim/kit/stand.py relay/sim/northfield --weeks 10         # each upset o
 $P relay/sim/kit/stand.py relay/sim/northfield --only 0 --keep    # one, and leave it running, to look at in Conn
 ```
 
+## Its cameras
+
+They are drawn, and every picture says that it is made up. They are at the simulator's door, `/cameras/PAD-1-CAM/now.png`, and for the last two days at
+`/cameras/PAD-1-CAM/<Unix seconds>.png`. A case shows the nearest one.
+
+| Camera | What it shows |
+|---|---|
+| `PAD-1-CAM` to `PAD-5-CAM` | The pad's wells, each with a lamp: green while its valve is open, red while it is shut, and out while the pad has no power. A frozen well is white, and one that is worked on has a rig over it |
+| `NCS-CAM`, `SCS-CAM` | The station's flare, with its pilot or with all of the gas that can't be sold. Beside it the compressor building, with smoke over each unit that runs, and a red light while there is gas in it |
+| `LG-N-CAM`, `LG-S-CAM` | The lease gate: open while a truck goes through, and how many came and left in the last day |
+
+A truck stands at a pad or a station while one of the crew is there. So when nobody hears from someone, the gate says whether they left. Only the made-up crew's trucks are seen, not a real
+person's who practices. Everything is behind one of the two gates, `LG-N` or `LG-S`, and Lattice says which, as the relation `behind`.
+
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is ranch land on the coast of Texas, west of Port O'Connor, and nothing of

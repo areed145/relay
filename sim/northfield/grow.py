@@ -32,7 +32,10 @@ APART = (9000, 6000)  # meters from one block of pads to the next, on the field'
 BLOCKS = ((0, 0), (-1, 0), (-2, 0), (-2, 1), (-2, 2), (-1, 2))
 # Where things are in a block, in meters from its corner: made up, as the field is
 PADS = ((700, 4300), (500, 2900), (4700, 3900), (3700, 700), (7300, 500))
-SIDES = {"NORTH": {"station": (2500, 3500), "tower": (3200, 4800)}, "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100)}}
+SIDES = {
+    "NORTH": {"station": (2500, 3500), "tower": (3200, 4800), "gate": (200, 3700)},
+    "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100), "gate": (2900, 1000)},
+}
 SALES = (100, 2100)  # the way out is to the west
 PAD, BLOCK = 8, 5  # wells on a pad, and pads in a block
 # How old the wells of a block's pads are, and what brings their water up: new ones flow by themselves
@@ -46,7 +49,8 @@ PADS_ARE = (
 # The choke's maker says how much it passes at each opening
 CHOKE_CV = [[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]
 WELL_IS = {"flowing": "Gas well that flows by itself", "plunger": "Gas well on plunger lift", "gas lift": "Gas well on gas lift"}
-COLUMNS = "flows_to compressed_by dried_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route"
+COLUMNS = "flows_to compressed_by dried_by lift_gas_from powered_by emptied_by water_to tripped_by exposed_to radio_by on_route "
+COLUMNS += "behind sees"
 
 
 def along(a: tuple[int, int], b: tuple[int, int]) -> str:
@@ -79,9 +83,11 @@ def register(wells: int) -> Plot:
         "pump",
         "Disposal pump, which puts the field's water down the disposal wells",
         {"running": "", "fault": ""},
+        behind="LG-S",
         at="1900 1300",
     )
-    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, emptied_by="SWD-P", at="1500 1500")
+    water = {"emptied_by": "SWD-P", "behind": "LG-S", "at": "1500 1500"}
+    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, **water)
     pads = range(1, wells // PAD + 1)
     for first in pads[::BLOCK]:
         block, at = "" if first == 1 else str(first // BLOCK + 1), corner(first // BLOCK)
@@ -111,7 +117,10 @@ def _side(
         flows_to="SALES",
         at=along(middle, SALES),
     )
-    add(tower, "tower", f"Radio tower for {side} pads", {"link": ""}, on_route=route, at=f"{left + tx} {low + ty}")
+    gate, (gx, gy) = f"LG-{station[0]}{station[3:]}", SIDES[route]["gate"]
+    add(gate, "gate", f"Gate of the lease with the {side} pads", on_route=route, at=f"{left + gx} {low + gy}")
+    add(f"{gate}-CAM", "camera", "Camera at the lease gate", sees=gate, at=f"{left + gx + 20} {low + gy}")
+    add(tower, "tower", f"Radio tower for {side} pads", {"link": ""}, on_route=route, behind=gate, at=f"{left + tx} {low + ty}")
     add(
         station,
         "station",
@@ -120,8 +129,11 @@ def _side(
         compressed_by=";".join(names),
         dried_by=f"{station}-DH",
         flows_to=trunk,
+        behind=gate,
         at=outline(sx, sy, 320, 120),
     )
+    seen = f"{station}-FL;{station}"
+    add(f"{station}-CAM", "camera", "Camera on the flare, with the compressor building", sees=seen, at=f"{sx + 310} {sy + 10}")
     add(
         f"{station}-V",
         "separator",
@@ -183,8 +195,9 @@ def _side(
         }
         to = along((px + 130, py + 80), middle)
         add(line, "line", f"Gathering line from pad {p} to {station}", {"pressure": "psi"}, pipe, flows_to=station, at=to)
-        near = {"radio_by": tower, "on_route": route, "at": outline(px, py, 260, 160)}
+        near = {"radio_by": tower, "on_route": route, "behind": gate, "at": outline(px, py, 260, 160)}
         add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, **near)
+        add(f"{pad}-CAM", "camera", f"Camera over well pad {p}", sees=pad, at=f"{px + 250} {py + 10}")
         tests = {"well": "", "gas": "Mcf/d", "water": "bbl/d"}
         add(
             f"{pad}-TS",

@@ -431,6 +431,7 @@ def test_somebody_out_at_a_place_checks_in_when_asked_and_is_got_out() -> None:
     c.goes_out(outing(), START + 660)
     lives(c, 2, START + 660)
     assert [o["who"] for o in c.out] == ["sam"] and [d[:2] for d in fake.did] == [("sam", "start_visit")]
+    assert [p[1:] for p in c.passed] == [("W-1", True)], "a camera at the gate saw them come"
     fake.command["visits"] = [{"id": "cmd1", "person": "sam", "place_name": "W-1"}]
     for n in (1, 2):  # each time they are asked
         c.hear([page("sams_phone", "out", START + n * HOUR)])
@@ -439,6 +440,9 @@ def test_somebody_out_at_a_place_checks_in_when_asked_and_is_got_out() -> None:
     c.hear([page("anas_phone", "case/c1", START + 3 * HOUR)])
     lives(c, 40, START + 3 * HOUR)
     assert fake.did[-1][:2] == ("ana", "end_visit") and c.out == []
+    assert [p[1:] for p in c.passed] == [("W-1", True), ("W-1", False)]
+    (again := crew(w, fake)).restore(json.loads(json.dumps(c.kept())))
+    assert again.passed == c.passed
 
 
 def test_somebody_who_went_quiet_is_heard_from_once_they_are_found() -> None:

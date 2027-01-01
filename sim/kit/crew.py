@@ -52,12 +52,14 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+from cameras import Pass
 from upsets import Upset, seconds
-from world import Refused, World
+from world import DAY, Refused, World
 
 log = logging.getLogger("sim.crew")
 MINUTE = 60.0
 SHIFTS = 10 * MINUTE  # how often they look at the clock
+THERE = 20 * MINUTE  # how long they stay where they put something right by hand
 TRIES = 3  # times someone asks for the same command before giving up
 _LINK = re.compile(r"/(case|command|handover)/([^/?#]+)$|/#/(out)$")
 
@@ -175,6 +177,7 @@ class Crew:
         self.through: dict[str, list[str]] = {}  # what was done about each case, by hand and by command
         self.out: list[dict[str, Any]] = []  # who is out at a place, with the id of what they said in Dispatch
         self.due_out: list[str] = []  # the roles that somebody was to go out for, and hasn't yet
+        self.passed: list[Pass] = []  # who came to a place and left it, in the last two days, for the cameras at a gate
         self.planned = -1  # the last upset that somebody went out for
         self.looked = 0.0
         self.turns = 0
@@ -187,6 +190,7 @@ class Crew:
             "came": self.came,
             "through": self.through,
             "out": self.out,
+            "passed": self.passed,
             "planned": self.planned,
         }
         return who | {"due_out": self.due_out, "turns": self.turns, "seed": self.seed}
@@ -195,6 +199,7 @@ class Crew:
         self.seed, self.came = kept.get("seed", self.seed), kept.get("came", {})
         self.through = kept.get("through", {})
         self.out, self.planned = kept.get("out", []), kept.get("planned", -1)
+        self.passed = [(at, place, came) for at, place, came in kept.get("passed", [])]
         self.due_out = kept.get("due_out", [])
         self.jobs, self.did, self.met, self.turns = kept["jobs"], kept["did"], kept["met"], kept["turns"]
 
@@ -229,10 +234,12 @@ class Crew:
             if e.response.status_code >= 500:
                 raise
             self._note(now, who, f"couldn't end {visit}: {e.response.text[:200]}", refused=True)
-        self._left({"visit": visit})
+        for o in (o for o in self.out if o["visit"] == visit):
+            self._passes(now, o["at"], False)
+        self.out = [o for o in self.out if o["visit"] != visit]
 
-    def _left(self, o: dict[str, Any]) -> None:
-        self.out = [x for x in self.out if x["visit"] != o["visit"]]
+    def _passes(self, at: float, place: str, came: bool) -> None:
+        self.passed = [*(p for p in self.passed if p[0] > at - 2 * DAY), (at, place, came)]
 
     def silent(self, who: str) -> bool:
         """Whether something happened to them, so that they hear and say nothing."""
@@ -318,6 +325,7 @@ class Crew:
         until, place = datetime.fromtimestamp(now + go["stays"], UTC).isoformat(), self.pieces.entity(go["at"])
         made = self.pieces.act("start_visit", place, who, until=until, site=self.pieces.site, note=go["note"])
         self.out.append({"visit": made["id"], "who": who, "at": go["at"]})
+        self._passes(now, go["at"], True)
         self.due_out = [r for r in self.due_out if r != go["role"]]
         self._note(now, who, f"went out to {go['at']}")
         self.jobs.append({"do": "leave", "who": who, "ref": made["id"], "due": now + go["stays"] - 5 * MINUTE})
@@ -559,6 +567,8 @@ class Crew:
             try:
                 self.world.hand(step["hand"], step["at"])
                 self.through.setdefault(job["ref"], []).append(self.names(step))
+                self._passes(now, step["at"], True)
+                self._passes(now + THERE, step["at"], False)
                 self._note(now, who, f"did by hand: {step['hand']} at {step['at']}", case=job["ref"])
             except Refused as e:
                 self._note(now, who, f"couldn't {step['hand']} at {step['at']}: {e}", case=job["ref"], refused=True)
