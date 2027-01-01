@@ -233,7 +233,6 @@ def test_an_influxdb_gets_the_newest_day_first_and_only_as_much_as_it_has_room_f
     assert waited and most <= 8e6 + historian.ROOM + 20e6
 
 
-
 # -- the control system ----------------------------------------------------------------------------------------------------
 def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
     w, phones = world(), control.Phones()
@@ -613,7 +612,6 @@ def test_somebody_who_takes_over_a_late_step_and_does_it_at_once_answered_the_ca
     ]
     [right] = [c for c in score.score(u, s, "toyfield") if c.name == "the right person"]
     assert right.ok and "done by ben, paged next" in right.said
-
 
 
 def _late(u: Upset, s: score.Seen) -> None:
@@ -1205,3 +1203,55 @@ def test_the_stands_clock_runs_slower_on_a_slow_machine(took: float, rate: float
     from world import keeps_up
 
     assert keeps_up(took, 3_974_400) == rate
+
+
+# -- work by the clock ----------------------------------------------------------------------------------------------------
+def test_a_round_is_walked_and_its_form_is_filled_in() -> None:
+    walk = {"id": "t2", "state": "ready", "step": "walk", "queue": "operator"}
+    fake = Fake("Walk the wells", "W-1")
+    fake.one |= {"triage": None, "tasks": [walk], "data": {"routine": "round", "assignee": None}}
+    raw = yaml.safe_load((TOY / "crew.yaml").read_text())
+    raw["habits"] = {"answers": ["2m", "8m"], "works": ["3m", "10m"]}
+    form = {"oil": {"usually": 60, "sometimes": 12, "chance": 1}, "gas": {"usually": 1, "sometimes": 9, "chance": 0}}
+    raw["rounds"] = [{"says": "Walk the wells", "does": [{"finish": "walk", "reads": form}]}]
+    c = Crew(raw, world(), fake, "1")
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 60)
+    assert fake.did == [("ana", "claim_task", {}), ("ana", "complete_task", {"result": {"oil": 12, "gas": 1}})]
+    assert not c.jobs and c._meaning("Walk the wells") == (None, True)  # and nobody takes an alarm for a round
+
+
+@pytest.mark.parametrize("data", [{"routine": "round"}, {"reading": {"field": "oil"}}])
+def test_work_by_the_clock_is_no_case_of_the_upset(data: dict[str, Any]) -> None:
+    u = overload()
+    node = Shared(u.at)
+    node.mine["data"] |= data
+    page_here = {"at": u.at + 70, "link": "https://conn/m/#/case/c1"}
+    s = score.seen(u, node, [page_here], None, ["ana"], ["ana"])
+    assert not s.cases and not s.astray
+
+
+@pytest.mark.parametrize("site", ["northfield", "airport"])
+def test_every_round_of_a_site_is_one_its_crew_can_walk(site: str) -> None:
+    folder = ROOT / "sim" / site
+    setup, crew_of = (yaml.safe_load((folder / f).read_text()) for f in ("setup/dispatch.yaml", "crew.yaml"))
+    things = {line.split(",")[0] for line in (folder / "register" / "elements.csv").read_text().splitlines()[1:]}
+    roles = {p["role"] for p in crew_of["people"].values()}
+
+    def known(title: str) -> dict[str, Any]:
+        return next(k for k in crew_of["rounds"] if re.search(k["says"], title))
+
+    for routine in setup["routines"].values():
+        [step] = setup["processes"][routine["process"]]["steps"]
+        [does] = known(routine["title"])["does"]
+        assert does["finish"] == step["name"] and {step["role"], step["escalate_to"]} <= roles
+        assert set(does["reads"]) == set(step["form"]["required"]) == set(step["form"]["properties"]) == set(step["findings"])
+        for field, bad in step["findings"].items():
+            says = does["reads"][field]
+            assert bad["queue"] in roles
+            if isinstance(says, dict):  # the bad one is a case that they know what to do about, and the usual one isn't
+                low, high = bad.get("low", float("-inf")), bad.get("high", float("inf"))
+                assert low <= says["usually"] <= high and not low <= says["sometimes"] <= high
+                assert known(bad["title"].replace("{value}", str(says["sometimes"])))
+        about = [*routine["entities"], *(e for f in step["findings"].values() for e in f.get("entities", []))]
+        assert {e.rpartition("/")[2] for e in about} <= things

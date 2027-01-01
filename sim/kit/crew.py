@@ -25,6 +25,10 @@ rings the wrong person, the wrong thing gets done.
 ``tow`` of the case's process in Dispatch, and ``by: tow_crew`` leaves a step to whoever has that role: they do it once Dispatch
 has paged them about the case and they have claimed it, and until then it waits.
 
+``rounds:`` is the work that Dispatch starts by the clock, in the same form as ``knows``, and nobody takes an alarm for it.
+``reads`` beside ``finish`` is what they write on that step's form, by its fields: an answer, or ``{usually: 60, sometimes: 12,
+chance: 0.05}``, which now and then is a bad one.
+
 ``{together: [[...], [...]]}`` is what several teams do at the same time, each list by one of them, as in the branches of a
 process. It is the last step, since what comes after the branches is another step of the case, which pages whoever has it.
 
@@ -140,7 +144,7 @@ class Pieces:
 
 Job = dict[str, Any]
 # what a step in crew.yaml can say
-STEPS = {"decide", "instead", "hand", "ask", "finish", "clear", "heard", "at", "by", "together"}
+STEPS = {"decide", "instead", "hand", "ask", "finish", "clear", "heard", "at", "by", "together", "reads"}
 
 
 def each(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -154,10 +158,12 @@ class Crew:
     def __init__(self, raw: dict[str, Any], world: World, pieces: Pieces, seed: str) -> None:
         self.people: dict[str, dict[str, Any]] = raw["people"]
         self.knows: list[dict[str, Any]] = raw["knows"]
-        for todo in (t for k in self.knows for t in (k["does"], k.get("otherwise") or [])):
+        self.rounds: list[dict[str, Any]] = raw.get("rounds") or []
+        known = self.knows + self.rounds
+        for todo in (t for k in known for t in (k["does"], k.get("otherwise") or [])):
             if any("together" in s for s in todo[:-1]):
                 raise ValueError("crew.yaml: what teams do together comes last")
-        for step in (s for k in self.knows for s in [*k["does"], *each(k["does"]), *(k.get("otherwise") or [])]):
+        for step in (s for k in known for s in [*k["does"], *each(k["does"]), *(k.get("otherwise") or [])]):
             if unknown := set(step) - STEPS:  # YAML reads ``on`` as true, for one
                 raise ValueError(f"crew.yaml: a step has {unknown}, and takes {', '.join(sorted(STEPS))}")
         self.habits: dict[str, Any] = raw["habits"]
@@ -243,6 +249,15 @@ class Crew:
         if what == "answers" and rng.random() < late.get("chance", 0) and may_be_late:
             least, most = map(seconds, late["by"])
         return rng.uniform(least, most)
+
+    def _reads(self, form: dict[str, Any]) -> dict[str, Any]:
+        """What they write on a form."""
+        out, rng = {}, self._chance()
+        for field, says in form.items():
+            if isinstance(says, dict):
+                says = says["sometimes"] if rng.random() < says["chance"] else says["usually"]
+            out[field] = says
+        return out
 
     def _note(self, at: float, who: str, what: str, **more: Any) -> None:
         self.did.append({"at": at, "who": who, "what": what, **more})
@@ -372,7 +387,8 @@ class Crew:
         assert task
         self.pieces.act("claim_task", task["id"], who)
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
-        means = next((k for k in self.knows if re.search(k["says"], case["title"], re.IGNORECASE)), None)
+        known = self.knows + self.rounds
+        means = next((k for k in known if re.search(k["says"], case["title"], re.IGNORECASE)), None)
         self._note(now, who, f"took '{case['title']}'", case=case["id"], lost=means is None)
         self._begin(who, case["id"], means["does"] if means else [], thing, now)
 
@@ -489,8 +505,9 @@ class Crew:
         elif "finish" in step:
             named = [t for t in case["tasks"] if t["step"] == step["finish"]]
             if (task := next((t for t in named if t["state"] in ("ready", "claimed")), None)) is not None:
-                self.pieces.act("complete_task", task["id"], who)
-                self._note(now, who, f"finished: {step['finish']}", case=job["ref"])
+                read = {"result": self._reads(step["reads"])} if "reads" in step else {}
+                self.pieces.act("complete_task", task["id"], who, **read)
+                self._note(now, who, f"finished: {step['finish']}", case=job["ref"], **read)
             elif not named and case["state"] == "open":  # not there yet
                 return self._again(job, now)
         elif "hand" in step:
