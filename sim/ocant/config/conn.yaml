@@ -30,33 +30,40 @@ cameras:   # at the simulator's door. Lattice says what each one sees
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/GGCP-CAM/now.png
     then: http://127.0.0.1:9130/cameras/GGCP-CAM/{time}.png
+    page: true
   - name: Gas wells' lines
     entity: element=ocant/NWP-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/NWP-CAM/now.png
     then: http://127.0.0.1:9130/cameras/NWP-CAM/{time}.png
+    page: true
   - name: Landing of Satellite 2
     entity: element=ocant/ST2-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/ST2-CAM/now.png
     then: http://127.0.0.1:9130/cameras/ST2-CAM/{time}.png
+    page: true
   - name: Landing of Jacket 01
     entity: element=ocant/J01-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/J01-CAM/now.png
     then: http://127.0.0.1:9130/cameras/J01-CAM/{time}.png
+    page: true
   - name: Landing of Jacket 05
     entity: element=ocant/J05-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/J05-CAM/now.png
     then: http://127.0.0.1:9130/cameras/J05-CAM/{time}.png
+    page: true
   - name: Landing of Jacket 07
     entity: element=ocant/J07-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/J07-CAM/now.png
     then: http://127.0.0.1:9130/cameras/J07-CAM/{time}.png
+    page: true
   - name: Landing of Jacket 18
     entity: element=ocant/J18-CAM
     namespace: offshore
     still: http://127.0.0.1:9130/cameras/J18-CAM/now.png
     then: http://127.0.0.1:9130/cameras/J18-CAM/{time}.png
+    page: true

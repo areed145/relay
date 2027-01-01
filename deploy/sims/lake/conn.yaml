@@ -49,91 +49,109 @@ cameras:
     namespace: field
     still: "${SIMS_URL}:8830/cameras/LG-N-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/LG-N-CAM/{time}.png"
+    page: true
   - name: Lease gate, south
     entity: element=northfield/LG-S-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/LG-S-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/LG-S-CAM/{time}.png"
+    page: true
   - name: Station NCS and its flare
     entity: element=northfield/NCS-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/NCS-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/NCS-CAM/{time}.png"
+    page: true
   - name: Station SCS and its flare
     entity: element=northfield/SCS-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/SCS-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/SCS-CAM/{time}.png"
+    page: true
   - name: Pad 1
     entity: element=northfield/PAD-1-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-1-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-1-CAM/{time}.png"
+    page: true
   - name: Pad 2
     entity: element=northfield/PAD-2-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-2-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-2-CAM/{time}.png"
+    page: true
   - name: Pad 3
     entity: element=northfield/PAD-3-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-3-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-3-CAM/{time}.png"
+    page: true
   - name: Pad 4
     entity: element=northfield/PAD-4-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-4-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-4-CAM/{time}.png"
+    page: true
   - name: Pad 5
     entity: element=northfield/PAD-5-CAM
     namespace: field
     still: "${SIMS_URL}:8830/cameras/PAD-5-CAM/now.png"
     then: "${SIMS_URL}:8830/cameras/PAD-5-CAM/{time}.png"
+    page: true
   - name: Camera at bag line A
     entity: element=harbor/CAM-1
     namespace: airfield
     still: "${SIMS_URL}:8930/cameras/CAM-1/now.png"
     then: "${SIMS_URL}:8930/cameras/CAM-1/{time}.png"
+    page: true
   - name: Camera at bag line B
     entity: element=harbor/CAM-2
     namespace: airfield
     still: "${SIMS_URL}:8930/cameras/CAM-2/now.png"
     then: "${SIMS_URL}:8930/cameras/CAM-2/{time}.png"
+    page: true
   - name: Compression deck and flare
     entity: element=ocant/GGCP-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/GGCP-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/GGCP-CAM/{time}.png"
+    page: true
   - name: Gas wells' lines
     entity: element=ocant/NWP-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/NWP-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/NWP-CAM/{time}.png"
+    page: true
   - name: Landing of Satellite 2
     entity: element=ocant/ST2-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/ST2-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/ST2-CAM/{time}.png"
+    page: true
   - name: Landing of Jacket 01
     entity: element=ocant/J01-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/J01-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/J01-CAM/{time}.png"
+    page: true
   - name: Landing of Jacket 05
     entity: element=ocant/J05-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/J05-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/J05-CAM/{time}.png"
+    page: true
   - name: Landing of Jacket 07
     entity: element=ocant/J07-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/J07-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/J07-CAM/{time}.png"
+    page: true
   - name: Landing of Jacket 18
     entity: element=ocant/J18-CAM
     namespace: offshore
     still: "${SIMS_URL}:9130/cameras/J18-CAM/now.png"
     then: "${SIMS_URL}:9130/cameras/J18-CAM/{time}.png"
+    page: true
 practice:   # the made-up sites' simulators. Without the key in Conn's environment these are off
   northfield: {url: "${SIMS_URL}:8830", token: "${SIMS_PRACTICE_TOKEN}"}
   harbor: {url: "${SIMS_URL}:8930", token: "${SIMS_PRACTICE_TOKEN}"}
