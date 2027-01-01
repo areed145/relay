@@ -16,6 +16,8 @@ on:
       - "Dockerfile"
       - "pyproject.toml"
   workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1"  # Mondays: what was released still installs, for someone who isn't signed in anywhere
 
 permissions:
   contents: read
@@ -25,6 +27,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  released:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml nkeys
+      - run: python deploy/site/trial.py
+
   trial:
     runs-on: ubuntu-latest
     timeout-minutes: 20

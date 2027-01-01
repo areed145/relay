@@ -145,5 +145,7 @@ where no site runs. GitHub does it for each change to these files.
 docker build -t relay:trial . && uv run --with pyyaml --with nkeys deploy/site/trial.py --relay relay:trial
 ```
 
+Without `--relay` it installs the newest release, which CI does every Monday.
+
 `deploy/site/trial_alone.py` turns a feeder into a site that works alone, stops the hub, and has a pump's pressure fall. It checks for one case, one page, and the same case at the hub
 afterwards. It needs the images of Sigint, Dispatch and Lattice as well.
