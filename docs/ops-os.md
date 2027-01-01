@@ -208,6 +208,10 @@ A sentence can become such a change too. Conn sends it to Seer (`POST /drafts/pr
 Dispatch, and keeps the change there as `agent:seer`. Dispatch refuses an agent anything but a draft, and a draft in place of a
 person's, so a person turns it on.
 
+Seer hears Dispatch's events on Relay (`work.<site>.task.*`, `work.<site>.case.*` and `work.<site>.retrospective.*`) and only then asks
+Dispatch what there is to do. It also asks every five minutes, in case it missed one. While it has no Relay it asks every 15 seconds
+([seer#94](https://github.com/areed145/seer/issues/94)).
+
 Seer looks into each case as it opens. It asks Dispatch for new cases (`GET /cases`) and reads what could explain one: commands from Helm
 (`GET /commands`), mode changes, changed settings and last values from Relay (`GET /api/messages`, `/api/modes`, `/api/state`), what the
 case depends on from Lattice, and other cases from Dispatch. It keeps what it found, posts each possible cause on Relay, and Conn shows it on
