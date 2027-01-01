@@ -3,7 +3,7 @@
 What the design doesn't cover yet. Each one is either a seam between pieces or a job no piece owns. Gaps 12 to 22 come
 from [what proven operations centers do](lessons.md), 23 to 28 from
 [checking the concepts against an oilfield](oilfield.md), 29 to 33 from [three projects on one node](projects.md), 34 to 41 from
-[replacing Fuzer](fuzer.md), and 42 to 44 from planning [an offshore field](projects.md#then-an-offshore-field). The numbers stay when a gap closes, because issues point at them.
+[replacing Fuzer](fuzer.md), 42 to 44 from planning [an offshore field](projects.md#then-an-offshore-field), and 45 from assigning work to people. The numbers stay when a gap closes, because issues point at them.
 What is built is not always installed: see [Where each piece stands](roadmap.md#where-each-piece-stands).
 
 ## Open
@@ -79,6 +79,12 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
   either side. The relations in Lattice say one of them, whatever is open.
 - **43. Starting up again is a row of single commands.** ([#630](https://github.com/areed145/relay/issues/630)) Nothing in Helm holds them in order, or lets one person agree to the whole.
 - **44. A place has no level.** ([#631](https://github.com/areed145/relay/issues/631)) Decks, floors and terminal levels are at one spot on the map.
+
+**Who work is given to**
+
+- **45. No piece has a list of people.** ([#723](https://github.com/areed145/relay/issues/723)) Accounts are in Pocket ID, roles and rotas in Dispatch's settings, and nothing
+  joins them but a typed name. Somebody removed from one is still paged by the other. A piece for it, Badge, is being built by
+  [decision 32](../explanation/decisions/0032-badge-says-who-is-acting.md).
 
 **What Fuzer does that Ops OS can't**
 
