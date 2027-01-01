@@ -15,7 +15,7 @@ A **project** is a namespace in Lattice and the sites whose things are in it.
 |---|---|---|---|
 | The homes | `home` | `lake`, `hewie` | Yes |
 | The oilfield, a shale gas field near Port O'Connor, Texas | `field` | `northfield` | No, an exercise |
-| An offshore field in Matagorda Bay, being built ([#632](https://github.com/areed145/relay/issues/632)) | `bay` | `matagorda` | No, an exercise |
+| Ocant, an offshore field, not at the lake yet ([#743](https://github.com/areed145/relay/issues/743)) | `offshore` | `ocant` | No, an exercise |
 | The airport | `airfield` | `harbor` | No, an exercise |
 
 Nothing new keeps a list of projects. A site's setup says its namespace, as Sigint's already does, and a site with no setup of its own is in
@@ -142,10 +142,11 @@ Ops OS, and would cost money each month.
 
 ## Then an offshore field
 
-The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)), though the lake still runs the older one. It has run each of its upsets well on the test stand, so an
-offshore field is being built as a site of its own ([#632](https://github.com/areed145/relay/issues/632)), in [`sim/matagorda`](https://github.com/areed145/relay/tree/main/sim/matagorda): platforms, satellites and small wellhead platforms, with
-gas lift, water injection and lines to shore, set up like Ocant, the made-up field in Fuzer that was once called Okan. It is put in Matagorda Bay, which is a few meters
-deep, so its water depths are made up like the rest.
+The oilfield onshore is a shale gas field since December 2026 ([#626](https://github.com/areed145/relay/issues/626)), though the lake still runs the older one. The offshore
+field is a site of its own ([#632](https://github.com/areed145/relay/issues/632)), in [`sim/ocant`](https://github.com/areed145/relay/tree/main/sim/ocant). It is Ocant, the made-up field that Fuzer was tried on: six platforms,
+24 jackets and 177 wells, with its own drawings, procedures, work orders and logs. They come as files, so nothing of Fuzer runs here. Ocant was a record of what had happened. Here it
+answers: things go wrong, a command changes them, and a made-up crew puts them right. It took the place of a smaller field in Matagorda Bay in January 2027
+([#743](https://github.com/areed145/relay/issues/743)), and can be laid beside Fuzer's own pages while [Fuzer is replaced](fuzer.md).
 
 It asks for things that neither a house nor the field onshore does, and most show at the airport too:
 
@@ -189,7 +190,7 @@ exercises work: a list of timed events, a cell that plays everyone outside, an e
    its own for a site ([#471](https://github.com/areed145/relay/issues/471)) and the load ([#459](https://github.com/areed145/relay/issues/459)).
 5. **Beside the homes at the lake** ([#464](https://github.com/areed145/relay/issues/464)): both run there since December 28, 2026, after Adam's yes. The project picker is on there too.
 
-6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)): its world, alarms, crew and upsets are there, and it is lived through each week in CI. It runs beside the others next.
+6. **The offshore field** ([#632](https://github.com/areed145/relay/issues/632)): Ocant's world, documents, alarms, crew and upsets are there, and it is lived through each week in CI. It runs beside the others next ([#695](https://github.com/areed145/relay/issues/695)).
 
 **Done when** all three have run on one set of pieces for four weeks, with an upset at each synthetic site every week, none of it reaching a house, its phones or
 its measures, and each finding filed.

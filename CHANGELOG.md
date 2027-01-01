@@ -13,6 +13,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Conn's web version opens on the map, laid out as Fuzer's Tower (#731): the roadmap, *Replacing Fuzer* and the conventions say so. The panels are at `/panels`.
+- Ocant, the offshore field that Fuzer was tried on, is the synthetic offshore site, `sim/ocant` (#743): 177 wells, 1,145 readings, its own drawings, procedures, work orders and
+  logs, and a world that answers, with a crew of eight and seven upsets. It takes the place of the field in Matagorda Bay, which was never released.
+- `sim/kit/records.py` makes the database of a synthetic site's records, with every date moved to the day the exercise begins (#743).
+- A register can say what other systems call a thing or a reading: a column `id:<scheme>` in `elements.csv` or `attributes.csv` is one more identifier in Lattice (#743).
+- `sim/documents.py` reads Ocant's documents too, and can be given one site. It scores which things are recognized on a drawing that is a picture (#696).
 - Only Ocant comes over from Fuzer (#507): the plan covers its 50 kinds of work, and says where each of Fuzer's workflow features and scheduled jobs goes. Decisions 34 and 35:
   Dispatch holds the plan of the work ahead, and Seer the skills. *Plan*, *booking*, *work window*, *resource* and *skill* are in the glossary.
 - Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
@@ -319,11 +324,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   meter. A well says its `gas` and `water` in place of `flow`, the production `OIL` is `GAS`, and a trip holds back every well behind its station. One new upset: a dehydrator's burner goes out.
   Its simulator has to begin anew: [Bring in a newer version](docs/how-to/run-the-simulators.md#bring-in-a-newer-version).
 - `register/details.csv`: what is known of a thing and doesn't change by the minute, such as a pipe's wall, as attributes in Lattice (#626).
-- An offshore field in Matagorda Bay is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
+- An offshore field is on the roadmap (#632), with three new gaps: what a failure reaches depends on what is open (#629), starting a facility again as one
   approved sequence (#630), and places on several levels (#631).
 - `sim/kit/anew.py` begins a synthetic site anew and keeps what it was, its readings and its simulator's state, under a name that brings it back (#675).
-- A synthetic offshore field in Matagorda Bay, `sim/matagorda`: its world, its ontology and a register of 8 to 20 small platforms (#680). Both fields draw their register
-  with `sim/kit/plot.py`.
+- Both synthetic fields draw their register with `sim/kit/plot.py` (#680).
 - The synthetic offshore field has alarms, processes, a made-up crew of eight and seven upsets, each with its answer key, and `sim.yml` lives through all of them each
   week (#681). The score also knows who took over a late step and did it at once.
 

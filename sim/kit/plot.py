@@ -20,6 +20,11 @@ def outline(x: int, y: int, wide: int, high: int) -> str:
     return f"{x} {y}, {x + wide} {y}, {x + wide} {y + high}, {x} {y + high}, {x} {y}"
 
 
+def _ids(rows: Rows) -> list[str]:
+    """The columns with what another system calls things, which only some sites have."""
+    return list(dict.fromkeys(c for r in rows for c in r if c.startswith("id:")))
+
+
 class Plot:
     """A site as it is drawn. ``origin`` is where its corner is said to be, in longitude and latitude."""
 
@@ -64,8 +69,8 @@ class Plot:
     def write(self, folder: Path, relations: Sequence[str]) -> None:
         """The four files of a register. ``relations`` are the columns that name other things, in their order."""
         for name, columns, rows in (
-            ("elements", ["element", "kind", "parent", *relations, "description"], self.things),
-            ("attributes", ["element", "attribute", "tag", "unit", "own"], self.readings),
+            ("elements", ["element", "kind", "parent", *relations, *_ids(self.things), "description"], self.things),
+            ("attributes", ["element", "attribute", "tag", "unit", "own", *_ids(self.readings)], self.readings),
             ("details", ["element", "detail", "value", "unit"], self.details),
         ):
             with (folder / f"{name}.csv").open("w", newline="") as f:
