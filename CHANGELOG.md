@@ -47,6 +47,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
   A site gives it with `out` in `upsets.yaml`, and `clear` and `heard` in `crew.yaml`. The hub's Relay needs `links.visit`, so that a reminder opens Conn's page.
+- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
+  calls between machines need one address.
 - The words visit and check in, and the kinds `work.visit.started`, `.checked_in`, `.missed` and `.ended` (#577).
 - The synthetic airport has a Seer with the airport pack (#638), and two more readings: how many flights an hour the open runways take (`FEED.rate`), and
   when the truck with deicing fluid comes (`DEICE.truck`). Send its register again with `tools/onboard.py`.
