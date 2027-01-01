@@ -275,7 +275,8 @@ plan, roadmap and gaps.
 ### Web console
 
 Each piece serves one page at `/web` (`src/<piece>/static/console.html`) in the same tokens as the docs. The terminal
-console is the main one and has `/`; a piece without one yet serves this page there. A piece a
+console is the main one and has `/`; a piece without one yet serves this page there. Conn has several
+pages with one header over them: its `/web` goes to the map, and the panels are at `/panels`. A piece a
 person reaches from a phone (Conn, where a page's link lands) may also serve `/m/` (`static/mobile.html`): one
 column, thumb-sized buttons, the same tokens, and hash routes such as `/m/#/case/<id>` so a link opens one thing.
 
