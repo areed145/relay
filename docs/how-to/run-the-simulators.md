@@ -127,7 +127,7 @@ new key, which the simulators need too.
 ## Bring in a newer version
 
 !!! warning "Conn first"
-    Since January 2027 the files have made-up cameras for Conn, at all three sites ([#746](https://github.com/areed145/relay/issues/746)), and a Conn that doesn't know `cameras` won't start with them. Update Conn
+    Since January 2027 the files have made-up cameras for Conn, at all three sites ([#746](https://github.com/areed145/relay/issues/746)), and a Conn that doesn't know `cameras` and their `page` won't start with them. Update Conn
     before you run `add.py` again. Run `keys.py --more` too, which gives Conn the address of the simulators' machine. Without that address Conn starts and leaves the cameras out.
 
 A hub from before January 2027 first reads [From one file of keys to one for each piece](#from-one-file-of-keys-to-one-for-each-piece).

@@ -115,7 +115,7 @@ A site is a folder. Copy `sim/toy`, and change these:
   may use the same, and nobody made up may have the name of somebody real.
 - **What moves can be seen.** A world that says what moves, in `moving()`, can have an ADS-B receiver and a radar: `sensors` in `simulator.yaml`, and `sensors.py`. The airport does.
 - **A camera sees what is there, not what the instruments say.** A world that says what its cameras see, in `scenes()`, has them at the simulator's door with `cameras: true` in
-  `simulator.yaml` (`cameras.py`), and a recorder that keeps two days. The register says what each one `sees`, and the site's Conn lists them. All three sites do. `scenes()` is also told who of the crew came to a place or left it.
+  `simulator.yaml` (`cameras.py`), and a recorder that keeps two days. The register says what each one `sees`, and the site's Conn lists them, each with `page: true`, so that its own page shows it too. All three sites do. `scenes()` is also told who of the crew came to a place or left it.
 - **Orders come only from Helm.** `plugins/` has the adapter; Helm finds it when that folder is on its `PYTHONPATH`. It refuses anything that isn't at its site.
 
 ## Let a person practice

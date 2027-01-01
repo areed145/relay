@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.
+- The page of a made-up camera shows its picture too (#814), without a case. Conn has to know `page` first. The hub lists all 45 cameras
+  of the gas field at the 200 wells it is drawn with there, and not only the nine of the first 40 wells. Run `add.py` again at a hub that has the sites.
 - Ocant has made-up cameras (#810): over the compression deck and its flare, on the gas wells' lines, and at the landings of Satellite 2 and four jackets. They show which trains run, how
   much is flared, ice on a line, a shut valve, and who is still out there. At a hub that runs it, send its folder to Lattice again, run `add.py` again, and start the simulator and Conn again.
 - The synthetic gas field has made-up cameras (#809): over each pad, at its two lease gates, and on each station's flare. A gate's shows who of the crew came and left. The gates are
