@@ -466,6 +466,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
+| `z2m.device.reported` | Relay | A Zigbee device said something, as Zigbee2MQTT sent it (bridge) | Built |
 | `outlook.report.issued` | Relay | A source outside, such as a weather office, said what it expects (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 

@@ -17,13 +17,16 @@ a site that sends its data to a hub can be installed this way so far. See https:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import getpass
+import hashlib
 import json
 import os
 import re
 import secrets
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -45,7 +48,6 @@ link_key = __import__("link_key")  # in deploy/nats, which ``links`` puts on the
 
 RELEASES = "https://github.com/areed145/relay/releases"
 GB = 10**9
-TAKEN = {"home", "sys", "relay", "devices"}  # names that NATS's files use for something else
 ADDRESS = re.compile(r"[A-Za-z0-9._-]+(:\d{1,5})?")
 KNOWN = {"site", "size", "project", "hub", "reads", "lattice", "store", "release", "images"}
 Bundle = dict[str, Any]
@@ -114,6 +116,10 @@ READS = {
         [Ask("county", "The county, such as TXC057", like=r"[A-Z]{2}[CZ]\d{3}")], weather),
 }  # fmt: skip
 
+SECRETS = {"RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "DEVICES_PASSWORD", "RELAY_TOKEN", "LATTICE_TOKEN",
+           link_key.NAME, link_key.READINGS,
+           *(k for r in READS.values() for k in r.secrets)}  # fmt: skip
+
 
 # The bundle
 
@@ -145,10 +151,11 @@ def faults(said: Any) -> list[str]:
         ("project", said.get("project")),
         ("hub.site", hub.get("site") if isinstance(hub, dict) else None),
     ):
-        if not isinstance(value, str) or not links.NAME.fullmatch(value):
-            out.append(f"{key}: has to be a name in lowercase letters, digits, - and _")
-    if said.get("site") in TAKEN:
-        out.append(f"site: {said['site']} is a name that Ops OS uses itself")
+        if not isinstance(value, str) or not (links.SITE if key == "site" else links.NAME).fullmatch(value):
+            first = ", and start with a letter" if key == "site" else ""
+            out.append(f"{key}: has to be a name in lowercase letters, digits, - and _{first}")
+    if said.get("site") in links.TAKEN:
+        out.append(f"site: {said['site']} is a name that Ops OS or its files use for something else")
     if isinstance(hub, dict):
         if said.get("site") == hub.get("site"):
             out.append("site: the hub has that name")
@@ -244,7 +251,12 @@ def relay_config(bundle: Bundle, folder: Path) -> dict[str, Any]:
     return out
 
 
-def compose(bundle: Bundle, images: dict[str, str], folder: Path) -> dict[str, Any]:
+def mark(*texts: str) -> dict[str, str]:
+    """A label that changes with a container's files, so that Compose makes the container again when it hasn't got the newest."""
+    return {"ops-os.files": hashlib.sha256("\0".join(texts).encode()).hexdigest()[:16]}
+
+
+def compose(bundle: Bundle, images: dict[str, str], folder: Path, nats: str = "", relay: str = "") -> dict[str, Any]:
     def given(*names: str) -> dict[str, str]:
         return {n: f"${{{n}:?}}" for n in names}
 
@@ -256,6 +268,7 @@ def compose(bundle: Bundle, images: dict[str, str], folder: Path) -> dict[str, A
         "services": {
             "nats": {
                 "image": images["nats"],
+                "labels": mark(nats),
                 "command": ["-c", "/etc/nats/site.conf"],
                 "environment": given(*(x for x in has if x != "RELAY_TOKEN")),
                 "ports": ["127.0.0.1:4222:4222", *(["1883:1883"] if devices else [])],
@@ -264,6 +277,7 @@ def compose(bundle: Bundle, images: dict[str, str], folder: Path) -> dict[str, A
             },
             "relay": {
                 "image": images["relay"],
+                "labels": mark(relay, *(f.read_text() for f in sorted(kinds.glob("**/*")) if f.is_file())),
                 "environment": given("RELAY_NATS_PASSWORD", "RELAY_TOKEN", *needed(bundle)) | lattice
                 | {"RELAY_CONFIG": "/etc/relay/relay.yaml"},
                 "ports": ["127.0.0.1:8096:8096"],
@@ -337,7 +351,9 @@ def find_images(bundle: Bundle) -> dict[str, str]:
 
 
 def docker(*args: str, check: bool = True, **kw: Any) -> subprocess.CompletedProcess[str]:
-    got = subprocess.run(["docker", *args], capture_output=True, text=True, **kw)
+    # Compose takes a value from the shell before the one in secrets.env, and a person may well have an HA_TOKEN there
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    got = subprocess.run(["docker", *args], capture_output=True, text=True, env=env, **kw)
     if check and got.returncode:
         raise Failed(f"docker {shlex.join(args[:6])} didn't work:\n{got.stderr.strip()[-1500:]}")
     return got
@@ -443,7 +459,7 @@ def questions(folder: Path, was: Bundle) -> Bundle:
                      "Nothing was changed.")  # fmt: skip
     hub, name = was.get("hub", {}), links.NAME.pattern
     guess = folder.resolve().name.lower()
-    site = ask("\nThis site's name", was.get("site") or (guess if links.NAME.fullmatch(guess) else ""), name)
+    site = ask("\nThis site's name", was.get("site") or (guess if links.SITE.fullmatch(guess) else ""), links.SITE.pattern)
     out: Bundle = {"site": site, "size": size}
     out["hub"] = {"site": ask("The hub's name", hub.get("site", ""), name),
                   "address": ask("Its address, as this machine reaches it", hub.get("address", ""), ADDRESS.pattern)}  # fmt: skip
@@ -486,8 +502,15 @@ def ask_size() -> str:
 
 def setup(folder: Path) -> None:
     file = folder / "bundle.yaml"
-    was = yaml.safe_load(file.read_text()) if file.exists() else {}
-    bundle = questions(folder, was if isinstance(was, dict) else {})
+    try:
+        was = yaml.safe_load(file.read_text()) if file.exists() else {}
+    except yaml.YAMLError as e:
+        raise Failed(f"{file} can't be read: {e}\nPut it right, or take it away to start over.") from None
+    was = {k: v for k, v in was.items() if v is not None} if isinstance(was, dict) else {}
+    for part in ("hub", "reads", "images"):
+        if not isinstance(was.get(part, {}), dict):
+            raise Failed(f"{part} in {file} isn't a list of settings. Put it right, or take it out to be asked again.")
+    bundle = questions(folder, was)
     if was and was.get("site") not in (None, bundle["site"]):
         raise Failed(f"{file} is about {was['site']}. Give {bundle['site']} a folder of its own. Nothing was changed.")
     bundle |= {k: was[k] for k in ("release", "images") if k in was}
@@ -555,19 +578,12 @@ def up(folder: Path) -> None:
             write(kept, json.dumps(fetch(str(bundle["release"])), indent=2))
     topics = [r["topic"] for k, r in bundle["reads"].items() if k == "zigbee2mqtt"]
     head = "# Made from bundle.yaml by ops_os.py. A change here is lost the next time.\n"
-    files = {
-        "nats.conf": head + links.leaf(site, address(bundle), bundle["store"].replace("GB", "G"), topics),
-        "relay.yaml": head + yaml.safe_dump(relay_config(bundle, folder), sort_keys=False),
-        "compose.yaml": head + yaml.safe_dump(compose(bundle, images, folder), sort_keys=False),
-    }  # fmt: skip
-    changed = [n for n, text in files.items() if not (at / n).exists() or (at / n).read_text() != text]
-    for name in changed:
-        write(at / name, files[name])
+    nats = head + links.leaf(site, address(bundle), bundle["store"].replace("GB", "G"), topics)
+    relay = head + yaml.safe_dump(relay_config(bundle, folder), sort_keys=False)
+    write(at / "nats.conf", nats)
+    write(at / "relay.yaml", relay)
+    write(at / "compose.yaml", head + yaml.safe_dump(compose(bundle, images, folder, nats, relay), sort_keys=False))
     print("Starting", flush=True)
-    # A file that a container has open was replaced, so it is only read again by a new container
-    again = [s for s, f in (("nats", "nats.conf"), ("relay", "relay.yaml")) if f in changed]
-    if again:
-        docker(*of_site(site), "up", "-d", "--no-deps", "--force-recreate", *again)
     started = docker(*of_site(site), "up", "-d", "--wait", "--wait-timeout", "120", check=False)
     if started.returncode:
         logs = docker(*of_site(site), "logs", "--no-log-prefix", "--tail", "15", check=False).stdout
@@ -630,7 +646,7 @@ def check(folder: Path) -> None:
 def mounted(config: dict[str, Any], service: str, inside: str) -> Path:
     for v in config["services"][service].get("volumes", []):
         if v.get("type") == "bind" and v["target"] == inside:
-            return Path(v["source"])
+            return Path(v["source"]).resolve()
     raise Failed(f"The hub's {service} doesn't get {inside} from a file on this machine.")
 
 
@@ -639,7 +655,7 @@ def add_site(a: argparse.Namespace) -> None:
     for k in (a.key, a.readings_key):
         if not links.KEY.fullmatch(k):
             raise Failed(f"{k} isn't the public half of a key: that starts with U and has 56 letters and digits.")
-    if not links.NAME.fullmatch(a.site) or a.site in TAKEN:
+    if not links.SITE.fullmatch(a.site) or a.site in links.TAKEN:
         raise Failed(f"{a.site} can't be a site's name.")
     base = ["compose", *(x for f in a.compose for x in ("-f", str(f))), "--env-file", str(a.env_file)]
     config = json.loads(docker(*base, "config", "--format", "json").stdout)
@@ -669,23 +685,34 @@ def add_site(a: argparse.Namespace) -> None:
     else:
         text = links.new_keys(was[nats], a.site, a.key, a.readings_key)
     new = {nats: text, relay: links.add_to_relay(was[relay], a.site, a.domains.split(","))}
-    if new == was:
+    runs = {nats: "nats", relay: "relay"}
+    late = [
+        f for f in new if not loaded(base, runs[f], f)
+    ]  # changed since it was read, by a person or by a try that was cut short
+    if new == was and not late:
         print(f"The hub has {a.site} already. Nothing was changed.")
         return
-    print(f"Lets {a.site} link in to this hub, and speak for itself only. Relay here stops for a few seconds. It changes:")
-    print("".join(f"  {f}\n" for f in new if new[f] != was[f]), end="")
+    print(f"Lets {a.site} link in to this hub, and speak for itself only. NATS and Relay here start again, for some seconds.")
+    print("".join(f"  Changes {f}\n" for f in new if new[f] != was[f]), end="")
+    print("".join(f"  Also loads what was changed before in {f}\n" for f in late), end="")
     if not a.yes and input("Go on? Type yes: ").strip().lower() != "yes":
         raise Failed("Nothing was changed.")
+
+    def stop(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGHUP, signal.SIGTERM):  # a connection that drops must not leave it half done
+        signal.signal(sig, stop)
     try:
-        for f, t in new.items():
-            f.write_text(t)  # in place: the container has this very file
-        docker(*base, "exec", "-T", "nats", "nats-server", "-c", conf, "-t")
-        reload(base, relay=new[relay] != was[relay])
+        for f in new:
+            if new[f] != was[f]:
+                put(f, new[f])
+        docker(
+            *base, "run", "--rm", "--no-deps", "-T", "nats", "-c", conf, "-t"
+        )  # a container of its own, which gets the new file
+        take(base, runs)
     except (Failed, OSError, KeyboardInterrupt) as e:
-        for f, t in was.items():
-            f.write_text(t)
-        reload(base, relay=new[relay] != was[relay])
-        raise Failed(f"The hub didn't take it, and both files are as they were:\n{e}") from None
+        raise Failed(f"The hub didn't take it: {e or 'stopped'}\n{go_back(base, was, runs)}") from None
     print(f"{a.site} can link in now.")
     for f in new:
         if (
@@ -699,11 +726,55 @@ def holds(version: tuple[int, ...]) -> bool:
     return version >= (2, 14, 10) and not (2, 15, 0) <= version < (2, 15, 3)
 
 
-def reload(base: list[str], *, relay: bool) -> None:
-    docker(*base, "kill", "-s", "HUP", "nats")
-    if relay:
-        docker(*base, "restart", "relay")
-        docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate", "--no-deps", "relay")
+def put(file: Path, text: str) -> None:
+    """A hub's file, whole or not at all, with the owner and mode it had."""
+    had = file.stat()
+    write(file, text, had.st_mode & 0o777)
+    if os.geteuid() == 0:
+        os.chown(file, had.st_uid, had.st_gid)
+
+
+def loaded(base: list[str], service: str, file: Path) -> bool:
+    """Whether the service runs, and has started since its file last changed. ``git pull`` and editors put a new file in the old
+    one's place, which a running container doesn't see."""
+    which = docker(*base, "ps", "-q", service).stdout.split()
+    if not which:
+        return False
+    state = json.loads(docker("inspect", "-f", "{{json .State}}", which[0]).stdout)
+    started = dt.datetime.fromisoformat(re.sub(r"\.\d+", "", state["StartedAt"]).replace("Z", "+00:00"))  # whole seconds
+    return bool(state["Running"]) and started.timestamp() > file.stat().st_ctime
+
+
+def take(base: list[str], runs: dict[Path, str]) -> None:
+    """Has NATS, and then Relay, start on the files as they are. NATS could read its file again without a restart, but it says
+    nothing when it refuses, and it keeps a link that is up when its key is replaced."""
+    for file, service in runs.items():
+        if loaded(base, service, file):
+            continue
+        time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that whole seconds can tell
+        docker(*base, "restart", service)
+        docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate", "--no-deps", service)
+        time.sleep(2)  # NATS has no health check of its own, and one that stops does it at once
+        if not loaded(base, service, file):
+            logs = docker(*base, "logs", "--no-log-prefix", "--tail", "8", service, check=False).stdout
+            raise Failed(f"{service} didn't start on {file}:\n{logs}")
+
+
+def go_back(base: list[str], was: dict[Path, str], runs: dict[Path, str]) -> str:
+    """Puts each file back by itself, and says how that went."""
+    wrong = []
+    for file, text in was.items():
+        try:
+            if file.read_text() != text:
+                put(file, text)
+        except OSError as e:
+            wrong.append(f"{file} could NOT be put back ({e}): take the lines about the site out by hand")
+    if not wrong:
+        try:
+            take(base, runs)
+        except (Failed, OSError, KeyboardInterrupt) as e:
+            wrong.append(f"Both files are as they were, but the hub DOESN'T RUN on them: {e or 'stopped'}")
+    return "\n".join(wrong) or "Both files are as they were, and the hub runs on them."
 
 
 def main() -> int:

@@ -39,8 +39,8 @@ Run that line in Relay's repo there. It has the public halves of the site's two 
 uv run deploy/site/ops_os.py add-site shed --key U... --readings-key U... --domains ha,z2m
 ```
 
-It adds the site to the hub's NATS file and to `topology.sites` in its Relay config, after a yes. The site can then speak for itself and for no other. NATS reads its file again without
-dropping anyone, and the hub's Relay restarts, which takes a few seconds. If either doesn't take the change, both files go back to what they were.
+It adds the site to the hub's NATS file and to `topology.sites` in its Relay config, after a yes. The site can then speak for itself and for no other. NATS and Relay
+there start again, which takes some seconds: whoever is connected comes back by itself. If either doesn't start on the change, both files go back to what they were, and it says so.
 
 The command finds the two files by the hub's compose file, `deploy/docker-compose.hub.yml` with `deploy/hub.env`. For others, name them with `--compose` (more than once if there are
 several) and `--env-file`. If a file is in Git, it reminds you to commit it.

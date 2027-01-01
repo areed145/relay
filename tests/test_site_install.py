@@ -140,7 +140,9 @@ def test_each_container_gets_only_its_own_secrets_and_only_mqtt_is_open(tmp_path
     [
         ({"size": "hub"}, "size"),
         ({"site": "Shed"}, "site"),
-        ({"site": "home"}, "uses itself"),
+        ({"site": "home"}, "for something else"),
+        ({"site": "40"}, "start with a letter"),
+        ({"site": "off"}, "for something else"),
         ({"site": "lake"}, "the hub has that name"),
         ({"hub": {"site": "lake", "address": 'x" }'}}, "hub.address"),
         ({"reads": {}}, "reads"),
@@ -187,3 +189,37 @@ def test_a_release_names_the_images_unless_the_bundle_does(monkeypatch: pytest.M
 )
 def test_which_nats_a_hub_needs(version: tuple[int, ...], good: bool) -> None:
     assert ops_os.holds(version) is good
+
+
+def test_a_name_that_differs_only_by_a_dash_is_another_site() -> None:
+    conf = links.add_to_nats(HUB, "well-pad", *PUBLIC[:2])
+    with pytest.raises(links.Failed, match="only by - and _"):
+        links.keys(conf, "well_pad")
+    with pytest.raises(links.Failed, match="the hub itself"):
+        links.add_to_nats(HUB, "lake", *PUBLIC[:2])
+
+
+def test_a_container_is_made_again_when_its_files_change(tmp_path: Path) -> None:
+    def label(service: str, **files: str) -> Any:
+        return ops_os.compose(BUNDLE, BUNDLE["images"], tmp_path, **files)["services"][service]["labels"]
+
+    assert label("nats", nats="a") == label("nats", nats="a", relay="b") != label("nats", nats="b")
+    before = label("relay", relay="a")
+    (tmp_path / "kinds").mkdir()
+    (tmp_path / "kinds" / "own.yaml").write_text("kinds: []")
+    assert label("relay", relay="a") != before
+
+
+def test_going_back_says_which_file_is_not_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = {tmp_path / "nats.conf": "nats", tmp_path / "relay.yaml": "relay"}
+    for f in files:
+        f.write_text("new")
+
+    def put(file: Path, text: str) -> None:
+        if file.name == "nats.conf":
+            raise OSError("no space left")
+        file.write_text(text)
+
+    monkeypatch.setattr(ops_os, "put", put)
+    said = ops_os.go_back([], files, {})
+    assert "nats.conf could NOT be put back (no space left)" in said and (tmp_path / "relay.yaml").read_text() == "relay"

@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -190,15 +191,68 @@ def main() -> int:
         got = run(*tool, "check", str(site), env=env)
         must(got.returncode == 0 and "linked to lake" in got.stdout, "check says so", got.stdout + got.stderr)
 
-        kept = {f: f.read_text() for f in hub.iterdir()}
-        got = run(
-            *tool, "add-site", "barn", *add[add.index("add-site") + 2 :]
-        )  # with shed's keys, which NATS finds only when it reads the file
+        def links_up() -> int:
+            got = run(*at_site, "exec", "-T", "nats", "wget", "-qO-", "http://127.0.0.1:8222/leafz")
+            return int(json.loads(got.stdout)["leafnodes"]) if got.returncode == 0 else 0
+
+        (site / "bundle.yaml").write_text((site / "bundle.yaml").read_text().replace("homeassistant.invalid", "other.invalid"))
+        run(*at_site, "pause", "relay")  # an ``up`` that is cut short: the files are new, and the container is not
+        cut = subprocess.Popen(
+            [*tool, "up", str(site)], env=os.environ | env, stdout=subprocess.PIPE, text=True, start_new_session=True
+        )
+        assert cut.stdout is not None
+        while "Starting" not in (cut.stdout.readline() or "Starting"):
+            pass
+        cut.kill()
+        run(*at_site, "unpause", "relay")
+        got = run(*tool, "up", str(site), env=env | {"RELAY_TOKEN": "from-the-shell"})
+        inside = run(*at_site, "exec", "-T", "relay", "sh", "-c", "cat /etc/relay/relay.yaml; echo $RELAY_TOKEN").stdout
         must(
-            "Duplicate nkey" in got.stderr and kept == {f: f.read_text() for f in hub.iterdir()},
+            got.returncode == 0 and "other.invalid" in inside,
+            "after an up that was cut short, the next one runs what the bundle says",
+            got.stderr,
+        )
+        must("from-the-shell" not in inside, "and a token in the shell doesn't take the place of the site's")
+
+        on_hub = add[add.index("--yes") :]
+        fresh = [link_key.public(link_key.new()) for _ in range(2)]
+        swap = ["add-site", "shed", "--key", fresh[0], "--readings-key", fresh[1], "--domains", "ha,z2m", *on_hub]
+        must("--replace" in run(*tool, *swap).stderr, "the hub asks before it shuts out a key")
+        got = run(*tool, *swap, "--replace")
+        must(got.returncode == 0, "and takes another when told", got.stdout + got.stderr)
+        time.sleep(12)
+        must(links_up() == 0, "whoever has the old key is out at once")
+        got = run(*add, "--replace")
+        until("and the site is back when its own key is", lambda: got.returncode == 0 and links_up() == 2)
+
+        conf = hub / "hub.twolinks.conf"
+        text = conf.read_text()
+        conf.unlink()  # as ``git pull`` and editors do: another file under the same name, which the running container doesn't see
+        conf.write_text(text.replace("max_file_store: 10G", "max_file_store: 11G"))
+        got = run(*add)
+        seen = run(*at_hub, "exec", "-T", "nats", "cat", "/etc/nats/hub.conf").stdout
+        must(
+            got.returncode == 0 and "11G" in seen and "Also loads" in got.stdout,
+            "a file the hub hadn't read is read",
+            got.stdout + got.stderr,
+        )
+
+        kept = {f: f.read_text() for f in hub.iterdir()}
+        barn = [*tool, "add-site", "barn", *add[add.index("shed") + 1 :]]  # with shed's keys, which only NATS finds
+        got = run(*barn)
+        must(
+            "Duplicate nkey" in got.stderr and "the hub runs on them" in got.stderr,
             "what the hub's NATS refuses is undone",
             got.stderr,
         )
+        new = ["add-site", "barn", "--key", fresh[0], "--readings-key", fresh[1], "--domains", "ha", *on_hub]
+        cut = subprocess.Popen([*tool, *new], stderr=subprocess.PIPE, text=True, start_new_session=True)
+        while "BARN" not in conf.read_text():
+            time.sleep(0.05)
+        cut.send_signal(signal.SIGHUP)
+        said = cut.communicate(timeout=180)[1]
+        must("as they were" in said, "so is one that is cut off halfway", said)
+        must(kept == {f: f.read_text() for f in hub.iterdir()}, "and the hub's files are what they were")
         report(password, 5)
         until("and the hub goes on as before", lambda: heard() == [1, 2, 3, 4, 5])
         print("everything passed")

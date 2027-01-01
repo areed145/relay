@@ -15,6 +15,9 @@ import yaml
 NATS = Path(__file__).resolve().parents[1] / "nats"
 sys.path.insert(0, str(NATS))
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")  # as Relay's subjects have it
+SITE = re.compile(r"[a-z][a-z0-9_-]{0,63}")  # NATS can take one that starts with a digit for a number
+# what NATS's files use for something else, and what they or YAML take for a yes, a no or nothing
+TAKEN = {"home", "sys", "relay", "devices", "on", "off", "yes", "no", "true", "false", "null"}
 KEY = re.compile(r"U[A-Z2-7]{55}")
 
 
@@ -70,6 +73,8 @@ def add_to_nats(conf: str, site: str, key: str, readings: str) -> str:
         raise Failed(f"The hub's NATS file has an account {name} already.")
     home = block(conf, "HOME")
     hub = re.search(r'"relay\.([a-z0-9_-]+)\.site\.heartbeat"', home)
+    if hub and hub[1] == site:
+        raise Failed(f"{site} is the hub itself.")
     imports = re.search(r"(?m)^    imports: \[\n", home)
     if not hub or not imports:
         raise Failed(
@@ -92,6 +97,8 @@ def keys(conf: str, site: str) -> tuple[str, str] | None:
     name = account(site)
     if not re.search(rf"(?m)^  {name} \{{", conf):
         return None
+    if f'"*.{site}.*.*"' not in block(conf, name):
+        raise Failed(f"The hub has another site whose name differs from {site} only by - and _. Give this one another name.")
     got = [re.search(r"nkey: (\S+?),", block(conf, x)) for x in (name, f"{name}_READINGS")]
     if not all(got):
         raise Failed(f"The account {name} in the hub's NATS file has no key.")
