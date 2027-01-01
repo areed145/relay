@@ -99,7 +99,7 @@ the newer one stored.
 **Replace a key** that may be known: step 1 with `--replace` at the end, its answer in `HEWIE_LINK_KEY`, and both `up` commands. **Revoke one** by putting a new key's
 public half there and giving its secret half to nobody. Either way, no other site's key changes.
 
-**Add a site:** in `nats/hub.sitekeys.conf`, copy the account `HEWIE`, and what `HOME` exports to it and imports from it, with the new site's name in place of `hewie` and
+**Add a site:** with [two links](#a-second-link-for-readings), one command does it ([Install a site](install-a-site.md#at-the-hub)). By hand, in `nats/hub.sitekeys.conf`, copy the account `HEWIE`, and what `HOME` exports to it and imports from it, with the new site's name in place of `hewie` and
 `HEWIE`, and a key of its own. The limits on the key name the site too.
 
 What the limits leave out: a leaf's `topology.from_hub` (decisions made at the hub, copied to the site) doesn't cross a link with a key, because asking for that copy would
@@ -129,7 +129,7 @@ A house that has no key yet can do both at once. If the site keeps an older NATS
 
 To go back to one link, put `leaf.sitekeys.conf` back at the site first, and then the hub's file. Nothing is copied twice either way.
 
-**Add a site:** copy the account `HEWIE_READINGS` too, and its line in `HOME`'s imports.
+**Add a site:** [one command](install-a-site.md#at-the-hub). By hand, copy the account `HEWIE_READINGS` too, and its line in `HOME`'s imports.
 
 ## Tokens
 

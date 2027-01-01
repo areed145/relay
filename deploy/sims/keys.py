@@ -11,6 +11,11 @@ the synthetic sites, read what is theirs in Dispatch, Helm and Lattice, and act 
 
 is for a hub from before each piece had a file of its own. It keeps the keys in ``deploy/sims/lake/sims.env``, makes those that
 are new since, and writes the pieces' files.
+
+    python deploy/sims/keys.py --more
+
+is for a hub that has those files already, when a newer version of this repository asks for a key they don't have. It adds what is
+missing and changes no key. ``badge.env`` is what Badge's own ``deploy/lake.env`` holds.
 """
 
 from __future__ import annotations
@@ -24,15 +29,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KEYS = ("SIMS_NATS_PASSWORD", "SIMS_INFLUX_TOKEN", "SIMS_DISPATCH_TOKEN", "SIMS_HELM_TOKEN", "SIMS_LATTICE_TOKEN", "SIM_TOKEN")
 # for tools/onboard.py, on the hub's machine only
-ONBOARD = ("ONBOARD_DISPATCH_TOKEN", "ONBOARD_HELM_TOKEN", "ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN")
-HUB = ("DISPATCH_SIGINT_TOKEN",)  # between two pieces there
-PIECES = ("nats", "relay", "sigint", "helm", "dispatch", "conn", "lattice")
+ONBOARD = ("ONBOARD_DISPATCH_TOKEN", "ONBOARD_HELM_TOKEN", "ONBOARD_SIGINT_TOKEN", "ONBOARD_LATTICE_TOKEN", "ONBOARD_BADGE_TOKEN")
+HUB = ("DISPATCH_SIGINT_TOKEN", "DISPATCH_BADGE_TOKEN", "BADGE_TOKEN")  # between two pieces there, and Badge's own
+PIECES = ("nats", "relay", "sigint", "helm", "dispatch", "conn", "lattice", "badge")
 
 
 def named(piece: str) -> set[str]:
     """The keys that a piece's own settings name."""
     if piece == "nats":  # add.py writes its user
         return {"SIMS_NATS_PASSWORD"}
+    if piece == "badge":  # its settings are in its own repository, deploy/badge.lake.yaml
+        return {"BADGE_TOKEN", "ONBOARD_BADGE_TOKEN", "DISPATCH_BADGE_TOKEN"}
     texts = [(HERE / "lake" / f"{x}.yaml").read_text() for x in (piece, *(["historians"] if piece == "sigint" else []))]
     return {x for t in texts for y in re.findall(r"\$\{(\w+)\}|token_env: (\w+)", t) for x in y if x}
 
@@ -88,18 +95,46 @@ def write(files: dict[Path, dict[str, str]]) -> int:
     return 0
 
 
+def read(file: Path) -> dict[str, str]:
+    return dict(line.split("=", 1) for line in file.read_text().splitlines() if "=" in line and not line.startswith("#"))
+
+
+def more() -> int:
+    """Add each key that a piece's file should have and doesn't. Every key that is there stays."""
+    lake = HERE / "lake"
+    have = {p: read(f) for p in (*PIECES, "onboard") if (f := lake / f"{p}.env").exists()}
+    if "onboard" not in have or "dispatch" not in have:
+        print(f"{lake} doesn't have the pieces' files yet: run this with --hub and --sims, or --split.", file=sys.stderr)
+        return 1
+    there = {k: v for d in have.values() for k, v in d.items()}
+    made = {k: new() for k in (*ONBOARD, *HUB) if k not in there}
+    wrote = False
+    for piece, wanted in apart(there | made).items():
+        file = lake / f"{piece}.env"
+        if missing := {k: v for k, v in wanted.items() if k not in have.get(piece, {})}:
+            file.touch(mode=0o600)
+            text = file.read_text()
+            lines = [*([text.rstrip("\n")] if text.strip() else []), *(f"{k}={v}" for k, v in missing.items())]
+            file.write_text("\n".join(lines) + "\n")
+            print(f"added {', '.join(missing)} to {file}")
+            wrote = True
+    if not wrote:
+        print("Every file has its keys. Nothing was changed.")
+    return 0
+
+
 def split() -> int:
     old = HERE / "lake" / "sims.env"
     if not old.exists():
         print(f"{old} isn't there, so there is nothing to split.", file=sys.stderr)
         return 1
-    there = dict(line.split("=", 1) for line in old.read_text().splitlines() if "=" in line)
-    more = {k: new() for k in (*KEYS, *ONBOARD, *HUB) if k not in there}
-    if done := write({HERE / "lake" / f"{p}.env": v for p, v in apart(there | more).items()}):
+    there = read(old)
+    made = {k: new() for k in (*KEYS, *ONBOARD, *HUB) if k not in there}
+    if done := write({HERE / "lake" / f"{p}.env": v for p, v in apart(there | made).items()}):
         return done
-    if more:
-        print(f"made {', '.join(more)}")
-    if "SIMS_LATTICE_TOKEN" in more:
+    if made:
+        print(f"made {', '.join(made)}")
+    if "SIMS_LATTICE_TOKEN" in made:
         print("The simulators' machine needs LATTICE_TOKEN in its sims.env: SIMS_LATTICE_TOKEN, which is in lake/lattice.env.")
     print(f"Remove {old} once every piece runs without it.")
     return 0
@@ -108,6 +143,7 @@ def split() -> int:
 def main() -> int:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--split", action="store_true", help="only give each piece its own file, from lake/sims.env")
+    p.add_argument("--more", action="store_true", help="only add the keys that the pieces' files don't have yet")
     p.add_argument("--hub", help="the hub's machine, as the simulators' machine reaches it")
     p.add_argument("--sims", help="the simulators' machine, as the hub's reaches it")
     p.add_argument("--site", default="lake", help="the hub's own site id (default lake)")
@@ -117,8 +153,10 @@ def main() -> int:
     a = p.parse_args()
     if a.split:
         return split()
+    if a.more:
+        return more()
     if not a.hub or not a.sims:
-        p.error("--hub and --sims are needed, or --split")
+        p.error("--hub and --sims are needed, or --split or --more")
     here, there = files(a.hub, a.sims, a.site, a.deployment, a.wells, a.seed)
     return write({HERE / "sims.env": here} | {HERE / "lake" / f"{piece}.env": v for piece, v in apart(there).items()})
 

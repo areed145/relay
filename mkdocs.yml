@@ -111,6 +111,7 @@ nav:
       - Operate Relay: how-to/operate.md
       - Write a bridge: how-to/write-a-bridge.md
       - Onboard a site: how-to/onboard-a-site.md
+      - Install a site: how-to/install-a-site.md
       - Let a site work alone: how-to/a-site-that-works-alone.md
       - A name for each piece: how-to/a-name-for-each-piece.md
       - Page people: how-to/page-people.md
@@ -168,6 +169,8 @@ nav:
           - 31. Readings that catch up have a link of their own: explanation/decisions/0031-a-second-link-for-readings.md
           - "32. Badge, a piece for who is acting": explanation/decisions/0032-badge-says-who-is-acting.md
           - 33. Conn has a Grafana of its own for charts: explanation/decisions/0033-conn-has-a-grafana-of-its-own.md
+          - 34. Dispatch holds the plan of the work ahead: explanation/decisions/0034-dispatch-holds-the-plan.md
+          - 35. Seer holds the skills: explanation/decisions/0035-seer-holds-the-skills.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

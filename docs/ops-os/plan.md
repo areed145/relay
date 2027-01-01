@@ -39,7 +39,7 @@ tracked as a [milestone](https://github.com/areed145/relay/milestones) in Relay'
 2. **Lattice and Sigint on Relay.** The two pieces that already run on real data start publishing, so the alert flow
    has something to carry.
 3. **Dispatch.** Alerts become cases and tasks.
-4. **Ops OS replaces Fuzer.** Everything Fuzer does moves to the piece that owns it or to an oil and gas pack, and Fuzer is retired
+4. **Ops OS replaces Fuzer.** What Fuzer does for Ocant, its offshore field, moves to the piece that owns it or to an oil and gas pack, and Fuzer is retired
    ([the plan](fuzer.md)). It is worked last, after 9, because the synthetic sites are where it is tested.
 5. **Helm.** Changes to equipment, behind approvals.
 6. **Seer.** Reasoning over the other pieces, and lessons.
@@ -67,7 +67,7 @@ and gets deeper, rather than seven pieces finishing one at a time. Each release 
 | **3. The home on Ops OS** | A simulated day and three real days at the lake, with every alarm reaching a page and a closed case | [#66](https://github.com/areed145/relay/issues/66), [#59](https://github.com/areed145/relay/issues/59), [#28](https://github.com/areed145/relay/issues/28), [#74](https://github.com/areed145/relay/issues/74), [#82](https://github.com/areed145/relay/issues/82), [#29](https://github.com/areed145/relay/issues/29), [#30](https://github.com/areed145/relay/issues/30), [#63](https://github.com/areed145/relay/issues/63), [#75](https://github.com/areed145/relay/issues/75), [#23](https://github.com/areed145/relay/issues/23), [#89](https://github.com/areed145/relay/issues/89) |
 | **4. Three projects** | A house, an oilfield and an airport run on one set of pieces for four weeks, with an upset at each synthetic site every week and none of it reaching a house | [#450](https://github.com/areed145/relay/issues/450) and its sub-issues, [#460](https://github.com/areed145/relay/issues/460), [#461](https://github.com/areed145/relay/issues/461), [#462](https://github.com/areed145/relay/issues/462), [#463](https://github.com/areed145/relay/issues/463), [#464](https://github.com/areed145/relay/issues/464) |
 | **5. Work** | The alert flow runs in the operations center, behind sign-in, paging, the safety line and the plant's approval | [#16](https://github.com/areed145/relay/issues/16), [#77](https://github.com/areed145/relay/issues/77), [#24](https://github.com/areed145/relay/issues/24), [#25](https://github.com/areed145/relay/issues/25), [#39](https://github.com/areed145/relay/issues/39), [#36](https://github.com/areed145/relay/issues/36), [#22](https://github.com/areed145/relay/issues/22), [#17](https://github.com/areed145/relay/issues/17) |
-| **6. Fuzer retired** | Every kind of work Fuzer closes, closes on Ops OS, at the synthetic oilfield first | [#506](https://github.com/areed145/relay/issues/506) and its sub-issues, [#18](https://github.com/areed145/relay/issues/18) |
+| **6. Fuzer retired** | Every kind of work Fuzer closes at Ocant, its made-up offshore field, closes on Ops OS | [#506](https://github.com/areed145/relay/issues/506) and its sub-issues, [#18](https://github.com/areed145/relay/issues/18) |
 
 Release 1 is deliberately narrow: one alarm, one house, every piece touched once. It proves the seams before any
 piece goes deep.
@@ -88,6 +88,8 @@ piece goes deep.
   SQLite. Plug-ins go under entry-point groups. Every change writes its event through an outbox in the same
   transaction.
 - **Dispatch is designed fresh.** Fuzer's engine is a reference for requirements and tests, not code to copy.
+- **Dispatch holds the plan of the work ahead, and Seer the skills**
+  ([decision 34](../explanation/decisions/0034-dispatch-holds-the-plan.md), [decision 35](../explanation/decisions/0035-seer-holds-the-skills.md)).
 - **Helm is safe by default:** refuse by default, the requester can't approve their own command except on a device
   the policy lists, agents can preview but never approve, and the audit log is hash-chained.
 - **Docs:** MkDocs Material in the shared areed145 style, in the same [Diátaxis](https://diataxis.fr/) structure in

@@ -1,7 +1,7 @@
 # 28. A site is one install, in one of three sizes
 
 Proposed December 2026, accepted January 2027 with a wizard, a switch for a mesh, and sites that fetch a release themselves. Issue: [#683](https://github.com/areed145/relay/issues/683).
-Releases are built ([#733](https://github.com/areed145/relay/issues/733)). The rest isn't yet.
+Releases are built ([#733](https://github.com/areed145/relay/issues/733)). So is the wizard for a feeder ([#734](https://github.com/areed145/relay/issues/734), [how](../../how-to/install-a-site.md)). The rest isn't yet.
 
 ## Context
 
@@ -52,7 +52,7 @@ sites/hewie/
   bundle.yaml           # release, size, hub, and what is switched on
   config/               # each piece's own config file: adapters, callers, channels
   setup/ sigint/ ...    # as today
-secrets.env             # on the machine only, never in Git
+~/.ops-os/hewie/         # on the machine only: secrets.env, and what is made from the bundle
 ```
 
 | Command | What it does |
@@ -85,7 +85,7 @@ It asks what the site is for, and writes `bundle.yaml`. A person can read and ch
 | `hub`: dashboards of its own? | Trends, which is Grafana with the site's view files ([#729](https://github.com/areed145/relay/issues/729)) |
 
 It shows what will run and why, what the machine is short of and which secrets are missing, before it changes anything. It asks for a secret on the machine, and never
-writes one in the site's folder. It also joins the site to the hub, which is a key and an edit of the hub's NATS file by hand today ([Security](../../how-to/security.md#a-key-for-each-sites-link)).
+writes one in the site's folder. It also joins the site to the hub, which takes one command at the hub.
 
 ### What the bundle doesn't merge
 

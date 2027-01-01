@@ -15,6 +15,7 @@ topology:
     work: {max_age: 7d}
     control: {max_age: 30d}
     records: {max_age: 7d}
+    identity: {max_age: 7d}
     agents: {max_age: 7d}
     scada: {max_age: 1d}
     ha: {max_age: 1d}

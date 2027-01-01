@@ -88,6 +88,12 @@ def test_flights_stay_late_long_after_the_storm_and_catch_up_in_the_end() -> Non
     assert w.well()
 
 
+def test_badge_has_the_crew_that_dispatch_gives_work_to() -> None:
+    listed = set(read("setup/badge.yaml")["people"])
+    assert listed == set(read("crew.yaml")["people"]) == set(read("site.yaml")["taking_part"])
+    assert listed == set(read("setup/dispatch.yaml")["roles"])
+
+
 def test_three_teams_are_at_a_storm_at_once_and_each_has_a_step_of_its_own() -> None:
     """relay#579. The steps that they finish are the branches of the process, each by the role that Dispatch pages for it."""
     steps = {s["name"]: s for s in read("setup/dispatch.yaml")["processes"]["airport-storm"]["steps"]}

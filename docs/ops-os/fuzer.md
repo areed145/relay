@@ -5,8 +5,11 @@ This page is the plan for Ops OS to do all of it, so that Fuzer can be retired. 
 [Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4). It is a plan: what it calls **built** was built for
 the homes and the synthetic sites.
 
-It was checked against Fuzer's code and docs as of December 17, 2026. By then Fuzer had 51 kinds of work, 37 detectors, 69 calculation methods, 46 measures,
-34 skills and mappings for 73 kinds of record.
+**Only Ocant comes over,** Fuzer's made-up offshore field ([#743](https://github.com/areed145/relay/issues/743)). Adam decided on January 1, 2027 that its gas plant, Kestrel Ridge, and its crude pipeline,
+Harrier, don't. What only those two have is [left behind](#what-isnt-carried-over).
+
+It was checked against Fuzer's code and docs as of December 17, 2026, and for Ocant again on January 1, 2027. Fuzer has 51 kinds of work, 37 detectors, 69 calculation
+methods, 46 measures, 34 skills and mappings for 73 kinds of record. Ocant raises 50 of the 51 kinds of work.
 
 ## In short
 
@@ -14,7 +17,8 @@ It was checked against Fuzer's code and docs as of December 17, 2026. By then Fu
 - **One new piece, Dossier,** has what other systems and documents say: work orders, stock, permits and production volumes, and also drawings, datasheets,
   manuals and photos ([decision 24](../explanation/decisions/0024-the-eighth-piece-dossier.md)). It reads drawings, procedures, maps and tables, from PDF, Word, Excel, CSV and databases ([#587](https://github.com/areed145/relay/issues/587), [#608](https://github.com/areed145/relay/issues/608), [#609](https://github.com/areed145/relay/issues/609)). Most of the rest waits for more of it.
 - **Engineering calculations go in Seer,** as methods that a model may pick and never does itself ([decision 25](../explanation/decisions/0025-seer-holds-the-methods.md)). Ten are written, against 69 in Fuzer ([#514](https://github.com/areed145/relay/issues/514)).
-- **Planning goes in Dispatch and skills in Seer**, as proposed here. Neither needs a new piece. The decision is [#507](https://github.com/areed145/relay/issues/507).
+- **Planning goes in Dispatch and skills in Seer.** Neither needs a new piece. Both are decided ([decision 34](../explanation/decisions/0034-dispatch-holds-the-plan.md),
+  [decision 35](../explanation/decisions/0035-seer-holds-the-skills.md)), and neither is built.
 - **What only an oilfield needs goes in a pack** ([#512](https://github.com/areed145/relay/issues/512)), outside the pieces' code. A piece gains something only when at least two projects need it.
 
 ```mermaid
@@ -58,7 +62,7 @@ A P&ID shows where the lines are:
 **Reading isn't reasoning.** Dossier reads a drawing from a drawing program without a model, recognizes the text on scans on its own computer, and will need a model only for the lines on a scanned drawing. Reading happens once for each version of a file, is scored against an answer key, and is never told what it ought
 to find. Seer works on a question, with everything known. Its scope also rules out keeping a file.
 
-**Skills are Seer's.** A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method, also
+**Skills are Seer's** ([decision 35](../explanation/decisions/0035-seer-holds-the-skills.md)). A skill says what to check, in what order, and how to weigh it. Seer runs, versions and scores it. Each sum it calls for is a method, also
 in Seer. An alarm on a method's result will be Sigint's, from the same number ([#600](https://github.com/areed145/relay/issues/600)). The oil and gas ones are in the pack, `packs/oil-and-gas` in
 the relay repo, which only the projects that name it are offered. It has seven methods so far, and no skills yet.
 
@@ -115,6 +119,7 @@ the relay repo, which only the projects that name it are offered. It has seven m
 | Rounds, routines and maintenance plans | Dispatch | General | Missing | [#524](https://github.com/areed145/relay/issues/524) |
 | Messages and "report a problem" | Relay, Seer, Dispatch, Conn | General | Missing | [#526](https://github.com/areed145/relay/issues/526) |
 | Close-out with a cause, and a check that the fix held | Dispatch | General | Reviews of big cases are built | [#527](https://github.com/areed145/relay/issues/527), [#85](https://github.com/areed145/relay/issues/85) |
+| Customers, contracts, and what an outage costs them | The pack: Dossier for the contracts, Seer for the math | Pack | Missing. Ocant has no customers, so it waits for a site that has | [#770](https://github.com/areed145/relay/issues/770) |
 | Changes to other systems, approved first | Dispatch | General | Missing | [#39](https://github.com/areed145/relay/issues/39), [#511](https://github.com/areed145/relay/issues/511) |
 | Safeguards, bypasses, permits and management of change | Dossier, shown by Conn, checked by Helm | General | Holds are built | [#522](https://github.com/areed145/relay/issues/522), [#102](https://github.com/areed145/relay/issues/102) |
 
@@ -140,20 +145,50 @@ the relay repo, which only the projects that name it are offered. It has seven m
 | Map, with open work and layers | Conn, with Lattice and Dossier | General | Built: a pan-and-zoom map in latitude and longitude | [conn#251](https://github.com/areed145/conn/issues/251) |
 | Map files: GeoJSON and shapefiles, in any coordinate system | Dossier reads them, Lattice keeps a thing's shape | General | Built | [#586](https://github.com/areed145/relay/issues/586) |
 | Network and drawings with live work on them | Conn, with Lattice and Dossier | General | Lattice draws its network, and Dossier shows a drawing | [#531](https://github.com/areed145/relay/issues/531) |
+| A facility in 3D | Conn, with Lattice | General | Missing, and comes later | [#771](https://github.com/areed145/relay/issues/771) |
 | Measures and scorecards across sites | Each owner, shown by Conn | General | Measures of the loop | [#528](https://github.com/areed145/relay/issues/528), [#457](https://github.com/areed145/relay/issues/457) |
 | Daily, regulatory and custom reports | Dispatch, Seer, Conn | General | Missing | [#529](https://github.com/areed145/relay/issues/529), [#93](https://github.com/areed145/relay/issues/93) |
 | One operating standard for several sites | The site setups | General | Missing | [#534](https://github.com/areed145/relay/issues/534) |
 | Several facilities in one installation | Projects | General | Built in part | [#450](https://github.com/areed145/relay/issues/450) |
 | Accounts, roles and access by area | Shared sign-in | General | Built in part | [#35](https://github.com/areed145/relay/issues/35) |
 
-## Fuzer's 51 kinds of work
+## Fuzer's workflows and jobs
 
-What has to close on Ops OS before Fuzer is retired ([#535](https://github.com/areed145/relay/issues/535)). The names are Fuzer's.
+Its workflow engine and its job scheduler aren't carried over. This is where each thing they do is done instead.
+
+| In Fuzer | In Ops OS | Today |
+|---|---|---|
+| **Workflow engine** | | |
+| Steps for people and agents, queues, time limits, escalation, several teams at once | Dispatch | Built |
+| An agent's step that nobody runs goes to a person | Dispatch | Missing ([dispatch#152](https://github.com/areed145/dispatch/issues/152)) |
+| Telling people about work that is theirs or late | Dispatch's pages, sent by Relay | Built |
+| Sharing work out among those who hold a role | Dispatch's rota: whoever is on call | Built another way |
+| Changing a workflow on a screen, with drafts | Dispatch and Conn, with drafts by Seer | Built, for steps in a line and branches |
+| Choices by a rule, timers, messages and workflows inside workflows | Dispatch | Missing ([#16](https://github.com/areed145/relay/issues/16)) |
+| How each workflow is doing, and where work piles up | Dispatch and Conn | Missing ([#772](https://github.com/areed145/relay/issues/772)) |
+| **Job scheduler** | | |
+| Running detectors every few minutes to once a day | Sigint, which judges readings as they come | Built. Those that read records are missing ([#516](https://github.com/areed145/relay/issues/516)) |
+| Loading files and tables by the clock or when they change, and saying when a load fails | Dossier | Missing ([#508](https://github.com/areed145/relay/issues/508)). A held load as a case is [#510](https://github.com/areed145/relay/issues/510) |
+| Reading new drawings and logs with a model overnight | Dossier | Missing ([#592](https://github.com/areed145/relay/issues/592)) |
+| Alerts from a vendor's tool | Relay's bridges | Built, when the tool sends them. Ocant's does |
+| Routines and dates that come due | Dispatch | Missing ([#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516)) |
+| The daily report, and reports due by a date | Dispatch, drafted by Seer | Missing ([#93](https://github.com/areed145/relay/issues/93), [#529](https://github.com/areed145/relay/issues/529)) |
+| Asking later whether a fix held | Dispatch | Missing ([#527](https://github.com/areed145/relay/issues/527)) |
+| Proposing a quieter setting for a noisy detector | Sigint | Missing ([#515](https://github.com/areed145/relay/issues/515)) |
+| Sending approved changes to other systems | Dispatch | Missing ([#511](https://github.com/areed145/relay/issues/511)) |
+| Studies that run in the background | Conn and Sigint | Missing ([#530](https://github.com/areed145/relay/issues/530)) |
+| Clearing out old rows | Each piece, for its own | Built in Relay and Sigint. Dispatch, Helm and Seer keep every event ([#773](https://github.com/areed145/relay/issues/773)) |
+| Saying when a job itself stopped | Relay, which watches each piece | Built |
+
+## The kinds of work that have to close
+
+Ocant's 50 have to close on Ops OS before Fuzer is retired ([#535](https://github.com/areed145/relay/issues/535)). The names are Fuzer's. Its 51st, `ili_anomaly`, comes from a pig run through a pipeline, which Ocant
+doesn't have.
 
 | Raised by | Kinds of work |
 |---|---|
 | **Sigint, from readings** | `upset`, `iow_breach`, `machine_trip`, `machine_health`, `loop_candidate`, `alarm_bad_actor`, `alarm_flood`, `gas_lift_instability`, `quality_drift`, `flare_event`, `watch_finding` |
-| **Sigint, from records** | `gas_balance_gap`, `inspection_due`, `ili_anomaly`, `repeat_leak`, `well_test_review`, `safeguard_demand`, `records_gap`, `unrecorded_change` |
+| **Sigint, from records** | `gas_balance_gap`, `inspection_due`, `repeat_leak`, `well_test_review`, `safeguard_demand`, `records_gap`, `unrecorded_change` |
 | **Dispatch, from a date or a plan** | `proof_test_overdue`, `temporary_moc_overdue`, `bypass_overdue`, `permit_lapsed`, `parts_not_ready`, `plan_change`, `routine_due`, `round_finding`, `report_due`, `regulatory_report`, `deviation_review_due`, `follow_up` |
 | **Another system or a person, through Relay** | `sap_notification`, `message_report` |
 | **The owner of the data, for a steward** | `message_to_match`, `unmatched_record`, `unmatched_records`, `unresolved_links`, `conflicting_sources`, `context_gap`, `criticality_not_assessed`, `measurement_role_to_confirm`, `curve_to_confirm`, `drawing_disagreement`, `drawing_line_to_confirm`, `mapping_drift`, `mapping_to_approve`, `failed_quality_check`, `source_issue`, `source_quality_drop` |
@@ -166,15 +201,16 @@ What has to close on Ops OS before Fuzer is retired ([#535](https://github.com/a
 | Its workflow engine, sign-in, notices, job scheduler and settings pages | Dispatch, the shared sign-in, Relay and each piece's own runner do these |
 | Exceptions, cards, opportunities and proposals as lists of their own | Fuzer's own review found one piece of work shown under about ten names. In Ops OS it is a case |
 | Eight views of the same work, and separate pages for a case and its step | The same review |
+| Kestrel Ridge and Harrier, its gas plant and its pipeline | Adam's decision of January 1, 2027: only Ocant comes over |
+| What only a long pipeline needs: pig runs, line balance and line hydraulics, which are two skills, a method and the work `ili_anomaly` | Ocant has none of it. A site with such a line would bring it back |
 | The guided demo, the walk-through and the onboarding pages | The synthetic sites show the real thing |
-| 3D, until someone asks | It found four maps, where one or two would do |
 | Its code, as code | As with Dispatch: a reference for what is needed and how to test it. Methods, mappings and skills are content, and move into the pack |
 
 ## The order
 
-Each step can be tried at the synthetic oilfield, and leaves Fuzer as it is.
+Each step can be tried at Ocant, or at the onshore gas field where that is enough, and leaves Fuzer as it is.
 
-1. **Decide the homes** ([#507](https://github.com/areed145/relay/issues/507)): Dossier is decided; planning, engineering and skills are proposed. Then **try the split** on one case that shows a thing's work orders and lost production ([#513](https://github.com/areed145/relay/issues/513)). If that doesn't work, the rest
+1. **Decide the homes:** done ([#507](https://github.com/areed145/relay/issues/507)). Then **try the split** on one case that shows a thing's work orders and lost production ([#513](https://github.com/areed145/relay/issues/513)). If that doesn't work, the rest
    of this page changes.
 2. **Records and the pack:** [#508](https://github.com/areed145/relay/issues/508), [#512](https://github.com/areed145/relay/issues/512), [#509](https://github.com/areed145/relay/issues/509) and [#510](https://github.com/areed145/relay/issues/510).
 3. **The plan and the field:** [#519](https://github.com/areed145/relay/issues/519) and [#523](https://github.com/areed145/relay/issues/523) first, then [#524](https://github.com/areed145/relay/issues/524), [#516](https://github.com/areed145/relay/issues/516), [#521](https://github.com/areed145/relay/issues/521), [#520](https://github.com/areed145/relay/issues/520), [#527](https://github.com/areed145/relay/issues/527), [#526](https://github.com/areed145/relay/issues/526), [#511](https://github.com/areed145/relay/issues/511) and [#522](https://github.com/areed145/relay/issues/522).
@@ -182,7 +218,10 @@ Each step can be tried at the synthetic oilfield, and leaves Fuzer as it is.
 5. **Screens and reports:** [#530](https://github.com/areed145/relay/issues/530), [#531](https://github.com/areed145/relay/issues/531), [#528](https://github.com/areed145/relay/issues/528), [#529](https://github.com/areed145/relay/issues/529) and [#534](https://github.com/areed145/relay/issues/534).
 6. **Retire Fuzer** ([#535](https://github.com/areed145/relay/issues/535)).
 
+Three things fit in where there is room: how each process is doing ([#772](https://github.com/areed145/relay/issues/772)), 3D once the network is drawn ([#771](https://github.com/areed145/relay/issues/771)), and contracts once a site has customers ([#770](https://github.com/areed145/relay/issues/770)). Neither of
+the last two holds up retiring Fuzer.
+
 It comes after [three projects on one Ops OS](projects.md), because it is tested there.
 
-**Done when** all 51 kinds of work close on Ops OS at least as well as on Fuzer, every row above is done or dropped by a decision, and Adam says yes to
+**Done when** Ocant's 50 kinds of work close on Ops OS at least as well as on Fuzer, every row above but 3D and contracts is done or dropped by a decision, and Adam says yes to
 archiving Fuzer's repository.

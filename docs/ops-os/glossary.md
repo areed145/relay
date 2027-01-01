@@ -30,6 +30,7 @@ kinds:
 | Helm | `control` | `control.lake.command.approved` |
 | Seer | `agents` | `agents.lake.answer.given` |
 | Dossier | `records` | `records.northfield.document.read` |
+| Badge | `identity` | `identity.harbor.actor.switched_off` |
 | Conn | none: Conn publishes nothing | |
 | Bridges | the source system's, such as `ha` or `z2m` | `ha.lake.state.changed` |
 
@@ -48,7 +49,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | person | A human who works in Ops OS, by their sign-in id. | Sign-in | | | user, operator (as a role name), human |
 | qualification | Planned: something a person is allowed to do because they were trained or certified for it, until a date. | Badge | | | skill (that is Seer's), certificate, role |
 | agent | Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's `agent:`. Agents may request but never approve. | Sign-in | | | **bot**, AI, assistant |
-| actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | All | `ActorKind` | | user, principal (in payloads) |
+| actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | Badge | `Actor`, `ActorKind` | | user, principal (in payloads) |
 | correlation | The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's `correlation`, or the cause's `id` if it had none. | Relay | `Envelope.correlation` | every envelope | causation id, trace id, chain id; correlation (for a statistical correlation, say *co-movement* or name the statistic) |
 | cause | The message that caused another. Its `id` starts the correlation when it had none; `Envelope.reply()` follows the rule. | Relay | `Envelope.reply()` | | parent, trigger (for a message) |
 | outbox | The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay. | All | `Outbox` | | event queue, publish queue |
@@ -156,7 +157,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
-| site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. Releases are built, and the install is planned ([#683](https://github.com/areed145/relay/issues/683)). | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
+| site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. [Installed](../how-to/install-a-site.md) by a wizard, so far for a feeder. | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
 | release (of Ops OS) | All eight pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: `2027.01.05`. The plan's six releases are stages of the buildout, and *releasing* a task gives it back. | | | | version (that is one piece's) |
 | gateway | A site's standard reverse proxy, which gives each piece [a name](../how-to/a-name-for-each-piece.md) and passes each call to the piece it names. It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
@@ -260,6 +261,10 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | big case | A case that asks for a retrospective once it is over, by the retrospective rule. Every other case asks for nothing. | Dispatch | `Case.retrospective_because` | `work.<site>.retrospective.asked` | major incident, serious case |
 | retrospective rule | Which cases are big: by priority and how long they lasted, by how many alerts they held, or by a command that was never confirmed. The config file has one, and a person can change it on a screen. | Dispatch | `RetrospectiveRule` | `work.<site>.retrospective.rule_changed` | threshold, severity rule |
 | follow-up | One thing a retrospective says is left to do. It is a case of its own. | Dispatch | `FollowUp` | | action item, corrective action |
+| plan | The work ahead, by day: every booking there is, on the cases themselves. Planned ([decision 34](../explanation/decisions/0034-dispatch-holds-the-plan.md)). | Dispatch | | | schedule (for work), calendar, second list |
+| booking | A task of a case put on a day, with how long it takes and who does it. Planned. | Dispatch | | | **job**, appointment, slot, reservation |
+| work window | A stretch of time that holds the bookings of several cases and moves them together, such as a shutdown or a runway closure. Planned. | Dispatch | | | container, campaign, maintenance window (that is Sigint's) |
+| resource | Anything the plan can run out of, such as a crew, beds, boats or a gate. Its kinds are configuration. Planned. | Dispatch | | | capacity (only how much there is), asset |
 | result | What a completed task produced: its filled-in form. | Dispatch | `Task.result` | `work.<site>.task.completed` | output, answer (taken by Seer) |
 | occurrence | One more alert that matched an open case and was counted against it instead of opening another. | Dispatch | `Case.occurrences` | `work.<site>.case.repeated` | duplicate, repeat |
 
@@ -293,6 +298,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | lesson | Something learned, about named entities, that Seer remembers and cites. | Seer | `Lesson`, `Knowledge` | `agents.<site>.lesson.*` | note, memory, knowledge article, insight |
 | lesson draft | What Seer thinks a closed case taught, each part with its evidence, or what an agent says it learned. No answer uses it. A person accepts it, and then it is a lesson, or declines it. | Seer | `LessonDraft` | `agents.<site>.lesson.drafted`, `.declined` | suggestion (that is Lattice's), proposal |
 | method | A calculation that Seer can run, such as a decline or a remaining life: tested code with a standard, a range and a refusal. | Seer | `Method`, `Result` | | formula, model, algorithm, skill |
+| skill | What to check for one kind of trouble, in what order, and how to weigh it, in words that a model follows. It calls a method for every sum. Each has versions and a score. Planned ([decision 35](../explanation/decisions/0035-seer-holds-the-skills.md)). | Seer | | | playbook, prompt, procedure, process (Dispatch's: who does what) |
 | comparison | The options of a case's open decision with what each is expected to cost: the money spent, and what is lost while it is done. The method `compare_options` works it out from the site's estimates each time it is read, and no model takes part. It says which costs least, and a person decides. | Seer | `Comparison`, `ComparedOption`, `Choice` | | recommendation, ranking, scenario |
 | pack | What only one trade needs from the pieces, such as oil and gas: its calculations, templates and processes, in `packs/`. Only the projects that name it are offered it. | Seer for methods | `Method.package`, `MethodsOf` | | domain package, bundle, module |
 | knowledge | What is known about a thing as it stands now, on one page: statements drafted by Seer and accepted by a person. A page for a kind of thing is planned ([#599](https://github.com/areed145/relay/issues/599)). | Seer | `KnowledgePage` | `agents.<site>.knowledge.changed`, `.doubted` | wiki, notes, lesson (one event) |
@@ -322,6 +328,14 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | copy | A value that a document says of a thing and that the site's setup has Lattice keep too, such as a serial number. Dated, and under its record source, such as `dossier.cmms`. | Dossier | `CopyRule`, `Fact.copies` | | golden value (that is what Lattice makes of all its sources), sync |
 | document limit | A value that a document says a reading should stay above or below, such as a trip setting on a drawing. Sigint shows it beside its own limit, and a person takes it or turns it down. | Dossier (what is said), Sigint (the answer) | `LimitRule`, `Limit`; `Answer` in Sigint | | setpoint (that is what a control loop aims for), alarm |
 | connection | Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there. | Dossier | `Connection` | `records.<site>.connection.*` | edge, link, relation (that is Lattice's) |
+
+## Badge: who is acting
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| made up | Said of a person, an agent or a service that exists only in an exercise. They can act only at its site, and nobody real has their name. | Badge | `Actor.made_up` | `data.made_up` | fake, dummy, test user |
+| switched off | Said of somebody who gets no new work and no pages until a person switches them on again. Their open steps go back to a queue. | Badge | `Actor.off_at` | `identity.<site>.actor.switched_off` | disabled, suspended, deleted |
+| answers for | Which person an agent or a service belongs to. Switched off with them. | Badge | `Helper.answered_by` | `data.answered_by` | owner (that is of an alarm), manager |
 
 ## Conn: one screen
 
@@ -465,10 +479,18 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `records.connection.waiting` | Dossier | A drawing joins two things, and Lattice has nothing between them | Built |
 | `records.connection.accepted` | Dossier | A person said that a connection is so, and Lattice has it now | Built |
 | `records.connection.refused` | Dossier | A person left a connection out | Built |
+| `identity.actor.added` | Badge | Somebody acts at a site who didn't before | Built |
+| `identity.actor.changed` | Badge | What a site says of somebody changed | Built |
+| `identity.actor.left` | Badge | A site's setup no longer has somebody | Built |
+| `identity.actor.switched_off` | Badge | A person switched somebody off, so they get no new work | Built |
+| `identity.actor.switched_on` | Badge | A person switched somebody on again | Built |
+| `identity.site.set_up` | Badge | Who acts at a site was set or changed | Built |
+| `identity.site.taken_down` | Badge | Nobody acts at a site any more | Built |
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
 | `tracks.scan.taken` | Relay | A traffic sensor looked at everything it sees (bridge) | Built |
+| `z2m.device.reported` | Relay | A Zigbee device said something, as Zigbee2MQTT sent it (bridge) | Built |
 | `outlook.report.issued` | Relay | A source outside, such as a weather office, said what it expects (bridge) | Built |
 | `demo.reading.taken` | Relay | The demo's sample reading | Built |
 
