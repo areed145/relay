@@ -52,7 +52,7 @@ import historian  # noqa: E402
 from cameras import Recorder  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
-from score import Score, Seen, score, seen, told, when  # noqa: E402
+from score import Score, Seen, by_the_clock, score, seen, told, when  # noqa: E402
 from sensors import Radar, aircraft_json, turning  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
 from weather import alerts_json  # noqa: E402
@@ -192,7 +192,7 @@ class Site:
         if self.on["holders"] is None:
             cases = self.pieces.get("dispatch", "/cases", limit=50)
             found = min(
-                (c for c in cases if when(c["opened"]) >= u.at and self.pieces.ours(c)),
+                (c for c in cases if when(c["opened"]) >= u.at and self.pieces.ours(c) and not by_the_clock(c)),
                 key=lambda c: when(c["opened"]),
                 default=None,
             )

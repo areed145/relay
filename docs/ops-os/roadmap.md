@@ -19,10 +19,8 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 
 | Priority | Type | Issue | Lands in | Phase |
 |---|---|---|---|---|
-| P1 | bug | [#765](https://github.com/areed145/relay/issues/765) A site on a new machine: the hub skips its first messages, and nobody is told | relay | - |
 | P1 | feature | [#28](https://github.com/areed145/relay/issues/28) Propose lessons from closed cases | seer | Phase 6: Seer |
 | P1 | feature | [#35](https://github.com/areed145/relay/issues/35) Shared sign-in across the pieces | conn, dispatch, helm, relay, stack | Shared foundations |
-| P1 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide the homes for planning, engineering and skills | dispatch, relay, sigint | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#508](https://github.com/areed145/relay/issues/508) Load records from other systems on a schedule, and hold a bad load | stack | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#514](https://github.com/areed145/relay/issues/514) A register of calculations, each with its standard and its limits | seer | Phase 4: Ops OS replaces Fuzer |
 | P1 | feature | [#589](https://github.com/areed145/relay/issues/589) Show what the documents say about a case's things | conn, seer, stack | Phase 4: Ops OS replaces Fuzer |
@@ -39,7 +37,7 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 | P2 | bug | [lattice#140](https://github.com/areed145/lattice/issues/140) Records stay unresolved when a load is sent again after its resolve failed | lattice | - |
 | P2 | bug | [dispatch#159](https://github.com/areed145/dispatch/issues/159) The cases list shows the node's site, not the site the case is about | dispatch | - |
 | P2 | bug | [dispatch#186](https://github.com/areed145/dispatch/issues/186) After a missed check-in, the next step pages the person who is missing | dispatch | - |
-| P2 | bug | [dispatch#192](https://github.com/areed145/dispatch/issues/192) With sign-in on, a step can be handed to a name nobody has | dispatch | - |
+| P2 | bug | [dispatch#203](https://github.com/areed145/dispatch/issues/203) A new line with a person's name in the lake's config stops its updates | dispatch | - |
 | P2 | bug | [#210](https://github.com/areed145/relay/issues/210) Pager: a service that takes the connection and then goes silent | relay | Shared foundations |
 | P2 | bug | [#322](https://github.com/areed145/relay/issues/322) A house doesn't catch up after a link drop on nats-server 2.15 | relay | Phase 1: Relay core |
 | P2 | bug | [#376](https://github.com/areed145/relay/issues/376) Gas lift field: one failed well is said to take down the whole field | relay | Drill fixes |
@@ -47,8 +45,9 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 | P2 | bug | [#448](https://github.com/areed145/relay/issues/448) A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day | dispatch, helm, seer, sigint | Shared foundations |
 | P2 | bug | [#537](https://github.com/areed145/relay/issues/537) The automatic review finds nothing, may not say so, and fails | relay | Shared foundations |
 | P2 | bug | [#710](https://github.com/areed145/relay/issues/710) test_a_key_is_made_kept_and_never_shown fails about one run in ten | relay | Shared foundations |
-| P2 | bug | [#758](https://github.com/areed145/relay/issues/758) The site key test fails by chance, about one run in ten | relay | - |
 | P2 | bug | [#768](https://github.com/areed145/relay/issues/768) The pad drill once gave up waiting for Seer's brief | seer | - |
+| P2 | bug | [#775](https://github.com/areed145/relay/issues/775) test_a_key_is_made_kept_and_never_shown fails about one run in ten | - | Phase 1: Relay core |
+| P2 | bug | [#778](https://github.com/areed145/relay/issues/778) A hub on a new machine: its sites skip its first messages | relay | - |
 | P3 | bug | [seer#21](https://github.com/areed145/seer/issues/21) A draft stops looking after eight things Sigint can't read, though it answers for others | seer | - |
 | P3 | bug | [seer#23](https://github.com/areed145/seer/issues/23) A restated place on a changed step can shift another step | seer | - |
 | P3 | bug | [dispatch#28](https://github.com/areed145/dispatch/issues/28) Two Dispatch processes on one Postgres can both complete, release or hand off the same step | dispatch | - |
@@ -87,7 +86,6 @@ Open bugs and everything at priority P0 or P1, in all seven repos, highest first
 | P3 | bug | [sigint#159](https://github.com/areed145/sigint/issues/159) An alarm seen three ways can name itself as its cause | sigint | - |
 | P3 | bug | [sigint#164](https://github.com/areed145/sigint/issues/164) Around a thing: say when Lattice listed only 500 of what depends on it | sigint | - |
 | P3 | bug | [sigint#177](https://github.com/areed145/sigint/issues/177) test_a_claim_that_couldnt_be_released_is_taken_back[memory] fails now and then | sigint | - |
-| P3 | bug | [dispatch#177](https://github.com/areed145/dispatch/issues/177) The terminal console can fail when a fetch finishes without its panes there | dispatch | - |
 | P3 | bug | [#180](https://github.com/areed145/relay/issues/180) Removing every route and adding some back can page what an older Relay left behind | relay | Phase 1: Relay core |
 | P3 | bug | [sigint#180](https://github.com/areed145/sigint/issues/180) A fault labeled while it goes on is only left out up to that moment | sigint | - |
 | P3 | bug | [sigint#182](https://github.com/areed145/sigint/issues/182) Taking a label back doesn't reach the monitor | sigint | - |
@@ -120,8 +118,8 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | P1 | [#123](https://github.com/areed145/relay/issues/123) Epic: Approval authority | 1 of 3 | Drill fixes |
 | P1 | [#124](https://github.com/areed145/relay/issues/124) Epic: Site liveness | 3 of 5 | Drill fixes |
 | P1 | [#450](https://github.com/areed145/relay/issues/450) Epic: Several projects on one Ops OS, kept apart | 16 of 18 | Three projects, one Ops OS |
-| P2 | [#506](https://github.com/areed145/relay/issues/506) Epic: Ops OS replaces Fuzer | 0 of 34 | Phase 4: Ops OS replaces Fuzer |
-| P2 | [#720](https://github.com/areed145/relay/issues/720) Epic: Conn with a Grafana of its own, as one site | 1 of 6 | Phase 7: Conn |
+| P2 | [#506](https://github.com/areed145/relay/issues/506) Epic: Ops OS replaces Fuzer | 1 of 34 | Phase 4: Ops OS replaces Fuzer |
+| P2 | [#720](https://github.com/areed145/relay/issues/720) Epic: Conn with a Grafana of its own, as one site | 3 of 6 | Phase 7: Conn |
 
 ## Phases
 
@@ -133,11 +131,11 @@ One epic per fix pattern; the findings it fixes are its sub-issues, and it is do
 | [Phase 3: Dispatch](https://github.com/areed145/relay/milestone/3) | A Sigint alert opens a triage case at home, and the case closes when the alert clears | 17 of 29 |
 | [Phase 5: Helm](https://github.com/areed145/relay/milestone/5) | A light and a lock at the lake house change through Helm, the lock only after an approval | 10 of 18 |
 | [Phase 6: Seer](https://github.com/areed145/relay/milestone/6) | Seer works a `diagnose` step on a real alert case at home, citing lessons | 4 of 23 |
-| [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 11 of 22 |
-| [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 11 of 31 |
+| [Phase 7: Conn](https://github.com/areed145/relay/milestone/7) | The person on shift handles an alert, its case and a command from Conn at home | 13 of 22 |
+| [Home on Ops OS](https://github.com/areed145/relay/milestone/9) | A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case | 11 of 32 |
 | [Shared foundations](https://github.com/areed145/relay/milestone/8) | Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy | 29 of 68 |
-| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 40 of 65 |
-| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes at Ocant, its made-up offshore field, closes on Ops OS, every row of the Replacing Fuzer page but 3D and contracts is done or dropped by a decision, and Fuzer's repository is archived | 10 of 58 |
+| [Three projects, one Ops OS](https://github.com/areed145/relay/milestone/11) | A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed | 41 of 65 |
+| [Phase 4: Ops OS replaces Fuzer](https://github.com/areed145/relay/milestone/4) | Every kind of work Fuzer closes at Ocant, its made-up offshore field, closes on Ops OS, every row of the Replacing Fuzer page but 3D and contracts is done or dropped by a decision, and Fuzer's repository is archived | 14 of 62 |
 
 ## Issues by phase
 
@@ -158,6 +156,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
 | P2 | bug | [#322](https://github.com/areed145/relay/issues/322) A house doesn't catch up after a link drop on nats-server 2.15 | relay |
+| P2 | bug | [#775](https://github.com/areed145/relay/issues/775) test_a_key_is_made_kept_and_never_shown fails about one run in ten | - |
 | P2 | feature | [#8](https://github.com/areed145/relay/issues/8) Run Relay at both houses | relay |
 | P2 | feature | [#88](https://github.com/areed145/relay/issues/88) Relay as a mesh: no single hub | relay |
 | P2 | gap | [#233](https://github.com/areed145/relay/issues/233) A house going quiet is forgotten after 7 days, and its case is not | relay |
@@ -238,9 +237,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
 | P2 | pattern | [#720](https://github.com/areed145/relay/issues/720) Epic: Conn with a Grafana of its own, as one site | conn, sigint, stack |
-| P2 | feature | [#728](https://github.com/areed145/relay/issues/728) One header over Conn's pages and its Grafana's views | conn, stack |
 | P2 | feature | [#729](https://github.com/areed145/relay/issues/729) Conn starts a Grafana of its own | conn, stack |
-| P2 | feature | [#731](https://github.com/areed145/relay/issues/731) Conn's first page on the web: the map, laid out as Fuzer's Tower | conn, stack |
 | P2 | gap | [#746](https://github.com/areed145/relay/issues/746) A still from the nearest camera on a case | conn, lattice, stack |
 | P3 | feature | [#32](https://github.com/areed145/relay/issues/32) Entities in Conn | conn |
 | P3 | feature | [#60](https://github.com/areed145/relay/issues/60) Screens for the abnormal (ISA-101) | conn |
@@ -264,6 +261,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | gap | [#666](https://github.com/areed145/relay/issues/666) Install notes, putting an alarm off and cases that wait at the lake | conn, dispatch, stack |
 | P2 | gap | [#701](https://github.com/areed145/relay/issues/701) Say that the page from the other house can't reach the phone before the lake is gone | relay |
 | P2 | gap | [#721](https://github.com/areed145/relay/issues/721) Grafana's alert rules watch the homes beside Sigint, and open no case | sigint, stack |
+| P2 | gap | [#788](https://github.com/areed145/relay/issues/788) Hewie's NATS is a version that gets no more fixes | relay |
 | P3 | bug | [#270](https://github.com/areed145/relay/issues/270) The home compose file's ha-registry service can't be built | stack |
 | P3 | gap | [#218](https://github.com/areed145/relay/issues/218) Add the lake house's front door lock to Home Assistant | stack |
 | P3 | feature | [#264](https://github.com/areed145/relay/issues/264) The other consoles from anywhere, one at a time behind Cloudflare Access | dispatch, lattice, relay, sigint, stack |
@@ -336,7 +334,6 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | feature | [#632](https://github.com/areed145/relay/issues/632) A synthetic offshore field: Ocant | relay, stack |
 | P2 | feature | [#695](https://github.com/areed145/relay/issues/695) Run the offshore field beside the homes | relay, stack |
 | P2 | feature | [#696](https://github.com/areed145/relay/issues/696) The offshore field's drawing, procedures and lists for Dossier | relay, stack |
-| P2 | feature | [#743](https://github.com/areed145/relay/issues/743) Ocant, Fuzer's made-up offshore field, as a site of Ops OS | relay, stack |
 | P2 | gap | [#745](https://github.com/areed145/relay/issues/745) Practice an upset: start it from Conn, see how you did, do it again | conn, relay |
 | P3 | bug | [#568](https://github.com/areed145/relay/issues/568) Consoles: a tap on the project picker's key does nothing, only one on the name | conn, dispatch, helm, relay, seer, sigint |
 | P3 | bug | [#706](https://github.com/areed145/relay/issues/706) The simulator stops when the historian takes longer than a second | relay |
@@ -352,7 +349,6 @@ Open issues in Relay's repo, each phase highest priority first.
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
-| P1 | gap | [#507](https://github.com/areed145/relay/issues/507) Decide the homes for planning, engineering and skills | dispatch, relay, sigint |
 | P1 | feature | [#508](https://github.com/areed145/relay/issues/508) Load records from other systems on a schedule, and hold a bad load | stack |
 | P1 | feature | [#514](https://github.com/areed145/relay/issues/514) A register of calculations, each with its standard and its limits | seer |
 | P1 | feature | [#589](https://github.com/areed145/relay/issues/589) Show what the documents say about a case's things | conn, seer, stack |
@@ -370,6 +366,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | feature | [#612](https://github.com/areed145/relay/issues/612) Dossier reads KML and GeoPackage | - |
 | P2 | feature | [#672](https://github.com/areed145/relay/issues/672) Leave an option out of the comparison when Helm would refuse its command | conn, helm, seer |
 | P2 | gap | [#674](https://github.com/areed145/relay/issues/674) A decline needs years of daily rates, and history ends at 31 days | sigint, stack |
+| P2 | feature | [#791](https://github.com/areed145/relay/issues/791) A daily round at the gas field and the airport | dispatch |
 | P3 | feature | [#18](https://github.com/areed145/relay/issues/18) Fuzer's processes as a Dispatch process pack | dispatch |
 | P3 | feature | [#509](https://github.com/areed145/relay/issues/509) Match records to things with a measured confidence | lattice |
 | P3 | feature | [#510](https://github.com/areed145/relay/issues/510) Problems with data arrive as cases | conn, dispatch, lattice |
@@ -405,20 +402,19 @@ Open issues in Relay's repo, each phase highest priority first.
 
 | Priority | Type | Issue | Lands in |
 |---|---|---|---|
-| P1 | bug | [#765](https://github.com/areed145/relay/issues/765) A site on a new machine: the hub skips its first messages, and nobody is told | relay |
-| P2 | bug | [#758](https://github.com/areed145/relay/issues/758) The site key test fails by chance, about one run in ten | relay |
 | P2 | bug | [#768](https://github.com/areed145/relay/issues/768) The pad drill once gave up waiting for Seer's brief | seer |
+| P2 | bug | [#778](https://github.com/areed145/relay/issues/778) A hub on a new machine: its sites skip its first messages | relay |
 | P2 | gap | [#716](https://github.com/areed145/relay/issues/716) Run a new image once against its mounted files before swapping it in | relay |
 | P2 | feature | [#733](https://github.com/areed145/relay/issues/733) Release all the pieces together: one list of versions that passed the drills | relay, stack |
-| P2 | feature | [#734](https://github.com/areed145/relay/issues/734) A wizard that installs a feeder site from the site bundle | relay, stack |
 | P2 | gap | [#761](https://github.com/areed145/relay/issues/761) The developer kit, the conventions checker and releases know Badge | - |
 | P2 | feature | [#762](https://github.com/areed145/relay/issues/762) Run Badge at the lake, and give it the oilfield's ten | - |
-| P2 | feature | [#767](https://github.com/areed145/relay/issues/767) deploy/sims: the keys and settings for Badge, and the oilfield's ten | - |
+| P2 | gap | [#783](https://github.com/areed145/relay/issues/783) Put Badge in the release, once its repository can be read | relay, stack |
+| P2 | feature | [#797](https://github.com/areed145/relay/issues/797) The wizard installs a site that works alone | relay |
 | P3 | bug | [#774](https://github.com/areed145/relay/issues/774) add-site: try an earlier change to the hub's Relay config before loading it | relay |
 | P3 | gap | [#719](https://github.com/areed145/relay/issues/719) A copied site key can stop the hub from copying that site, unseen | relay |
 | P3 | feature | [#735](https://github.com/areed145/relay/issues/735) The site bundle's other two sizes: a site that works alone, and a hub | relay, stack |
 | P3 | feature | [#736](https://github.com/areed145/relay/issues/736) Sites follow releases, and Conn shows which one each site runs | relay, stack |
-| P3 | gap | [#740](https://github.com/areed145/relay/issues/740) The /release skill says that a tag publishes an image | relay, stack |
+| P3 | ? | [#790](https://github.com/areed145/relay/issues/790) The console's live reader fails when the console closes under it | relay |
 
 ## Each piece's own backlog
 
@@ -441,19 +437,18 @@ Open issues without a type or a priority (or, in Relay's repo, a phase):
 - [#716](https://github.com/areed145/relay/issues/716) Run a new image once against its mounted files before swapping it in
 - [#719](https://github.com/areed145/relay/issues/719) A copied site key can stop the hub from copying that site, unseen
 - [#733](https://github.com/areed145/relay/issues/733) Release all the pieces together: one list of versions that passed the drills
-- [#734](https://github.com/areed145/relay/issues/734) A wizard that installs a feeder site from the site bundle
 - [#735](https://github.com/areed145/relay/issues/735) The site bundle's other two sizes: a site that works alone, and a hub
 - [#736](https://github.com/areed145/relay/issues/736) Sites follow releases, and Conn shows which one each site runs
-- [#740](https://github.com/areed145/relay/issues/740) The /release skill says that a tag publishes an image
-- [#758](https://github.com/areed145/relay/issues/758) The site key test fails by chance, about one run in ten
 - [#761](https://github.com/areed145/relay/issues/761) The developer kit, the conventions checker and releases know Badge
 - [#762](https://github.com/areed145/relay/issues/762) Run Badge at the lake, and give it the oilfield's ten
-- [#765](https://github.com/areed145/relay/issues/765) A site on a new machine: the hub skips its first messages, and nobody is told
-- [#767](https://github.com/areed145/relay/issues/767) deploy/sims: the keys and settings for Badge, and the oilfield's ten
 - [#768](https://github.com/areed145/relay/issues/768) The pad drill once gave up waiting for Seer's brief
 - [#774](https://github.com/areed145/relay/issues/774) add-site: try an earlier change to the hub's Relay config before loading it
+- [#778](https://github.com/areed145/relay/issues/778) A hub on a new machine: its sites skip its first messages
+- [#783](https://github.com/areed145/relay/issues/783) Put Badge in the release, once its repository can be read
+- [#790](https://github.com/areed145/relay/issues/790) The console's live reader fails when the console closes under it
+- [#797](https://github.com/areed145/relay/issues/797) The wizard installs a site that works alone
 - [conn#116](https://github.com/areed145/conn/issues/116) Conn's lake config leaves out Seer, and the lake's script patches it in by its text
-- [conn#299](https://github.com/areed145/conn/issues/299) The Readings view opens empty until somebody types in Thing
+- [conn#315](https://github.com/areed145/conn/issues/315) Charts of what a case or a thing is about, on its page
 
 <!-- backlog:end -->
 
