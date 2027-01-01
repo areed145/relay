@@ -27,12 +27,12 @@ gh workflow run release.yml --repo areed145/relay -f publish=true
 ```
 
 After the same steps it pushes the images to `ghcr.io/areed145/ops-os-<piece>:<release>`, and makes a GitHub release `ops-os-<release>` in Relay's repo. Nothing
-is pushed before all eight are built and tried. If a push fails halfway, no release is made, and the images that went up are in none.
+is pushed before all eight are built and tried. If a push fails halfway, no release is made, and the images that went up are in none, though anyone may already be able to fetch them.
 
 !!! warning "Publishing makes the images public"
 
     GitHub gives an image that a workflow makes [the visibility of the workflow's repo](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions).
-    Relay's is public, so anyone can download them, and a site needs no sign-in.
+    Relay's is public, so expect that anyone can download them. The run warns about each image that a site has to sign in to fetch.
     [A public image can't be made private again](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
 
 ## What is in it

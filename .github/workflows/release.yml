@@ -121,6 +121,9 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           python3 relay/tools/release.py publish
           docker logout ghcr.io
+          for image in $(jq -r '.pieces[].image' release.json); do  # GitHub's docs don't agree on who may fetch a new one
+            docker manifest inspect "$image" > /dev/null || echo "::warning::A site has to sign in to fetch $image"
+          done
       - name: Publish the release
         if: inputs.publish
         env:
