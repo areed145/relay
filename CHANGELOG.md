@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *Widget* in the glossary (#757): a page of another service that Conn shows in a frame, apart from a panel, which asks a piece of Ops OS.
 - What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted. The gateway, a standard proxy
   with a name for each piece, is planned (#737).
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
