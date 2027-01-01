@@ -9,6 +9,7 @@ leaves that piece alone::
 
     site: hewie
     lattice: {namespace: house, ontology: lattice/house.yaml, register: register}   # loader: my_register.py
+    badge: setup/badge.yaml              # an exercise's made-up people, agents and services
     dispatch: setup/dispatch.yaml        # processes, triggers, roles, rotas, escalation and page rules
     helm: setup/helm.yaml                # policies, routes and roles
     sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml}   # historian: the name of its own, in Sigint's file
@@ -17,11 +18,12 @@ leaves that piece alone::
     taking_part: [ana]                   # who hears its pages as they would real ones; nobody else's phone makes a sound
 
 Where the pieces are comes from the environment, so no address or secret is in the folder: ``RELAY_URL`` (several, with
-commas between, when the site is a leaf with its own Relay), ``LATTICE_URL``, ``DISPATCH_URL``, ``HELM_URL``,
-``SIGINT_URL`` and ``SEER_URL``, each with its ``ONBOARD_<PIECE>_TOKEN`` when it asks for one.
+commas between, when the site is a leaf with its own Relay), ``LATTICE_URL``, ``BADGE_URL``,
+``DISPATCH_URL``, ``HELM_URL``, ``SIGINT_URL`` and ``SEER_URL``, each with its ``ONBOARD_<PIECE>_TOKEN`` when it asks for one.
 
 The order is the one in which each piece needs the last: Relay the kinds every piece publishes, Lattice the site's
-things, Dispatch who does what, Helm what may be done, then Sigint, whose first alarm can then open a case, and Seer.
+things, Badge who acts there, Dispatch who does what, Helm what may be done, then Sigint, whose first alarm can then
+open a case, and Seer.
 It needs only ``relay-bus``. See https://areed145.github.io/relay/how-to/onboard-a-site/.
 """
 
@@ -46,11 +48,12 @@ from relay.registry import push_kinds
 
 TOOLS = Path(__file__).resolve().parent
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
-PIECES = ("relay", "lattice", "dispatch", "helm", "sigint", "seer", "dossier")
-OPTIONAL = ("dossier",)  # a site may have a part for it where it doesn't run yet
+PIECES = ("relay", "lattice", "badge", "dispatch", "helm", "sigint", "seer", "dossier")
+OPTIONAL = ("badge", "dossier")  # a site may have a part for it where it doesn't run yet
 HEALTH = {"sigint": "/health"}  # else /healthz
 PARTS = {  # what site.yaml may hold: a file, or the keys of a mapping, the first ones needed
     "lattice": (("namespace",), ("ontology", "register", "loader")),
+    "badge": None,
     "dispatch": None,
     "helm": None,
     "sigint": (("assets",), ("alarms", "historian")),  # historian is a name, not a file
@@ -176,7 +179,7 @@ class Site:
         return onto, source
 
     def setup(self, piece: str) -> dict[str, Any]:
-        """What Dispatch, Helm, Sigint or Dossier is sent."""
+        """What Badge, Dispatch, Helm, Sigint or Dossier is sent."""
         part = self.spec[piece]
         if piece != "sigint":  # which project the site is part of: its rules are for things of that one
             said: dict[str, Any] = {"namespace": self.ns} if self.ns else {}
@@ -274,8 +277,8 @@ class Onboarding:
     def check(self) -> list[str]:
         """Find what would stop it before any piece is sent its part. Returns what they warn of.
 
-        Dispatch, Helm, Sigint and Dossier check their part themselves. Relay, Lattice and Seer have no such check, so this reads
-        from each with its token, and looks for what is known to be refused."""
+        Badge, Dispatch, Helm, Sigint and Dossier check their part themselves. Relay, Lattice and Seer have no such check,
+        so this reads from each with its token, and looks for what is known to be refused."""
         site, warned = self.site, []
         reg = site.register() if site.has("lattice") else None
         lessons = site.lessons() if site.has("seer") else []
@@ -288,7 +291,7 @@ class Onboarding:
             self._check_lattice(reg, lessons)
         if site.has("seer"):
             self._lessons()
-        for piece in ("dispatch", "helm", "sigint", "dossier"):
+        for piece in ("badge", "dispatch", "helm", "sigint", "dossier"):
             if piece in self.pieces:
                 warned += [f"{piece.title()}: {w}" for w in self._setup(piece, dry_run=True).get("warnings") or []]
         return warned
@@ -299,7 +302,7 @@ class Onboarding:
         self._relay()
         if self.site.has("lattice"):
             self._lattice()
-        for piece in ("dispatch", "helm"):
+        for piece in ("badge", "dispatch", "helm"):
             self._holds(piece)
         if self.site.has("sigint"):
             self._sigint()

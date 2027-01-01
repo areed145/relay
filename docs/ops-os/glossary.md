@@ -30,6 +30,7 @@ kinds:
 | Helm | `control` | `control.lake.command.approved` |
 | Seer | `agents` | `agents.lake.answer.given` |
 | Dossier | `records` | `records.northfield.document.read` |
+| Badge | `identity` | `identity.harbor.actor.switched_off` |
 | Conn | none: Conn publishes nothing | |
 | Bridges | the source system's, such as `ha` or `z2m` | `ha.lake.state.changed` |
 
@@ -48,7 +49,7 @@ The fourth is a past-tense verb: `opened`, `closed`, `requested`, `approved`, `g
 | person | A human who works in Ops OS, by their sign-in id. | Sign-in | | | user, operator (as a role name), human |
 | qualification | Planned: something a person is allowed to do because they were trained or certified for it, until a date. | Badge | | | skill (that is Seer's), certificate, role |
 | agent | Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's `agent:`. Agents may request but never approve. | Sign-in | | | **bot**, AI, assistant |
-| actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | All | `ActorKind` | | user, principal (in payloads) |
+| actor | Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: `by`, `requested_by`, `asked_by`, `assignee`. An agent is named `agent:<name>` and a service `service:<name>`; any other name is a person's. | Badge | `Actor`, `ActorKind` | | user, principal (in payloads) |
 | correlation | The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's `correlation`, or the cause's `id` if it had none. | Relay | `Envelope.correlation` | every envelope | causation id, trace id, chain id; correlation (for a statistical correlation, say *co-movement* or name the statistic) |
 | cause | The message that caused another. Its `id` starts the correlation when it had none; `Envelope.reply()` follows the rule. | Relay | `Envelope.reply()` | | parent, trigger (for a message) |
 | outbox | The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay. | All | `Outbox` | | event queue, publish queue |
@@ -323,6 +324,14 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | document limit | A value that a document says a reading should stay above or below, such as a trip setting on a drawing. Sigint shows it beside its own limit, and a person takes it or turns it down. | Dossier (what is said), Sigint (the answer) | `LimitRule`, `Limit`; `Answer` in Sigint | | setpoint (that is what a control loop aims for), alarm |
 | connection | Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there. | Dossier | `Connection` | `records.<site>.connection.*` | edge, link, relation (that is Lattice's) |
 
+## Badge: who is acting
+
+| Term | Meaning | Owner | Class or schema | Subjects | Don't say |
+|---|---|---|---|---|---|
+| made up | Said of a person, an agent or a service that exists only in an exercise. They can act only at its site, and nobody real has their name. | Badge | `Actor.made_up` | `data.made_up` | fake, dummy, test user |
+| switched off | Said of somebody who gets no new work and no pages until a person switches them on again. Their open steps go back to a queue. | Badge | `Actor.off_at` | `identity.<site>.actor.switched_off` | disabled, suspended, deleted |
+| answers for | Which person an agent or a service belongs to. Switched off with them. | Badge | `Helper.answered_by` | `data.answered_by` | owner (that is of an alarm), manager |
+
 ## Conn: one screen
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
@@ -465,6 +474,13 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `records.connection.waiting` | Dossier | A drawing joins two things, and Lattice has nothing between them | Built |
 | `records.connection.accepted` | Dossier | A person said that a connection is so, and Lattice has it now | Built |
 | `records.connection.refused` | Dossier | A person left a connection out | Built |
+| `identity.actor.added` | Badge | Somebody acts at a site who didn't before | Built |
+| `identity.actor.changed` | Badge | What a site says of somebody changed | Built |
+| `identity.actor.left` | Badge | A site's setup no longer has somebody | Built |
+| `identity.actor.switched_off` | Badge | A person switched somebody off, so they get no new work | Built |
+| `identity.actor.switched_on` | Badge | A person switched somebody on again | Built |
+| `identity.site.set_up` | Badge | Who acts at a site was set or changed | Built |
+| `identity.site.taken_down` | Badge | Nobody acts at a site any more | Built |
 | `ha.state.changed` | Relay | A Home Assistant entity's state changed (bridge) | Built |
 | `ha.event.fired` | Relay | A Home Assistant event fired (bridge) | Built |
 | `scada.tag.changed` | Relay | A tag of a control system has another value or quality, or is said again (bridge) | Built |
