@@ -1,4 +1,4 @@
-# 32. Badge, a piece for who people are
+# 32. Badge, a piece for who is acting
 
 Proposed January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). Nothing here is built. Builds on
 [decision 6](0006-who-is-asking.md).
@@ -24,7 +24,14 @@ A new person is added twice. Someone removed from Pocket ID is still paged. With
 
 ## Decision
 
-**Badge is the ninth piece. It owns who someone is and which groups they are in. It owns nothing about what a group may do, or who gets which work.**
+Badge is the ninth piece, and this is its guiding principle:
+
+!!! abstract "The guiding principle"
+    **Badge owns who is acting: every person, agent and service, and how each proves it.** **It owns nothing about what they may do, or what
+    work they are given.**
+
+If a change helps answer "who is this, is it really them, and who answers for them?", it belongs in Badge. If it decides what somebody may do or what they
+should do next, it belongs to the piece that they do it in.
 
 | Badge owns | Stays where it is |
 |---|---|
@@ -32,7 +39,7 @@ A new person is added twice. Someone removed from Pocket ID is still paged. With
 | Accounts, passkeys and invitations, through Pocket ID | **Helm**: which roles may approve, and every approval |
 | Groups, and which projects someone belongs to | **Relay**: how each person is reached, and the keys that link sites |
 | Qualifications, each with an end date | **Every piece**: what each role may do there |
-| Later: the identities of agents and services | **Conn**: the screens, Badge's People page among them |
+| Agents and services: what each is for, the person who answers for it, and its key | **Conn**: the screens, with one page for people and agents |
 
 - **Pocket ID is a part inside Badge, unchanged,** as NATS is in Relay. People still sign in to Pocket ID itself, and Badge never sees a passkey.
 - **Work can use Microsoft Entra in place of Pocket ID.** Accounts are then made there, and Badge only reads them. Both send people and groups over SCIM, the
@@ -42,11 +49,36 @@ A new person is added twice. Someone removed from Pocket ID is still paged. With
 - **A person is known by their sign-in id**, so a changed name is still the same person.
 - **Someone switched off gets no new work or pages.** Dispatch puts their open steps back in the queue and tells whoever is on call.
 - **A list that would leave nobody to page isn't taken.** Dispatch keeps the last good one and says so.
-- **Only a person changes people.** An agent can't, whatever its token.
+- **Only a person changes who is in Badge.** An agent can't add, change or switch on anyone, itself included.
 - **Made-up people are in Badge too,** marked as such: see [below](#made-up-people).
 - **Badge is optional.** Without it, `roles` in each file still works.
 
-Changes go out on Relay as `identity.<site>.person.*`, and pieces read the whole list over HTTP.
+Changes go out on Relay as `identity.<site>.actor.*`, by the glossary's word for a person, an agent or a service, and pieces read the whole list over HTTP.
+
+### Deciding where something goes
+
+Ask these in order. The first "yes" decides.
+
+1. **Is it about a thing, and not about somebody who acts?** Lattice. It says what exists; Badge says who is acting.
+2. **Is it what a role may do in a piece, or a yes to a command?** That piece, and Helm for anything that changes equipment.
+3. **Is it who gets work, who is on call, or by when?** Dispatch.
+4. **Is it how somebody is reached, or whether a message arrived?** Relay.
+5. **Is it what an agent thought, answered or learned?** Seer.
+6. **Is it who somebody is, how they prove it, who answers for them, which groups and projects they are in, or what they are qualified for?** **It belongs in Badge.**
+
+A shorter test: *if it stays true of them whatever work they are given, it's Badge's.*
+
+### Agents
+
+People and agents are in one list, and always told apart.
+
+- **An agent has a person who answers for it.** Its entry says what it is for, who that is, which projects it is for, and whether it is switched on. Seer is the first.
+- **An agent reaches no further than the person who answers for it.** Badge records the projects, and each piece holds the agent to them. It never approves a command,
+  whatever its groups ([decision 6](0006-who-is-asking.md)).
+- **When that person is switched off, the agent waits** until somebody else answers for it.
+- **Switching an agent off** stops it getting new work at once, and its key once each piece has the change.
+- **What it is doing now isn't Badge's.** The page in Conn shows its open steps from Dispatch, its requests from Helm and its answers from Seer beside its entry.
+
 
 ### Made-up people
 
@@ -80,10 +112,11 @@ Both are proposals too.
    person, sign-in or Pocket ID is touched. The oilfield's ten follow.
 2. **Real people.** Badge takes people and groups from Pocket ID. A wrong name is refused, and someone removed is no longer paged. Sign-in doesn't change, and Pocket ID
    stays where it runs.
-3. **A People page in Conn:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches them. New
-   installs get Pocket ID with Badge.
+3. **One page in Conn for people and agents:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches
+   them. Agents are on it from the start, with who answers for each and what it is doing. New installs get Pocket ID with Badge.
 4. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
-5. **Agents, services and made-up people,** each with one key in place of a token in every settings file.
+5. **One key each for agents, services and made-up people,** in place of a token in every settings file. Until then, switching an agent off in Badge stops its new work and
+   not its tokens.
 
 ## What it costs
 
