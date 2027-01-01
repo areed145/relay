@@ -333,6 +333,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `GET /api/state` at a busy hub takes a fifth of the time (#782): Relay asks NATS for 64 values together, and with `project=` only for those at that
+  project's sites.
 - A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with
   the dead letters. It was only logged before. An answer to a request goes only to an inbox.
   The hub copies each site on subjects of its own, `$JS.S.<site>`. Nothing is copied again. A hub updates Relay before it runs `deploy/sims/add.py` again, since the simulators' link
