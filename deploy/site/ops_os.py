@@ -748,8 +748,8 @@ def tried(base: list[str], conf: str) -> None:
 
 
 def loaded(base: list[str], service: str, file: Path) -> bool:
-    """Whether the service runs on this file, and has started since it last changed. ``git pull`` and editors put a new file in the
-    old one's place, and an env file can name another one: a running container sees neither."""
+    """Whether the service runs on this file, and has started since it last changed. ``git pull`` and editors put a new file in
+    the old one's place, and an env file can name another one: a running container sees neither."""
     which = docker(*base, "ps", "-q", service).stdout.split()
     if not which:
         return False
@@ -760,8 +760,8 @@ def loaded(base: list[str], service: str, file: Path) -> bool:
 
 
 def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
-    """Has NATS, and then Relay, start on the files as they are, in new containers. NATS could read its file again as it runs, but it
-    says nothing when it refuses, and it keeps a link that is up when its key is replaced. ``begun`` gets each that was stopped."""
+    """Has NATS, and then Relay, start on the files as they are, in new containers. NATS could read its file again as it runs, but
+    it says nothing when it refuses, and it keeps a link that is up when its key is replaced. ``begun`` gets each one stopped."""
     for file, service in runs.items():
         if loaded(base, service, file):
             continue
