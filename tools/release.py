@@ -119,7 +119,7 @@ def at(piece: str, commit: str, folder: Path) -> None:
 
 
 def image(piece: str, release: Release) -> str:
-    """The release's own name for a piece's image, since a package with just the piece's name may belong to something else."""
+    """The release's own name for a piece's image: ``ghcr.io/areed145/lattice`` could be anything."""
     return f"ghcr.io/{OWNER}/ops-os-{piece}:{release['release']}"
 
 
@@ -220,7 +220,7 @@ def publish(release: Release) -> None:
     """Every image is built and tried before the first is pushed, and nothing names them until release.json does."""
     for piece, one in release["pieces"].items():
         name = image(piece, release)
-        run("docker", "push", "-q", name)
+        push(name)
         one["image"] = digest(name)
         print(f"pushed {one['image']}", flush=True)
     nats = f"nats:{release['nats']['version']}-alpine"
@@ -228,6 +228,18 @@ def publish(release: Release) -> None:
     influxdb = f"influxdb:{release['influxdb']['version']}"
     run("docker", "pull", "-q", influxdb)
     release["influxdb"]["image"] = digest(influxdb)
+
+
+def push(name: str, wait: float = 15) -> None:
+    """GitHub makes the package on the first push of a new name, and refuses that push. The next one works."""
+    try:
+        run("docker", "push", "-q", name)
+    except Failed as e:
+        if "denied" not in str(e):
+            raise
+        print(f"{name} was refused, as the first push of a new image is. Once more in {wait:.0f} s.", flush=True)
+        time.sleep(wait)
+        run("docker", "push", "-q", name)
 
 
 def digest(name: str) -> str:
