@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted. The gateway, a standard proxy
+  with a name for each piece, is planned (#737).
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.
@@ -47,8 +49,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The synthetic oilfield and airport keep who is out at a place (#577). Somebody is in the building when the gas comes, or on the ramp in the storm, and the case has to
   name them, which the score checks. In a new upset, `goes-quiet`, something happens to whoever is out, and the check-in they miss has to page somebody else.
   A site gives it with `out` in `upsets.yaml`, and `clear` and `heard` in `crew.yaml`. The hub's Relay needs `links.visit`, so that a reminder opens Conn's page.
-- A proposed decision, not built (#677): Relay is how the pieces connect, with events on NATS and requests over HTTP, and a site may have a gateway, so that
-  calls between machines need one address.
 - The words visit and check in, and the kinds `work.visit.started`, `.checked_in`, `.missed` and `.ended` (#577).
 - The synthetic airport has a Seer with the airport pack (#638), and two more readings: how many flights an hour the open runways take (`FEED.rate`), and
   when the truck with deicing fluid comes (`DEICE.truck`). Send its register again with `tools/onboard.py`.

@@ -1,12 +1,12 @@
 # 27. Relay is how the pieces connect: events on NATS, requests over HTTP
 
-Proposed December 2026. Issue: [#677](https://github.com/areed145/relay/issues/677). Nothing here is built.
+Accepted January 2027. Issue: [#677](https://github.com/areed145/relay/issues/677). The gateway and MCP through it aren't built.
 
 ## Context
 
 The docs say that the pieces talk "over HTTP, MCP and Relay". That sets Relay beside HTTP, as if it were another name for NATS, and nothing says which to use
 when. Adam asked whether it could all go through Relay, and whether Relay could keep the connections from sprawling. He would rather have events on NATS and requests on
-HTTP, with all of it under Relay.
+HTTP, with all of it under Relay. On January 1, 2027 they described Relay as a bundle of all the network infrastructure that the pieces need, and agreed to this.
 
 Each caller has the address and the token of every piece it asks. Seer can have six, Conn seven, and an agent has one MCP server to add for each piece. How bad
 that is depends on where they run:
@@ -28,7 +28,7 @@ about it.**
 |---|---|---|
 | For | What happened, for whoever cares | A question, or something asked of one piece |
 | Carried by | NATS | HTTP, or MCP over HTTP for an agent |
-| Relay owns | The envelope, subjects, kinds, streams between sites, bridges, dead letters | The rules every call follows (how a caller shows who it is, errors, trying again), and the site's address if it has a gateway |
+| Relay owns | The envelope, subjects, kinds, streams between sites, bridges, dead letters | The rules every call follows (how a caller shows who it is, errors, trying again), and the pieces' names if a site has a gateway |
 | The piece owns | What its events say | Its routes, its answers, and who may ask |
 
 - **Under Relay doesn't mean through Relay's service.** Conn asks Dispatch directly, or through the gateway, and still can while Relay's service is down.
@@ -47,38 +47,56 @@ about it.**
 - **The one exception is between sites joined only by the NATS link.** There a request may go as `rpc.*`, which is never stored. A hub's Dispatch already asks a site's
   that way ([decision 17](0017-a-site-owns-its-cases.md)).
 
-### One address for each site
+### A name for each piece
 
 - **A site may run a gateway: a standard reverse proxy, set up in Relay's `deploy/`.** It is to requests what NATS is to events: a program Relay sets up and
   doesn't write. It is Caddy with a config file, and passes [Relay's scope test](../scope.md): where a call goes is the same whatever the call says.
-- **The path names the piece.** `/lattice/api/...` goes to Lattice as `/api/...`, and `/dispatch/mcp` to Dispatch's MCP server. A caller's `url` becomes
-  `https://<gateway>/lattice`, so there is no directory to build or keep: one address and the piece's name are enough.
+- **Each piece has a name under the site's address.** `https://dispatch.<site>/api/...` goes to Dispatch, and `https://dispatch.<site>/mcp` to its MCP server. The
+  site's address and the piece's name are enough, so there is no directory to build or keep. Consoles work too, which they don't under a path.
 - **Between machines, calls go through the gateway. On one machine, pieces call each other directly.** A hop there adds something that can fail and saves nothing.
-- **The gateway decides nothing about who is asking.** It passes the caller's own token on and holds none. Each owner checks it, as in
+- **The gateway decides nothing about who is asking.** It passes the caller's own token on and holds none of the pieces'. Each owner checks it, as in
   [decision 6](0006-who-is-asking.md), so Helm's approvals rest on Helm alone.
-- **A piece without a check of its own isn't put behind it.** Relay's, Seer's, Dossier's and Conn's MCP servers let anyone in over HTTP today, and Relay's can publish.
-  They wait for [#35](https://github.com/areed145/relay/issues/35).
+- **An MCP server without a check of its own isn't put behind it.** Relay's, Seer's, Dossier's and Conn's let anyone in over HTTP today, and Relay's can publish.
+  They wait for [#35](https://github.com/areed145/relay/issues/35). Lattice has none yet ([#26](https://github.com/areed145/relay/issues/26)).
 - **It never sends a request twice.** Whether to try again is the caller's to decide, since only the caller knows whether a second try is safe.
 - **Relay watches the gateway like a piece, and goes on watching the pieces directly.** Otherwise a gateway that stops would look like every piece stopping.
-- **Each piece's MCP server stays its own.** They share the gateway's address, and an agent still adds one for each piece it uses.
+- **Each piece's MCP server stays its own.** An agent still adds one for each piece it uses.
 
 ```mermaid
 flowchart LR
   A[Agent on a laptop] -- requests --> G
   F[A piece on another machine] -- requests --> G
   subgraph RELAY[Relay: how the pieces connect]
-    G[Gateway, if a site has one<br/>one address, by path]
+    G[Gateway, if a site has one<br/>a name for each piece]
     R{{NATS<br/>envelope, subjects, kinds}}
   end
   G --> LAT[Lattice] & DIS[Dispatch] & HELM[Helm]
   LAT & DIS & HELM <-- events --> R
 ```
 
+### What is in the bundle
+
+| In Relay | Stays out | Whose it is |
+|---|---|---|
+| NATS, MQTT for devices, the links between sites and their keys | What a message means | Whoever says it |
+| Bridges to other systems, and delivery of pages | Who is paged | Dispatch |
+| The rules for requests, and the gateway | Who may do what | Each piece |
+| How agents reach each MCP server | The tools, and accounts and sign-in | Each piece, and the sign-in provider |
+| | Tailscale, Cloudflare, DNS and the house network | The site |
+| | Screens | Conn |
+
+### At the two houses
+
+Each house has had a Caddy of its own since December 30, 2026, in the homelab repo, with names such as `dispatch.lake.kk6gpv.net` that open at home and on Tailscale. It
+also serves pages that have nothing to do with Ops OS. So the bundle's file has to be one that an existing Caddy can import, and the houses change nothing until it has
+been tried elsewhere. Their names were tried with consoles in a browser, not with one piece calling another.
+
 ## In steps
 
-1. **The words and the rule,** on the pages below, when this is accepted. Seer is the first piece to follow the rule.
-2. **The gateway for HTTP,** when a second machine runs pieces or an agent off the machine needs them. At the two houses it would replace one port today, so it can wait.
-3. **MCP through it,** one piece at a time, as each checks who is asking.
+1. **The words and the rule.** Relay's own pages have them. The section that is the same in every repo is [#739](https://github.com/areed145/relay/issues/739), and Seer is the first piece to follow the
+   rule ([seer#94](https://github.com/areed145/seer/issues/94)).
+2. **The gateway for HTTP** ([#737](https://github.com/areed145/relay/issues/737)).
+3. **MCP through it** ([#738](https://github.com/areed145/relay/issues/738)), one piece at a time, as each checks who is asking.
 
 **Where a piece asks on a timer today:** Seer asks Dispatch every 15 seconds, and listens to no events. All four questions have one that could wake it:
 
@@ -91,20 +109,6 @@ flowchart LR
 
 It would still ask Dispatch for the case itself, and its timer could go from seconds to minutes.
 
-## Pages that would change
-
-None has changed yet.
-
-| Page | Change |
-|---|---|
-| [Principle and scope](../scope.md) | The guiding sentence above. The fifth question adds requests between pieces, and *Inside Relay* adds the calling rules and the gateway |
-| [Architecture](../../ops-os.md) | Relay's row, "Services publish and subscribe through Relay and call each other's HTTP and MCP APIs", and rule 1 |
-| [Conventions](../../conventions.md) | Which way to talk, beside the HTTP and message rules that are there |
-| [Glossary](../../ops-os/glossary.md) | Relay, Relay's service and request, as words |
-| [Plan](../../project/plan.md) and [Ops OS plan](../../ops-os/plan.md) | The guiding sentence, and "Pieces talk over HTTP, MCP and Relay" |
-| Relay's README, home page, `CLAUDE.md` and command help | The guiding sentence |
-| All eight repos' README, home page and `CLAUDE.md` | "The pieces talk over HTTP, MCP and Relay" becomes "The pieces connect through Relay: events on NATS, requests over HTTP". One pull request in each repo |
-
 ## What it costs
 
 - **Relay's sentence gets wider, and its name means two things:** the whole, and the program. The pages have to say which.
@@ -114,13 +118,15 @@ None has changed yet.
 - **It saves addresses and ports, not tokens or dependence.** Every caller still has a token for each piece it asks, and still needs that piece to be up.
 - **It is one more thing to run, and a way in.** It stays on the house network and Tailscale. Consoles from outside are
   [#264](https://github.com/areed145/relay/issues/264).
-- **The consoles don't work under a path.** Their pages ask for `/static`, `/api` and `/terminal` from the top of the address. They keep their own addresses
-  ([decision 9](0009-one-key-to-another-piece.md)), or would need a host name each.
+- **Names need DNS and a certificate.** A site with neither needs its own certificate on each device that calls. A path under one address would need one name, but the
+  consoles ask for `/static`, `/api` and `/terminal` from the top of the address and wouldn't work.
 - **Its defaults don't fit.** Caddy keeps an idle connection to a piece for 2 minutes and uvicorn closes it after 5 seconds, which can lose a request. It has to be
   2 seconds, as [every caller's is](../../conventions.md#operations).
 
 ## Alternatives
 
+- **Every call through Relay's service.** One program would see every call. When it stopped, Conn couldn't reach Dispatch or Helm, and it would hold or pass on everyone's
+  tokens.
 - **Requests on NATS too.** It can carry questions and answers. Then nothing could be looked up while NATS is down, every piece would need a second way in
   beside its HTTP API, and browsers and `curl` would still need the first.
 - **Relay for events only,** with HTTP between the pieces as nobody's. That is how the docs read now, and why nothing says which to use, or where a gateway belongs.
@@ -132,4 +138,4 @@ None has changed yet.
     - Its code would be ours to keep, where the proxy needs only a config.
 - **A directory in Relay of where each piece is.** It would be a third list, beside `OPS_OS_LINKS` and Relay's watches, and every piece would need Relay's service up to find the others.
 - **A service mesh.** It gives each piece a proxy of its own, with encryption and rules between them. That is a lot to run for eight services.
-- **Leave it.** This is right for the two houses today. It stops being right when pieces run on several machines.
+- **Leave it.** It works on one machine. Each site with more would work out its own way in, as the houses did.
