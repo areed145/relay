@@ -196,7 +196,8 @@ def main() -> int:
         def check() -> Any:
             return run(*tool, "check", str(site), env=env)
 
-        until("check finds nothing wrong", lambda: (c := check()).returncode == 0 and "linked to lake" in c.stdout, 150)
+        got = check()
+        must(got.returncode == 0 and "linked to lake" in got.stdout, "check finds nothing wrong", got.stdout + got.stderr)
         (site / "bundle.yaml").rename(site / "kept.yaml")
         (site / "bundle.yaml").write_text(yaml.safe_dump(bundle))
         got = run(*tool, "up", str(site), env=env)
@@ -222,6 +223,18 @@ def main() -> int:
         must(got.returncode and "sigint isn't running" in got.stdout, "check says when a piece has stopped", got.stdout)
         got = run(*tool, "up", str(site), env=env)
         must(got.returncode == 0 and "1 unchanged" in got.stdout, "up starts it, and that is all", got.stdout + got.stderr)
+        theirs = {"url": f"http://{gateway}:{phone.port}", "org": "site", "bucket": "readings"}
+        own = {k: v for k, v in images.items() if k != "influxdb"}
+        kept = (site / "bundle.yaml").read_text()
+        (site / "bundle.yaml").write_text(yaml.safe_dump(yaml.safe_load(kept) | {"historian": theirs, "images": own}))
+        got = run(*tool, "up", str(site), env=env)
+        must("HISTORIAN_TOKEN" in got.stderr, "another InfluxDB needs a token of its own", got.stdout + got.stderr)
+        (site / "bundle.yaml").write_text(kept)
+        sealed = home / "shed/secrets.env"
+        sealed.write_text(sealed.read_text().replace(secret("INFLUX_TOKEN"), "not-the-token"))
+        run(*tool, "up", str(site), env=env)
+        got = check()
+        must("can't read the site's readings: 401" in got.stdout, "check finds a token that InfluxDB doesn't know", got.stdout)
         print("everything passed")
     except (SystemExit, AssertionError):
         for at in (at_site, at_hub):

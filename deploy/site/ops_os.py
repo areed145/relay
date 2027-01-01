@@ -903,9 +903,27 @@ def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
         print("Until then its messages are kept here.")
 
 
-def reads_back(site: str) -> bool:
-    ask = "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=20)"
-    return docker(*of_site(site), "exec", "-T", "sigint", "python", "-c", ask, check=False).returncode == 0
+READS_BACK = """
+import json, os, sys, urllib.error, urllib.parse as q, urllib.request as u
+url, org, bucket = sys.argv[1:]
+ask = {"query": "from(bucket: %s) |> range(start: -5m) |> limit(n: 1)" % json.dumps(bucket), "type": "flux"}
+head = {"Authorization": "Token " + os.environ["SIGINT_INFLUX_TOKEN"], "Content-Type": "application/json"}
+try:
+    u.urlopen(u.Request(url.rstrip("/") + "/api/v2/query?" + q.urlencode({"org": org}), json.dumps(ask).encode(), head), timeout=20).read()
+    u.urlopen("http://127.0.0.1:8000/readyz", timeout=20)
+except urllib.error.HTTPError as e:
+    sys.exit("%s %s" % (e.code, e.read().decode(errors="replace")[:300]))
+except OSError as e:
+    sys.exit(str(e))
+"""
+
+
+def reads_back(bundle: Bundle) -> str:
+    """Why Sigint can't read the site's readings, asked from where it runs and with its token, or nothing."""
+    at = historian(bundle)
+    args = ("exec", "-T", "sigint", "python", "-c", READS_BACK, at["url"], at["org"], at["bucket"])
+    got = docker(*of_site(bundle["site"]), *args, check=False)
+    return got.stderr.strip() or "it gave no reason" if got.returncode else ""
 
 
 def check(folder: Path) -> None:
@@ -928,8 +946,8 @@ def check(folder: Path) -> None:
         )
         up_now = docker(*of_site(site), "ps", "--services", "--status", "running").stdout.split()
         down = [x for x in runs(bundle) if x not in up_now]
-        if alone(bundle) and "sigint" in up_now and not reads_back(site):
-            stops.append("Sigint can't read the historian, or hasn't done its first round yet, which takes a minute")
+        if alone(bundle) and "sigint" in up_now and (why := reads_back(bundle)):
+            stops.append(f"Sigint can't read the site's readings: {why}")
         notes.append(f"The line that {bundle['hub']['site']} has to have run is in {place(site) / 'at-the-hub'}")
         if down:
             stops.append(f"{', '.join(down)} isn't running here. Start it with: {me()} up {folder}")
