@@ -420,7 +420,8 @@ async def test_what_another_site_says_in_a_houses_name_is_set_aside(nats_server:
 
 
 async def _all(relay: Relay, stream: str) -> AsyncIterator[Any]:
-    for n in range(1, (await relay.js.stream_info(stream)).state.last_seq + 1):
+    state = (await relay.js.stream_info(stream)).state
+    for n in range(state.first_seq, state.last_seq + 1):
         yield await relay.js.get_msg(stream, seq=n)
 
 
