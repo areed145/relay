@@ -221,5 +221,5 @@ def test_going_back_says_which_file_is_not_back(tmp_path: Path, monkeypatch: pyt
         file.write_text(text)
 
     monkeypatch.setattr(ops_os, "put", put)
-    said = ops_os.go_back([], files, {})
+    said = ops_os.go_back([], files, {}, [])
     assert "nats.conf could NOT be put back (no space left)" in said and (tmp_path / "relay.yaml").read_text() == "relay"

@@ -665,7 +665,7 @@ def add_site(a: argparse.Namespace) -> None:
         mounted(config, "nats", conf),
         mounted(config, "relay", config["services"]["relay"]["environment"]["RELAY_CONFIG"]),
     )
-    version = re.search(r"v(\d+)\.(\d+)\.(\d+)", docker(*base, "exec", "-T", "nats", "nats-server", "--version").stdout)
+    version = re.search(r"v(\d+)\.(\d+)\.(\d+)", docker(*base, "run", "--rm", "--no-deps", "-T", "nats", "--version").stdout)
     if not version or not holds(tuple(int(x) for x in version.groups())):
         raise Failed(
             "The hub needs NATS 2.14.10 or later (2.15.3 of the 2.15 ones): "
@@ -692,6 +692,13 @@ def add_site(a: argparse.Namespace) -> None:
     if new == was and not late:
         print(f"The hub has {a.site} already. Nothing was changed.")
         return
+    if nats in late:  # what the hub runs on is well, and this may not be
+        try:
+            tried(base, conf)
+        except Failed as e:
+            raise Failed(
+                f"{nats} was changed before, and the hub hasn't loaded that. NATS doesn't take it. Nothing was changed.\n{e}"
+            ) from None
     print(f"Lets {a.site} link in to this hub, and speak for itself only. NATS and Relay here start again, for some seconds.")
     print("".join(f"  Changes {f}\n" for f in new if new[f] != was[f]), end="")
     print("".join(f"  Also loads what was changed before in {f}\n" for f in late), end="")
@@ -703,16 +710,17 @@ def add_site(a: argparse.Namespace) -> None:
 
     for sig in (signal.SIGHUP, signal.SIGTERM):  # a connection that drops must not leave it half done
         signal.signal(sig, stop)
+    begun: list[str] = []
     try:
         for f in new:
             if new[f] != was[f]:
                 put(f, new[f])
-        docker(
-            *base, "run", "--rm", "--no-deps", "-T", "nats", "-c", conf, "-t"
-        )  # a container of its own, which gets the new file
-        take(base, runs)
+        tried(base, conf)
+        take(base, runs, begun)
     except (Failed, OSError, KeyboardInterrupt) as e:
-        raise Failed(f"The hub didn't take it: {e or 'stopped'}\n{go_back(base, was, runs)}") from None
+        for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):  # going back is not cut short
+            signal.signal(sig, signal.SIG_IGN)
+        raise Failed(f"The hub didn't take it: {e or 'stopped'}\n{go_back(base, was, runs, begun)}") from None
     print(f"{a.site} can link in now.")
     for f in new:
         if (
@@ -734,34 +742,40 @@ def put(file: Path, text: str) -> None:
         os.chown(file, had.st_uid, had.st_gid)
 
 
+def tried(base: list[str], conf: str) -> None:
+    """Has NATS read its file in a container of its own, which gets the file as it is now."""
+    docker(*base, "run", "--rm", "--no-deps", "-T", "nats", "-c", conf, "-t")
+
+
 def loaded(base: list[str], service: str, file: Path) -> bool:
-    """Whether the service runs, and has started since its file last changed. ``git pull`` and editors put a new file in the old
-    one's place, which a running container doesn't see."""
+    """Whether the service runs on this file, and has started since it last changed. ``git pull`` and editors put a new file in the
+    old one's place, and an env file can name another one: a running container sees neither."""
     which = docker(*base, "ps", "-q", service).stdout.split()
     if not which:
         return False
-    state = json.loads(docker("inspect", "-f", "{{json .State}}", which[0]).stdout)
-    started = dt.datetime.fromisoformat(re.sub(r"\.\d+", "", state["StartedAt"]).replace("Z", "+00:00"))  # whole seconds
-    return bool(state["Running"]) and started.timestamp() > file.stat().st_ctime
+    has = json.loads(docker("inspect", which[0]).stdout)[0]
+    started = dt.datetime.fromisoformat(re.sub(r"\.\d+", "", has["State"]["StartedAt"]).replace("Z", "+00:00"))  # whole seconds
+    mounts = any(Path(m["Source"]).resolve() == file for m in has["Mounts"])
+    return mounts and bool(has["State"]["Running"]) and started.timestamp() > file.stat().st_ctime
 
 
-def take(base: list[str], runs: dict[Path, str]) -> None:
-    """Has NATS, and then Relay, start on the files as they are. NATS could read its file again without a restart, but it says
-    nothing when it refuses, and it keeps a link that is up when its key is replaced."""
+def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
+    """Has NATS, and then Relay, start on the files as they are, in new containers. NATS could read its file again as it runs, but it
+    says nothing when it refuses, and it keeps a link that is up when its key is replaced. ``begun`` gets each that was stopped."""
     for file, service in runs.items():
         if loaded(base, service, file):
             continue
         time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that whole seconds can tell
-        docker(*base, "restart", service)
-        docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate", "--no-deps", service)
+        begun.append(service)
+        docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--force-recreate", "--no-deps", "--no-build", service)
         time.sleep(2)  # NATS has no health check of its own, and one that stops does it at once
         if not loaded(base, service, file):
             logs = docker(*base, "logs", "--no-log-prefix", "--tail", "8", service, check=False).stdout
             raise Failed(f"{service} didn't start on {file}:\n{logs}")
 
 
-def go_back(base: list[str], was: dict[Path, str], runs: dict[Path, str]) -> str:
-    """Puts each file back by itself, and says how that went."""
+def go_back(base: list[str], was: dict[Path, str], runs: dict[Path, str], begun: list[str]) -> str:
+    """Puts each file back by itself, starts again only what was stopped for this, and says how that went."""
     wrong = []
     for file, text in was.items():
         try:
@@ -771,10 +785,10 @@ def go_back(base: list[str], was: dict[Path, str], runs: dict[Path, str]) -> str
             wrong.append(f"{file} could NOT be put back ({e}): take the lines about the site out by hand")
     if not wrong:
         try:
-            take(base, runs)
-        except (Failed, OSError, KeyboardInterrupt) as e:
-            wrong.append(f"Both files are as they were, but the hub DOESN'T RUN on them: {e or 'stopped'}")
-    return "\n".join(wrong) or "Both files are as they were, and the hub runs on them."
+            take(base, {f: s for f, s in runs.items() if s in begun}, [])
+        except (Failed, OSError) as e:
+            wrong.append(f"Both files are as they were, but the hub DOESN'T RUN on them: {e}")
+    return "\n".join(wrong) or "Both files are as they were, and the hub runs."
 
 
 def main() -> int:

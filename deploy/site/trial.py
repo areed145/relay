@@ -237,11 +237,40 @@ def main() -> int:
             got.stdout + got.stderr,
         )
 
+        def nats_is() -> str:
+            return run(*at_hub, "ps", "-q", "nats").stdout.strip()
+
+        good = conf.read_text()
+        was = nats_is()
+        conf.write_text(good.replace("listen: 0.0.0.0:7422", "listen: $NOT_SET"))  # as a pull that needs a new line in hub.env
+        got = run(*add)
+        must(
+            got.returncode and "hasn't loaded that" in got.stderr,
+            "an earlier change that NATS refuses is said",
+            got.stdout + got.stderr,
+        )
+        must(
+            nats_is() == was and run(*at_hub, "exec", "-T", "nats", "true").returncode == 0,
+            "and the hub goes on with what it had",
+        )
+        conf.write_text(good)
+        moved = hub / "moved.conf"  # the hub is told to run on another file, and nobody has started it on that yet
+        moved.write_text(good)
+        made = hub / "compose.yaml"
+        made.write_text(made.read_text().replace("./hub.twolinks.conf", "./moved.conf"))
+        got = run(*add)
+        source = run("docker", "inspect", "-f", "{{json .Mounts}}", nats_is()).stdout
+        must(
+            got.returncode == 0 and "moved.conf" in source,
+            "a hub that was given another file runs on that one",
+            got.stdout + got.stderr,
+        )
+        conf = moved
         kept = {f: f.read_text() for f in hub.iterdir()}
         barn = [*tool, "add-site", "barn", *add[add.index("shed") + 1 :]]  # with shed's keys, which only NATS finds
         got = run(*barn)
         must(
-            "Duplicate nkey" in got.stderr and "the hub runs on them" in got.stderr,
+            "Duplicate nkey" in got.stderr and "as they were" in got.stderr,
             "what the hub's NATS refuses is undone",
             got.stderr,
         )
