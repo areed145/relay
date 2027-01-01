@@ -89,11 +89,12 @@ Do it while neither has an open case, since their hub's pieces start again.
 1. **Room.** The simulators' machine needs about 400 MB of memory more, and its firewall has to let the hub's machine in on 9130 too.
 2. **Pull this repository** on both machines. At the hub, run `python3 deploy/sims/keys.py --more`. It adds the new crew's eight keys, changes none and shows none.
    Add what is in `deploy/sims/sims.more.env` to `sims.env` on the simulators' machine, then remove that file.
-3. **Badge** has to take the new site from its two callers: its own settings name the sites of each.
+3. **Badge** has to take the new site from its two callers: its own settings name the sites of each. Start it with them, and send it the new crew (step 5) before you go on:
+   a Dispatch that asks Badge for a site it has no list of isn't healthy, and takes no setup of that site.
 4. **Run `add.py` again** as in step 5 above, and see that each new file differs from the last only by what has `ocant`, `offshore` or the crew's names in it. Keep the last ones.
    Start NATS, Relay, Helm, Dispatch, Conn and Sigint with them, as in step 6. Check that the houses and the other two sites are online. Where
    [Lattice asks who reads](#have-lattice-ask-who-reads), it needs its new file too, and the hub's own pieces have to be let into `offshore`.
-5. **Send the folder,** before its simulator starts, so that nobody takes the site for a home:
+5. **Send the folder,** before its simulator starts, so that nobody takes the site for a home. For step 3, only Badge's part, with `PUT /api/setups/ocant`:
 
     ```bash
     python sim/kit/lean.py sim/ocant --to /srv/ocant
