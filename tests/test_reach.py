@@ -110,7 +110,9 @@ class Stuck:
 def later(r: Reach, person: str) -> None:
     """Long enough after the person's last test page for another."""
     for t in r.store.tries(person):
-        r.store.note_try(person, t.channel, t.address, tested=(datetime.now(UTC) - timedelta(minutes=1)).isoformat())
+        past = {k: (datetime.fromisoformat(v) - timedelta(minutes=1)).isoformat(timespec="milliseconds")
+                for k in ("tested", "confirmed", "failed", "sent") if (v := getattr(t, k))}  # fmt: skip
+        r.store.note_try(person, t.channel, t.address, **past)
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

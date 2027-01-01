@@ -35,7 +35,8 @@ WRITTEN = date(2025, 12, 31)  # the day that Fuzer's generator takes for today
 QUIET = datetime(2025, 9, 23), datetime(2025, 9, 30)  # a week in which nothing planted in its readings is going on
 ORIGIN = (4.94, 5.38)
 RELATIONS = (
-    "flows_to lift_gas_to compressed_by driven_by stopped_by cooled_by tripped_by lift_gas_from gas_from pumped_by kept_open_by"
+    "flows_to lift_gas_to compressed_by driven_by stopped_by cooled_by tripped_by lift_gas_from gas_from pumped_by kept_open_by "
+    "sees"
 ).split()
 KINDS = {"vessel": "separator", "gas_turbine": "turbine", "compressor": "compressor", "cooler": "cooler", "pump": "pump"}
 HEADERS = {"header:20": "LG-HDR-GGCP", "header:30": "LG-HDR-ST1", "header:40": "LG-HDR-ST2"}
@@ -178,6 +179,7 @@ class Ocant:
         self._platforms()
         self._trains()
         self._wells()
+        self._cameras()
         flocs = {
             self.thing(f): f
             for f in reversed(list(self.floc))
@@ -328,6 +330,18 @@ class Ocant:
                 elif hp := sap[n]["motor_rated_hp"]:
                     known = {"rated_power": (float(hp), "hp")}
                 self.add(n, KINDS[u["type"]], f"{self.says[n]}", known, parent=train)
+
+    def _cameras(self) -> None:
+        """Made up here, as Ocant has none: where a picture helps with what goes wrong."""
+        for name, on, sees, says in (
+            ("GGCP-CAM", "OK_GGCP", ["OK_GGCP", "25-FL-4010"], "Camera over the compression deck, with the flare boom"),
+            ("NWP-CAM", "OKA_NWP", ["OKA_NWP"], "Camera on the gas wells' lines"),
+            ("ST2-CAM", "OKA_ST2", ["OKA_ST2"], "Camera at the landing of Satellite 2"),
+            *((f"J{n}-CAM", f"OKJ-{n}", [f"OKJ-{n}"], f"Camera at the landing of Jacket {n}") for n in ("01", "05", "07", "18")),
+        ):
+            floc = next(f for f, p in self.place.items() if p["facility_id"] == on)
+            x, y = self.meters(self.at[floc])
+            self.plot.add(name, "camera", says, sees=";".join(sees), at=f"{x + 4} {y + 6}")
 
     def _wells(self) -> None:
         tests: dict[str, list[dict[str, str]]] = defaultdict(list)

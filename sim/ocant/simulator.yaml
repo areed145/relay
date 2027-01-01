@@ -22,3 +22,4 @@ people:   # what each of the crew comes to Conn with, since people sign in there
   hope: "${CREW_HOPE}"
   june: "${CREW_JUNE}"
   jack: "${CREW_JACK}"
+cameras: true   # seven, at this door: /cameras/GGCP-CAM/now.png, and /cameras/GGCP-CAM/<Unix seconds>.png for two days

@@ -304,5 +304,12 @@
 {"type": "Feature", "properties": {"element": "OK-NWP-08"}, "geometry": {"type": "Point", "coordinates": [4.997703, 5.429894]}},
 {"type": "Feature", "properties": {"element": "OK-NWP-G1"}, "geometry": {"type": "Point", "coordinates": [4.997594, 5.429993]}},
 {"type": "Feature", "properties": {"element": "OK-NWP-G2"}, "geometry": {"type": "Point", "coordinates": [4.997549, 5.429966]}},
-{"type": "Feature", "properties": {"element": "OK-NWP-G3"}, "geometry": {"type": "Point", "coordinates": [4.997603, 5.429939]}}
+{"type": "Feature", "properties": {"element": "OK-NWP-G3"}, "geometry": {"type": "Point", "coordinates": [4.997603, 5.429939]}},
+{"type": "Feature", "properties": {"element": "GGCP-CAM"}, "geometry": {"type": "Point", "coordinates": [4.985761, 5.420056]}},
+{"type": "Feature", "properties": {"element": "NWP-CAM"}, "geometry": {"type": "Point", "coordinates": [4.997667, 5.430002]}},
+{"type": "Feature", "properties": {"element": "ST2-CAM"}, "geometry": {"type": "Point", "coordinates": [4.993159, 5.380261]}},
+{"type": "Feature", "properties": {"element": "J01-CAM"}, "geometry": {"type": "Point", "coordinates": [4.974343, 5.414426]}},
+{"type": "Feature", "properties": {"element": "J05-CAM"}, "geometry": {"type": "Point", "coordinates": [4.951842, 5.438123]}},
+{"type": "Feature", "properties": {"element": "J07-CAM"}, "geometry": {"type": "Point", "coordinates": [4.945989, 5.412331]}},
+{"type": "Feature", "properties": {"element": "J18-CAM"}, "geometry": {"type": "Point", "coordinates": [4.976819, 5.357931]}}
 ]}

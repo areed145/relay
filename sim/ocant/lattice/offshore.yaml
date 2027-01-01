@@ -24,9 +24,10 @@ kinds:
   flare:      {label: Flare, color: "#e0c05b"}
   weather:    {label: Weather station, color: "#9aa0a6"}
   production: {label: Production, description: "What the field makes, against its plan", color: "#b08bd0"}
+  camera:     {label: Camera, description: A case about what it sees can show a still from it}
   tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
 relations:
-  part_of:       {label: Part of, from: [tag, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production],
+  part_of:       {label: Part of, from: [tag, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production, camera],
                   to: [site, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production]}
   flows_to:      {label: Flows to, description: "Where its oil or gas goes next", from: [platform, satellite, jacket, line], to: [platform, satellite, jacket, terminal, line]}
   lift_gas_to:   {label: Lift gas to, description: The lines that its lift gas leaves by, from: [platform, satellite, line, header], to: [line, jacket, satellite, platform, header]}
@@ -39,6 +40,7 @@ relations:
   tripped_by:    {label: Tripped by, description: The separator whose high level stops this train, from: [train], to: [separator], impact: upstream}
   pumped_by:     {label: Pumped by, description: "Its export pumps, one of which stands by", from: [platform], to: [pump]}
   kept_open_by:  {label: Kept open by, description: The neighbor whose shutdown valve this jacket's wells shut in behind, from: [jacket], to: [jacket], impact: upstream}
+  sees:          {label: Sees, description: What is in a camera's picture, from: [camera], to: [platform, satellite, jacket, flare]}
 identifiers:
   element: {match: exact, unique: true}       # ocant/20-K-2200B
   site:    {match: exact, unique: true}       # ocant
@@ -70,3 +72,4 @@ hierarchies:
       flare:      {parents: [platform], required: true}
       weather:    {parents: [platform], required: true}
       production: {parents: [site], required: true}
+      camera:     {parents: [site], required: true}

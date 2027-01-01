@@ -15,7 +15,7 @@ import yaml  # noqa: E402
 from cameras import HIGH, KEEPS, TIMES, WIDE, Pass, Recorder, png, words  # noqa: E402
 from world import World, load  # noqa: E402
 
-AIRPORT, FIELD = ROOT / "sim" / "airport", ROOT / "sim" / "northfield"
+AIRPORT, FIELD, OCANT = (ROOT / "sim" / s for s in ("airport", "northfield", "ocant"))
 START = 1797753600.0
 
 
@@ -69,7 +69,7 @@ def test_what_stays_as_it_was_is_kept_once() -> None:
     assert all(first[c] is second[c] for c in first), "nine cameras for two days would be a hundred megabytes"
 
 
-@pytest.mark.parametrize("site", [AIRPORT, FIELD])
+@pytest.mark.parametrize("site", [AIRPORT, FIELD, OCANT])
 def test_every_camera_sees_something_in_the_register_and_conn_lists_it(site: Path) -> None:
     _, source = onboard.Site(site).register() or ({}, {})
     sees = {r["from"].rpartition("/")[2] for r in source["relations"] if r["type"] == "sees"}
@@ -82,8 +82,8 @@ def test_every_picture_says_that_it_is_made_up() -> None:
     assert words("MADE UP FOR AN EXERCISE 0123456789-:", 0, 0)
 
 
-def field() -> World:
-    w: World = load(FIELD)("s", START)
+def field(site: Path = FIELD) -> World:
+    w: World = load(site)("s", START)
     for _ in w.until(START + 300):
         pass
     return w
@@ -121,3 +121,25 @@ def test_a_gate_shows_who_came_and_left_and_a_place_who_is_still_there() -> None
     assert changed(field(), ((START - 60, "NORTH", True),)) == {"LG-N-CAM"}, "a round is no one place"
     assert changed(field(), ((START - 60, "SWD-P", True),)) == {"LG-S-CAM"}, "no camera is at the pump, and the gate says it"
     assert changed(field(), ((START + 60, "SCS", True),)) == set(), "not before they come"
+
+
+def test_the_deck_shows_which_trains_run_and_how_much_is_flared() -> None:
+    w = field(OCANT)
+    well = w.scenes(START)["GGCP-CAM"].boxes
+    assert changed(w, liquid_carries_over=("20-V-2001", {"per_minute": 20})) == {"GGCP-CAM"}
+    flared = w.scenes(START)["GGCP-CAM"].boxes
+    assert len(flared) == len(well) - 6, "none of the three smokes"
+    assert flared[-2].high > 3 * well[-2].high, "all of the gas is in the flare"
+    assert changed(field(OCANT), meter_drifts=("10-FT-3001", {"per_hour": 50})) == set(), "only an instrument says so"
+
+
+def test_a_line_whitens_as_it_freezes_and_a_shut_jacket_has_a_red_lamp() -> None:
+    assert changed(field(OCANT), hydrates_form=("OK-NWP-G2", {})) == {"NWP-CAM"}
+    assert changed(field(OCANT), valve_shuts=("OKJ-18", {})) == {"J18-CAM"}
+
+
+def test_a_landing_shows_the_boat_of_whoever_is_still_out_there() -> None:
+    came, left = (START - 60, "OKJ-05", True), (START - 30, "OKJ-05", False)
+    assert changed(field(OCANT), (came,)) == {"J05-CAM"}
+    assert changed(field(OCANT), (came, left)) == set()
+    assert changed(field(OCANT), ((START - 60, "20-K-2200B", True),)) == {"GGCP-CAM"}, "at a part of it is at it"
