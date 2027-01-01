@@ -48,10 +48,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [toy, airport, northfield, matagorda]
+        site: [toy, airport, northfield, ocant]
         include:
           - {site: northfield, weeks: 10}        # each of its ten upsets once
-          - {site: matagorda, weeks: 7}          # and of its seven
+          - {site: ocant, weeks: 7}              # and of its seven
     permissions:
       contents: read
     env:

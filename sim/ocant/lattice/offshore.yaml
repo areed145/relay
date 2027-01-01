@@ -1,0 +1,72 @@
+# Ocant's things. impact: upstream says that a failure of what the relation points at reaches the thing that points.
+# flows_to has none: what the way is shut for is said by kept_open_by, at the jackets whose wells it stops.
+label: Offshore field
+description: Oil and gas wells on jackets, the platforms their oil and gas go through, the lines between them, and the readings on each.
+strict: true
+kinds:
+  site:       {label: Field, color: "#8e7cc3"}
+  platform:   {label: Platform, description: "Where people work: production, compression, or the flare's own", color: "#e0a35b"}
+  satellite:  {label: Satellite, description: "A platform that gathers what several jackets make, or that has wells of its own", color: "#7cc35b"}
+  jacket:     {label: Jacket, description: A small platform with wells on it that nobody lives on, color: "#5bc3b0"}
+  terminal:   {label: Terminal, description: "Where a line from the field ends, onshore", color: "#a3a35b"}
+  well:       {label: Well, color: "#5b8fe0"}
+  train:      {label: Compressor train, description: A gas turbine and three compressors on one shaft, color: "#e07b5b"}
+  turbine:    {label: Gas turbine, color: "#d99a5b"}
+  compressor: {label: Compressor, description: One stage of a train, color: "#e8a08a"}
+  cooler:     {label: Cooler, color: "#7fb2d9"}
+  separator:  {label: Vessel, description: "A separator, a scrubber or a drum", color: "#6aa9c9"}
+  pump:       {label: Pump, color: "#3f8fb6"}
+  header:     {label: Lift gas header, description: The pipe that the lift gas is shared out from, color: "#5bb6c3"}
+  line:       {label: Pipeline, description: On the sea floor or over a bridge, color: "#c97b9b"}
+  meter:      {label: Meter, color: "#7c8bc3"}
+  valve:      {label: Valve, color: "#9b8f7c"}
+  loop:       {label: Control loop, description: "A controller, with its setpoint and its output", color: "#8f9bb3"}
+  flare:      {label: Flare, color: "#e0c05b"}
+  weather:    {label: Weather station, color: "#9aa0a6"}
+  production: {label: Production, description: "What the field makes, against its plan", color: "#b08bd0"}
+  tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
+relations:
+  part_of:       {label: Part of, from: [tag, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production],
+                  to: [site, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production]}
+  flows_to:      {label: Flows to, description: "Where its oil or gas goes next", from: [platform, satellite, jacket, line], to: [platform, satellite, jacket, terminal, line]}
+  lift_gas_to:   {label: Lift gas to, description: The lines that its lift gas leaves by, from: [platform, satellite, line, header], to: [line, jacket, satellite, platform, header]}
+  lift_gas_from: {label: Lift gas from, from: [well, header], to: [header], impact: upstream}
+  compressed_by: {label: Compressed by, from: [header], to: [train], impact: upstream}
+  gas_from:      {label: Gas from, description: The gas wells that feed it, from: [header], to: [well], impact: upstream}
+  driven_by:     {label: Driven by, from: [train], to: [turbine], impact: upstream}
+  stopped_by:    {label: Stopped by, description: "Its compressors, any of which trips the whole train", from: [train], to: [compressor], impact: upstream}
+  cooled_by:     {label: Cooled by, description: "Its coolers. A train goes on with a foul one, and takes less", from: [train], to: [cooler]}
+  tripped_by:    {label: Tripped by, description: The separator whose high level stops this train, from: [train], to: [separator], impact: upstream}
+  pumped_by:     {label: Pumped by, description: "Its export pumps, one of which stands by", from: [platform], to: [pump]}
+  kept_open_by:  {label: Kept open by, description: The neighbor whose shutdown valve this jacket's wells shut in behind, from: [jacket], to: [jacket], impact: upstream}
+identifiers:
+  element: {match: exact, unique: true}       # ocant/20-K-2200B
+  site:    {match: exact, unique: true}       # ocant
+  tag:     {match: exact, unique: true}       # 20-K-2200B.vibration
+  floc:    {match: exact}                     # OCANT-20-K2200B, as the maintenance system has it
+  point:   {match: exact}                     # 20VT2200B.PV, as the control system and the historian have it
+hierarchies:
+  equipment:
+    label: Equipment
+    relations: [part_of]
+    kinds:
+      tag:        {parents: [jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, meter, valve, loop, flare, weather, production], required: true}
+      platform:   {parents: [site], required: true}
+      satellite:  {parents: [site], required: true}
+      jacket:     {parents: [site], required: true}
+      terminal:   {parents: [site], required: true}
+      well:       {parents: [jacket, satellite], required: true}
+      train:      {parents: [platform], required: true}
+      turbine:    {parents: [train], required: true}
+      compressor: {parents: [train], required: true}
+      cooler:     {parents: [platform, train], required: true}
+      separator:  {parents: [platform, satellite, train], required: true}
+      pump:       {parents: [platform], required: true}
+      header:     {parents: [platform, satellite], required: true}
+      line:       {parents: [site], required: true}
+      meter:      {parents: [platform, satellite], required: true}
+      valve:      {parents: [platform, satellite], required: true}
+      loop:       {parents: [separator], required: true}
+      flare:      {parents: [platform], required: true}
+      weather:    {parents: [platform], required: true}
+      production: {parents: [site], required: true}

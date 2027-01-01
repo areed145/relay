@@ -1,0 +1,25 @@
+# The only way out of this Helm is the simulator's control system.
+site: ops
+service: helm
+store: "sqlite:///${STATE}/helm.db"
+nats: {servers: ["nats://127.0.0.1:4262"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http:
+  port: 9102
+  token: "${HELM_TOKEN}"
+  callers:
+    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup]}
+    - {name: "service:dispatch", token: "${DISPATCH_HELM_TOKEN}"}
+    - {name: tess, token: "${CREW_TESS}"}
+    - {name: theo, token: "${CREW_THEO}"}
+    - {name: wade, token: "${CREW_WADE}"}
+    - {name: vera, token: "${CREW_VERA}"}
+    - {name: hal, token: "${CREW_HAL}"}
+    - {name: hope, token: "${CREW_HOPE}"}
+    - {name: june, token: "${CREW_JUNE}"}
+    - {name: jack, token: "${CREW_JACK}"}
+sign_in: {issuer: "http://127.0.0.1:9", audience: [conn]}   # nobody here signs in; the shared token may only read
+adapters:
+  ocant: {type: sim_control, exercise: true, url: "http://127.0.0.1:9130", token: "${SIM_TOKEN}",
+               lattice: "http://127.0.0.1:9095", namespace: offshore, site: ocant}
+lattice: {url: "http://127.0.0.1:9095", namespace: ops, scheme: site}   # the node's own project, which an exercise can't share

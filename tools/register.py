@@ -14,6 +14,9 @@ The register is a folder of files:
   minute, such as a pipe's wall. The value is JSON, so a word is in quotes and a curve can be a list. In Lattice each is an
   attribute of the element's own name, with its ``value`` and ``unit``.
 
+- A column ``id:<scheme>`` in ``elements.csv`` or ``attributes.csv`` has what another system calls each thing or tag, such as
+  ``id:floc`` for the maintenance system's name of the place. It is one more identifier, by which Lattice matches the two.
+
 Identifiers: the site (``site=<site>``), each element qualified with the site (``element=<site>/<element>``), and
 each tag by the historian's own name (``tag=<tag>``). Elements without a parent are part of the site.
 """
@@ -25,6 +28,12 @@ import json
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+
+def other_ids(row: dict[str, str]) -> dict[str, str]:
+    """What other systems call a row's thing, by scheme: its ``id:`` columns."""
+    return {c.removeprefix("id:"): v for c, v in row.items() if c.startswith("id:") and v}
+
 
 FIXED = {"element", "kind", "parent", "description", "name"}
 
@@ -89,14 +98,14 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
                 "key": key,
                 "kind": e["kind"],
                 "name": f"{site}/{e.get('name') or e['element']}",
-                "identifiers": {"element": f"{site}/{e['element']}"},
+                "identifiers": {"element": f"{site}/{e['element']}"} | other_ids(e),
                 "attributes": attrs,
             }
         )
         parent = e.get("parent") or ""
         rel("part_of", key, f"element/{parent}" if parent in known else "site")
         for col, val in e.items():
-            if col in FIXED or not val:
+            if col in FIXED or col.startswith("id:") or not val:
                 continue
             for other in val.split(";"):
                 if other.strip() not in known:
@@ -111,7 +120,13 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
         key = f"tag/{a['tag']}"
         attrs = {k: a[k] for k in ("attribute", "unit") if a.get(k)}
         recs.append(
-            {"key": key, "kind": "tag", "name": f"{site}/{a['tag']}", "identifiers": {"tag": a["tag"]}, "attributes": attrs}
+            {
+                "key": key,
+                "kind": "tag",
+                "name": f"{site}/{a['tag']}",
+                "identifiers": {"tag": a["tag"]} | other_ids(a),
+                "attributes": attrs,
+            }
         )
         rel("part_of", key, f"element/{a['element']}")
     for r in recs:
