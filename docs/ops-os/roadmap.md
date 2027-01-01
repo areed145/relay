@@ -333,7 +333,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | gap | [#503](https://github.com/areed145/relay/issues/503) At the synthetic airport nobody can approve what the duty manager asks for | - |
 | P2 | gap | [#629](https://github.com/areed145/relay/issues/629) What a failure reaches depends on which valves and breakers are open | relay, stack |
 | P2 | gap | [#630](https://github.com/areed145/relay/issues/630) Start a whole facility again as one approved sequence | relay, stack |
-| P2 | feature | [#632](https://github.com/areed145/relay/issues/632) A synthetic offshore field in Matagorda Bay | relay, stack |
+| P2 | feature | [#632](https://github.com/areed145/relay/issues/632) A synthetic offshore field: Ocant | relay, stack |
 | P2 | feature | [#695](https://github.com/areed145/relay/issues/695) Run the offshore field beside the homes | relay, stack |
 | P2 | feature | [#696](https://github.com/areed145/relay/issues/696) The offshore field's drawing, procedures and lists for Dossier | relay, stack |
 | P2 | feature | [#743](https://github.com/areed145/relay/issues/743) Ocant, Fuzer's made-up offshore field, as a site of Ops OS | relay, stack |
