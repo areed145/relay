@@ -1,0 +1,218 @@
+# The kinds Badge publishes. Register them at the hub, and add `identity` to Relay's `topology.domains`.
+kinds:
+  - kind: identity.actor.added
+    description: Somebody acts at a site who didn't before
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - id
+          - name
+          - kind
+          - made_up
+          - answered_by
+          - active
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          kind:
+            enum:
+              - person
+              - agent
+              - service
+          made_up:
+            type: boolean
+          answered_by:
+            type:
+              - string
+              - 'null'
+          active:
+            type: boolean
+  - kind: identity.actor.changed
+    description: What a site says of somebody changed
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - id
+          - name
+          - kind
+          - made_up
+          - answered_by
+          - active
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          kind:
+            enum:
+              - person
+              - agent
+              - service
+          made_up:
+            type: boolean
+          answered_by:
+            type:
+              - string
+              - 'null'
+          active:
+            type: boolean
+  - kind: identity.actor.left
+    description: A site's setup no longer has somebody
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - id
+          - name
+          - kind
+          - made_up
+          - answered_by
+          - active
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          kind:
+            enum:
+              - person
+              - agent
+              - service
+          made_up:
+            type: boolean
+          answered_by:
+            type:
+              - string
+              - 'null'
+          active:
+            type: boolean
+  - kind: identity.actor.switched_off
+    description: A person switched somebody off, so they get no new work
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - id
+          - name
+          - kind
+          - made_up
+          - answered_by
+          - active
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          kind:
+            enum:
+              - person
+              - agent
+              - service
+          made_up:
+            type: boolean
+          answered_by:
+            type:
+              - string
+              - 'null'
+          active:
+            type: boolean
+  - kind: identity.actor.switched_on
+    description: A person switched somebody on again
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - id
+          - name
+          - kind
+          - made_up
+          - answered_by
+          - active
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          kind:
+            enum:
+              - person
+              - agent
+              - service
+          made_up:
+            type: boolean
+          answered_by:
+            type:
+              - string
+              - 'null'
+          active:
+            type: boolean
+  - kind: identity.site.set_up
+    description: Who acts at a site was set or changed
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+          - holds
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string
+          holds:
+            type: object
+  - kind: identity.site.taken_down
+    description: Nobody acts at a site any more
+    owner: badge
+    versions:
+      1:
+        type: object
+        required:
+          - site
+          - namespace
+        properties:
+          site:
+            type: string
+          namespace:
+            type: string

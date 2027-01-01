@@ -20,6 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Agents on other machines reach Dispatch's, Helm's and Sigint's MCP servers through the gateway (#738), at `https://dispatch.<address>/mcp`. Each is off until
   `gateway.env` names it.
 - Decision 32 (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. It starts with the airport's made-up crew.
+- `tools/onboard.py` sends a made-up site's people to Badge (#751), as `badge` in `site.yaml`, before Dispatch's part. The airport's crew of eight is the first. Relay has the
+  `identity` kinds; to take them, add `identity` to `topology.domains`. `sim/kit/stand.py` starts Badge where it is installed.
 - Releases of all eight pieces together (#733): the **Release** workflow and `tools/release.py` take each piece at one commit, with Relay's client at the release's own,
   run every drill on them, and build, try and publish an image of each. *Make a release* has the steps. The conventions no longer ask each repo for a `release.yml`.
 - A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28). The install and the wizard aren't built yet.

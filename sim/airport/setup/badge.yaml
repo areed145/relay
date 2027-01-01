@@ -1,0 +1,10 @@
+# Who acts at Harbor: its made-up crew (areed145/relay#751). Dispatch says what each of them does, and crew.yaml how they answer.
+people:
+  ivy: {full_name: Ivy}
+  joe: {full_name: Joe}
+  kai: {full_name: Kai}
+  lea: {full_name: Lea}
+  pat: {full_name: Pat}
+  ray: {full_name: Ray}
+  max: {full_name: Max}
+  mia: {full_name: Mia}
