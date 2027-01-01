@@ -1,6 +1,6 @@
-# What the hub's Relay gains for the two synthetic sites. The crews' phones are the simulators' own.
+# What the hub's Relay gains for the synthetic sites. The crews' phones are the simulators' own.
 topology:
-  sites: [northfield, harbor]
+  sites: [northfield, harbor, ocant]
   domains:
     # a site that floods it pushes out its own oldest readings and nobody else's
     scada: {max_age: 1d, max_bytes: 1GB, max_msgs_per_subject: 300000}
@@ -18,6 +18,7 @@ bridges:
     channels:
       field: {type: ntfy, url: "${SIMS_URL}:8830/phones"}
       air: {type: ntfy, url: "${SIMS_URL}:8930/phones"}
+      sea: {type: ntfy, url: "${SIMS_URL}:9130/phones"}
     people:
       nia: [{field: nias_phone}]
       ned: [{field: neds_phone}]
@@ -37,6 +38,14 @@ bridges:
       ray: [{air: rays_phone}]
       max: [{air: maxs_phone}]
       mia: [{air: mias_phone}]
+      tess: [{sea: tess_phone}]
+      theo: [{sea: theos_phone}]
+      wade: [{sea: wades_phone}]
+      vera: [{sea: veras_phone}]
+      hal: [{sea: hals_phone}]
+      hope: [{sea: hopes_phone}]
+      june: [{sea: junes_phone}]
+      jack: [{sea: jacks_phone}]
     links:   # what a manager is asked to approve, and what the next shift is handed
       command: "https://conn.kk6gpv.net/m/#/command/{command_id}"
       handover: "https://conn.kk6gpv.net/m/#/handover/{handover_id}"

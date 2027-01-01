@@ -6,6 +6,7 @@ import csv
 import json
 import re
 import sqlite3
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -302,3 +303,12 @@ def test_what_is_late_never_goes_to_the_only_role_that_approves() -> None:
     for policy in read("setup/helm.yaml")["policies"]:
         assert all(set(policy["approvers"]) - {role} for role in later), policy["name"]
     assert not {e["to"] for e in dispatch["paging"]["events"]} & later
+
+
+def test_a_copy_without_seer_waits_for_no_agent(tmp_path: Path) -> None:
+    subprocess.run([sys.executable, str(KIT / "lean.py"), str(OCANT), "--to", str(tmp_path / "lean")], check=True)
+    site = onboard.Site(tmp_path / "lean")
+    steps = yaml.safe_load((tmp_path / "lean" / "setup" / "dispatch.yaml").read_text())["processes"]
+    assert not site.has("seer") and site.has("badge")
+    assert [s["name"] for s in steps["offshore-alarm"]["steps"]] == ["triage", "look", "respond"]
+    assert not any("agent" in s for p in steps.values() for s in p["steps"])
