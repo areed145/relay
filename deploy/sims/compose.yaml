@@ -1,8 +1,8 @@
-# The synthetic oilfield and airport, on a machine of their own: for each, a control system, its simulator, a NATS and a Relay
-# that link in to a hub; and one historian for both. docs/how-to/run-the-simulators.md has the steps.
+# The synthetic oilfield, airport and offshore field, on a machine of their own: for each, a control system, its simulator, a NATS and a Relay
+# that link in to a hub; and one historian for all. docs/how-to/run-the-simulators.md has the steps.
 #   python3 deploy/sims/keys.py --hub 192.0.2.10 --sims 192.0.2.20     # once: writes sims.env here and lake/*.env for the hub
 #   docker compose -f deploy/sims/compose.yaml up -d
-# Everything uses this machine's own network. Only the historian (8086) and the simulators' doors (8830 and 8930) answer the
+# Everything uses this machine's own network. Only the historian (8086) and the simulators' doors (8830, 8930 and 9130) answer the
 # outside, each with a token, and a firewall in front should let only the hub's machine reach them.
 name: ops-os-sims
 
@@ -83,6 +83,23 @@ services:
     depends_on: [historian, harbor-relay]
     healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8930/healthz')"]}
 
+  ocant-nats:
+    <<: *nats
+    environment: {NATS_SITE: ocant, NATS_PORT: "4263"}
+    volumes: ["./nats-leaf.conf:/etc/nats/leaf.conf:ro", "ocant-nats:/data"]
+  ocant-relay:
+    <<: *ours
+    environment: {RELAY_CONFIG: /relay/sim/ocant/config/relay-leaf.yaml, STATE: /var/lib/relay, KINDS: /relay/examples/kinds}
+    volumes: ["../..:/relay:ro", "ocant-relay:/var/lib/relay"]
+    depends_on: [ocant-nats]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9097/healthz')"]}
+  ocant-sim:
+    <<: *ours
+    command: ["sh", "-c", "exec python /relay/sim/kit/simulate.py /relay/sim/ocant --state /var/lib/relay --seed \"$$SEED\""]
+    volumes: ["../..:/relay:ro", "ocant-sim:/var/lib/relay"]
+    depends_on: [historian, ocant-relay]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9130/healthz')"]}
+
 volumes:
   historian:
   northfield-nats:
@@ -91,3 +108,6 @@ volumes:
   harbor-nats:
   harbor-relay:
   harbor-sim:
+  ocant-nats:
+  ocant-relay:
+  ocant-sim:

@@ -15,7 +15,8 @@ are new since, and writes the pieces' files.
     python deploy/sims/keys.py --more
 
 is for a hub that has those files already, when a newer version of this repository asks for a key they don't have. It adds what is
-missing and changes no key. ``badge.env`` is what Badge's own ``deploy/lake.env`` holds.
+missing and changes no key. A new crew's keys are for the simulators' machine too: those go in ``deploy/sims/sims.more.env``, to
+add to its ``sims.env``. ``badge.env`` is what Badge's own ``deploy/lake.env`` holds.
 """
 
 from __future__ import annotations
@@ -107,8 +108,14 @@ def more() -> int:
         print(f"{lake} doesn't have the pieces' files yet: run this with --hub and --sims, or --split.", file=sys.stderr)
         return 1
     there = {k: v for d in have.values() for k, v in d.items()}
-    made = {k: new() for k in (*ONBOARD, *HUB) if k not in there}
+    crews = re.findall(r"\$\{(CREW_\w+)\}", (lake / "conn.yaml").read_text())
+    made = {k: new() for k in (*ONBOARD, *HUB, *crews) if k not in there}
     wrote = False
+    if crew := {k: v for k, v in made.items() if k in crews}:
+        theirs = HERE / "sims.more.env"
+        if done := write({theirs: crew}):  # from an earlier run: it has keys that the pieces' files don't
+            return done
+        print(f"Add what is in {theirs} to sims.env on the simulators' machine, and then remove it here.")
     for piece, wanted in apart(there | made).items():
         file = lake / f"{piece}.env"
         if missing := {k: v for k, v in wanted.items() if k not in have.get(piece, {})}:

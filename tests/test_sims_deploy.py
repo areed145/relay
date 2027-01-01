@@ -26,7 +26,7 @@ sys.path.insert(0, str(SIMS))
 import add  # noqa: E402
 import keys  # noqa: E402
 
-SITES = {"northfield": "northfield", "harbor": "airport"}  # each site's folder under sim/
+SITES = {"northfield": "northfield", "harbor": "airport", "ocant": "ocant"}  # each site's folder under sim/
 
 
 def read(path: Path) -> Any:
@@ -38,7 +38,7 @@ def test_the_hub_only_gains_and_a_second_time_nothing() -> None:
     have = read(ROOT / "deploy" / "relay.hub.yaml")
     more = read(SIMS / "lake" / "relay.yaml")
     new = add.added(have, more)
-    assert new["topology"]["sites"] == ["lake", "hewie", "northfield", "harbor"]
+    assert new["topology"]["sites"] == ["lake", "hewie", "northfield", "harbor", "ocant"]
     pager = next(b for b in new["bridges"] if b["name"] == "pager")
     assert {"adam", "nia", "mia"} <= set(pager["people"]) and {"homeassistant", "field", "air"} <= set(pager["channels"])
     assert add.added(new, more) == new
@@ -100,7 +100,7 @@ def test_every_one_of_the_crews_can_come_in_and_be_reached() -> None:
     crews = {who: site for site, folder in SITES.items() for who in read(ROOT / "sim" / folder / "crew.yaml")["people"]}
     phones = {w: p["phone"] for f in SITES.values() for w, p in read(ROOT / "sim" / f / "crew.yaml")["people"].items()}
     [pager] = read(SIMS / "lake" / "relay.yaml")["bridges"]
-    way = {"northfield": "field", "harbor": "air"}
+    way = {"northfield": "field", "harbor": "air", "ocant": "sea"}
     assert pager["people"] == {w: [{way[site]: phones[w]}] for w, site in crews.items()}
     token = {who: f"${{CREW_{who.upper()}}}" for who in crews}
     for piece in ("conn", "helm", "dispatch"):  # each of the three asks who it is, and keeps them to their own site
@@ -128,7 +128,7 @@ def test_every_key_a_file_asks_for_is_made_and_the_simulators_get_none_that_chan
     assert not {lake[n] for n in (*keys.ONBOARD, *keys.HUB)} & set(sims.values())
     clients = read(SIMS / "lake" / "lattice.yaml")["auth"]["clients"]
     assert clients["simulators"]["access"] == "read" and sims["LATTICE_TOKEN"] == lake["SIMS_LATTICE_TOKEN"]
-    assert {ns for c in clients.values() for ns in c["namespaces"]} == {"field", "airfield"}
+    assert {ns for c in clients.values() for ns in c["namespaces"]} == {"field", "airfield", "offshore"}
     theirs = {"auth": {"protect_reads": False, "clients": {"other": {"token_env": "OTHER", "namespaces": ["home"]}}}}
     new = add.added(theirs, read(SIMS / "lake" / "lattice.yaml"))["auth"]
     assert new["protect_reads"] is False and set(new["clients"]) == {"other", *clients}  # who reads stays the hub's to say
@@ -225,6 +225,28 @@ def test_a_hub_with_the_others_gains_badges_keys_and_loses_none(
     assert keys.main() == 0 and {f.stem: keys.read(f) for f in lake.glob("*.env")} == got
 
 
+def test_a_new_crews_keys_are_for_both_machines(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lake = tmp_path / "lake"
+    lake.mkdir()
+    for f in (SIMS / "lake").glob("*.yaml"):
+        (lake / f.name).write_text(f.read_text())
+    monkeypatch.setattr(keys, "HERE", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["keys.py", "--more"])
+    _, had = keys.files("192.0.2.10", "192.0.2.20", "lake", "home", 200, "1")
+    new = {f"CREW_{who.upper()}" for who in read(ROOT / "sim" / "ocant" / "crew.yaml")["people"]}
+    for piece, values in keys.apart(had).items():
+        (lake / f"{piece}.env").write_text("".join(f"{k}={v}\n" for k, v in values.items() if k not in new))
+    assert keys.main() == 0
+    out, theirs = capsys.readouterr().out, keys.read(tmp_path / "sims.more.env")
+    assert set(theirs) == new and "sims.more.env" in out and not [v for v in theirs.values() if v in out], "a key was shown"
+    for piece in ("conn", "helm", "dispatch"):
+        got = keys.read(lake / f"{piece}.env")
+        assert theirs.items() <= got.items() and all(got[k] == had[k] for k in got.keys() - new)
+    assert (tmp_path / "sims.more.env").stat().st_mode & 0o77 == 0
+
+
 def test_dispatch_goes_by_badge_for_the_made_up_sites_and_no_home() -> None:
     link = read(SIMS / "lake" / "dispatch.yaml")["badge"]
     assert set(link["sites"]) == set(SITES)
@@ -306,7 +328,7 @@ def hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Serve
 
 
 def node(site: str, role: str, server: Server, **more: Any) -> RelayService:
-    sites = ["lake", "hewie", "northfield", "harbor"]
+    sites = ["lake", "hewie", "northfield", "harbor", "ocant"]
     return RelayService(
         Config.model_validate(
             {

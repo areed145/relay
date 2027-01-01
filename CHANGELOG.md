@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`
+  also makes a new crew's keys, and `sim/kit/lean.py` copies any site's folder without Seer's part.
 - Ocant, the offshore field that Fuzer was tried on, is the synthetic offshore site, `sim/ocant` (#743): 177 wells, 1,145 readings, its own drawings, procedures, work orders and
   logs, and a world that answers, with a crew of eight and seven upsets. It takes the place of the field in Matagorda Bay, which was never released.
 - `sim/kit/records.py` makes the database of a synthetic site's records, with every date moved to the day the exercise begins (#743).

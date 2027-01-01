@@ -1,7 +1,7 @@
 # Run the simulators beside the homes
 
-The synthetic oilfield and airport, for good, on the Ops OS that the homes use. [Three projects, one Ops OS](../ops-os/projects.md) says why, and
-[the simulation kit](https://github.com/areed145/relay/tree/main/sim/kit) what each one is. The simulators, their two small Relays and their historian run on a
+The synthetic oilfield, airport and offshore field, for good, on the Ops OS that the homes use. [Three projects, one Ops OS](../ops-os/projects.md) says why, and
+[the simulation kit](https://github.com/areed145/relay/tree/main/sim/kit) what each one is. The simulators, their small Relays and their historian run on a
 machine of their own, from `deploy/sims`. At the hub, `deploy/sims/lake` is what each piece gains.
 
 The hub's pieces have to have the project picker ([#550](https://github.com/areed145/relay/issues/550)), Sigint above all: an older one refuses a folder that
@@ -12,7 +12,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
 ## Set it up
 
 1. **The machine.** 2 cores, 4 GB of memory and 64 GB of disk, with Docker and this repo. Its firewall lets it out only to the hub's machine, on 7422
-   (NATS), 8095 (Lattice), 8100 (Dispatch), 8102 (Helm) and 8110 (Conn), and lets only the hub's machine in, on 8086 (their historian), 8830 and 8930 (their
+   (NATS), 8095 (Lattice), 8100 (Dispatch), 8102 (Helm) and 8110 (Conn), and lets only the hub's machine in, on 8086 (their historian), 8830, 8930 and 9130 (their
    equipment and phones). It needs the internet only to build. Without it,
    build the images on another machine and copy them over with `docker save` and `docker load`.
 2. **The keys.** On the hub's machine, in this repo. It shows none of them:
@@ -24,11 +24,11 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
     Move `deploy/sims/sims.env` to the same place on the new machine. The files in `deploy/sims/lake` stay: one for each piece, with the keys that its
     own settings name, and `onboard.env` for step 7. None goes in Git.
 
-3. **Badge,** which has the list of who acts at the two sites. It is a container of its own at the hub, and Dispatch goes by its list for these sites only. Give Badge
+3. **Badge,** which has the list of who acts at the made-up sites. It is a container of its own at the hub, and Dispatch goes by its list for these sites only. Give Badge
    `deploy/sims/lake/badge.env` as its `deploy/lake.env`, and start it as its own *Run it beside the other pieces* says. Without Badge, take `badge` out of
    `deploy/sims/lake/dispatch.yaml` before step 5: with it there, Dispatch takes neither site's setup.
 4. **Build it,** and don't start it yet: `docker compose -f deploy/sims/compose.yaml build`
-5. **What the hub gains.** `add.py` reads each piece's own file, adds the two sites and writes the result to another folder. It stops, and writes nothing, when
+5. **What the hub gains.** `add.py` reads each piece's own file, adds the made-up sites and writes the result to another folder. It stops, and writes nothing, when
    a name is taken, such as a real person called `mia`. It needs Python with PyYAML, which Relay's image has:
 
     ```bash
@@ -56,15 +56,16 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
 
     NATS and Relay restart, so no alarm gets through for a moment. Then check that the other houses are online.
 
-7. **Send both sites' folders,** before the simulators start. Until Dispatch knows that a site is made up, it takes it for one of the homes. The oilfield is
+7. **Send each site's folder,** before the simulators start. Until Dispatch knows that a site is made up, it takes it for one of the homes. The oilfield is
    drawn at the size that `WELLS` in `sims.env` says:
 
     ```bash
     python sim/northfield/grow.py --wells 200 --to /srv/field --without-seer
-    for site in /srv/field sim/airport; do python tools/onboard.py $site --check && python tools/onboard.py $site; done
+    python sim/kit/lean.py sim/ocant --to /srv/ocant
+    for site in /srv/field sim/airport /srv/ocant; do python tools/onboard.py $site --check && python tools/onboard.py $site; done
     ```
 
-    `--without-seer` leaves out the field's made-up lessons and the step in each case that Seer does. Seer keeps every project's lessons together and also
+    `--without-seer`, and `lean.py` for the offshore field, leave out a field's made-up lessons and the step in each case that Seer does. Seer keeps every project's lessons together and also
     picks them by their words, so the homes' answers could draw on the field's ([#457](https://github.com/areed145/relay/issues/457)). And where Seer
     doesn't work Dispatch's tasks (`dispatch` in its config), a case would wait at that step for good
     ([dispatch#152](https://github.com/areed145/dispatch/issues/152)).
@@ -80,11 +81,37 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
 
 Something goes wrong at each site about once a week. `docker compose -f deploy/sims/compose.yaml exec harbor-sim cat /var/lib/relay/report.md` has the scores.
 
+## Add the offshore field to a hub that runs the other two
+
+For a hub that has run the oilfield and the airport for a while, and whose Dispatch [goes by Badge](#have-dispatch-go-by-badge) already. Neither of the other sites changes, and no home does.
+Do it while neither has an open case, since their hub's pieces start again.
+
+1. **Room.** The simulators' machine needs about 400 MB of memory more, and its firewall has to let the hub's machine in on 9130 too.
+2. **Pull this repository** on both machines. At the hub, run `python3 deploy/sims/keys.py --more`. It adds the new crew's eight keys, changes none and shows none.
+   Add what is in `deploy/sims/sims.more.env` to `sims.env` on the simulators' machine, then remove that file.
+3. **Badge** has to take the new site from its two callers: its own settings name the sites of each.
+4. **Run `add.py` again** as in step 5 above, and see that each new file differs from the last only by what has `ocant`, `offshore` or the crew's names in it. Keep the last ones.
+   Start NATS, Relay, Helm, Dispatch, Conn and Sigint with them, as in step 6. Check that the houses and the other two sites are online. Where
+   [Lattice asks who reads](#have-lattice-ask-who-reads), it needs its new file too, and the hub's own pieces have to be let into `offshore`.
+5. **Send the folder,** before its simulator starts, so that nobody takes the site for a home:
+
+    ```bash
+    python sim/kit/lean.py sim/ocant --to /srv/ocant
+    python tools/onboard.py /srv/ocant --check && python tools/onboard.py /srv/ocant
+    ```
+
+    Leave out `DOSSIER_URL`, unless its settings have the folder `ocant` and the database `ocant-records`.
+6. **See who would be paged** before there is anything to page about: for each of its four roles, Dispatch's `GET /api/on-call` has only the made-up crew.
+7. **Start it:** `docker compose -f deploy/sims/compose.yaml up -d ocant-nats ocant-relay ocant-sim`. It first writes ten days of history.
+
+To go back, stop those three, take its setup out of Helm (`DELETE /api/setups/ocant`) and Sigint (`DELETE /ops/setups/ocant`), and start the hub's pieces with the
+files you kept.
+
 ## Bring in a newer version
 
 A hub from before January 2027 first reads [From one file of keys to one for each piece](#from-one-file-of-keys-to-one-for-each-piece).
 
-Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 7, and start the simulators again. When a site's world has
+Pull the repository on the simulators' machine and on the hub, send each site's folder again as in step 7, and start the simulators again. When a site's world has
 other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, which keeps what it was under a name:
 
 ```bash
@@ -114,7 +141,7 @@ For a hub that ran the simulators before Badge (January 2027). Badge has both cr
 2. Start Badge with `lake/badge.env`, as in step 3 above.
 3. Send both sites' folders with `BADGE_URL` and `ONBOARD_BADGE_TOKEN` set, as in step 7. Draw the field again first, so that its folder has `setup/badge.yaml`:
    the same `--wells` as before.
-4. Run `add.py` again as in step 5, and start Dispatch with the new file. Its `/api/info` then says `badge: {sites: [northfield, harbor], away: null, off: []}`.
+4. Run `add.py` again as in step 5, and start Dispatch with the new file. Its `/api/info` then says `badge: {sites: [northfield, harbor, ocant], away: null, off: []}`.
 
 To go back, take `badge` out of `deploy/sims/lake/dispatch.yaml` and do step 4 again. Dispatch then goes by the two sites' setups, as it did.
 
@@ -130,13 +157,13 @@ A hub that was set up before January 2027 has every key in `deploy/sims/lake/sim
 
 ## Have Lattice ask who reads
 
-Lattice lets anyone who reaches it read, unless its own settings say otherwise. `deploy/sims/lake/lattice.yaml` has what they gain for the two sites: a token
-that reads their namespaces, `field` and `airfield`, for the simulators and Helm, and one that also writes there, for `tools/onboard.py`. Every read then
+Lattice lets anyone who reaches it read, unless its own settings say otherwise. `deploy/sims/lake/lattice.yaml` has what they gain for the sites: a token
+that reads their namespaces, `field`, `airfield` and `offshore`, for the simulators and Helm, and one that also writes there, for `tools/onboard.py`. Every read then
 needs a token, unless Lattice's own file says `protect_reads: false` (step 4). So do this last, and by itself:
 
 1. Give every other reader a token of its own, or the one it writes with: the hub's Relay, Sigint, Dispatch, Helm, Seer and Conn, and each house's Relay. In
-   Dispatch's own file that is `lattice.token`. A client's token reads only the namespaces it lists, so those of the hub's pieces need `field` and
-   `airfield` too.
+   Dispatch's own file that is `lattice.token`. A client's token reads only the namespaces it lists, so those of the hub's pieces need `field`,
+   `airfield` and `offshore` too.
 2. On the simulators' machine, `LATTICE_TOKEN` in `sims.env` is the hub's `SIMS_LATTICE_TOKEN`. A new set of keys has it already.
 3. `add.py --to /srv/sims lattice=lattice.yaml`, and start Lattice with that file and `lake/lattice.env`.
 4. If Lattice's own file says `protect_reads: false`, reading is still open: take that line out, once every reader has its token, and do step 3 again.
@@ -152,10 +179,10 @@ needs a token, unless Lattice's own file says `protect_reads: false` (step 4). S
 
 ## What the simulators' machine can do
 
-Its keys can't change anything real. On NATS it speaks and hears only as its two sites, so it can't send as a house, read one, overhear or forge what
-the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, and only what is its two sites'. At Conn it acts as the
+Its keys can't change anything real. On NATS it speaks and hears only as its sites, so it can't send as a house, read one, overhear or forge what
+the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, and only what is its sites'. At Conn it acts as the
 made-up people, each at their own site, and Conn, Dispatch and Helm refuse them everything else. At Lattice it reads what anyone on the network can, or only
-its two namespaces once Lattice asks who reads.
+its own namespaces once Lattice asks who reads.
 
-Each of the hub's pieces has the keys that it needs for this and no other. The key that `tools/onboard.py` sends a site's folder with works for these two sites
+Each of the hub's pieces has the keys that it needs for this and no other. The key that `tools/onboard.py` sends a site's folder with works for these sites
 only.

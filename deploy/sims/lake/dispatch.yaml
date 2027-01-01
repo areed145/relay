@@ -2,8 +2,8 @@
 # sites only (`exercises`), and where Lattice, Sigint and Badge are. It asks Sigint how far things are back, which changes nothing.
 http:
   callers:
-    - {name: "service:onboard", token: "${ONBOARD_DISPATCH_TOKEN}", may: [setup], exercises: [northfield, harbor]}
-    - {name: "service:simulators", token: "${SIMS_DISPATCH_TOKEN}", may: [], exercises: [northfield, harbor]}
+    - {name: "service:onboard", token: "${ONBOARD_DISPATCH_TOKEN}", may: [setup], exercises: [northfield, harbor, ocant]}
+    - {name: "service:simulators", token: "${SIMS_DISPATCH_TOKEN}", may: [], exercises: [northfield, harbor, ocant]}
     - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
     - {name: ned, token: "${CREW_NED}", exercises: [northfield]}
     - {name: sol, token: "${CREW_SOL}", exercises: [northfield]}
@@ -22,6 +22,14 @@ http:
     - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
     - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
     - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
+    - {name: tess, token: "${CREW_TESS}", exercises: [ocant]}
+    - {name: theo, token: "${CREW_THEO}", exercises: [ocant]}
+    - {name: wade, token: "${CREW_WADE}", exercises: [ocant]}
+    - {name: vera, token: "${CREW_VERA}", exercises: [ocant]}
+    - {name: hal, token: "${CREW_HAL}", exercises: [ocant]}
+    - {name: hope, token: "${CREW_HOPE}", exercises: [ocant]}
+    - {name: june, token: "${CREW_JUNE}", exercises: [ocant]}
+    - {name: jack, token: "${CREW_JACK}", exercises: [ocant]}
 lattice: {url: "http://host.docker.internal:8095", namespace: home}   # the oilfield pages by area. Where reading takes a token, the hub's own file has it
 sigint: {url: "http://sigint:8000", token: "${DISPATCH_SIGINT_TOKEN}", timeout: 60}
-badge: {url: "http://host.docker.internal:8112", token: "${DISPATCH_BADGE_TOKEN}", sites: [northfield, harbor]}   # who the made-up crews are. Never a home
+badge: {url: "http://host.docker.internal:8112", token: "${DISPATCH_BADGE_TOKEN}", sites: [northfield, harbor, ocant]}   # who the made-up crews are. Never a home

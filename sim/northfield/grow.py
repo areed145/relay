@@ -23,6 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
+from lean import without_seer  # noqa: E402
 from plot import Detail, Plot, outline  # noqa: E402
 
 ORIGIN = (-96.562, 28.41)  # where the field's corner is said to be: ranch land west of Port O'Connor, Texas, with no such field
@@ -215,17 +216,6 @@ def _side(
 
 def write(folder: Path, wells: int) -> None:
     register(wells).write(folder, COLUMNS.split())
-
-
-def without_seer(site: Path) -> None:
-    """Take Seer's part out of a copy: its lessons, and each step a case would wait at when no Seer works Dispatch's tasks."""
-    for file, starts in ((site / "site.yaml", "seer:"), (site / "setup" / "dispatch.yaml", "- {name: brief,")):
-        lines = file.read_text().splitlines(keepends=True)
-        kept = [x for x in lines if not x.lstrip().startswith(starts)]
-        if len(kept) == len(lines):
-            raise ValueError(f"{file} has no line that starts with {starts!r}")
-        file.write_text("".join(kept))
-    shutil.rmtree(site / "seer")
 
 
 def main() -> None:
