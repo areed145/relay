@@ -327,7 +327,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
-| panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | widget, tile, card |
+| panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | tile, card |
+| widget | A page of another service, such as one chart of a Grafana, that Conn shows in a frame. Conn never reads it, and a panel's rows never come from one. | Conn | `Widget` | | panel, embed, tile |
+| view | A page of charts that a site made, as a file. Conn's own Grafana draws it at `/charts/`. | Conn (the screen), the site (the file) | | | dashboard |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
 | switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
 | project picker | The key (`N`) in every console that shows one project at a time, or all of them. Lattice's picks a namespace. | All | `ProjectList`, `Picking` | | tenant switch, workspace menu |

@@ -167,6 +167,7 @@ nav:
           - 30. Relay carries what is expected, and Conn puts it in order: explanation/decisions/0030-relay-carries-what-is-expected.md
           - 31. Readings that catch up have a link of their own: explanation/decisions/0031-a-second-link-for-readings.md
           - "32. Badge, a piece for who is acting": explanation/decisions/0032-badge-says-who-is-acting.md
+          - 33. Conn has a Grafana of its own for charts: explanation/decisions/0033-conn-has-a-grafana-of-its-own.md
   - Project:
       - project/index.md
       - Plan: project/plan.md
