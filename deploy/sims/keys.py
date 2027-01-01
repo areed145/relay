@@ -35,6 +35,7 @@ ONBOARD = ("ONBOARD_DISPATCH_TOKEN", "ONBOARD_HELM_TOKEN", "ONBOARD_SIGINT_TOKEN
 PRACTICE = "SIMS_PRACTICE_TOKEN"  # Conn asks the simulators for an upset with it, for a person who wants to practice
 HUB = ("DISPATCH_SIGINT_TOKEN", "DISPATCH_BADGE_TOKEN", "BADGE_TOKEN")  # between two pieces there, and Badge's own
 PIECES = ("nats", "relay", "sigint", "helm", "dispatch", "conn", "lattice", "badge")
+WELLS = 200  # lake/conn.yaml lists the cameras of a field of this size
 
 
 def named(piece: str) -> set[str]:
@@ -160,7 +161,7 @@ def main() -> int:
     p.add_argument("--sims", help="the simulators' machine, as the hub's reaches it")
     p.add_argument("--site", default="lake", help="the hub's own site id (default lake)")
     p.add_argument("--deployment", default="home", help="the hub's deployment (default home)")
-    p.add_argument("--wells", type=int, default=200, help="how large the oilfield is (default 200)")
+    p.add_argument("--wells", type=int, default=WELLS, help=f"how large the oilfield is (default {WELLS})")
     p.add_argument("--seed", default="1", help="what goes wrong, and when, follows from it (default 1)")
     a = p.parse_args()
     if a.split:
