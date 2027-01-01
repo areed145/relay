@@ -147,8 +147,9 @@ def plan(cfg: Config) -> list[Planned]:
 
 
 def _ahead() -> int:
-    """Where a new stream's numbers start: the time in milliseconds. Whoever copies a stream goes on from the last number it has,
-    so a new machine has to start above what the old one got to, or the hub would skip what it says, without a word."""
+    """Where a new stream's numbers start: the time in milliseconds. The hub goes on from the last number it copied from a site,
+    so a new machine there has to start above what the old one got to, or the hub would skip what it says, without a word. This is
+    only for what a node captures itself: NATS doesn't copy every source into a stream that starts high."""
     return int(time.time() * 1000)
 
 
@@ -173,6 +174,6 @@ async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> 
             await js.update_stream(p.config)
             done.append((p.name, "updated"))
         else:
-            await js.add_stream(replace(p.config, first_seq=_ahead()))
+            await js.add_stream(replace(p.config, first_seq=_ahead()) if p.config.subjects else p.config)
             done.append((p.name, "created"))
     return done

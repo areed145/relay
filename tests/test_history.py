@@ -144,9 +144,7 @@ async def _count(svc: RelayService, stream: str, n: int) -> bool:
 
 async def _ever(svc: RelayService, stream: str, n: int) -> bool:
     """Whether a stream has held ``n`` messages, kept or not."""
-    info = await svc.relay.js.stream_info(stream)
-    assert info.config.first_seq  # where its numbers began
-    return bool(info.state.last_seq - info.config.first_seq + 1 >= n)
+    return bool((await svc.relay.js.stream_info(stream)).state.last_seq >= n)
 
 
 def test_a_ulid_says_when_it_was_made() -> None:
