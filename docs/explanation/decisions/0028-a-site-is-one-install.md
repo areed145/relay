@@ -62,11 +62,12 @@ secrets.env             # on the machine only, never in Git
 | `upgrade` | Pulls the new release, copies every store, then replaces the pieces one at a time: Relay and the message kinds first. Stops at the first one that isn't ready |
 | `rollback` | Goes back to the release before, with the stores as they were copied |
 | `backup` | Copies every store and the messages while they run |
+| `restore` | Rebuilds the site on an empty machine from a backup, at the release it was made with ([#744](https://github.com/areed145/relay/issues/744)) |
 
 - **Each piece is given only the secrets it uses.** Today everything in `hub.env` goes to every container of that file.
 - **The machine keeps running without the command.** It starts Docker Compose and isn't needed afterwards.
 - **It lives in Relay's repo, in `deploy/site/`,** beside the drills and `onboard.py`. Relay's Python has no part in it, so Relay's [scope](../scope.md) stays as it is.
-- **The gateway of [decision 27](https://github.com/areed145/relay/pull/678) would be one of its switches,** off by default.
+- **The gateway of [decision 27](0027-events-on-nats-requests-over-http.md) would be one of its switches,** off by default.
 
 ### A wizard picks
 
@@ -81,6 +82,7 @@ It asks what the site is for, and writes `bundle.yaml`. A person can read and ch
 | `alone`: does someone here need the one screen while cut off? | The site's own Conn |
 | `alone`: which neighbors must it keep sharing with if the hub is gone? | [A direct link to each](#as-a-mesh) |
 | `hub`: documents to read, a model for answers? | Dossier, and Seer's provider |
+| `hub`: dashboards of its own? | Trends, which is Grafana with the site's view files ([#729](https://github.com/areed145/relay/issues/729)) |
 
 It shows what will run and why, what the machine is short of and which secrets are missing, before it changes anything. It asks for a secret on the machine, and never
 writes one in the site's folder. It also joins the site to the hub, which is a key and an edit of the hub's NATS file by hand today ([Security](../../how-to/security.md#a-key-for-each-sites-link)).

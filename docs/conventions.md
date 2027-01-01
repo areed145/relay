@@ -125,6 +125,16 @@ A person-facing tool and a remote one use the same calls: the terminal console r
 
 ## APIs
 
+### Events and requests
+
+How the pieces connect is [decision 27](explanation/decisions/0027-events-on-nats-requests-over-http.md).
+
+- **What happened is an event, on NATS.** The piece that did it says so once. See [Messages](#messages).
+- **A question, or something asked of one piece, is a request to its owner, over HTTP,** or MCP for an agent. The caller knows at once whether it was answered, refused
+  or not heard. The one exception is between sites joined only by the NATS link, where it may go as `rpc.*`.
+- **An event says when to look, and the owner says what is true.** A piece that waits for something its neighbor publishes wakes on the event.
+- **Asking on a timer is the backup,** for an event that was missed. A piece that only asks on a timer writes down why.
+
 ### HTTP
 
 - **Paths.** Everything a program calls lives under `/api/`: plural nouns in lower case with hyphens

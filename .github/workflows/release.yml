@@ -14,6 +14,7 @@ on:
 
 concurrency:
   group: release-${{ github.ref }}-${{ inputs.publish || false }}   # so a trial never takes the place of one that waits to publish
+  cancel-in-progress: ${{ !inputs.publish }}
 
 permissions:
   contents: read

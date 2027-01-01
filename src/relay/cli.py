@@ -363,7 +363,7 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="relay",
         formatter_class=RichHelpFormatter,
-        description="Relay: getting a message from whoever said it to whoever cares, reliably. "
+        description="Relay: how the pieces reach each other, with events on NATS and requests over HTTP. "
         "With no command, opens the terminal console on a running node.",
     )
     p.add_argument("-c", "--config", help="config file (default $RELAY_CONFIG)")
