@@ -171,7 +171,8 @@ nav:
           - 33. Conn has a Grafana of its own for charts: explanation/decisions/0033-conn-has-a-grafana-of-its-own.md
           - 34. Dispatch holds the plan of the work ahead: explanation/decisions/0034-dispatch-holds-the-plan.md
           - 35. Seer holds the skills: explanation/decisions/0035-seer-holds-the-skills.md
-          - 36. A camera's picture stays with whoever has the camera: explanation/decisions/0036-a-picture-stays-with-whoever-has-the-camera.md
+          - 36. A seat in an exercise is being on call for it: explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call.md
+          - 37. A camera's picture stays with whoever has the camera: explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

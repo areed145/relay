@@ -74,9 +74,10 @@ def when(text: str) -> float:
 
 
 def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float | None, holders: list[str],
-         crew: list[str]) -> Seen:  # fmt: skip
+         crew: list[str], seat: str | None = None) -> Seen:  # fmt: skip
     """Ask the pieces. Other projects on the same node have cases and commands of their own, and those count only when the
-    crew had a hand in them."""
+    crew had a hand in them. A real person in a ``seat`` has a life outside it too, and what they do there isn't looked at."""
+    taking_part = [*crew, *([seat] if seat else [])]
     cases, astray = [], []
     for c in pieces.get("dispatch", "/cases", limit=500):
         if when(c["opened"]) < upset.at:
@@ -94,7 +95,7 @@ def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float 
         c["things"] = [pieces.thing(e) for e in c["entities"]]
         astray += [f"case '{c['title']}' is about {e}, which isn't here" for e in c["entities"] if not pieces.has(e)]
         reached = {w for p in c.get("pages") or [] for w in p["paged"] or []}
-        astray += [f"case '{c['title']}' paged {w}" for w in sorted(reached - set(crew))]
+        astray += [f"case '{c['title']}' paged {w}" for w in sorted(reached - set(taking_part))]
     for cmd in commands:
         cmd["thing"] = pieces.thing(cmd["target"])
         if not pieces.has(cmd["target"]):
@@ -110,7 +111,7 @@ def seen(upset: Upset, pieces: Pieces, pages: list[dict[str, Any]], over: float 
         since,
         over,
         holders,
-        crew,
+        taking_part,
         astray,
     )
 

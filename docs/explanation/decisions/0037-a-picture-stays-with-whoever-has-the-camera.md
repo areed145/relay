@@ -1,4 +1,4 @@
-# 36. A camera's picture stays with whoever has the camera
+# 37. A camera's picture stays with whoever has the camera
 
 Accepted January 2027. Issue: [#746](https://github.com/areed145/relay/issues/746).
 

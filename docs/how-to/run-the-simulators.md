@@ -109,6 +109,19 @@ Do it while neither has an open case, since their hub's pieces start again.
 To go back, stop those three, take its setup out of Helm (`DELETE /api/setups/ocant`) and Sigint (`DELETE /ops/setups/ocant`), and start the hub's pieces with the
 files you kept.
 
+## Let people practice there
+
+A person who signs in to Conn can [start an upset and answer it](https://areed145.github.io/conn/how-to/practice/) at any of the three sites ([#745](https://github.com/areed145/relay/issues/745)).
+A new set of keys has what it needs. A hub from before it needs this once:
+
+1. **Update Dispatch and Conn first.** An older Conn refuses to start with `practice` in its file, and an older Dispatch doesn't page a real person for an exercise.
+2. **Pull this repository** on both machines. At the hub, run `python3 deploy/sims/keys.py --more`. It adds `SIMS_PRACTICE_TOKEN` and `SIMS_URL` to `lake/conn.env`, changes no key and shows none.
+   Add what is in `deploy/sims/sims.more.env` to `sims.env` on the simulators' machine, then remove that file.
+3. **Run `add.py` again** as in step 5 of the setup, and start Conn with the new file, as in step 6. The hub's machine has to reach 8830, 8930 and 9130 there, as Helm does already.
+4. **Start the simulators again:** `docker compose -f deploy/sims/compose.yaml up -d --force-recreate northfield-sim harbor-sim ocant-sim`. Each goes on from where it was.
+
+**Practice** is then on the phone's first page in Conn. To switch it off, take `practice` out of Conn's file, or the key out of `sims.env`, and start that again.
+
 ## Bring in a newer version
 
 !!! warning "Conn first"
@@ -187,7 +200,7 @@ needs a token, unless Lattice's own file says `protect_reads: false` (step 4). S
 
 Its keys can't change anything real. On NATS it speaks and hears only as its sites, so it can't send as a house, read one, overhear or forge what
 the hub's pieces answer each other, or delete a stream of the hub's. At Dispatch and Helm it can only read, and only what is its sites'. At Conn it acts as the
-made-up people, each at their own site, and Conn, Dispatch and Helm refuse them everything else. At Lattice it reads what anyone on the network can, or only
+made-up people, each at their own site, and Conn, Dispatch and Helm refuse them everything else. The key that Conn asks them with for a practice opens nothing at the hub. At Lattice it reads what anyone on the network can, or only
 its own namespaces once Lattice asks who reads.
 
 Each of the hub's pieces has the keys that it needs for this and no other. The key that `tools/onboard.py` sends a site's folder with works for these sites

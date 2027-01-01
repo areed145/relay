@@ -34,3 +34,4 @@ cameras:   # over the bag lines, at the simulator's door. Lattice says which lin
     namespace: airfield
     still: http://127.0.0.1:8930/cameras/CAM-2/now.png
     then: http://127.0.0.1:8930/cameras/CAM-2/{time}.png
+practice: {harbor: {url: "http://127.0.0.1:8930", token: "${SIMS_PRACTICE_TOKEN}", timeout: 120}}   # simulated seconds

@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The synthetic airport has a made-up camera over each bag line (#746), so a case about a jam there shows one, from when the alarm went off and from now. `cameras: true` in
   a site's `simulator.yaml` serves them, and a new Lattice relation, `sees`, says what each has in its picture. The homes' namespace has that relation too. `deploy/sims` lists
   the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.
+- A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
+  once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
+  *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
+- In a synthetic crew, a team that is paged for its own step does it also when a real person has the case (#745). It waited for good before.
 - The synthetic gas field and airport have a daily round (#791): the crew walks it, and now and then reads something bad, which opens a case of its own. The score of an upset
   leaves those out. Needs a Dispatch with `routines` and `findings`.
 - The synthetic oilfield goes by the name Onshore, and the terminal consoles' project picker shows a project's label where its piece gives one (#798). Its namespace is still `field`.

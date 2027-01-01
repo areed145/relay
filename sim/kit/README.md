@@ -118,5 +118,24 @@ A site is a folder. Copy `sim/toy`, and change these:
   `simulator.yaml` (`cameras.py`), and a recorder that keeps two days. The register says what each one `sees`, and the site's Conn lists them. The airport does.
 - **Orders come only from Helm.** `plugins/` has the adapter; Helm finds it when that folder is on its `PYTHONPATH`. It refuses anything that isn't at its site.
 
-To take somebody's place yourself, write `real: true` beside them in `crew.yaml` and give Dispatch your own way to be reached. The
+## Let a person practice
+
+With `practice` in `simulator.yaml`, a key, Conn can ask the simulator for an upset for somebody who is signed in there. The person goes on call in Dispatch for the role that the
+upset's key names, and answers it in place of whoever holds that. `practice.py` says how it goes. Each result is a file in `practice/` in the state folder, apart from the weekly
+`scores/`, and the same seed gives the same upset again.
+
+| At the door | What it does |
+|---|---|
+| `GET /practice?person=` | The seats there are, what the person is in now, and how their last ones went |
+| `POST /practice` | `{person, role, upset, seed}`: hold an upset, or a surprise without `upset`. Nothing goes wrong yet |
+| `POST /practice/begin` | `{person, override}`: they are on call, so it goes on. Without this it is dropped |
+| `POST /practice/hand` | `{person, what, thing}`: what they do on site |
+| `POST /practice/leave` | `{person}`: the crew takes the seat back |
+
+- **An upset can be practiced when somebody made up holds its `who`**, and isn't the one who is `out`. Give upsets a `name` that says what they train and not what it will turn out to be: the
+  page shows it before the start.
+- **The crew's knowledge is what a person is measured by**, beside the key. `crew.yaml` has the steps, and the page lists those that nobody did.
+- **The word of the key stays here.** The door says nothing of it until the upset is over, nor which one a surprise is.
+
+To take somebody's place for good, write `real: true` beside them in `crew.yaml` and give Dispatch your own way to be reached. The
 kit then leaves their cases, steps and approvals to you, and scores what you do as it would score theirs.
