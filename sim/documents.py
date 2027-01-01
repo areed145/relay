@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from onboard import Onboarding, Site  # noqa: E402
 
+READS = 1200  # seconds: a drawing that is a picture takes a quarter of a minute or more
 NEAR = 0.00001  # degrees: a meter
 SITES = {"northfield": "cmms", "airport": "facilities", "ocant": "records"}  # each site's folder, and its database's name
 PORTS = {"lattice": 18095, "sigint": 18098, "dossier": 18106}
@@ -245,7 +246,7 @@ def score(name: str, s: Score, folder: Path) -> None:
     def short(entity: str | None) -> str:
         return (entity or "").removeprefix(f"{site.site}/")
 
-    away = api.post("/api/look").json()["away"]
+    away = api.post("/api/look", timeout=READS).json()["away"]
     s.check("every source answers", away, {})
     key = yaml.safe_load((site.dir / "documents" / "key.yaml").read_text())
     things = count()
@@ -308,7 +309,10 @@ def main() -> int:
     finally:
         for r in reversed(running):
             r.terminate()
-            r.wait(20)
+            try:
+                r.wait(20)
+            except subprocess.TimeoutExpired:  # Dossier finishes the page that it is at
+                r.kill()
         shutil.rmtree(folder, ignore_errors=True)
     print(f"\n{'everything passed' if not s.failed else f'{s.failed} failed'}")
     return min(s.failed, 1)
