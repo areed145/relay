@@ -50,9 +50,11 @@ def test_the_hub_only_gains_and_a_second_time_nothing() -> None:
 
 def test_a_photo_that_the_hub_has_for_its_homes_stays_on_them() -> None:
     more = read(SIMS / "lake" / "conn.yaml")
-    [photo] = more["map"]["backgrounds"]
+    photo, streets = more["map"]["backgrounds"]
     new = add.added({"map": {"backgrounds": [photo | {"projects": ["home"]}]}}, more)
-    assert new["map"]["backgrounds"] == [photo | {"projects": ["home", "field", "airfield"]}]
+    assert new["map"]["backgrounds"] == [photo | {"projects": ["home", "field", "airfield"]}, streets]
+    spaces = {read(ROOT / "sim" / s / "site.yaml")["lattice"]["namespace"] for s in ("northfield", "airport", "ocant")}
+    assert set(photo["projects"]) | set(streets["projects"]) == spaces, "a made-up site's map has nothing under it"
     assert add.added(new, more) == new
     with pytest.raises(add.Clash, match="another Satellite"):
         add.added({"map": {"backgrounds": [photo | {"url": "https://else/{z}/{x}/{y}"}]}}, more)
