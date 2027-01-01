@@ -116,7 +116,7 @@ the relay repo, which only the projects that name it are offered. It has seven m
 | Whether a job is ready to go | Dispatch | General | Missing | [#521](https://github.com/areed145/relay/issues/521) |
 | Options side by side, and a changed plan after a breakdown | Seer and Dispatch | General | The options of a decision with what each costs; no plan to change yet | [#525](https://github.com/areed145/relay/issues/525), [#79](https://github.com/areed145/relay/issues/79) |
 | Field jobs on a phone, offline, with photos and readings | Conn and Dispatch | General | Conn opens on a phone, with a signal | [#523](https://github.com/areed145/relay/issues/523) |
-| Rounds, routines and maintenance plans | Dispatch | General | Built in part: a case opens at a set time, by the site's clock | [#524](https://github.com/areed145/relay/issues/524) |
+| Rounds, routines and maintenance plans | Dispatch | General | Built in part: a case opens at a set time, by the site's clock, and a bad reading on a round opens one of its own | [#524](https://github.com/areed145/relay/issues/524) |
 | Messages and "report a problem" | Relay, Seer, Dispatch, Conn | General | Missing | [#526](https://github.com/areed145/relay/issues/526) |
 | Close-out with a cause, and a check that the fix held | Dispatch | General | Reviews of big cases are built | [#527](https://github.com/areed145/relay/issues/527), [#85](https://github.com/areed145/relay/issues/85) |
 | Customers, contracts, and what an outage costs them | The pack: Dossier for the contracts, Seer for the math | Pack | Missing. Ocant has no customers, so it waits for a site that has | [#770](https://github.com/areed145/relay/issues/770) |
@@ -142,12 +142,12 @@ the relay repo, which only the projects that name it are offered. It has seven m
 | Home, the list of work, my work | Conn | General | Built | [#60](https://github.com/areed145/relay/issues/60) |
 | One page for a thing | Conn | General | Built in part | [#32](https://github.com/areed145/relay/issues/32) |
 | Trends by kind of equipment, event lanes, studies | Conn and Sigint | General | Trends are built | [#530](https://github.com/areed145/relay/issues/530) |
-| Map, with open work and layers | Conn, with Lattice and Dossier | General | Built: a pan-and-zoom map in latitude and longitude | [conn#251](https://github.com/areed145/conn/issues/251) |
+| Map, with open work and layers | Conn, with Lattice and Dossier | General | Built: the first page of Conn's web version, laid out as Tower, with the main figures, what needs you and who is out | [conn#251](https://github.com/areed145/conn/issues/251) |
 | Map files: GeoJSON and shapefiles, in any coordinate system | Dossier reads them, Lattice keeps a thing's shape | General | Built | [#586](https://github.com/areed145/relay/issues/586) |
 | Network and drawings with live work on them | Conn, with Lattice and Dossier | General | Lattice draws its network, and Dossier shows a drawing | [#531](https://github.com/areed145/relay/issues/531) |
 | A facility in 3D | Conn, with Lattice | General | Missing, and comes later | [#771](https://github.com/areed145/relay/issues/771) |
 | Measures and scorecards across sites | Each owner, shown by Conn | General | Measures of the loop | [#528](https://github.com/areed145/relay/issues/528), [#457](https://github.com/areed145/relay/issues/457) |
-| Daily, regulatory and custom reports | Dispatch, Seer, Conn | General | Missing | [#529](https://github.com/areed145/relay/issues/529), [#93](https://github.com/areed145/relay/issues/93) |
+| Daily, regulatory and custom reports | Dispatch, Seer, Conn | General | Built in part: a case for each day, drafted by Seer and signed by a person | [#529](https://github.com/areed145/relay/issues/529), [#93](https://github.com/areed145/relay/issues/93) |
 | One operating standard for several sites | The site setups | General | Missing | [#534](https://github.com/areed145/relay/issues/534) |
 | Several facilities in one installation | Projects | General | Built in part | [#450](https://github.com/areed145/relay/issues/450) |
 | Accounts, roles and access by area | Shared sign-in | General | Built in part | [#35](https://github.com/areed145/relay/issues/35) |
@@ -172,7 +172,7 @@ Its workflow engine and its job scheduler aren't carried over. This is where eac
 | Reading new drawings and logs with a model overnight | Dossier | Missing ([#592](https://github.com/areed145/relay/issues/592)) |
 | Alerts from a vendor's tool | Relay's bridges | Built, when the tool sends them. Ocant's does |
 | Routines and dates that come due | Dispatch | Routines by the calendar are built ([#784](https://github.com/areed145/relay/issues/784)). By running hours ([#524](https://github.com/areed145/relay/issues/524)) and from a date in a record ([#516](https://github.com/areed145/relay/issues/516)) are missing |
-| The daily report, and reports due by a date | Dispatch, drafted by Seer | Missing ([#93](https://github.com/areed145/relay/issues/93), [#529](https://github.com/areed145/relay/issues/529)) |
+| The daily report, and reports due by a date | Dispatch, drafted by Seer | A case for each day is built ([#789](https://github.com/areed145/relay/issues/789)). The report as a page, with its figures, is missing ([#93](https://github.com/areed145/relay/issues/93), [#529](https://github.com/areed145/relay/issues/529)) |
 | Asking later whether a fix held | Dispatch | Missing ([#527](https://github.com/areed145/relay/issues/527)) |
 | Proposing a quieter setting for a noisy detector | Sigint | Missing ([#515](https://github.com/areed145/relay/issues/515)) |
 | Sending approved changes to other systems | Dispatch | Missing ([#511](https://github.com/areed145/relay/issues/511)) |

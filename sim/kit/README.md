@@ -98,6 +98,8 @@ A site is a folder. Copy `sim/toy`, and change these:
   missed before it writes the readings, so planned work between two upsets is known to be planned. The site's Relay needs `catch_up: 40d` on its bridge, the hub `modes`, and an
   alarm record the modes it applies in. Change the mode a few minutes before the work and after it. With `own` in `attributes.csv` the mode is said of the well.
 - **The crew knows only what a case says.** Teach it by the case's words, never by the upset.
+- **Rounds start by the clock.** `routines` in the site's Dispatch setup open them, and `rounds` in `crew.yaml` says what the crew does about each and about a bad reading
+  on one. `reads` beside `finish` fills in the form: an answer, or `{usually: 62, sometimes: 18, chance: 0.1}`. Their cases are no upset's, so the score leaves them out.
 - **Several teams can work one case.** A step in `crew.yaml` with `by: tow_crew` waits until Dispatch has paged that role about the case and they have come, so its
   process needs a step for them. `finish: tow` completes the process's step `tow`. For teams that work at the same time, `together` has a list of steps for each, and the
   process a [`branch`](https://areed145.github.io/dispatch/explanation/processes/#several-teams-at-once) for each. Whoever is paged because one team is late does that part alone.

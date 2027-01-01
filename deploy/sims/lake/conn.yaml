@@ -20,6 +20,14 @@ http:
     - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
     - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
     - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
+    - {name: tess, token: "${CREW_TESS}", exercises: [ocant]}
+    - {name: theo, token: "${CREW_THEO}", exercises: [ocant]}
+    - {name: wade, token: "${CREW_WADE}", exercises: [ocant]}
+    - {name: vera, token: "${CREW_VERA}", exercises: [ocant]}
+    - {name: hal, token: "${CREW_HAL}", exercises: [ocant]}
+    - {name: hope, token: "${CREW_HOPE}", exercises: [ocant]}
+    - {name: june, token: "${CREW_JUNE}", exercises: [ocant]}
+    - {name: jack, token: "${CREW_JACK}", exercises: [ocant]}
 map:
   backgrounds:  # the USGS sees which area is looked at. A hub that has the same one for its own homes keeps them on it
     - name: Satellite

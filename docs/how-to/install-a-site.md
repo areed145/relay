@@ -8,7 +8,8 @@ A feeder runs NATS and Relay. It keeps 14 days of messages, so a link that drops
 
 ## Before you start
 
-- A machine at the site with [Docker](https://docs.docker.com/engine/install/), [uv](https://docs.astral.sh/uv/) and about 11 GB of free disk. It opens no port to the internet.
+- A machine at the site with [Docker](https://docs.docker.com/engine/install/), [uv](https://docs.astral.sh/uv/) and about 11 GB of free disk. It opens no port to the internet. Its clock has to be right:
+  a new machine in the place of an old one is heard only if its clock isn't behind what the old one's said.
 - A hub that it can reach, with a key for each site's link and NATS 2.14.10 or later ([Security](security.md#a-key-for-each-sites-link)).
 - A [release](make-a-release.md). While its images are private, run `docker login ghcr.io` first.
 
@@ -80,7 +81,7 @@ release: 2027.01.05
 | Let Zigbee2MQTT in | Its server is `mqtt://<this machine>:1883`, its user `devices`, and its password is `DEVICES_PASSWORD` in `secrets.env` |
 | Give it a token for Lattice, if Lattice protects its reads | `LATTICE_TOKEN='...'` in `secrets.env`, then `up` |
 | Replace the keys, when somebody else may have them | Take the two `HUB_..._SEED` lines out of `secrets.env`, run `up`, and run the hub's line that it prints, with `--replace` |
-| Put the site on a new machine | Not yet: the hub would skip the new machine's first messages ([#765](https://github.com/areed145/relay/issues/765)) |
+| Put the site on a new machine | Run `setup` there with the same `bundle.yaml`, and the hub's line with `--replace`: it shuts out the old machine. What the hub had copied from the old one stays. What it hadn't is lost |
 | Stop it | `docker compose -p ops-os-shed stop`. It starts again with the machine unless it is stopped |
 
 Ports 4222 and 8096 answer only on the machine itself. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -16,8 +17,9 @@ from relay.app import Runtime, create_app
 from relay.by_project import ByProject, narrowed
 from relay.config import Config
 from relay.console import Node
+from relay.envelope import utcnow
 from relay.service import RelayService
-from relay.state import SiteStatus
+from relay.state import Component, SiteStatus
 from relay.tui import RelayConsole
 
 SITES = ["lake", "hewie", "northfield"]
@@ -156,6 +158,11 @@ async def test_sources_and_values_are_of_the_project_of_their_site(nats_server: 
             assert [r["source"] for r in (await http.get("/api/sources?project=field")).json()] == ["scada"]
             assert [r["site"] for r in (await http.get("/api/sites?project=field")).json()] == ["northfield"]
             assert (await http.get("/api/state?project=field")).json() == []
+            now = utcnow()
+            for site in ("lake", "northfield", "unlisted"):
+                await svc.state.put(Component(site, "lt-1", "level", 3, "scada", now, "good", 60, now + timedelta(hours=1)))
+            for project, there in (("home", ["lake", "unlisted"]), ("field", ["northfield"])):
+                assert [e["site"] for e in (await http.get(f"/api/state?project={project}")).json()] == there
             for site in ("lake", "northfield"):
                 svc.traffic.see(Envelope(source=Source(service="scada", site=site), kind="scada.tag.changed", data={}), ok=True)
             sent = (await http.get("/api/traffic?project=home")).json()["publishers"]

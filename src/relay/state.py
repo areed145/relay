@@ -31,6 +31,7 @@ import contextlib
 import json
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -391,15 +392,22 @@ async def _keys(kv: KeyValue, pattern: str) -> list[str]:
             return keys
 
 
-async def get_all(kv: KeyValue, pattern: str) -> list[bytes]:
-    """The values of a bucket's keys that match."""
-    out = []
-    for k in await _keys(kv, pattern):
+AT_ONCE = 64  # values asked for together: one by one, a busy hub's 3,500 take a second and a half
+
+
+async def get_all(kv: KeyValue, pattern: str, at: Callable[[str], bool] | None = None) -> list[bytes]:
+    """The values of a bucket's keys that match, and with ``at`` only those of the sites it is true for."""
+
+    async def one(key: str) -> bytes | None:
         with contextlib.suppress(KeyNotFoundError):
-            e = await kv.get(k)
-            if e.value:
-                out.append(e.value)
-    return out
+            return (await kv.get(key)).value
+        return None
+
+    keys = [k for k in await _keys(kv, pattern) if at is None or at(k.split(".", 1)[0])]
+    out: list[bytes | None] = []
+    for i in range(0, len(keys), AT_ONCE):
+        out += await asyncio.gather(*(one(k) for k in keys[i : i + AT_ONCE]))
+    return [v for v in out if v]
 
 
 class StateView:
@@ -477,8 +485,8 @@ class StateView:
         rows = [SourceStatus.decode(v) for v in await get_all(await self.sources_bucket(), "*.*")]
         return {(s.site, s.source): s.online_at(now) for s in rows}
 
-    async def components(self, site: str | None = None) -> list[Component]:
-        return [Component.decode(v) for v in await get_all(await self.state_bucket(), f"{site or '*'}.*.*")]
+    async def components(self, site: str | None = None, at: Callable[[str], bool] | None = None) -> list[Component]:
+        return [Component.decode(v) for v in await get_all(await self.state_bucket(), f"{site or '*'}.*.*", at)]
 
     async def entity(self, entity: str, site: str | None = None) -> list[dict[str, Any]]:
         """One entity's live components and its stale ones, per site. Found by Lattice id or by the source's ref."""
@@ -488,8 +496,9 @@ class StateView:
             rows = [c for c in await self.components(site) if c.ref == entity]
         return self._group(rows, await self._online(), await self._quiet())
 
-    async def entities(self, site: str | None = None) -> list[dict[str, Any]]:
-        return self._group(await self.components(site), await self._online(), await self._quiet())
+    async def entities(self, site: str | None = None, at: Callable[[str], bool] | None = None) -> list[dict[str, Any]]:
+        """Every entity at ``site``, or at each site that ``at`` is true for. What is at another isn't read."""
+        return self._group(await self.components(site, at), await self._online(), await self._quiet())
 
     @staticmethod
     def _group(rows: list[Component], online: dict[tuple[str, str], bool], quiet: set[str]) -> list[dict[str, Any]]:

@@ -1,0 +1,10 @@
+# Who acts at the field: its made-up crew (areed145/relay#762). Dispatch says what each of them does, and crew.yaml how they answer.
+people:
+  tess: {full_name: Tess}
+  theo: {full_name: Theo}
+  wade: {full_name: Wade}
+  vera: {full_name: Vera}
+  hal: {full_name: Hal}
+  hope: {full_name: Hope}
+  june: {full_name: June}
+  jack: {full_name: Jack}

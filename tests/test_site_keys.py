@@ -420,7 +420,8 @@ async def test_what_another_site_says_in_a_houses_name_is_set_aside(nats_server:
 
 
 async def _all(relay: Relay, stream: str) -> AsyncIterator[Any]:
-    for n in range(1, (await relay.js.stream_info(stream)).state.last_seq + 1):
+    state = (await relay.js.stream_info(stream)).state
+    for n in range(state.first_seq, state.last_seq + 1):
         yield await relay.js.get_msg(stream, seq=n)
 
 
@@ -493,7 +494,9 @@ def test_a_key_is_made_kept_and_never_shown(tmp_path: Path) -> None:
     other = run("--replace")
     assert other.returncode == 0 and other.stdout != made.stdout and first not in file.read_text()
     assert file.read_text().count("HUB_LINK_SEED=") == 1
-    assert all("SU" not in r.stdout + r.stderr for r in (made, again, other))
+    said = "".join(r.stdout + r.stderr for r in (made, again, other))
+    [second] = re.findall(r"^HUB_LINK_SEED=(SU\w+)$", file.read_text(), re.M)
+    assert first not in said and second not in said and not re.search(r"\bSU[A-Z2-7]{56}\b", said)  # a public key may have SU
 
 
 @pytest.mark.parametrize(

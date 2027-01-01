@@ -1,4 +1,4 @@
 # What the hub's Sigint gains, in the file that SIGINT_ACCESS names: who may set the synthetic sites up, and Dispatch, which only reads.
 callers:
-  - {name: "service:onboard", token: "${ONBOARD_SIGINT_TOKEN}", may: [setup], exercises: [northfield, harbor]}
+  - {name: "service:onboard", token: "${ONBOARD_SIGINT_TOKEN}", may: [setup], exercises: [northfield, harbor, ocant]}
   - {name: "service:dispatch", token: "${DISPATCH_SIGINT_TOKEN}", may: []}

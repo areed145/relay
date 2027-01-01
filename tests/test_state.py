@@ -23,7 +23,7 @@ from relay.bridges.templating import fields, fill, wanted
 from relay.config import BridgeConfig, StateRoute
 from relay.registry import push_kinds
 from relay.service import RelayService
-from relay.state import Component, SourceStatus, components_from, get_all, key_token
+from relay.state import AT_ONCE, Component, SourceStatus, components_from, get_all, key_token
 from relay.subjects import Kind
 
 NOW = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
@@ -500,6 +500,33 @@ async def test_a_value_that_is_being_replaced_is_never_missing(nats_server: Serv
         writing.cancel()
         await writer.close()
         await nc.close()
+
+
+async def test_many_values_are_asked_for_together_and_only_of_the_sites_wanted(nats_server: Server) -> None:
+    """One by one, a hub with 3,500 values took a second and a half to say them, and so did every page that reads them."""
+    nc = await nats.connect(nats_server.url)
+    kv = await nc.jetstream().create_key_value(bucket="B")
+    sites = {f"{site}.e{i:03}.x": f"{site}{i}".encode() for site in ("lake", "field") for i in range(100)}
+    for key, value in sites.items():
+        await kv.put(key, value)
+    under_way, most, read, get = 0, 0, [], kv.get
+
+    async def watched(key: str) -> Any:
+        nonlocal under_way, most
+        read.append(key)
+        under_way += 1
+        most = max(most, under_way)
+        try:
+            return await get(key)
+        finally:
+            under_way -= 1
+
+    kv.get = watched  # type: ignore[method-assign]
+    assert sorted(await get_all(kv, ">")) == sorted(sites.values())
+    assert 1 < most <= AT_ONCE
+    read.clear()
+    assert len(await get_all(kv, ">", lambda site: site == "field")) == 100 and not [k for k in read if k.startswith("lake.")]
+    await nc.close()
 
 
 async def test_a_read_that_is_given_up_leaves_no_subscription(nats_server: Server) -> None:

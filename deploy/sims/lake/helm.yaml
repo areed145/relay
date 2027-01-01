@@ -2,8 +2,8 @@
 # (`exercises`). It needs sim/kit/plugins on its PYTHONPATH.
 http:
   callers:
-    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup], exercises: [northfield, harbor]}
-    - {name: "service:simulators", token: "${SIMS_HELM_TOKEN}", may: [], exercises: [northfield, harbor]}      # reads, to score an exercise
+    - {name: "service:onboard", token: "${ONBOARD_HELM_TOKEN}", may: [setup], exercises: [northfield, harbor, ocant]}
+    - {name: "service:simulators", token: "${SIMS_HELM_TOKEN}", may: [], exercises: [northfield, harbor, ocant]}      # reads, to score an exercise
     - {name: nia, token: "${CREW_NIA}", exercises: [northfield]}
     - {name: ned, token: "${CREW_NED}", exercises: [northfield]}
     - {name: sol, token: "${CREW_SOL}", exercises: [northfield]}
@@ -22,8 +22,18 @@ http:
     - {name: ray, token: "${CREW_RAY}", exercises: [harbor]}
     - {name: max, token: "${CREW_MAX}", exercises: [harbor]}
     - {name: mia, token: "${CREW_MIA}", exercises: [harbor]}
+    - {name: tess, token: "${CREW_TESS}", exercises: [ocant]}
+    - {name: theo, token: "${CREW_THEO}", exercises: [ocant]}
+    - {name: wade, token: "${CREW_WADE}", exercises: [ocant]}
+    - {name: vera, token: "${CREW_VERA}", exercises: [ocant]}
+    - {name: hal, token: "${CREW_HAL}", exercises: [ocant]}
+    - {name: hope, token: "${CREW_HOPE}", exercises: [ocant]}
+    - {name: june, token: "${CREW_JUNE}", exercises: [ocant]}
+    - {name: jack, token: "${CREW_JACK}", exercises: [ocant]}
 adapters:
   northfield: {type: sim_control, exercise: true, url: "${SIMS_URL}:8830", token: "${SIM_TOKEN}",
                lattice: "http://host.docker.internal:8095", namespace: field, site: northfield, lattice_token: "${SIMS_LATTICE_TOKEN}"}
   harbor: {type: sim_control, exercise: true, url: "${SIMS_URL}:8930", token: "${SIM_TOKEN}",
            lattice: "http://host.docker.internal:8095", namespace: airfield, site: harbor, lattice_token: "${SIMS_LATTICE_TOKEN}"}
+  ocant: {type: sim_control, exercise: true, url: "${SIMS_URL}:9130", token: "${SIM_TOKEN}",
+          lattice: "http://host.docker.internal:8095", namespace: offshore, site: ocant, lattice_token: "${SIMS_LATTICE_TOKEN}"}

@@ -12,6 +12,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic gas field and airport have a daily round (#791): the crew walks it, and now and then reads something bad, which opens a case of its own. The score of an upset
+  leaves those out. Needs a Dispatch with `routines` and `findings`.
+- `deploy/sims` runs Ocant beside the oilfield and the airport (#695), and *Run the simulators beside the homes* has the steps for a hub that runs those two. `keys.py --more`
+  also makes a new crew's keys, and `sim/kit/lean.py` copies any site's folder without Seer's part.
+- Ocant's crew comes from Badge on the test stand too, and the steps for a running hub send Badge the crew before Dispatch asks for it (#695).
+- Conn's web version opens on the map, laid out as Fuzer's Tower (#731): the roadmap, *Replacing Fuzer* and the conventions say so. The panels are at `/panels`.
 - Ocant, the offshore field that Fuzer was tried on, is the synthetic offshore site, `sim/ocant` (#743): 177 wells, 1,145 readings, its own drawings, procedures, work orders and
   logs, and a world that answers, with a crew of eight and seven upsets. It takes the place of the field in Matagorda Bay, which was never released.
 - `sim/kit/records.py` makes the database of a synthetic site's records, with every date moved to the day the exercise begins (#743).
@@ -332,6 +338,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `GET /api/state` at a busy hub takes a fifth of the time (#782): Relay asks NATS for 64 values together, and with `project=` only for those at that
+  project's sites.
 - A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with
   the dead letters. It was only logged before. An answer to a request goes only to an inbox.
   The hub copies each site on subjects of its own, `$JS.S.<site>`. Nothing is copied again. A hub updates Relay before it runs `deploy/sims/add.py` again, since the simulators' link
@@ -391,6 +399,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A site whose machine was replaced is heard by the hub from its first message (#765). Its stream started again at message 1, and the hub skipped what it said until it passed the
+  number the old machine had got to, without a word. New site streams now start at the time in milliseconds. Streams that exist stay as they are.
 - `sim/kit/anew.py --back` over a month that was only half written brings back the readings at midnight too (#711). It lost them and said that all were back. It
   now compares every day again once all are in.
 - A synthetic site's first month, and `sim/kit/anew.py`, no longer run a small historian out of memory (#699). InfluxDB keeps what is written to each day in memory
