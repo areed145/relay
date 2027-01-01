@@ -244,7 +244,7 @@ def test_a_site_that_works_alone_keeps_its_readings_and_pages_its_own_people(tmp
     conf = ops_os.dispatch_config(ALONE)
     assert conf["hub"]["site"] == "lake" and conf["nats"]["user"] == "well-pad"
     theirs = ALONE | {"historian": {"url": "http://db:8086", "org": "field", "bucket": "raw"}}
-    assert "INFLUX_TOKEN" in ops_os.needed(theirs) and "INFLUX_TOKEN" in ops_os.made(ALONE)
+    assert "HISTORIAN_TOKEN" in ops_os.missing(theirs, {"INFLUX_TOKEN": "made here"}) and "INFLUX_TOKEN" in ops_os.made(ALONE)
     services = ops_os.compose(theirs, ALONE["images"], tmp_path)["services"]
     assert "influxdb" not in services and "influx+http://db:8086?org=field&bucket=raw" in services["sigint"]["command"]
 
@@ -284,6 +284,12 @@ def test_the_hub_leaves_the_pages_of_a_site_that_works_alone_to_it() -> None:
     new = links.add_to_relay(HUB_RELAY, "shed", ["ha"], alone=True)
     assert "work.*.page" not in new and '{match: "work.lake.page.*", page: true}' in new
     assert links.add_to_relay(new, "shed", ["ha"], alone=True) == new
+    other = HUB_RELAY.replace(
+        '      - {match: "work.*.page.*", page: true}',
+        """      - {match: "work.barn.page.*", page: true}
+      - {match: "work.*.page.*", title: kept}""",
+    )
+    assert links.add_to_relay(other, "shed", ["ha"], alone=True) == links.add_to_relay(other, "shed", ["ha"])
     with pytest.raises(links.Failed, match="paged twice"):
         links.add_to_relay(HUB_RELAY.replace('"work.*.page.*"', '"work.>"'), "shed", ["ha"], alone=True)
 
@@ -300,3 +306,12 @@ def test_a_sites_dispatch_may_answer_the_hub(file: str) -> None:
     """A request that came over a link with a key of its own is answered on _R_, and NATS refused the answer (#797)."""
     user = re.search(r"user: hewie.*?publish: (.*?)\n", (ROOT / "deploy/nats" / file).read_text(), re.S)
     assert user and '"_R_.>"' in user[1]
+
+
+def test_a_site_that_works_alone_isnt_made_a_feeder_before_its_hub_takes_over(home: Path) -> None:
+    ops_os.no_way_back(BUNDLE)
+    (home / "well-pad").mkdir(parents=True)
+    (home / "well-pad" / "dispatch.yaml").write_text("")
+    ops_os.no_way_back(ALONE)
+    with pytest.raises(links.Failed, match="Nothing was changed"):
+        ops_os.no_way_back(BUNDLE)

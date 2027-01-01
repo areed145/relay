@@ -192,8 +192,16 @@ def main() -> int:
         conf = yaml.safe_load((hub / "dispatch.yaml").read_text()) | {"sites": {"shed": {}}}
         (hub / "dispatch.yaml").write_text(yaml.safe_dump(conf))
         run(*at_hub, "restart", "dispatch")
-        got = run(*tool, "check", str(site), env=env)
-        must(got.returncode == 0 and "linked to lake" in got.stdout, "check finds nothing wrong", got.stdout + got.stderr)
+
+        def check() -> Any:
+            return run(*tool, "check", str(site), env=env)
+
+        until("check finds nothing wrong", lambda: (c := check()).returncode == 0 and "linked to lake" in c.stdout, 150)
+        (site / "bundle.yaml").rename(site / "kept.yaml")
+        (site / "bundle.yaml").write_text(yaml.safe_dump(bundle))
+        got = run(*tool, "up", str(site), env=env)
+        must("Nothing was changed" in got.stderr, "it isn't made a feeder again before the hub takes over", got.stderr)
+        (site / "kept.yaml").replace(site / "bundle.yaml")
 
         run(*at_hub, "stop", "nats", "lattice")
         say(*((m, 40.0) for m in range(20, 8, -1)), *((m, 3.0) for m in range(8, 0, -1)))

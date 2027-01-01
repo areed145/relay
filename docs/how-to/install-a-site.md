@@ -81,6 +81,8 @@ While the site is cut off, people answer on Dispatch's own page, `http://<this m
 **To turn a feeder into one,** run `setup` again and choose the second size. It keeps its keys and its messages. Do the hub's part right after, because both work the site's alarms until then.
 If the hub already worked them, [turn it over](a-site-that-works-alone.md#4-turn-it-over) says what to take away there.
 
+**To go back,** the hub has to take over first: [the steps](a-site-that-works-alone.md#go-back). Until they are done and its `dispatch.yaml` is taken away, `setup` and `up` refuse the smaller size.
+
 ## What is where
 
 | | In it |
@@ -89,7 +91,7 @@ If the hub already worked them, [turn it over](a-site-that-works-alone.md#4-turn
 | `sites/shed/kinds/` | Message kinds of the site's own, if it has any |
 | `sites/shed/site.yaml` and what it names | What is watched and who does what, at a site that works alone |
 | `~/.ops-os/shed/secrets.env` | The site's secrets, which only its owner can read. They are nowhere else, and there is no copy |
-| `~/.ops-os/shed/at-the-hub` | The line for the hub, as it was printed last |
+| `~/.ops-os/shed/at-the-hub` | The line for the hub, as it was printed last. `check` names it, since only you know whether it was run |
 | `~/.ops-os/shed/`, the rest | The files that Docker runs on, made from the bundle. A change there is lost the next time |
 
 ```yaml
@@ -126,6 +128,7 @@ timezone: America/Chicago
 | Change something | Edit `bundle.yaml`, and `uv run deploy/site/ops_os.py up sites/shed`. Or run `setup` again, which starts from what you said before. If the site now reads something new, run the hub's line again too, with the new `--domains` |
 | Let Zigbee2MQTT in | Its server is `mqtt://<this machine>:1883`, its user `devices`, and its password is `DEVICES_PASSWORD` in `secrets.env` |
 | Give it a token for ntfy, if the server asks for one | `NTFY_TOKEN='...'` in `secrets.env`, then `up` |
+| Give it another token for an InfluxDB of yours | `HISTORIAN_TOKEN='...'` in `secrets.env`, then `up` |
 | Give it a token for Lattice, if Lattice protects its reads | `LATTICE_TOKEN='...'` in `secrets.env`, then `up` |
 | Replace the keys, when somebody else may have them | Take the two `HUB_..._SEED` lines out of `secrets.env`, run `up`, and run the hub's line that it prints, with `--replace` |
 | Put the site on a new machine | Run `setup` there with the same `bundle.yaml`, and the hub's line with `--replace`: it shuts out the old machine. What the hub had copied from the old one stays. What it hadn't is lost |

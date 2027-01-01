@@ -125,7 +125,7 @@ def add_to_relay(text: str, site: str, domains: list[str], alone: bool = False) 
             "Add it to topology.domains in its Relay config, "
                      "with how long to keep it, and run this again.")  # fmt: skip
     if alone:
-        text = own_pages(text, str(was.get("site")))
+        text = own_pages(text, str(was.get("site")), site)
         was = yaml.safe_load(text)
     if site in top.get("sites", []):
         return text
@@ -138,15 +138,28 @@ def add_to_relay(text: str, site: str, domains: list[str], alone: bool = False) 
     return new
 
 
-def own_pages(text: str, hub: str) -> str:
-    new = re.sub(r"""(match: *["']?)work\.\*\.page\.\*""", rf"\g<1>work.{hub}.page.*", text)
+def own_pages(text: str, hub: str, site: str) -> str:
+    """The hub's pager without the pages of a site that sends its own. Everything else stays, such as another site's pages."""
+    new = "\n".join(
+        re.sub(r"""(match: *["']?)work\.\*\.page\.\*""", rf"\g<1>work.{hub}.page.*", x) if "page: true" in x else x
+        for x in text.split("\n")
+    )
     left = [
         r["match"]
         for b in yaml.safe_load(new).get("bridges", [])
-        for r in b.get("routes", [])
-        if isinstance(r, dict) and r.get("page") and not str(r.get("match")).startswith(f"work.{hub}.")
+        for r in b.get("routes") or []
+        if isinstance(r, dict) and r.get("page") and takes(str(r.get("match")), f"work.{site}.page.sent")
     ]
     if left:
-        raise Failed(f"The hub's pager also delivers {', '.join(left)}, so the site's people would be paged twice. "
+        raise Failed(f"The hub's pager delivers {', '.join(left)}, which has {site}'s pages in it: its people would be "
+                     "paged twice. "
                      f"Give it work.{hub}.page.* in the hub's Relay config, and run this again.")  # fmt: skip
     return new
+
+
+def takes(pattern: str, subject: str) -> bool:
+    """Whether a NATS pattern has a subject in it."""
+    want, got = pattern.split("."), subject.split(".")
+    if want[-1] == ">":
+        want, got = want[:-1], got[: len(want) - 1]
+    return len(want) == len(got) and all(w in ("*", g) for w, g in zip(want, got, strict=True))

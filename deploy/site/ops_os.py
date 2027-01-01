@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml>=6", "nkeys>=0.2"]
+# dependencies = ["pyyaml>=6", "nkeys>=0.2", "tzdata"]
 # ///
 """Install Ops OS at a site, as one thing.
 
@@ -147,10 +147,11 @@ PAGERS = {
         "the topic the phone listens to", r"[A-Za-z0-9_-]{1,64}"),
 }  # fmt: skip
 HA_TOKEN = READS["homeassistant"].secrets
-INFLUX = {"INFLUX_TOKEN": "a token of the site's InfluxDB that may read and write its bucket"}
+THEIRS = {"HISTORIAN_TOKEN": "a token of the site's InfluxDB that may read and write its bucket"}
 
 SECRETS = {"RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "DEVICES_PASSWORD", "RELAY_TOKEN", "LATTICE_TOKEN",
-           "INFLUX_TOKEN", "INFLUX_PASSWORD", "DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "SIGINT_API_KEY", "NTFY_TOKEN",
+           "INFLUX_TOKEN", "INFLUX_PASSWORD", "HISTORIAN_TOKEN",
+           "DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "SIGINT_API_KEY", "NTFY_TOKEN",
            link_key.NAME, link_key.READINGS,
            *(k for r in READS.values() for k in r.secrets)}  # fmt: skip
 
@@ -281,7 +282,7 @@ def needed(bundle: Bundle) -> dict[str, str]:
     """The secrets a person has to give. The others are made here."""
     out = {k: why for r in bundle["reads"] for k, why in READS[r].secrets.items()}
     if alone(bundle):
-        out |= (HA_TOKEN if "homeassistant" in bundle["pager"] else {}) | (INFLUX if bundle["historian"] != "own" else {})
+        out |= (HA_TOKEN if "homeassistant" in bundle["pager"] else {}) | (THEIRS if bundle["historian"] != "own" else {})
     return out
 
 
@@ -325,7 +326,7 @@ def relay_config(bundle: Bundle, folder: Path) -> dict[str, Any]:
     if alone(bundle):
         at = historian(bundle)
         routes = [READS[r].stored for r in bundle["reads"] if READS[r].stored]
-        bridges.append({"name": "historian", "type": "influxdb", **at, "token_env": "INFLUX_TOKEN", "routes": routes})
+        bridges.append({"name": "historian", "type": "influxdb", **at, "token_env": token_of(bundle), "routes": routes})
         [(kind, where)] = bundle["pager"].items()
         channel = {"url": where, "token": "${NTFY_TOKEN:-}"}
         if kind == "homeassistant":
@@ -359,6 +360,11 @@ def historian(bundle: Bundle) -> dict[str, str]:
     return own if bundle["historian"] == "own" else dict(bundle["historian"])
 
 
+def token_of(bundle: Bundle) -> str:
+    """The name of the historian's token: the one that is made here for the site's own isn't any other InfluxDB's."""
+    return "INFLUX_TOKEN" if bundle["historian"] == "own" else "HISTORIAN_TOKEN"
+
+
 def dispatch_config(bundle: Bundle) -> dict[str, Any]:
     """Who does what comes with the site's setup. This is only where the piece is, and who its hub is."""
     return {
@@ -389,7 +395,7 @@ def compose(
     devices = "DEVICES_PASSWORD" in has
     lattice = {"LATTICE_TOKEN": "${LATTICE_TOKEN:-}"} if "lattice" in bundle else {}
     more = compose_alone(bundle, images, given, lattice, dispatch) if alone(bundle) else {}
-    extra = given("INFLUX_TOKEN") | {"NTFY_TOKEN": "${NTFY_TOKEN:-}"} if alone(bundle) else {}
+    extra = given(token_of(bundle)) | {"NTFY_TOKEN": "${NTFY_TOKEN:-}"} if alone(bundle) else {}
     return {
         "name": f"ops-os-{bundle['site']}",
         "services": {
@@ -429,7 +435,7 @@ def compose_alone(
             "command": ["sigint", "serve", "--host", "0.0.0.0", "--port", "8000", "--every", "1min",
                         "--source", f"influx+{at['url']}?org={at['org']}&bucket={at['bucket']}"],
             "environment": given("SIGINT_API_KEY") | lattice | {
-                "LATTICE_URL": bundle["lattice"], "SIGINT_INFLUX_TOKEN": "${INFLUX_TOKEN:?}",
+                "LATTICE_URL": bundle["lattice"], "SIGINT_INFLUX_TOKEN": f"${{{token_of(bundle)}:?}}",
                 "SIGINT_NATS_USER": site, "SIGINT_NATS_PASSWORD": "${SITE_NATS_PASSWORD:?}",
                 "SIGINT_SINKS": f"relay+nats://nats:4222?site={site}"},
             "ports": ["127.0.0.1:8000:8000"],
@@ -753,6 +759,7 @@ def setup(folder: Path) -> None:
     wrong = faults(bundle)
     if wrong:
         raise Failed("\n".join(["That can't be installed, and nothing was changed:", *(f"- {x}" for x in wrong)]))
+    no_way_back(bundle)
     images = find_images(bundle)
     print(plan(bundle, folder, images))
     stops, notes = machine(bundle)
@@ -779,6 +786,17 @@ def setup(folder: Path) -> None:
     up(folder)
 
 
+def no_way_back(bundle: Bundle) -> None:
+    """A site that stops working alone has to be taken over by its hub first, or nobody works its alarms."""
+    made_for = place(bundle["site"]) / "dispatch.yaml"
+    if not alone(bundle) and made_for.exists():
+        raise Failed(f"{bundle['site']} works alone now. As a feeder it would have no Sigint and no Dispatch, and its hub "
+                     "doesn't work "
+                     "its alarms until it is told to.\nFollow this first: "
+                     "https://areed145.github.io/relay/how-to/a-site-that-works-alone/#go-back\n"
+                     f"Then take {made_for} away, and run this again. Nothing was changed.")  # fmt: skip
+
+
 def keep(bundle: Bundle, have: dict[str, str]) -> None:
     """Writes the secrets, and makes those that only this site uses. One that is there is never made again."""
     at = place(bundle["site"])
@@ -792,6 +810,7 @@ def keep(bundle: Bundle, have: dict[str, str]) -> None:
 def up(folder: Path) -> None:
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
+    no_way_back(bundle)
     stops, notes = machine(bundle)
     have = read_secrets(site)
     stops += [f"{k} isn't in {at / 'secrets.env'}: {why}" for k, why in missing(bundle, have).items()]
@@ -852,7 +871,7 @@ def tell(bundle: Bundle, folder: Path, image: str) -> None:
                  "--entrypoint", "python", image, "/relay/tools/onboard.py", "/site", "--only", "dispatch,sigint",
                  check=False, given=env)  # fmt: skip
     if got.returncode:
-        raise Failed(f"{site} runs, but it didn't take its setup, and goes on with the one it had:\n"
+        raise Failed(f"{site} runs, but it didn't take its setup. It has the alarms it had before, if any:\n"
                      f"{(got.stdout + got.stderr).strip()[-1500:]}\nPut it right, and then: {me()} up {folder}")  # fmt: skip
     print("\n".join(f"- {x}" for x in (got.stdout + got.stderr).strip().splitlines()))
 
@@ -876,11 +895,17 @@ def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
     if n >= 2:
         print(f"It is linked to {bundle['hub']['site']}.")
         if known:
+            print(f"If {bundle['hub']['site']} wasn't told yet what this site does now, the line to run there is in {kept}")
             return
     why = "The hub has to know what the site does now" if n >= 2 else f"It isn't linked to {bundle['hub']['site']} yet"
     print(f"\n{why}. Run this there, in Relay's repo. Nothing in it is secret:\n\n  {line}\n")
     if n < 2:
         print("Until then its messages are kept here.")
+
+
+def reads_back(site: str) -> bool:
+    ask = "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=20)"
+    return docker(*of_site(site), "exec", "-T", "sigint", "python", "-c", ask, check=False).returncode == 0
 
 
 def check(folder: Path) -> None:
@@ -903,6 +928,9 @@ def check(folder: Path) -> None:
         )
         up_now = docker(*of_site(site), "ps", "--services", "--status", "running").stdout.split()
         down = [x for x in runs(bundle) if x not in up_now]
+        if alone(bundle) and "sigint" in up_now and not reads_back(site):
+            stops.append("Sigint can't read the historian, or hasn't done its first round yet, which takes a minute")
+        notes.append(f"The line that {bundle['hub']['site']} has to have run is in {place(site) / 'at-the-hub'}")
         if down:
             stops.append(f"{', '.join(down)} isn't running here. Start it with: {me()} up {folder}")
     if alone(bundle) and not (folder / "site.yaml").exists():
