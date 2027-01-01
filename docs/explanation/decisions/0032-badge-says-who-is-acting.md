@@ -94,6 +94,25 @@ setup, and the settings of Conn, Dispatch and Helm, which each need their token.
   Dispatch can check each person and not only the role's name.
 - **What they do stays with the simulator:** when they answer, how often they are wrong, and their pretend phones.
 
+### One sign-in for every screen
+
+Adam's goal, January 2027: Conn, Trends and the rest all share one sign-in that Badge manages. Today only Conn has it, and passes it on to Dispatch, Helm and Sigint.
+
+1. **You sign in once,** with a passkey, on Badge's sign-in page. That is Pocket ID, or Entra at work, and it remembers the browser.
+2. **Each screen sends you there and straight back.** When the browser is remembered and the screen is one that Badge trusts, no page is shown: you are just in.
+3. **Each screen gets its own signed proof of who you are,** checks it itself against the provider's public keys, and reads your groups from it. No screen sees another's
+   proof, and none asks Badge, so this works while Badge is stopped.
+4. **Conn passes its proof on** to the pieces behind it, as it does now.
+
+- **Badge manages it:** it registers each screen with the provider, marks it as trusted, and says which groups may open it. Nobody sets that up by hand in two places.
+- **Switching somebody off ends it everywhere.** They can't sign in again, and a proof they have runs out within the hour.
+- **Which screens:** Conn and Trends first, then the pieces' own pages and consoles that still ask for a token: Seer, Lattice, Relay, Dossier and Badge itself.
+- **A Trends panel inside Conn** needs no login page when Trends trusts the same provider, as long as both addresses and the sign-in page are under one domain, such as
+  `kk6gpv.net`. That is read from Pocket ID's code, which goes straight back without drawing a page, and its cookies' rules. It hasn't been tried. If the
+  sign-in has run out, its page refuses to be drawn inside another, so the panel has to offer a link.
+- **Signing in doesn't say who may see which readings.** That is [settled apart](#beside-the-other-two-bundles).
+- **At home without the internet** nobody can sign in to what asks for it. Trends keeps its way in at home without one.
+
 ## Beside the other two bundles
 
 Both are proposals too.
@@ -112,10 +131,12 @@ Both are proposals too.
    person, sign-in or Pocket ID is touched. The oilfield's ten follow.
 2. **Real people.** Badge takes people and groups from Pocket ID. A wrong name is refused, and someone removed is no longer paged. Sign-in doesn't change, and Pocket ID
    stays where it runs.
-3. **One page in Conn for people and agents:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches
+3. **One sign-in for every screen,** managed by Badge: [above](#one-sign-in-for-every-screen). It comes after real people, because Badge has to know them before it
+   can say who gets in where. Trends doesn't have to wait for it: it can use the Pocket ID there is now ([#729](https://github.com/areed145/relay/issues/729)).
+4. **One page in Conn for people and agents:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches
    them. Agents are on it from the start, with who answers for each and what it is doing. New installs get Pocket ID with Badge.
-4. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
-5. **One key each for agents, services and made-up people,** in place of a token in every settings file. Until then, switching an agent off in Badge stops its new work and
+5. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
+6. **One key each for agents, services and made-up people,** in place of a token in every settings file. Until then, switching an agent off in Badge stops its new work and
    not its tokens.
 
 ## What it costs
@@ -126,7 +147,7 @@ Both are proposals too.
   other pieces, with one firewall rule between them.
 - Badge's key to Pocket ID can make accounts, so it is among the most sensitive secrets there is. Steps 1 and 2 don't need it, because Pocket ID calls Badge.
 - Invitations need Pocket ID 3.5.0 or later. Before it, a key that may only invite could put someone in any group. The lake was last seen on 3.2.0.
-- Somebody switched off can still use a sign-in they have for up to an hour. Dispatch can refuse them at once from step 2, Helm from step 4.
+- Somebody switched off can still use a sign-in they have for up to an hour. Dispatch can refuse them at once from step 2, Helm from step 5.
 - Nobody can sign in to Conn at home while the internet is down ([conn#168](https://github.com/areed145/conn/issues/168)). This doesn't fix that.
 
 ## Alternatives
