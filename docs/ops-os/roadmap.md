@@ -240,7 +240,7 @@ Open issues in Relay's repo, each phase highest priority first.
 | P2 | pattern | [#720](https://github.com/areed145/relay/issues/720) Epic: Conn with a Grafana of its own, as one site | conn, sigint, stack |
 | P2 | feature | [#728](https://github.com/areed145/relay/issues/728) One header over Conn's pages and its Grafana's views | conn, stack |
 | P2 | feature | [#729](https://github.com/areed145/relay/issues/729) Conn starts a Grafana of its own | conn, stack |
-| P2 | feature | [#731](https://github.com/areed145/relay/issues/731) Fuzer's Tower and Explore pages inside Conn, until Conn has its own | conn, stack |
+| P2 | feature | [#731](https://github.com/areed145/relay/issues/731) Conn's first page on the web: the map, laid out as Fuzer's Tower | conn, stack |
 | P2 | gap | [#746](https://github.com/areed145/relay/issues/746) A still from the nearest camera on a case | conn, lattice, stack |
 | P3 | feature | [#32](https://github.com/areed145/relay/issues/32) Entities in Conn | conn |
 | P3 | feature | [#60](https://github.com/areed145/relay/issues/60) Screens for the abnormal (ISA-101) | conn |

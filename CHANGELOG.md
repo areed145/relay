@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Conn's web version opens on the map, laid out as Fuzer's Tower (#731): the roadmap, *Replacing Fuzer* and the conventions say so. The panels are at `/panels`.
 - Only Ocant comes over from Fuzer (#507): the plan covers its 50 kinds of work, and says where each of Fuzer's workflow features and scheduled jobs goes. Decisions 34 and 35:
   Dispatch holds the plan of the work ahead, and Seer the skills. *Plan*, *booking*, *work window*, *resource* and *skill* are in the glossary.
 - Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
