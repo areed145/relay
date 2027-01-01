@@ -174,6 +174,10 @@ Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in,
 exercise has a token of their own at Conn and at those two instead, and Dispatch and Helm refuse them anything outside exercises.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).
 
+A person can practice at a made-up site from Conn ([decision 36](explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call.md)). Conn asks the site's simulator, which is no piece of
+Ops OS, to hold an upset (`POST /practice` at its door, with a key of its own), puts the person on call for a made-up role in Dispatch with their own sign-in, and then lets it
+begin. Dispatch rings a real person for an exercise only while they have put themselves on call for it. The simulator keeps the answer key and tells it at the end.
+
 One alarm can be saved without sending the whole site: Sigint takes what it watches and means, and Dispatch who hears about
 it. Conn has a form for it on the phone: it lists the things from Lattice, what each one measures from Sigint and who can hear
 from Dispatch, tries the alarm on the past through Sigint, and forwards the two saves to their owners. See [An alarm made on a screen](explanation/decisions/0011-an-alarm-on-its-own.md).

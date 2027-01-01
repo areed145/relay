@@ -23,6 +23,7 @@ It knows nothing about speed: on a test setup, ``stand.py`` runs it and every pi
     tokens: {helm: "${HELM_TOKEN}"}
     people: {ana: "${CREW_ANA}"}           # each one's own token at Conn, where people sign in (its http.callers)
     sensors: {adsb: ..., radar: ...}       # for a world in which something moves: see sensors.py
+    practice: "${SIMS_PRACTICE_TOKEN:-}"   # what Conn has to have to start an upset for somebody: see practice.py
     weather: true                          # a weather office at the door, /weather/alerts/active: see weather.py
 """
 
@@ -49,6 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import historian  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
+from practice import Practice, doors  # noqa: E402
 from score import Score, Seen, by_the_clock, score, seen, told, when  # noqa: E402
 from sensors import Radar, aircraft_json, turning  # noqa: E402
 from upsets import Upset, Upsets, seconds  # noqa: E402
@@ -95,6 +97,7 @@ class Site:
         self.read = 0  # pages the crew has heard
         self.coming: list[str] | None = []  # what Conn showed of the next 12 hours, before one that was foretold
         self.seed = seed
+        self.practice = Practice(folder, self)
         if old:
             parts = set(self.world.state)
             self.world.restore(old["world"])
@@ -104,6 +107,7 @@ class Site:
             self.crew.restore(old["crew"])
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)
+            self.practice.restore(old.get("practice"))
         self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
         for tag, changes in (old.get("words") or {}).items() if old else ():
             if tag in self.system.words:
@@ -114,7 +118,7 @@ class Site:
         body = {"seed": self.seed, "start": self.start, "world": self.world.kept(), "crew": self.crew.kept()}
         body["words"] = self.system.words
         fresh = self.file.with_suffix(".new")
-        fresh.write_text(json.dumps(body | {"pages": recent, "n": self.n, "on": self.on}))
+        fresh.write_text(json.dumps(body | {"pages": recent, "n": self.n, "on": self.on, "practice": self.practice.kept()}))
         fresh.replace(self.file)
 
     # the world -------------------------------------------------------------------------------------------------------
@@ -151,9 +155,13 @@ class Site:
             await self.system.tell(at, readings)
             self._goes_wrong(at)
 
+    def coming_up(self) -> Upset:
+        """The upset that is on, or the next: one that somebody practices, or else the week's."""
+        return self.practice.upset() or self.upsets[self.n]
+
     # the upset ---------------------------------------------------------------------------------------------------------
     def _goes_wrong(self, at: float) -> None:
-        u = self.upsets[self.n]
+        u = self.coming_up()
         if self.on is None and at >= u.at:
             self.world.go_wrong(u.does, u.thing, **u.how)
             self.crew.upset(u.seed)
@@ -171,7 +179,9 @@ class Site:
 
     def look_ahead(self, now: float) -> None:
         """Before an upset that was foretold: what somebody in the crew sees in Conn of the next 12 hours."""
-        u = self.upsets[self.n]
+        u = self.coming_up()
+        if u.n < 0:
+            return  # whoever asked for it knows that it is coming
         if self.on is not None or u.foretold is None or not u.at - COMING <= now < u.at or self.coming is None:
             return
         if u.foretold.what in self.coming and "shift" in self.coming:
@@ -182,26 +192,25 @@ class Site:
         """While an upset is on: who had the role when it was found, and whether it is over. Its score, once it is."""
         if self.on is None:
             return None
-        u, s = self.upsets[self.n], None
-        if self.on["holders"] is None:
+        u, s, seat = self.coming_up(), None, self.practice.now
+        if self.on["holders"] is None or seat:
             cases = self.pieces.get("dispatch", "/cases", limit=50)
-            found = min(
-                (c for c in cases if when(c["opened"]) >= u.at and self.pieces.ours(c) and not by_the_clock(c)),
-                key=lambda c: when(c["opened"]),
-                default=None,
-            )
-            if found:
+            some = [c for c in cases if when(c["opened"]) >= u.at and self.pieces.ours(c) and not by_the_clock(c)]
+            self.practice.saw(some)
+            found = min(some, key=lambda c: when(c["opened"]), default=None)
+            if found and self.on["holders"] is None:
                 if self.on.get("out"):
                     there = self.pieces.get("dispatch", f"/cases/{found['id']}/visits")
                     self.on["there"] = sorted(v["person"] for v in there["visits"])
                 self.on["holders"] = self.pieces.on_call(u.key.who)
         over = self.on["over"]
         if (over and now >= over + SETTLES) or now >= u.deadline:
-            s = seen(u, self.pieces, self.phones.pages, over, self.on["holders"] or [], list(self.crew.people))
+            pages, holders, crew = self.phones.pages, self.on["holders"] or [], list(self.crew.people)
+            s = seen(u, self.pieces, pages, over, holders, crew, seat["person"] if seat else None)
             if now < u.deadline and (not s.cases or any(c["state"] == "open" for c in s.cases)):
                 return None  # there is still time for the pieces to notice, or to close it
             s.out, s.there = self.on.get("out") or [], self.on.get("there")
-            s.coming = self.on.get("coming", [])
+            s.coming = None if seat else self.on.get("coming", [])
             return self._scored(u, s)
         return None
 
@@ -212,10 +221,14 @@ class Site:
         out = Score(u.n, u.seed, u.name, u.says, u.at, score(u, s, self.name, did), did, [c["id"] for c in s.cases])
         for place in self.world.quiet():  # nobody found them in time, and the next upset starts with all well
             self.world.hand(FIND, place)
+        self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]
+        self.on = None
+        if u.n < 0:  # the weekly review is of the crew's, and this is for the person who was in it
+            self.practice.over(u, s, out, self.world.at)
+            return out
         self._write(out)
         (self.dir / "scores" / f"{u.n:03d}-{u.name}.seen.json").write_text(json.dumps(asdict(s), indent=1))
-        self.crew.jobs = [j for j in self.crew.jobs if j["do"] != "work"]
-        self.on, self.n, self.coming = None, self.n + 1, []
+        self.n, self.coming = self.n + 1, []
         return out
 
     def _write(self, s: Score) -> None:
@@ -225,14 +238,16 @@ class Site:
 
     # a turn --------------------------------------------------------------------------------------------------------------
     async def turn(self, now: float) -> Score | None:
+        self.practice.tidy(now)
         if self.on is None:
-            self.crew.goes_out(self.upsets[self.n], now)
+            self.crew.goes_out(self.coming_up(), now)
         await self.step(now)
         heard, self.read = self.phones.pages[self.read :], len(self.phones.pages)
         self.crew.hear(heard)
         await asyncio.to_thread(self.crew.look, now)
         try:
             await asyncio.to_thread(self.look_ahead, now)
+            await asyncio.to_thread(self.practice.take_back, now)
             out = await asyncio.to_thread(self.watch, now)
         except httpx.HTTPError as e:  # a piece is away, and the next look asks again
             log.warning("can't look at how it goes: %s", type(e).__name__)
@@ -270,7 +285,10 @@ async def run(site: Site, scores: int | None) -> None:
 
         @api.get("/weather/alerts/active")
         async def weather() -> dict[str, Any]:  # open to anyone, as a real office's is
-            return alerts_json(site.upsets, site.n, time.time())
+            return alerts_json(site.upsets, site.n, time.time(), site.practice.upset())
+
+    if asks := site.cfg.get("practice"):
+        doors(api, site.practice, asks, time.time)
 
     if radar := sensors.get("radar"):
         dish = Radar(site.world, tuple(radar["at"]), radar["range"], seconds(radar["turn"]), radar["source"])

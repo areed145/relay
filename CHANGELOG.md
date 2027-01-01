@@ -14,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The wizard installs a site that works alone (#797): Sigint, Dispatch and a place for readings beside Relay, with its own pager. A feeder can become one, and keeps its keys and messages.
   `onboard.py --only` sends just the parts that are named, and a release names an InfluxDB.
+- A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
+  once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
+  *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
+- In a synthetic crew, a team that is paged for its own step does it also when a real person has the case (#745). It waited for good before.
 - The synthetic gas field and airport have a daily round (#791): the crew walks it, and now and then reads something bad, which opens a case of its own. The score of an upset
   leaves those out. Needs a Dispatch with `routines` and `findings`.
 - The synthetic oilfield goes by the name Onshore, and the terminal consoles' project picker shows a project's label where its piece gives one (#798). Its namespace is still `field`.
