@@ -91,3 +91,16 @@ async def test_a_project_that_is_gone_gives_way_to_the_nodes_own() -> None:
         app.action_show_project("field")
         app.projects_read([HOME, FIELD | {"name": "airfield"}])
         assert app.project == "home"
+
+
+async def test_a_project_goes_by_its_label_and_is_asked_for_by_its_name() -> None:
+    app = Tiny()
+    async with app.run_test() as pilot:
+        app.projects_read([HOME, FIELD | {"label": "Onshore", "exercise": False}])
+        assert "● Onshore: 3 alerts are open" in app.line and "field" not in app.line
+        await pilot.press("N")
+        row = str(app.screen.query_one(OptionList).get_option_at_index(1).prompt)
+        assert row == "  Onshore  northfield · 3 open"
+        await pilot.press("down", "enter")
+        await pilot.pause()
+        assert "N  Project  Onshore ▾" in app.line and app.asked == [{"project": "field"}]
