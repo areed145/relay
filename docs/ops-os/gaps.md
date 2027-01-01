@@ -83,7 +83,7 @@ From running a house, an oilfield and an airport on one set of pieces ([Three pr
 **Who work is given to**
 
 - **45. No piece has a list of people.** ([#723](https://github.com/areed145/relay/issues/723)) Accounts are in Pocket ID, roles and rotas in Dispatch's settings, and nothing
-  joins them but a typed name. Somebody removed from one is still paged by the other. A piece for it, Badge, is proposed in
+  joins them but a typed name. Somebody removed from one is still paged by the other. A piece for it, Badge, is being built by
   [decision 32](../explanation/decisions/0032-badge-says-who-is-acting.md).
 
 **What Fuzer does that Ops OS can't**

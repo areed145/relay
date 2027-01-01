@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Decision 32, proposed (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. Nothing is built.
+- Decision 32 (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. It starts with the airport's made-up crew.
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.

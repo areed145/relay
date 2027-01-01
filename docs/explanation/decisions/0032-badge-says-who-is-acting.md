@@ -1,6 +1,6 @@
 # 32. Badge, a piece for who is acting
 
-Proposed January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). Nothing here is built. Builds on
+Accepted January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). The first step is being built, and nothing runs yet. Builds on
 [decision 6](0006-who-is-asking.md).
 
 ## Context
