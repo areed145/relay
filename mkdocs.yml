@@ -115,6 +115,7 @@ nav:
       - A name for each piece: how-to/a-name-for-each-piece.md
       - Page people: how-to/page-people.md
       - Run the simulators: how-to/run-the-simulators.md
+      - Make a release: how-to/make-a-release.md
       - Work on all seven repos: how-to/workspace.md
   - Reference:
       - reference/index.md
@@ -161,6 +162,7 @@ nav:
           - 25. Seer holds the methods, and no model does the math: explanation/decisions/0025-seer-holds-the-methods.md
           - 26. The site says what its options cost, and tested code compares them: explanation/decisions/0026-the-site-says-what-options-cost.md
           - "27. Relay is how the pieces connect: events on NATS, requests over HTTP": explanation/decisions/0027-events-on-nats-requests-over-http.md
+          - "28. A site is one install, in three sizes": explanation/decisions/0028-a-site-is-one-install.md
           - 29. Each site links in with its own key, to its own account: explanation/decisions/0029-a-key-and-an-account-for-each-site.md
           - 30. Relay carries what is expected, and Conn puts it in order: explanation/decisions/0030-relay-carries-what-is-expected.md
           - 31. Readings that catch up have a link of their own: explanation/decisions/0031-a-second-link-for-readings.md
