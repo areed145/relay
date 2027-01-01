@@ -1214,14 +1214,16 @@ def test_a_round_is_walked_and_its_form_is_filled_in() -> None:
     raw["habits"] = {"answers": ["2m", "8m"], "works": ["3m", "10m"]}
     form = {"oil": {"usually": 60, "sometimes": 12, "chance": 1}, "gas": {"usually": 1, "sometimes": 9, "chance": 0}}
     raw["rounds"] = [{"says": "Walk the wells", "does": [{"finish": "walk", "reads": form}]}]
+    raw["knows"].insert(0, {"says": "wells", "does": [{"decide": "An alarm about them"}]})
     c = Crew(raw, world(), fake, "1")
     c.hear([page("anas_phone", "case/c1")])
     lives(c, 60)
     assert fake.did == [("ana", "claim_task", {}), ("ana", "complete_task", {"result": {"oil": 12, "gas": 1}})]
-    assert not c.jobs and c._meaning("Walk the wells") == (None, True)  # and nobody takes an alarm for a round
+    means, _ = c._meaning("Walk the wells")
+    assert not c.jobs and means is raw["knows"][0]  # nobody takes an alarm for a round
 
 
-@pytest.mark.parametrize("data", [{"routine": "round"}, {"reading": {"field": "oil"}}])
+@pytest.mark.parametrize("data", [{"routine": "round"}, {"reading": {"field": "oil", "case_id": "c0"}}])
 def test_work_by_the_clock_is_no_case_of_the_upset(data: dict[str, Any]) -> None:
     u = overload()
     node = Shared(u.at)
@@ -1229,6 +1231,8 @@ def test_work_by_the_clock_is_no_case_of_the_upset(data: dict[str, Any]) -> None
     page_here = {"at": u.at + 70, "link": "https://conn/m/#/case/c1"}
     s = score.seen(u, node, [page_here], None, ["ana"], ["ana"])
     assert not s.cases and not s.astray
+    node.mine["data"] = {"site": "toyfield", "reading": {"value": 0, "limit": 400}}  # an alarm's
+    assert [c["id"] for c in score.seen(u, node, [page_here], None, ["ana"], ["ana"]).cases] == ["c1"]
 
 
 @pytest.mark.parametrize("site", ["northfield", "airport"])

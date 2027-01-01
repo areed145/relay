@@ -387,7 +387,7 @@ class Crew:
         assert task
         self.pieces.act("claim_task", task["id"], who)
         thing = next((self.pieces.thing(e) for e in case["entities"]), "")
-        known = self.knows + self.rounds
+        known = self.rounds + self.knows  # a round's words may be an alarm's too
         means = next((k for k in known if re.search(k["says"], case["title"], re.IGNORECASE)), None)
         self._note(now, who, f"took '{case['title']}'", case=case["id"], lost=means is None)
         self._begin(who, case["id"], means["does"] if means else [], thing, now)

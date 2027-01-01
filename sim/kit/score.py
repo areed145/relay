@@ -63,9 +63,10 @@ class Score:
 
 
 def by_the_clock(case: dict[str, Any]) -> bool:
-    """Whether a case is a round's, or about a bad reading on one. An upset didn't open it."""
+    """Whether a case is a round's, or about a bad reading on one, which names the round's case. An upset didn't open it. An
+    alarm's case has a reading too, and that one is the upset's."""
     data = case.get("data") or {}
-    return "routine" in data or "reading" in data
+    return "routine" in data or "case_id" in (data.get("reading") or {})
 
 
 def when(text: str) -> float:
