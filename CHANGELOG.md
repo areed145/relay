@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Only Ocant comes over from Fuzer (#507): the plan covers its 50 kinds of work, and says where each of Fuzer's workflow features and scheduled jobs goes. Decisions 34 and 35:
+  Dispatch holds the plan of the work ahead, and Seer the skills. *Plan*, *booking*, *work window*, *resource* and *skill* are in the glossary.
 - Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
 - *Widget* in the glossary (#757): a page of another service that Conn shows in a frame, apart from a panel, which asks a piece of Ops OS.
 - What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted.
@@ -22,6 +24,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Decision 32 (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. It starts with the airport's made-up crew.
 - `tools/onboard.py` sends a made-up site's people to Badge (#751), as `badge` in `site.yaml`, before Dispatch's part. The airport's crew of eight is the first. Relay has the
   `identity` kinds; to take them, add `identity` to `topology.domains`. `sim/kit/stand.py` starts Badge where it is installed.
+- Badge for the simulators at a hub (#767): `deploy/sims` has Dispatch go by Badge's list for the two made-up sites and no home, `keys.py --more` adds the keys that a hub
+  doesn't have yet, and the field's crew of ten is on the list. *Run the simulators* has the order to do it in. A hub whose `deploy/sims` is pulled needs Badge, or `badge`
+  taken out of `lake/dispatch.yaml`.
 - Releases of all eight pieces together (#733): the **Release** workflow and `tools/release.py` take each piece at one commit, with Relay's client at the release's own,
   run every drill on them, and build, try and publish an image of each. *Make a release* has the steps. The conventions no longer ask each repo for a `release.yml`.
 - A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28).

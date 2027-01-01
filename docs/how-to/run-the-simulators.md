@@ -22,10 +22,13 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
     ```
 
     Move `deploy/sims/sims.env` to the same place on the new machine. The files in `deploy/sims/lake` stay: one for each piece, with the keys that its
-    own settings name, and `onboard.env` for step 6. None goes in Git.
+    own settings name, and `onboard.env` for step 7. None goes in Git.
 
-3. **Build it,** and don't start it yet: `docker compose -f deploy/sims/compose.yaml build`
-4. **What the hub gains.** `add.py` reads each piece's own file, adds the two sites and writes the result to another folder. It stops, and writes nothing, when
+3. **Badge,** which has the list of who acts at the two sites. It is a container of its own at the hub, and Dispatch goes by its list for these sites only. Give Badge
+   `deploy/sims/lake/badge.env` as its `deploy/lake.env`, and start it as its own *Run it beside the other pieces* says. Without Badge, take `badge` out of
+   `deploy/sims/lake/dispatch.yaml` before step 5: with it there, Dispatch takes neither site's setup.
+4. **Build it,** and don't start it yet: `docker compose -f deploy/sims/compose.yaml build`
+5. **What the hub gains.** `add.py` reads each piece's own file, adds the two sites and writes the result to another folder. It stops, and writes nothing, when
    a name is taken, such as a real person called `mia`. It needs Python with PyYAML, which Relay's image has:
 
     ```bash
@@ -42,7 +45,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
 
     Run it again whenever one of those files changes.
 
-5. **Start the hub's pieces with it.** Two files in `deploy/sims/lake` have each piece read its new one: `compose.relay.yaml` for NATS and
+6. **Start the hub's pieces with it.** Two files in `deploy/sims/lake` have each piece read its new one: `compose.relay.yaml` for NATS and
    Relay, `compose.pieces.yaml` for Sigint, Helm, Dispatch and Conn. Add each to the Compose file those run from, or both when that is the same file:
 
     ```bash
@@ -53,7 +56,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
 
     NATS and Relay restart, so no alarm gets through for a moment. Then check that the other houses are online.
 
-6. **Send both sites' folders,** before the simulators start. Until Dispatch knows that a site is made up, it takes it for one of the homes. The oilfield is
+7. **Send both sites' folders,** before the simulators start. Until Dispatch knows that a site is made up, it takes it for one of the homes. The oilfield is
    drawn at the size that `WELLS` in `sims.env` says:
 
     ```bash
@@ -66,12 +69,12 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
     doesn't work Dispatch's tasks (`dispatch` in its config), a case would wait at that step for good
     ([dispatch#152](https://github.com/areed145/dispatch/issues/152)).
 
-    [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Dispatch's, Helm's and
+    [Onboard a site](onboard-a-site.md) has the addresses and tokens it needs. Badge's, Dispatch's, Helm's and
     Sigint's are in `lake/onboard.env`. Its
     `ONBOARD_LATTICE_TOKEN` works only once [Lattice asks who reads](#have-lattice-ask-who-reads). Until then, use the token that the hub's Lattice takes for
     writing. `--check` only reads, so it doesn't notice a wrong one.
 
-7. **Start the simulators:** `docker compose -f deploy/sims/compose.yaml up -d`. The oilfield first writes a month of history, over eighteen million readings.
+8. **Start the simulators:** `docker compose -f deploy/sims/compose.yaml up -d`. The oilfield first writes a month of history, over eighteen million readings.
    It waits whenever the historian holds too much of it in memory, so that takes about ten minutes,
    and `northfield-sim` is `unhealthy` until then. It starts over if it is stopped before that is done.
 
@@ -81,7 +84,7 @@ Something goes wrong at each site about once a week. `docker compose -f deploy/s
 
 A hub from before January 2027 first reads [From one file of keys to one for each piece](#from-one-file-of-keys-to-one-for-each-piece).
 
-Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 6, and start the simulators again. When a site's world has
+Pull the repository on the simulators' machine and on the hub, send both sites' folders again as in step 7, and start the simulators again. When a site's world has
 other things in it than before, its simulator stops and says that what it kept is of an older version. Begin that site anew, which keeps what it was under a name:
 
 ```bash
@@ -103,6 +106,18 @@ written of that month. The live bucket keeps 120 days, so readings older than th
 The field became a shale gas field in December 2026 ([#626](https://github.com/areed145/relay/issues/626)), so it needs this once. Add `--shrink`
 to `onboard.py` if it says that more than half of the records would go.
 
+### Have Dispatch go by Badge
+
+For a hub that ran the simulators before Badge (January 2027). Badge has both crews before Dispatch asks for them, so nobody's shift is without a name.
+
+1. Pull this repository at the hub, and run `python3 deploy/sims/keys.py --more`. It adds Badge's three keys, changes none, and shows none.
+2. Start Badge with `lake/badge.env`, as in step 3 above.
+3. Send both sites' folders with `BADGE_URL` and `ONBOARD_BADGE_TOKEN` set, as in step 7. Draw the field again first, so that its folder has `setup/badge.yaml`:
+   the same `--wells` as before.
+4. Run `add.py` again as in step 5, and start Dispatch with the new file. Its `/api/info` then says `badge: {sites: [northfield, harbor], away: null, off: []}`.
+
+To go back, take `badge` out of `deploy/sims/lake/dispatch.yaml` and do step 4 again. Dispatch then goes by the two sites' setups, as it did.
+
 ### From one file of keys to one for each piece
 
 A hub that was set up before January 2027 has every key in `deploy/sims/lake/sims.env`. The callers in `deploy/sims/lake` now say which sites they are for
@@ -110,7 +125,7 @@ A hub that was set up before January 2027 has every key in `deploy/sims/lake/sim
 
 1. Before you pull this repository at the hub, and while neither site has an open case, update Helm, then Dispatch, Conn and Sigint.
 2. Pull this repository there, and run `python3 deploy/sims/keys.py --split`. It keeps every key, makes the new ones and shows none.
-3. Run `add.py` again as in step 4, with Sigint's own file if it has one (`sigint=` alone would leave its callers out), and start the pieces as in step 5.
+3. Run `add.py` again as in step 5, with Sigint's own file if it has one (`sigint=` alone would leave its callers out), and start the pieces as in step 6.
 4. `python tools/onboard.py <site> --check` for both sites, with the keys of `lake/onboard.env`. Then remove `lake/sims.env`.
 
 ## Have Lattice ask who reads

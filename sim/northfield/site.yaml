@@ -3,6 +3,7 @@ site: northfield
 exercise: true
 taking_part: [nia, ned, sol, sue, omar, opal, cam, cleo, fay, finn]      # the made-up crew, whose phones are the simulator's
 lattice: {namespace: field, ontology: lattice/field.yaml, register: register}
+badge: setup/badge.yaml                 # who the crew are; left out where Badge doesn't run
 dispatch: setup/dispatch.yaml
 helm: setup/helm.yaml
 sigint: {assets: sigint/assets.yaml, alarms: sigint/alarms.yaml, historian: exercise}   # never the homes' one

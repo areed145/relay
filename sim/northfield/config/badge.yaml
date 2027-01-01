@@ -1,0 +1,11 @@
+site: ops
+service: badge
+store: "sqlite:///${STATE}/badge.db"
+nats: {servers: ["nats://127.0.0.1:4242"]}
+relay: {enabled: true, kinds: ["${KINDS}"]}
+http:
+  port: 8808
+  token: "${BADGE_TOKEN}"
+  callers:
+    - {name: "service:onboard", token: "${ONBOARD_BADGE_TOKEN}", sites: [northfield], sends: true}
+    - {name: "service:dispatch", token: "${DISPATCH_BADGE_TOKEN}", sites: [northfield]}

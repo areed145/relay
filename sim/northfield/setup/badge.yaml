@@ -1,0 +1,12 @@
+# Who acts at the field: its made-up crew (areed145/relay#762). Dispatch says what each of them does, and crew.yaml how they answer.
+people:
+  nia: {full_name: Nia}
+  ned: {full_name: Ned}
+  sol: {full_name: Sol}
+  sue: {full_name: Sue}
+  omar: {full_name: Omar}
+  opal: {full_name: Opal}
+  cam: {full_name: Cam}
+  cleo: {full_name: Cleo}
+  fay: {full_name: Fay}
+  finn: {full_name: Finn}
