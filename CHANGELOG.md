@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Decision 32 (#723): Badge, a ninth piece for who is acting: people, agents and services, with Pocket ID inside it for passkeys. It starts with the airport's made-up crew.
+- What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted. The gateway, a standard proxy
+  with a name for each piece, is planned (#737).
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of
   its own: `deploy/nats/hub.twolinks.conf` and `leaf.twolinks.conf`, `link_key.py --readings`, and `topology.readings`, which says which domains they are.
   *Security* has the steps. A house that doesn't change its env file runs as before. New set-ups get both links.

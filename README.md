@@ -23,8 +23,8 @@ adds the layer that makes it one system:
 
 ## The guiding principle
 
-> **Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what the
-> message means or what anyone does about it.**
+> **Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP.**
+> **It owns nothing about what is said, or what anyone does about it.**
 
 See [Principle and scope](docs/explanation/scope.md).
 

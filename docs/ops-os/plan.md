@@ -75,7 +75,7 @@ piece goes deep.
 ## Decisions already made
 
 - **Names:** Lattice, Relay, Sigint, Dispatch, Helm, Seer, Conn. Together they're Ops OS.
-- **Separate repos, contracts not imports.** Pieces talk over HTTP, MCP and Relay. The only shared code is Relay's
+- **Separate repos, contracts not imports.** The pieces connect through Relay: events on NATS, requests over HTTP. The only shared code is Relay's
   client: `relay.client`, `relay.envelope`, `relay.registry` and `relay.subjects`. Each piece runs on its own and
   gets better with neighbors.
 - **Lattice ids are the only shared keys.**

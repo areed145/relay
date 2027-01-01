@@ -1,11 +1,11 @@
 # Principle and scope
 
 !!! abstract "The guiding principle"
-    **Relay owns getting a message from whoever said it to whoever cares, reliably.** **It owns nothing about what
-    the message means or what anyone does about it.**
+    **Relay owns how the pieces, and what they listen to, reach each other: events on NATS and requests over HTTP.**
+    **It owns nothing about what is said, or what anyone does about it.**
 
 Every feature is measured against that sentence. If a change helps a message arrive, arrive once, arrive in a shape
-the receiver can trust, or be found again later, it belongs in Relay. If it interprets the message or acts on it, it
+the receiver can trust, or be found again later, or helps a request reach the piece it is for, it belongs in Relay. If it interprets the message or acts on it, it
 belongs to the producer, the consumer, or another piece of the stack.
 
 ```mermaid
@@ -41,7 +41,7 @@ Ask these in order. The first "yes" decides.
 4. **Is it a decision about who does what, or an action on equipment?** It belongs to Dispatch or Helm. Helm uses
    Relay as its transport, with its own approvals.
 5. **Is it about getting a message there** (envelopes, subjects, schemas, routing, buffering, replay, delivery
-   guarantees, dead letters, protocol translation)? **It belongs in Relay.**
+   guarantees, dead letters, protocol translation), or getting a request to the piece it is for (the rules for a call, the gateway)? **It belongs in Relay.**
 
 A shorter test: *if the answer would be the same whatever the message said, it's Relay's.*
 
@@ -53,6 +53,7 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Site streams, hub sourcing, deduplication | Delivery across sites, through link drops, exactly once in storage |
 | Durable consumers, replay, dead letters | Delivery to a receiver that was down, or failed |
 | Bridges | Translation between protocols, without interpretation |
+| The rules for requests, and a site's gateway (planned, [#737](https://github.com/areed145/relay/issues/737)) | Where a call goes is the same whatever it says. The pieces still call each other directly ([decision 27](decisions/0027-events-on-nats-requests-over-http.md)) |
 | The console, HTTP API and MCP server | Seeing what is being delivered, and to whom |
 | The watch on the pieces | A message nobody is there to send or hear isn't delivered. Who hears of it is Dispatch's to say, except when Dispatch can't ([decision 15](decisions/0015-who-says-a-piece-stopped.md)) |
 
@@ -63,6 +64,8 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Storing measurements long term | Time series store (PI and ADX at work, InfluxDB or TimescaleDB at home) |
 | Deciding a reading is abnormal | Sigint |
 | Turning an event into a task, with an owner and a due date | Dispatch |
+| Who may ask a piece for what, and the accounts people sign in with | Each piece, and the sign-in provider |
+| The network itself: Tailscale, Cloudflare, DNS | The site |
 | Sending a command to equipment | Helm, which uses Relay as its transport |
 | Business logic in routes or transforms | The producer or consumer |
 
