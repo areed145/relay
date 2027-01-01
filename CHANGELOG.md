@@ -397,6 +397,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A release's images are named `ops-os-<piece>` (#792). GitHub refused the first one, `lattice`, and nothing was published. *Make a release* also said that new images start out private. Made by
+  a workflow in a public repo, GitHub makes them public for good.
 - A site whose machine was replaced is heard by the hub from its first message (#765). Its stream started again at message 1, and the hub skipped what it said until it passed the
   number the old machine had got to, without a word. New site streams now start at the time in milliseconds. Streams that exist stay as they are.
 - `sim/kit/anew.py --back` over a month that was only half written brings back the readings at midnight too (#711). It lost them and said that all were back. It

@@ -11,7 +11,7 @@ A feeder runs NATS and Relay. It keeps 14 days of messages, so a link that drops
 - A machine at the site with [Docker](https://docs.docker.com/engine/install/), [uv](https://docs.astral.sh/uv/) and about 11 GB of free disk. It opens no port to the internet. Its clock has to be right:
   a new machine in the place of an old one is heard only if its clock isn't behind what the old one's said.
 - A hub that it can reach, with a key for each site's link and NATS 2.14.10 or later ([Security](security.md#a-key-for-each-sites-link)).
-- A [release](make-a-release.md). While its images are private, run `docker login ghcr.io` first.
+- A [release](make-a-release.md). If its run warned that a site has to sign in to fetch the images, run `docker login ghcr.io` first.
 
 ## At the site
 

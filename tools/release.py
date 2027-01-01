@@ -117,7 +117,8 @@ def at(piece: str, commit: str, folder: Path) -> None:
 
 
 def image(piece: str, release: Release) -> str:
-    return f"ghcr.io/{OWNER}/{piece}:{release['release']}"
+    """The release's own name for a piece's image, since a package with just the piece's name may belong to something else."""
+    return f"ghcr.io/{OWNER}/ops-os-{piece}:{release['release']}"
 
 
 def libraries(release: Release, root: Path) -> None:

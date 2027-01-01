@@ -162,3 +162,8 @@ def test_the_workflow_publishes_last_and_only_when_asked() -> None:
     tried = next(i for i, s in enumerate(steps) if "release.py try" in s.get("run", ""))
     assert len(pushes) == 2 and min(pushes) > tried
     assert all(steps[i]["if"] == "inputs.publish" for i in pushes)
+
+
+def test_an_image_has_a_name_of_the_releases_own(tool: ModuleType) -> None:
+    """GitHub refused ghcr.io/areed145/lattice (#792): that package was there already, and wasn't this repo's to write."""
+    assert tool.image("lattice", {"release": "2027.01.05"}) == "ghcr.io/areed145/ops-os-lattice:2027.01.05"
