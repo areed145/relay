@@ -37,7 +37,6 @@ Every repo has the same shape:
 │   ├── workflows/ci.yml      lint, types, tests, docs
 │   ├── workflows/claude.yml  @claude on issues and pull requests (and claude-review.yml)
 │   ├── workflows/docs.yml    publish the docs site
-│   ├── workflows/release.yml build and push the image on a tag
 │   ├── dependabot.yml
 │   ├── pull_request_template.md
 │   └── ISSUE_TEMPLATE/
@@ -434,8 +433,10 @@ the owner's API.
   exposes `__version__` from the installed metadata.
 - **CHANGELOG.md** in [Keep a Changelog](https://keepachangelog.com) form, with an `Unreleased` section that each
   pull request adds to.
-- **Releases** are a `vX.Y.Z` tag on `main`. The release workflow builds the image and pushes it as
-  `ghcr.io/areed145/<piece>:X.Y.Z` and `:latest`.
+- **Releases** are of all eight pieces together, named by their day: `2027.01.05`. The **Release** workflow in Relay takes each piece at one
+  commit, runs every drill on them, and builds and pushes the images as `ghcr.io/areed145/<piece>:<release>`
+  ([Make a release](how-to/make-a-release.md), [decision 28](explanation/decisions/0028-a-site-is-one-install.md)). No piece publishes an image of its own,
+  and there is no `:latest`. A `vX.Y.Z` tag on a piece's `main` marks its own version and publishes nothing.
 - **Compatibility between pieces.** A consumer accepts the current and the previous schema version of every kind
   it reads, so producers and consumers can upgrade one at a time. A piece's HTTP API keeps every route its
   neighbors call until none does. Each piece's docs list the Relay client version and neighbor API versions it was
