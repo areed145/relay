@@ -16,6 +16,7 @@ NATS = Path(__file__).resolve().parents[1] / "nats"
 sys.path.insert(0, str(NATS))
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")  # as Relay's subjects have it
 SITE = re.compile(r"[a-z][a-z0-9_-]{0,63}")  # NATS can take one that starts with a digit for a number
+PLAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}")  # an organization or a bucket in InfluxDB
 # what NATS's files use for something else, and what they or YAML take for a yes, a no or nothing
 TAKEN = {"home", "sys", "relay", "devices", "on", "off", "yes", "no", "true", "false", "null"}
 KEY = re.compile(r"U[A-Z2-7]{55}")
@@ -113,8 +114,9 @@ def new_keys(conf: str, site: str, key: str, readings: str) -> str:
     return conf
 
 
-def add_to_relay(text: str, site: str, domains: list[str]) -> str:
-    """The hub's Relay config with one more site in ``topology.sites``."""
+def add_to_relay(text: str, site: str, domains: list[str], alone: bool = False) -> str:
+    """The hub's Relay config with one more site in ``topology.sites``. One that works alone pages its own people, so
+    the hub's pager is then only for what the hub's own Dispatch says."""
     was = yaml.safe_load(text)
     top = was.get("topology", {})
     missing = [d for d in domains if d not in top.get("domains", {})]
@@ -122,6 +124,9 @@ def add_to_relay(text: str, site: str, domains: list[str]) -> str:
         raise Failed(f"The hub doesn't carry {', '.join(missing)} yet, so it would copy none of it. "
             "Add it to topology.domains in its Relay config, "
                      "with how long to keep it, and run this again.")  # fmt: skip
+    if alone:
+        text = own_pages(text, str(was.get("site")), site)
+        was = yaml.safe_load(text)
     if site in top.get("sites", []):
         return text
     new = re.sub(r"(?m)^(  sites: \[[^\]]*)\]", rf"\g<1>, {site}]", text, count=1)
@@ -131,3 +136,30 @@ def add_to_relay(text: str, site: str, domains: list[str]) -> str:
             f"Couldn't add {site} to topology.sites in the hub's Relay config: it has to be one line, as sites: [lake, hewie]."
         )
     return new
+
+
+def own_pages(text: str, hub: str, site: str) -> str:
+    """The hub's pager without the pages of a site that sends its own. Everything else stays, such as another site's pages."""
+    new = "\n".join(
+        re.sub(r"""(match: *["']?)work\.\*\.page\.\*""", rf"\g<1>work.{hub}.page.*", x) if "page: true" in x else x
+        for x in text.split("\n")
+    )
+    left = [
+        r["match"]
+        for b in yaml.safe_load(new).get("bridges", [])
+        for r in b.get("routes") or []
+        if isinstance(r, dict) and r.get("page") and takes(str(r.get("match")), f"work.{site}.page.sent")
+    ]
+    if left:
+        raise Failed(f"The hub's pager delivers {', '.join(left)}, which has {site}'s pages in it: its people would be "
+                     "paged twice. "
+                     f"Give it work.{hub}.page.* in the hub's Relay config, and run this again.")  # fmt: skip
+    return new
+
+
+def takes(pattern: str, subject: str) -> bool:
+    """Whether a NATS pattern has a subject in it."""
+    want, got = pattern.split("."), subject.split(".")
+    if want[-1] == ">":
+        want, got = want[:-1], got[: len(want) - 1]
+    return len(want) == len(got) and all(w in ("*", g) for w, g in zip(want, got, strict=True))

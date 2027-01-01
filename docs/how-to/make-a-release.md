@@ -43,13 +43,15 @@ is pushed before all eight are built and tried. If a push fails halfway, no rele
 {
   "release": "2027.01.05",
   "nats": {"version": "2.14.11", "image": "nats@sha256:..."},
+  "influxdb": {"version": "2.7.12", "image": "influxdb@sha256:..."},
   "pieces": {
     "relay": {"commit": "b8c6e80...", "version": "0.1.0", "image": "ghcr.io/areed145/ops-os-relay@sha256:..."}
   }
 }
 ```
 
-Use `image`, which names exactly what was tried. A second release on one day gets a number: `2027.01.05.2`. InfluxDB isn't in it yet, since no drill runs one.
+Use `image`, which names exactly what was tried. A second release on one day gets a number: `2027.01.05.2`. InfluxDB is for sites that work alone. No drill
+runs it: the [trial of such a site](install-a-site.md#try-it-first) does.
 
 ## A release with another commit of a piece
 

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml>=6", "nkeys>=0.2"]
+# dependencies = ["pyyaml>=6", "nkeys>=0.2", "tzdata"]
 # ///
 """Install Ops OS at a site, as one thing.
 
@@ -10,8 +10,9 @@
     uv run deploy/site/ops_os.py add-site shed ...     # at the hub: let a site link in. ``setup`` prints the whole line
 
 The site's folder has ``bundle.yaml``, which a person can read, change and keep in Git. Secrets and the files made
-from it are on the machine only, in ``~/.ops-os/<site>``. Docker runs the site, and this command isn't needed once it is up. Only
-a site that sends its data to a hub can be installed this way so far. See https://areed145.github.io/relay/how-to/install-a-site/.
+from it are on the machine only, in ``~/.ops-os/<site>``. Docker runs the site, and this command isn't needed once it is up. A
+site that sends its data to a hub and one that works alone can be installed this way. A hub can't yet. See
+https://areed145.github.io/relay/how-to/install-a-site/.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zoneinfo
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,7 +51,8 @@ link_key = __import__("link_key")  # in deploy/nats, which ``links`` puts on the
 RELEASES = "https://github.com/areed145/relay/releases"
 GB = 10**9
 ADDRESS = re.compile(r"[A-Za-z0-9._-]+(:\d{1,5})?")
-KNOWN = {"site", "size", "project", "hub", "reads", "lattice", "store", "release", "images"}
+ALONE = {"historian", "pager", "people", "timezone"}  # what only a site that works alone has
+KNOWN = {"site", "size", "project", "hub", "reads", "lattice", "store", "release", "images"} | ALONE
 Bundle = dict[str, Any]
 
 
@@ -71,6 +74,7 @@ class Reads:
     asks: list[Ask]
     bridge: Callable[[dict[str, str]], dict[str, Any]]
     secrets: dict[str, str] = field(default_factory=dict)  # asked for on the machine
+    stored: dict[str, Any] = field(default_factory=dict)  # how its readings go into a historian: a route of the influxdb bridge
 
 
 def homeassistant(said: dict[str, str]) -> dict[str, Any]:
@@ -102,21 +106,52 @@ READS = {
     "homeassistant": Reads(
         "Home Assistant", {"ha": {"max_age": "30d"}},
         [Ask("address", "Its address and port", "homeassistant.local:8123", ADDRESS.pattern)],
-        homeassistant, {"HA_TOKEN": "a long-lived access token from Home Assistant (your profile, Security)"}),
+        homeassistant, {"HA_TOKEN": "a long-lived access token from Home Assistant (your profile, Security)"},
+        {"match": "ha.*.state.changed", "measurement": "{component}", "ref": "entity_id", "value": "new_state.state",
+         "unit": "new_state.attributes.unit_of_measurement", "quality": "quality", "words": {"OB": 0, "OL": 1},
+         "values": {"on": 1, "off": 0, "open": 1, "closed": 0, "locked": 1, "unlocked": 0}}),
     "zigbee2mqtt": Reads(
         "Zigbee2MQTT, which will send to this machine", {"z2m": {"max_age": "7d"}},
         [Ask("topic", "Its base topic", "zigbee2mqtt", r"[A-Za-z0-9_-]+")], zigbee2mqtt),
     "opcua": Reads(
         "A control system, over OPC UA. It is only read", {"scada": {"max_age": "30d"}},
         [Ask("address", "Its address, such as opc.tcp://scada:4840", like=r"opc\.tcp://\S+"),
-         Ask("under", "The folder its tags are under, such as nsu=urn:field;s=Wells")], opcua),
+         Ask("under", "The folder its tags are under, such as nsu=urn:field;s=Wells")], opcua,
+        stored={"match": "scada.*.tag.changed", "measurement": "{component}", "ref": "tag", "value": "value",
+                "unit": "attributes.unit_of_measurement", "quality": "quality"}),
     "weather": Reads(
         "Weather warnings from the US National Weather Service, which then knows the county",
         {"outlook": {"max_age": "7d", "max_bytes": "10MB"}},
         [Ask("county", "The county, such as TXC057", like=r"[A-Z]{2}[CZ]\d{3}")], weather),
 }  # fmt: skip
 
+# How a site that works alone reaches its people: the question about where, and the one about each person
+
+
+@dataclass(frozen=True)
+class Pager:
+    what: str
+    where: Ask
+    who: str
+    like: str
+
+
+PAGERS = {
+    "homeassistant": Pager(
+        "Home Assistant's app, through the Home Assistant at the site",
+        Ask("address", "Its address and port", "homeassistant.local:8123", ADDRESS.pattern),
+        "the phone's notify service there, such as mobile_app_jos_phone", r"[a-z0-9_]+"),
+    "ntfy": Pager(
+        "ntfy, an app for notifications",
+        Ask("address", "The address of its server", like=r"https?://\S+"),
+        "the topic the phone listens to", r"[A-Za-z0-9_-]{1,64}"),
+}  # fmt: skip
+HA_TOKEN = READS["homeassistant"].secrets
+THEIRS = {"HISTORIAN_TOKEN": "a token of the site's InfluxDB that may read and write its bucket"}
+
 SECRETS = {"RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "DEVICES_PASSWORD", "RELAY_TOKEN", "LATTICE_TOKEN",
+           "INFLUX_TOKEN", "INFLUX_PASSWORD", "HISTORIAN_TOKEN",
+           "DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "SIGINT_API_KEY", "NTFY_TOKEN",
            link_key.NAME, link_key.READINGS,
            *(k for r in READS.values() for k in r.secrets)}  # fmt: skip
 
@@ -144,8 +179,9 @@ def faults(said: Any) -> list[str]:
         return ["it has to be a list of settings, such as site: shed"]
     out = [f"{k}: isn't a setting" for k in sorted(set(map(str, said)) - KNOWN)]
     hub, reads = said.get("hub"), said.get("reads")
-    if said.get("size") != "relay":
-        out.append("size: only relay, a site that sends its data to a hub, can be installed so far (areed145/relay#735)")
+    if said.get("size") not in ("relay", "alone"):
+        out.append("size: has to be relay, a site that sends its data to a hub, or alone, one that works alone when it is "
+                   "cut off. A hub can't be installed this way yet (areed145/relay#735)")  # fmt: skip
     for key, value in (
         ("site", said.get("site")),
         ("project", said.get("project")),
@@ -176,20 +212,65 @@ def faults(said: Any) -> list[str]:
         out.append("store: has to be the most that messages may take on this disk, such as 10GB")
     if "lattice" in said and not re.fullmatch(r"https?://\S+", str(said["lattice"])):
         out.append("lattice: has to be the address of the hub's Lattice, such as http://hub:8095")
-    images = said.get("images", {})
-    if (
-        not isinstance(images, dict)
-        or set(images) - {"relay", "nats"}
-        or not all(isinstance(x, str) and x for x in images.values())
-    ):
-        out.append("images: can name an image for relay and for nats")
-    elif "release" not in said and set(images) != {"relay", "nats"}:
+    if said.get("size") == "alone":
+        out += faults_alone(said)
+    else:
+        out += [f"{k}: is only for a site of size alone" for k in sorted(ALONE & set(said))]
+    images, run = said.get("images", {}), runs(said)
+    if not isinstance(images, dict) or set(images) - set(run) or not all(isinstance(x, str) and x for x in images.values()):
+        out.append(f"images: can name an image for each of {', '.join(run)}")
+    elif "release" not in said and set(images) != set(run):
         out.append("release: has to name a release, such as 2027.01.05")
     return out
 
 
+def faults_alone(said: Bundle) -> list[str]:
+    out, reads, historian = [], said.get("reads"), said.get("historian")
+    if "lattice" not in said:
+        out.append("lattice: a site that works alone needs the hub's, which says what there is to watch")
+    if isinstance(reads, dict) and not any(r in READS and READS[r].stored for r in reads):
+        able = ", ".join(r for r in READS if READS[r].stored)
+        out.append(f"reads: a site that works alone has to read from one of {able}, or Sigint has nothing to watch there")
+    if historian != "own" and not (
+        isinstance(historian, dict)
+        and set(historian) == {"url", "org", "bucket"}
+        and re.fullmatch(r"https?://\S+", str(historian["url"]))
+        and all(links.PLAIN.fullmatch(str(historian[k])) for k in ("org", "bucket"))
+    ):
+        out.append("historian: has to be own, or the url, org and bucket of an InfluxDB at the site")
+    pager, people = said.get("pager"), said.get("people")
+    kind = next(iter(pager)) if isinstance(pager, dict) and len(pager) == 1 else None
+    if kind not in PAGERS or not re.fullmatch(PAGERS[kind].where.like, str(pager[kind])):  # type: ignore[index]
+        out.append(f"pager: has to be one of {', '.join(PAGERS)}, with its address")
+    elif not isinstance(people, dict) or not people:
+        out.append("people: has to name at least one person to page")
+    else:
+        for p, at in people.items():
+            if not links.NAME.fullmatch(str(p)):
+                out.append(f"people.{p}: has to be a name in lowercase letters, digits, - and _")
+            if not re.fullmatch(PAGERS[kind].like, str(at)):
+                out.append(f"people.{p}: has to be {PAGERS[kind].who}")
+    ha = reads.get("homeassistant") if isinstance(reads, dict) else None
+    if kind == "homeassistant" and isinstance(ha, dict) and pager[kind] != ha.get("address"):  # type: ignore[index]
+        out.append("pager.homeassistant: has to be the one that the site reads from, since there is one token")
+    if said.get("timezone") not in zoneinfo.available_timezones():
+        out.append("timezone: has to be a name such as America/Chicago")
+    return out
+
+
+def alone(bundle: Bundle) -> bool:
+    return bool(bundle["size"] == "alone")
+
+
+def runs(bundle: Bundle) -> list[str]:
+    """What the site has a container of."""
+    more = ["sigint", "dispatch", *(["influxdb"] if bundle.get("historian") == "own" else [])]
+    return ["relay", "nats", *(more if bundle.get("size") == "alone" else [])]
+
+
 def domains(bundle: Bundle) -> dict[str, dict[str, str]]:
-    return {d: keep for r in bundle["reads"] for d, keep in READS[r].domains.items()}
+    own = {"sigint": {"max_age": "1825d"}, "work": {"max_age": "1825d"}} if alone(bundle) else {}
+    return {d: keep for r in bundle["reads"] for d, keep in READS[r].domains.items()} | own
 
 
 def address(bundle: Bundle) -> str:
@@ -199,7 +280,13 @@ def address(bundle: Bundle) -> str:
 
 def needed(bundle: Bundle) -> dict[str, str]:
     """The secrets a person has to give. The others are made here."""
-    return {k: why for r in bundle["reads"] for k, why in READS[r].secrets.items()}
+    out = {k: why for r in bundle["reads"] for k, why in READS[r].secrets.items()}
+    if alone(bundle):
+        out |= (HA_TOKEN if "homeassistant" in bundle["pager"] else {}) | (THEIRS if bundle["historian"] != "own" else {})
+    return out
+
+
+OF_NATS = {"RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "DEVICES_PASSWORD", link_key.NAME, link_key.READINGS}
 
 
 def made(bundle: Bundle) -> dict[str, Callable[[], str]]:
@@ -209,6 +296,10 @@ def made(bundle: Bundle) -> dict[str, Callable[[], str]]:
     out: dict[str, Callable[[], str]] = dict.fromkeys(["RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "RELAY_TOKEN"], word)
     if "zigbee2mqtt" in bundle["reads"]:
         out["DEVICES_PASSWORD"] = word
+    if alone(bundle):
+        out |= dict.fromkeys(["DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "SIGINT_API_KEY"], word)
+        if bundle["historian"] == "own":
+            out |= dict.fromkeys(["INFLUX_TOKEN", "INFLUX_PASSWORD"], word)
     return out | {link_key.NAME: link_key.new, link_key.READINGS: link_key.new}
 
 
@@ -232,6 +323,19 @@ def relay_config(bundle: Bundle, folder: Path) -> dict[str, Any]:
                 "token_env": "LATTICE_TOKEN",
             } | scheme
         bridges.append(one)
+    if alone(bundle):
+        at = historian(bundle)
+        routes = [READS[r].stored for r in bundle["reads"] if READS[r].stored]
+        bridges.append({"name": "historian", "type": "influxdb", **at, "token_env": token_of(bundle), "routes": routes})
+        [(kind, where)] = bundle["pager"].items()
+        channel = {"url": where, "token": "${NTFY_TOKEN:-}"}
+        if kind == "homeassistant":
+            channel = {"url": f"http://{where}", "token_env": "HA_TOKEN"}
+        bridges.append({
+            "name": "pager", "type": "notify", "channels": {kind: {"type": kind} | channel},
+            "people": {p: {kind: to} for p, to in bundle["people"].items()},
+            "routes": [{"match": f"work.{site}.page.*", "page": True}],
+        })  # fmt: skip
     kinds = ["/etc/relay/kinds", *(["/etc/relay/site/kinds"] if (folder / "kinds").is_dir() else [])]
     out = {
         "deployment": bundle["project"], "site": site, "namespace": bundle["project"], "service": "relay",
@@ -251,18 +355,47 @@ def relay_config(bundle: Bundle, folder: Path) -> dict[str, Any]:
     return out
 
 
+def historian(bundle: Bundle) -> dict[str, str]:
+    own = {"url": "http://influxdb:8086", "org": "site", "bucket": "readings"}
+    return own if bundle["historian"] == "own" else dict(bundle["historian"])
+
+
+def token_of(bundle: Bundle) -> str:
+    """The name of the historian's token: the one that is made here for the site's own isn't any other InfluxDB's."""
+    return "INFLUX_TOKEN" if bundle["historian"] == "own" else "HISTORIAN_TOKEN"
+
+
+def dispatch_config(bundle: Bundle) -> dict[str, Any]:
+    """Who does what comes with the site's setup. This is only where the piece is, and who its hub is."""
+    return {
+        "site": bundle["site"], "service": "dispatch", "store": "sqlite:////var/lib/dispatch/dispatch.db",
+        "nats": {"servers": ["nats://nats:4222"], "user": bundle["site"]},
+        "relay": {"enabled": True},
+        "http": {"port": 8100, "token": "${DISPATCH_TOKEN}",
+                 "callers": [{"name": "service:install", "token": "${DISPATCH_SETUP_TOKEN}", "may": ["setup"]}]},
+        "on_call": {"timezone": bundle["timezone"]},
+        "paging": {},
+        "hub": {"site": bundle["hub"]["site"], "roles": ["on-call"]},
+        "lattice": {"url": bundle["lattice"], "namespace": bundle["project"], "token": "${LATTICE_TOKEN}"},
+    }  # fmt: skip
+
+
 def mark(*texts: str) -> dict[str, str]:
     """A label that changes with a container's files, so that Compose makes the container again when it hasn't got the newest."""
     return {"ops-os.files": hashlib.sha256("\0".join(texts).encode()).hexdigest()[:16]}
 
 
-def compose(bundle: Bundle, images: dict[str, str], folder: Path, nats: str = "", relay: str = "") -> dict[str, Any]:
+def compose(
+    bundle: Bundle, images: dict[str, str], folder: Path, nats: str = "", relay: str = "", dispatch: str = ""
+) -> dict[str, Any]:
     def given(*names: str) -> dict[str, str]:
         return {n: f"${{{n}:?}}" for n in names}
 
     has, kinds = made(bundle), folder / "kinds"
     devices = "DEVICES_PASSWORD" in has
     lattice = {"LATTICE_TOKEN": "${LATTICE_TOKEN:-}"} if "lattice" in bundle else {}
+    more = compose_alone(bundle, images, given, lattice, dispatch) if alone(bundle) else {}
+    extra = given(token_of(bundle)) | {"NTFY_TOKEN": "${NTFY_TOKEN:-}"} if alone(bundle) else {}
     return {
         "name": f"ops-os-{bundle['site']}",
         "services": {
@@ -270,7 +403,7 @@ def compose(bundle: Bundle, images: dict[str, str], folder: Path, nats: str = ""
                 "image": images["nats"],
                 "labels": mark(nats),
                 "command": ["-c", "/etc/nats/site.conf"],
-                "environment": given(*(x for x in has if x != "RELAY_TOKEN")),
+                "environment": given(*(x for x in has if x in OF_NATS)),
                 "ports": ["127.0.0.1:4222:4222", *(["1883:1883"] if devices else [])],
                 "volumes": ["./nats.conf:/etc/nats/site.conf:ro", "nats-data:/data"],
                 "restart": "unless-stopped",
@@ -278,7 +411,7 @@ def compose(bundle: Bundle, images: dict[str, str], folder: Path, nats: str = ""
             "relay": {
                 "image": images["relay"],
                 "labels": mark(relay, *(f.read_text() for f in sorted(kinds.glob("**/*")) if f.is_file())),
-                "environment": given("RELAY_NATS_PASSWORD", "RELAY_TOKEN", *needed(bundle)) | lattice
+                "environment": given("RELAY_NATS_PASSWORD", "RELAY_TOKEN", *needed(bundle)) | lattice | extra
                 | {"RELAY_CONFIG": "/etc/relay/relay.yaml"},
                 "ports": ["127.0.0.1:8096:8096"],
                 "volumes": ["./relay.yaml:/etc/relay/relay.yaml:ro", "relay-data:/var/lib/relay",
@@ -286,9 +419,54 @@ def compose(bundle: Bundle, images: dict[str, str], folder: Path, nats: str = ""
                 "depends_on": ["nats"],
                 "restart": "unless-stopped",
             },
+            **more,
         },
-        "volumes": {"nats-data": {}, "relay-data": {}},
+        "volumes": {"nats-data": {}, "relay-data": {}} | {f"{x}-data": {} for x in more},
     }  # fmt: skip
+
+
+def compose_alone(
+    bundle: Bundle, images: dict[str, str], given: Callable[..., dict[str, str]], lattice: dict[str, str], dispatch: str
+) -> dict[str, Any]:
+    site, at, own = bundle["site"], historian(bundle), bundle["historian"] == "own"
+    out: dict[str, Any] = {
+        "sigint": {
+            "image": images["sigint"],
+            "command": ["sigint", "serve", "--host", "0.0.0.0", "--port", "8000", "--every", "1min",
+                        "--source", f"influx+{at['url']}?org={at['org']}&bucket={at['bucket']}"],
+            "environment": given("SIGINT_API_KEY") | lattice | {
+                "LATTICE_URL": bundle["lattice"], "SIGINT_INFLUX_TOKEN": f"${{{token_of(bundle)}:?}}",
+                "SIGINT_NATS_USER": site, "SIGINT_NATS_PASSWORD": "${SITE_NATS_PASSWORD:?}",
+                "SIGINT_SINKS": f"relay+nats://nats:4222?site={site}"},
+            "ports": ["127.0.0.1:8000:8000"],
+            "volumes": ["sigint-data:/data"],
+            "depends_on": ["nats", *(["influxdb"] if own else [])],
+            "restart": "unless-stopped",
+        },
+        "dispatch": {
+            "image": images["dispatch"],
+            "labels": mark(dispatch),
+            "environment": given("DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN") | lattice
+            | {"DISPATCH_NATS_PASSWORD": "${SITE_NATS_PASSWORD:?}"},
+            "ports": ["8100:8100"],
+            "volumes": ["./dispatch.yaml:/etc/dispatch/dispatch.yaml:ro", "dispatch-data:/var/lib/dispatch"],
+            "depends_on": ["nats"],
+            "restart": "unless-stopped",
+        },
+    }  # fmt: skip
+    if own:
+        out["influxdb"] = {
+            "image": images["influxdb"],
+            "environment": {
+                "DOCKER_INFLUXDB_INIT_MODE": "setup", "DOCKER_INFLUXDB_INIT_USERNAME": "admin",
+                "DOCKER_INFLUXDB_INIT_PASSWORD": "${INFLUX_PASSWORD:?}", "DOCKER_INFLUXDB_INIT_ADMIN_TOKEN": "${INFLUX_TOKEN:?}",
+                "DOCKER_INFLUXDB_INIT_ORG": at["org"], "DOCKER_INFLUXDB_INIT_BUCKET": at["bucket"],
+                "DOCKER_INFLUXDB_INIT_RETENTION": "400d"},
+            "volumes": ["influxdb-data:/var/lib/influxdb2"],
+            "healthcheck": {"test": ["CMD", "influx", "ping"], "interval": "5s", "timeout": "5s", "retries": 24},
+            "restart": "unless-stopped",
+        }  # fmt: skip
+    return out
 
 
 def read_secrets(site: str) -> dict[str, str]:
@@ -337,22 +515,26 @@ def fetch(name: str) -> dict[str, Any]:
 
 def find_images(bundle: Bundle) -> dict[str, str]:
     """Each image by its digest. One that the bundle names itself takes the release's place, and wasn't tested with the rest."""
-    own = dict(bundle.get("images", {}))
-    if set(own) == {"relay", "nats"}:
+    own, run = dict(bundle.get("images", {})), runs(bundle)
+    if set(own) == set(run):
         return own
     kept = place(bundle["site"]) / "release.json"
     got = json.loads(kept.read_text()) if kept.exists() else {}
     if got.get("release") != bundle["release"]:
         got = fetch(str(bundle["release"]))
-    return {"relay": got["pieces"]["relay"]["image"], "nats": got["nats"]["image"]} | own
+    has = {"nats": got["nats"], "influxdb": got.get("influxdb"), **got["pieces"]}
+    lacks = [x for x in run if x not in own and not has.get(x)]
+    if lacks:
+        raise Failed(f"Release {got['release']} has no image of {', '.join(lacks)}. Name a newer one in bundle.yaml.")
+    return {x: has[x]["image"] for x in run if x not in own} | own
 
 
 # The machine
 
 
-def docker(*args: str, check: bool = True, **kw: Any) -> subprocess.CompletedProcess[str]:
+def docker(*args: str, check: bool = True, given: dict[str, str] | None = None, **kw: Any) -> subprocess.CompletedProcess[str]:
     # Compose takes a value from the shell before the one in secrets.env, and a person may well have an HA_TOKEN there
-    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS} | (given or {})
     got = subprocess.run(["docker", *args], capture_output=True, text=True, env=env, **kw)
     if check and got.returncode:
         raise Failed(f"docker {shlex.join(args[:6])} didn't work:\n{got.stderr.strip()[-1500:]}")
@@ -384,12 +566,22 @@ def machine(bundle: Bundle) -> tuple[list[str], list[str]]:
         return [*stops, "Docker isn't running, or this user may not use it"], []
     running = docker("ps", "-q", "--filter", f"label=com.docker.compose.project=ops-os-{bundle['site']}").stdout.strip()
     ports = {4222: "NATS", 8096: "Relay"} | ({1883: "MQTT"} if "zigbee2mqtt" in bundle["reads"] else {})
-    if not running:
+    if alone(bundle):
+        ports |= {8000: "Sigint", 8100: "Dispatch"}
+        has = int(docker("info", "--format", "{{.MemTotal}}").stdout.strip() or 0)
+        if bundle["historian"] == "own" and 0 < has < 3.5 * GB:
+            notes.append(
+                f"The machine has {has / GB:.0f} GB of memory. InfluxDB alone can take 1.6 GB: 4 GB is the least to have"
+            )
+    ours = docker("ps", "--format", "{{.Ports}}", "--filter", f"label=com.docker.compose.project=ops-os-{bundle['site']}").stdout
+    ports = {p: what for p, what in ports.items() if f":{p}->" not in ours}
+    if ports:
         stops += [
             f"Something else on this machine uses port {p}, which {what} needs"
             for p, what in ports.items()
             if answers(f"127.0.0.1:{p}", 1)
         ]
+    if not running:
         free, want = shutil.disk_usage(Path.home()).free, int(bundle["store"][:-2]) * GB + GB
         if free < want:
             stops.append(
@@ -416,14 +608,29 @@ def me() -> str:
 
 def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
     site, hub = bundle["site"], bundle["hub"]
-    own = [x for x in ("relay", "nats") if x in bundle.get("images", {})]
+    own = [x for x in runs(bundle) if x in bundle.get("images", {})]
+    if alone(bundle):
+        [(pager, where)], at = bundle["pager"].items(), historian(bundle)
+        does = f"{site} works alone when it is cut off, and shares what it does with {hub['site']}."
+        more = [
+            "    Sigint   watches the readings, and raises the alarms",
+            f"    Dispatch opens the cases, and decides who is paged ({bundle['timezone']})",
+            "    InfluxDB keeps 400 days of readings" if bundle["historian"] == "own"
+            else f"  Uses       the InfluxDB at {at['url']}, bucket {at['bucket']}",
+            f"  Pages      {', '.join(bundle['people'])}, by {PAGERS[pager].what.split(',')[0]} at {where}",
+            "  Setup      " + ("site.yaml in this folder, sent to Sigint and Dispatch here" if (folder / "site.yaml").exists()
+                               else f"none yet: no alarm goes off until {folder / 'site.yaml'} is there"),
+        ]  # fmt: skip
+    else:
+        does = f"{site} sends its data to {hub['site']}."
+        more = [f"  Doesn't run here: no alarm goes off and nobody is paged from {site} while its link to {hub['site']} is down"]
     lines = [
-        f"\n{site} sends its data to {hub['site']}.",
+        f"\n{does}",
         "",
         "  Runs here",
         f"    Relay    reads from {', '.join(READS[r].what.split(',')[0] for r in bundle['reads'])}",
         f"    NATS     keeps 14 days of messages, up to {bundle['store']}, and sends them to {address(bundle)}",
-        f"  Doesn't run here: no alarm goes off and nobody is paged from {site} while its link to {hub['site']} is down",
+        *more,
         "",
         f"  Release    {bundle.get('release', 'none')}"
         + (f", but {' and '.join(own)} from bundle.yaml, which wasn't tested with it" if own else ""),
@@ -433,6 +640,8 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
     ]
     if "zigbee2mqtt" in bundle["reads"]:
         lines.append("  Opens      port 1883 to the local network, for Zigbee2MQTT")
+    if alone(bundle):
+        lines.append("  Opens      port 8100 to the local network, where people answer cases while the site is cut off")
     return "\n".join(lines)
 
 
@@ -453,9 +662,8 @@ def ask(question: str, default: str = "", like: str = r".+") -> str:
 
 def questions(folder: Path, was: Bundle) -> Bundle:
     size = ask_size()
-    if size != "relay":
-        raise Failed("Only a site that sends its data to a hub can be installed this way so far. "
-                     "The other two are planned: areed145/relay#735. "
+    if size == "hub":
+        raise Failed("A hub can't be installed this way yet: areed145/relay#735. "
                      "Nothing was changed.")  # fmt: skip
     hub, name = was.get("hub", {}), links.NAME.pattern
     guess = folder.resolve().name.lower()
@@ -476,16 +684,48 @@ def questions(folder: Path, was: Bundle) -> Bundle:
         had = was.get("reads", {}).get(r) or {}
         print(f"\n{READS[r].what.split(',')[0]}")
         out["reads"][r] = {a.key: ask(f"  {a.question}", had.get(a.key, a.default), a.like) for a in READS[r].asks}
+    or_none = size == "relay"
     lattice = ask(
-        "\nThe address of the hub's Lattice, which names what readings are about, or none",
-        was.get("lattice", "none"),
-        r"none|https?://\S+",
+        "\nThe address of the hub's Lattice, which names what readings are about" + (", or none" if or_none else ""),
+        was.get("lattice", "none" if or_none else ""),
+        r"none|https?://\S+" if or_none else r"https?://\S+",
     )
     if lattice != "none":
         out["lattice"] = lattice
+    if size == "alone":
+        out |= questions_alone(was, out["reads"])
     free = shutil.disk_usage(Path.home()).free // GB
     out["store"] = was.get("store", f"{max(1, min(10, free // 2))}GB")
     return out
+
+
+def questions_alone(was: Bundle, reads: dict[str, Any]) -> Bundle:
+    out: Bundle = {}
+    had = was.get("historian", "own")
+    known = had if isinstance(had, dict) else {}
+    at = ask("\nReadings are kept at the site. The address of an InfluxDB that is there already, or own for one of its own",
+             known.get("url", "own"), r"own|https?://\S+")  # fmt: skip
+    out["historian"] = "own" if at == "own" else {
+        "url": at, "org": ask("  Its organization", known.get("org", ""), links.PLAIN.pattern),
+        "bucket": ask("  The bucket for readings", known.get("bucket", ""), links.PLAIN.pattern)}  # fmt: skip
+    names, before = list(PAGERS), next(iter(was.get("pager", {})), "")
+    said = ""
+    while said not in [str(i) for i in range(1, len(names) + 1)]:
+        said = choose("How are people paged from here?", [PAGERS[k].what for k in names],
+                      str(names.index(before) + 1) if before in names else "").strip()  # fmt: skip
+    kind = names[int(said) - 1]
+    where = PAGERS[kind].where
+    if kind == "homeassistant" and "homeassistant" in reads:
+        out["pager"] = {kind: reads["homeassistant"]["address"]}
+    else:
+        out["pager"] = {kind: ask(f"  {where.question}", was.get("pager", {}).get(kind, where.default), where.like)}
+    people = was.get("people", {}) if kind == before else {}
+    who = ask("Who? Their names, with commas between", ",".join(people), r"[a-z0-9_-]+( *, *[a-z0-9_-]+)*")
+    out["people"] = {p: ask(f"  {p}: {PAGERS[kind].who}", people.get(p, ""), PAGERS[kind].like) for p in re.split(r" *, *", who)}
+    zones, was_zone = zoneinfo.available_timezones(), was.get("timezone", "America/Chicago")
+    while (zone := ask("The time zone people work in", was_zone)) not in zones:
+        print("  That isn't one that is known. It looks like America/Chicago.")
+    return out | {"timezone": zone}
 
 
 def ask_size() -> str:
@@ -507,18 +747,19 @@ def setup(folder: Path) -> None:
     except yaml.YAMLError as e:
         raise Failed(f"{file} can't be read: {e}\nPut it right, or take it away to start over.") from None
     was = {k: v for k, v in was.items() if v is not None} if isinstance(was, dict) else {}
-    for part in ("hub", "reads", "images"):
+    for part in ("hub", "reads", "images", "pager", "people"):
         if not isinstance(was.get(part, {}), dict):
             raise Failed(f"{part} in {file} isn't a list of settings. Put it right, or take it out to be asked again.")
     bundle = questions(folder, was)
     if was and was.get("site") not in (None, bundle["site"]):
         raise Failed(f"{file} is about {was['site']}. Give {bundle['site']} a folder of its own. Nothing was changed.")
     bundle |= {k: was[k] for k in ("release", "images") if k in was}
-    if "release" not in bundle and set(bundle.get("images", {})) != {"relay", "nats"}:
+    if "release" not in bundle and set(bundle.get("images", {})) != set(runs(bundle)):
         bundle["release"] = fetch("latest")["release"]
     wrong = faults(bundle)
     if wrong:
         raise Failed("\n".join(["That can't be installed, and nothing was changed:", *(f"- {x}" for x in wrong)]))
+    no_way_back(bundle)
     images = find_images(bundle)
     print(plan(bundle, folder, images))
     stops, notes = machine(bundle)
@@ -545,6 +786,17 @@ def setup(folder: Path) -> None:
     up(folder)
 
 
+def no_way_back(bundle: Bundle) -> None:
+    """A site that stops working alone has to be taken over by its hub first, or nobody works its alarms."""
+    made_for = place(bundle["site"]) / "dispatch.yaml"
+    if not alone(bundle) and made_for.exists():
+        raise Failed(f"{bundle['site']} works alone now. As a feeder it would have no Sigint and no Dispatch, and its hub "
+                     "doesn't work "
+                     "its alarms until it is told to.\nFollow this first: "
+                     "https://areed145.github.io/relay/how-to/a-site-that-works-alone/#go-back\n"
+                     f"Then take {made_for} away, and run this again. Nothing was changed.")  # fmt: skip
+
+
 def keep(bundle: Bundle, have: dict[str, str]) -> None:
     """Writes the secrets, and makes those that only this site uses. One that is there is never made again."""
     at = place(bundle["site"])
@@ -558,6 +810,7 @@ def keep(bundle: Bundle, have: dict[str, str]) -> None:
 def up(folder: Path) -> None:
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
+    no_way_back(bundle)
     stops, notes = machine(bundle)
     have = read_secrets(site)
     stops += [f"{k} isn't in {at / 'secrets.env'}: {why}" for k, why in missing(bundle, have).items()]
@@ -572,7 +825,7 @@ def up(folder: Path) -> None:
                 hint = "\nIf it is private, sign in first: docker login ghcr.io" if image.startswith("ghcr.io/") else ""
                 raise Failed(f"Couldn't fetch {image}: {got.stderr.strip()[-500:]}{hint}")
     keep(bundle, have)
-    if "images" not in bundle or set(bundle["images"]) != {"relay", "nats"}:
+    if set(bundle.get("images", {})) != set(runs(bundle)):
         kept = at / "release.json"
         if not kept.exists() or json.loads(kept.read_text()).get("release") != bundle["release"]:
             write(kept, json.dumps(fetch(str(bundle["release"])), indent=2))
@@ -580,11 +833,14 @@ def up(folder: Path) -> None:
     head = "# Made from bundle.yaml by ops_os.py. A change here is lost the next time.\n"
     nats = head + links.leaf(site, address(bundle), bundle["store"].replace("GB", "G"), topics)
     relay = head + yaml.safe_dump(relay_config(bundle, folder), sort_keys=False)
+    dispatch = head + yaml.safe_dump(dispatch_config(bundle), sort_keys=False) if alone(bundle) else ""
     write(at / "nats.conf", nats)
     write(at / "relay.yaml", relay)
-    write(at / "compose.yaml", head + yaml.safe_dump(compose(bundle, images, folder, nats, relay), sort_keys=False))
+    write(at / "compose.yaml", head + yaml.safe_dump(compose(bundle, images, folder, nats, relay, dispatch), sort_keys=False))
+    if alone(bundle):
+        write(at / "dispatch.yaml", dispatch)
     print("Starting", flush=True)
-    started = docker(*of_site(site), "up", "-d", "--wait", "--wait-timeout", "120", check=False)
+    started = docker(*of_site(site), "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "240", check=False)
     if started.returncode:
         logs = docker(*of_site(site), "logs", "--no-log-prefix", "--tail", "15", check=False).stdout
         raise Failed(
@@ -594,6 +850,30 @@ def up(folder: Path) -> None:
     for n in notes:
         print(f"- {n}")
     joined(bundle, read_secrets(site))
+    if alone(bundle):
+        tell(bundle, folder, images["relay"])
+
+
+def tell(bundle: Bundle, folder: Path, image: str) -> None:
+    """Gives the site's own Sigint and Dispatch the site's setup, with Relay's image, which has all that ``onboard.py`` needs."""
+    site, said = bundle["site"], folder / "site.yaml"
+    if not said.exists():
+        print(
+            f"- No alarm goes off here yet: {said} isn't there. What is in it: https://areed145.github.io/relay/how-to/onboard-a-site/"
+        )
+        return
+    have = read_secrets(site)
+    env = {"LATTICE_URL": bundle["lattice"], "DISPATCH_URL": "http://dispatch:8100", "SIGINT_URL": "http://sigint:8000",
+           "ONBOARD_DISPATCH_TOKEN": have["DISPATCH_SETUP_TOKEN"], "ONBOARD_SIGINT_TOKEN": have["SIGINT_API_KEY"]}  # fmt: skip
+    got = docker("run", "--rm", "--network", f"ops-os-{site}_default", "--user", f"{os.getuid()}:{os.getgid()}",
+                 *(x for k in env for x in ("-e", k)),
+                 "-v", f"{links.NATS.parents[1]}:/relay:ro", "-v", f"{folder.resolve()}:/site:ro",
+                 "--entrypoint", "python", image, "/relay/tools/onboard.py", "/site", "--only", "dispatch,sigint",
+                 check=False, given=env)  # fmt: skip
+    if got.returncode:
+        raise Failed(f"{site} runs, but it didn't take its setup. It has the alarms it had before, if any:\n"
+                     f"{(got.stdout + got.stderr).strip()[-1500:]}\nPut it right, and then: {me()} up {folder}")  # fmt: skip
+    print("\n".join(f"- {x}" for x in (got.stdout + got.stderr).strip().splitlines()))
 
 
 def linked(site: str) -> int:
@@ -602,17 +882,49 @@ def linked(site: str) -> int:
 
 
 def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
+    """Says whether the hub has it, and what to run there: until it is linked, and when the hub has to hear of a change."""
     until = time.monotonic() + wait
     while (n := linked(bundle["site"])) < 2 and time.monotonic() < until:
         time.sleep(1)
+    halves = [link_key.public(have[k]) for k in (link_key.NAME, link_key.READINGS)]
+    line = (f"uv run deploy/site/ops_os.py add-site {bundle['site']} --key {halves[0]} --readings-key {halves[1]} "
+            f"--domains {','.join(domains(bundle))}{' --works-alone' if alone(bundle) else ''}")  # fmt: skip
+    kept = place(bundle["site"]) / "at-the-hub"
+    known = kept.exists() and kept.read_text() == line
+    write(kept, line)
     if n >= 2:
         print(f"It is linked to {bundle['hub']['site']}.")
-        return
-    halves = [link_key.public(have[k]) for k in (link_key.NAME, link_key.READINGS)]
-    print(f"\nIt isn't linked to {bundle['hub']['site']} yet. Run this there, in Relay's repo. Nothing in it is secret:\n\n"
-          f"  uv run deploy/site/ops_os.py add-site {bundle['site']} --key {halves[0]} --readings-key {halves[1]} "
-          f"--domains {','.join(domains(bundle))}\n\n"
-          "Until then its messages are kept here.")  # fmt: skip
+        if known:
+            print(f"If {bundle['hub']['site']} wasn't told yet what this site does now, the line to run there is in {kept}")
+            return
+    why = "The hub has to know what the site does now" if n >= 2 else f"It isn't linked to {bundle['hub']['site']} yet"
+    print(f"\n{why}. Run this there, in Relay's repo. Nothing in it is secret:\n\n  {line}\n")
+    if n < 2:
+        print("Until then its messages are kept here.")
+
+
+READS_BACK = """
+import json, os, sys, urllib.error, urllib.parse as q, urllib.request as u
+url, org, bucket = sys.argv[1:]
+ask = {"query": "from(bucket: %s) |> range(start: -5m) |> limit(n: 1)" % json.dumps(bucket), "type": "flux"}
+head = {"Authorization": "Token " + os.environ["SIGINT_INFLUX_TOKEN"], "Content-Type": "application/json"}
+try:
+    at = url.rstrip("/") + "/api/v2/query?" + q.urlencode({"org": org})
+    u.urlopen(u.Request(at, json.dumps(ask).encode(), head), timeout=20).read()
+    u.urlopen("http://127.0.0.1:8000/readyz", timeout=20)
+except urllib.error.HTTPError as e:
+    sys.exit("%s %s" % (e.code, e.read().decode(errors="replace")[:300]))
+except OSError as e:
+    sys.exit(str(e))
+"""
+
+
+def reads_back(bundle: Bundle) -> str:
+    """Why Sigint can't read the site's readings, asked from where it runs and with its token, or nothing."""
+    at = historian(bundle)
+    args = ("exec", "-T", "sigint", "python", "-c", READS_BACK, at["url"], at["org"], at["bucket"])
+    got = docker(*of_site(bundle["site"]), *args, check=False)
+    return got.stderr.strip() or "it gave no reason" if got.returncode else ""
 
 
 def check(folder: Path) -> None:
@@ -633,6 +945,15 @@ def check(folder: Path) -> None:
             if n >= 2
             else f"It isn't running, or not linked to {bundle['hub']['site']}"
         )
+        up_now = docker(*of_site(site), "ps", "--services", "--status", "running").stdout.split()
+        down = [x for x in runs(bundle) if x not in up_now]
+        if alone(bundle) and "sigint" in up_now and (why := reads_back(bundle)):
+            stops.append(f"Sigint can't read the site's readings: {why}")
+        notes.append(f"The line that {bundle['hub']['site']} has to have run is in {place(site) / 'at-the-hub'}")
+        if down:
+            stops.append(f"{', '.join(down)} isn't running here. Start it with: {me()} up {folder}")
+    if alone(bundle) and not (folder / "site.yaml").exists():
+        notes.append(f"No alarm goes off here: {folder / 'site.yaml'} isn't there")
     for x in [*stops, *notes]:
         print(f"- {x}")
     if stops:
@@ -684,13 +1005,14 @@ def add_site(a: argparse.Namespace) -> None:
         text = was[nats]
     else:
         text = links.new_keys(was[nats], a.site, a.key, a.readings_key)
-    new = {nats: text, relay: links.add_to_relay(was[relay], a.site, a.domains.split(","))}
+    new = {nats: text, relay: links.add_to_relay(was[relay], a.site, a.domains.split(","), a.works_alone)}
     runs = {nats: "nats", relay: "relay"}
     late = [
         f for f in new if not loaded(base, runs[f], f)
     ]  # changed since it was read, by a person or by a try that was cut short
     if new == was and not late:
         print(f"The hub has {a.site} already. Nothing was changed.")
+        rest(a)
         return
     if nats in late:  # what the hub runs on is well, and this may not be
         try:
@@ -728,6 +1050,17 @@ def add_site(a: argparse.Namespace) -> None:
             == 0
         ):
             print(f"{f} is in Git: commit it, or the next update may undo this.")
+    rest(a)
+
+
+def rest(a: argparse.Namespace) -> None:
+    """What a site that works alone still needs of the hub's Dispatch and Sigint, which this command doesn't know the files of."""
+    if a.works_alone:
+        print(f"\nStill to do here, or both work {a.site}'s alarms and its people are paged twice:\n"
+              f"  1. In the config of this hub's Dispatch, add {a.site} under sites, and restart it:\n\n"
+              f"       sites:\n         {a.site}: {{}}\n\n"
+              f"  2. If this hub worked {a.site}'s alarms until now, take its setup away from Sigint and Dispatch here:\n"
+              "     https://areed145.github.io/relay/how-to/a-site-that-works-alone/#4-turn-it-over")  # fmt: skip
 
 
 def holds(version: tuple[int, ...]) -> bool:
@@ -805,6 +1138,7 @@ def main() -> int:
     s.add_argument("--key", required=True, help="the public half of the key of its link")
     s.add_argument("--readings-key", required=True, help="the same of its second link, for readings")
     s.add_argument("--domains", required=True, help="what it will send, such as ha,z2m")
+    s.add_argument("--works-alone", action="store_true", help="it has a Sigint and a Dispatch of its own, and pages its people")
     s.add_argument(
         "--compose", type=Path, action="append", help="the hub's compose file (default: deploy/docker-compose.hub.yml)"
     )

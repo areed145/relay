@@ -30,6 +30,7 @@ from typing import Any
 PIECES = ("lattice", "relay", "sigint", "dispatch", "helm", "seer", "dossier", "conn")
 OWNER = "areed145"
 NATS = "2.14.11"  # the NATS that the drills run, and a site gets
+INFLUXDB = "2.7.12"  # the place for readings at a site that works alone. deploy/site/trial.py runs it, and no drill does
 TAG = "ops-os-"  # a release's tag in this repo is this and its name
 CLIENT = re.compile(rf"(relay-bus(?:\[[\w,]+\])? @ git\+https://github\.com/{OWNER}/relay)(?:\.git)?(?:@[\w./-]+)?(?=[\"'\s;])")
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -80,7 +81,8 @@ def plan(use: dict[str, str]) -> Release:
         if not commit:
             raise Failed(f"{piece} has no main branch")
         pieces[piece] = {"commit": commit}
-    return {"release": next_name(dt.datetime.now(dt.UTC).date(), tags), "nats": {"version": NATS}, "pieces": pieces}
+    name = next_name(dt.datetime.now(dt.UTC).date(), tags)
+    return {"release": name, "nats": {"version": NATS}, "influxdb": {"version": INFLUXDB}, "pieces": pieces}
 
 
 def pin(text: str, commit: str) -> str:
@@ -223,6 +225,9 @@ def publish(release: Release) -> None:
         print(f"pushed {one['image']}", flush=True)
     nats = f"nats:{release['nats']['version']}-alpine"
     release["nats"]["image"] = digest(nats)  # the one that ``try`` pulled: the tag may have moved since
+    influxdb = f"influxdb:{release['influxdb']['version']}"
+    run("docker", "pull", "-q", influxdb)
+    release["influxdb"]["image"] = digest(influxdb)
 
 
 def digest(name: str) -> str:

@@ -120,7 +120,9 @@ A new set of keys has what it needs. A hub from before it needs this once:
 3. **Run `add.py` again** as in step 5 of the setup, and start Conn with the new file, as in step 6. The hub's machine has to reach 8830, 8930 and 9130 there, as Helm does already.
 4. **Start the simulators again:** `docker compose -f deploy/sims/compose.yaml up -d --force-recreate northfield-sim harbor-sim ocant-sim`. Each goes on from where it was.
 
-**Practice** is then on the phone's first page in Conn. To switch it off, take `practice` out of Conn's file, or the key out of `sims.env`, and start that again.
+**Practice** is then on the phone's first page in Conn. To switch it off, take `SIMS_PRACTICE_TOKEN` out of `lake/conn.env` and recreate
+Conn's container: a site without its key isn't offered. Don't take `practice` out of Conn's file, as the next run of `add.py` puts it back. `keys.py --more` makes a
+new key, which the simulators need too.
 
 ## Bring in a newer version
 
