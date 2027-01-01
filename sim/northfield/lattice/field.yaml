@@ -20,11 +20,13 @@ kinds:
   tank:       {label: Tank, color: "#5bc3b0"}
   tower:      {label: Radio tower, color: "#9aa0a6"}
   weather:    {label: Weather station, color: "#7fb2d9"}
+  gate:       {label: Lease gate, description: The way in from the road to a lease, color: "#8f9e6b"}
+  camera:     {label: Camera, description: A case about what it sees can show a still from it}
   production: {label: Production, description: What the field sells, against its plan, color: "#b08bd0"}
   tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
 relations:
-  part_of:       {label: Part of, from: [tag, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production],
-                  to: [site, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production]}
+  part_of:       {label: Part of, from: [tag, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate, camera],
+                  to: [site, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate]}
   compressed_by: {label: Compressed by, from: [station], to: [compressor], impact: upstream}
   flows_to:      {label: Flows to, description: "Where its gas goes next, all the way to the buyer", from: [well, line, station], to: [line, station, meter], impact: upstream}
   dried_by:      {label: Dried by, description: "What dries its gas. The wells go on without it, and the gas is flared, so no impact", from: [station], to: [dehydrator]}
@@ -35,7 +37,9 @@ relations:
   tripped_by:    {label: Tripped by, description: The detector whose alarm stops this unit, from: [compressor], to: [detector], impact: upstream}
   exposed_to:    {label: Exposed to, description: This well's line freezes in a hard frost, from: [well], to: [weather], impact: upstream}
   radio_by:      {label: Heard by, description: The tower this pad's readings come over, from: [pad], to: [tower]}
-  on_route:      {label: On route, from: [pad, well, tower], to: [route]}
+  on_route:      {label: On route, from: [pad, well, tower, gate], to: [route]}
+  behind:        {label: Behind, description: The lease gate that it is reached through, from: [pad, station, tower, pump, tank], to: [gate]}
+  sees:          {label: Sees, description: What is in a camera's picture, from: [camera], to: [pad, station, flare, gate]}
 source_priority: [dossier.cmms]     # the maintenance system before a datasheet, for what both say of a thing
 identifiers:
   element: {match: exact, unique: true}       # northfield/W-101
@@ -62,9 +66,16 @@ hierarchies:
       tower:      {parents: [site], required: true}
       weather:    {parents: [site], required: true}
       production: {parents: [site], required: true}
+      gate:       {parents: [site], required: true}
+      camera:     {parents: [site], required: true}
       route:      {parents: [site], required: true}
   routes:
     label: Routes
     description: What is on each pumper's route, and what is on none under the field
     relations: [on_route, part_of]
+    single_parent: false
+  access:
+    label: Access
+    description: What is behind each lease gate
+    relations: [behind, part_of]
     single_parent: false

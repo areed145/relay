@@ -13,6 +13,7 @@ change nothing in it. It has none to command, and nothing here stands in for a c
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "kit")]
 import traffic  # noqa: E402
-from cameras import Box, Scene  # noqa: E402
+from cameras import Box, Pass, Scene  # noqa: E402
 from sensors import Craft  # noqa: E402
 from world import Reading, Refused, World  # noqa: E402
 
@@ -256,7 +257,7 @@ class Airport(World):
         out["FEED.rate"] = 60 * len(self._open()) / SLOT  # how many flights the open runways take
         return out
 
-    def scenes(self, at: float) -> dict[str, Scene]:
+    def scenes(self, at: float, passed: Sequence[Pass] = ()) -> dict[str, Scene]:
         """A camera over each bag line: the belt, with its bags and the photo eye at the end. They move while the belt does,
         also when the eye is dirty, and lie in a heap in front of it when it is jammed."""
         out = {}

@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The synthetic gas field has made-up cameras (#809): over each pad, at its two lease gates, and on each station's flare. A gate's shows who of the crew came and left. The gates are
+  new things in its register, and Lattice's new relation `behind` says what is reached through which. At a hub that runs it, send its folder to Lattice again, run `add.py` again,
+  and start the simulator and Conn again.
 - The synthetic airport has a made-up camera over each bag line (#746), so a case about a jam there shows one, from when the alarm went off and from now. `cameras: true` in
   a site's `simulator.yaml` serves them, and a new Lattice relation, `sees`, says what each has in its picture. The homes' namespace has that relation too. `deploy/sims` lists
   the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.

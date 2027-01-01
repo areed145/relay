@@ -15,6 +15,7 @@ from __future__ import annotations
 import struct
 import zlib
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -23,6 +24,7 @@ WIDE, HIGH, TIMES = 320, 180, 2  # pixels of a scene, and how many in the pictur
 KEEPS = 2 * 86400  # seconds
 NEAR = 300  # seconds: an older picture would pass for that moment's
 Color = tuple[int, int, int]
+Pass = tuple[float, str, bool]  # when somebody passed, on the way to or from which place, and whether they came
 SAYS = (255, 255, 255)
 # Letters three wide and five high, a row each, as bits.
 FONT = (
@@ -51,7 +53,7 @@ class Scene:
 
 
 class Watched(Protocol):
-    def scenes(self, at: float) -> dict[str, Scene]: ...
+    def scenes(self, at: float, passed: Sequence[Pass] = ()) -> dict[str, Scene]: ...
 
 
 def words(text: str, x: int, y: int, size: int = 2) -> list[Box]:
@@ -63,6 +65,14 @@ def words(text: str, x: int, y: int, size: int = 2) -> list[Box]:
                 if int(bits) >> (2 - col) & 1:
                     out.append(Box(SAYS, x + size * (4 * n + col), y + size * row, size, size))
     return out
+
+
+def truck(x: float, y: float, facing_in: bool = True) -> tuple[Box, ...]:
+    """A pickup, 54 wide and 30 high: from behind as it comes in, with its tail lights, or from the front with its headlights."""
+    light = (230, 50, 40) if facing_in else (255, 245, 190)
+    body = (Box((235, 235, 238), x, y + 10, 54, 14), Box((60, 70, 84), x + 8, y, 38, 10))
+    lights = (Box(light, x + 2, y + 12, 7, 5), Box(light, x + 45, y + 12, 7, 5))
+    return (*body, *lights, Box((15, 15, 18), x + 5, y + 24, 10, 7), Box((15, 15, 18), x + 39, y + 24, 10, 7))
 
 
 def png(camera: str, scene: Scene, at: float) -> bytes:
@@ -93,8 +103,10 @@ class Recorder:
     def __init__(self) -> None:
         self.kept: deque[tuple[float, dict[str, Scene]]] = deque()
 
-    def look(self, world: Watched, at: float) -> None:
-        self.kept.append((at, world.scenes(at)))
+    def look(self, world: Watched, at: float, passed: Sequence[Pass] = ()) -> None:
+        last = self.kept[-1][1] if self.kept else {}
+        # most of what a camera sees is as it was a minute ago, and is kept once
+        self.kept.append((at, {c: last[c] if last.get(c) == s else s for c, s in world.scenes(at, passed).items()}))
         while self.kept[0][0] < at - KEEPS:
             self.kept.popleft()
 
