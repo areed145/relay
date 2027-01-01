@@ -121,6 +121,8 @@ Once per node, not per site:
 
 In a workspace, `tools/ops-os.sh onboard sites/hewie` does the same.
 
+`--only dispatch,sigint` sends those parts and leaves the others, for a folder whose parts go to two places: the site's own pieces, and the hub's.
+
 It exits 1 and says what stopped it. A `warning:` is something that works but
 won't do what you may expect, such as a step for a role that pages nobody, or a limit whose sensor Lattice doesn't have.
 

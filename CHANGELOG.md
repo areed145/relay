@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The wizard installs a site that works alone (#797): Sigint, Dispatch and a place for readings beside Relay, with its own pager. A feeder can become one, and keeps its keys and messages.
+  `onboard.py --only` sends just the parts that are named, and a release names an InfluxDB.
 - A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
   once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
   *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
@@ -405,6 +407,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A site's own Dispatch can answer the hub over a link with a key of its own (#797). NATS at the site refused the answers, so the hub showed none of its cases. Only the site's NATS file
+  changes, such as `leaf.twolinks.conf`.
 - A release's images are named `ops-os-<piece>` (#792). GitHub refused the first one, `lattice`, and nothing was published. *Make a release* also said that new images start out private. Made by
   a workflow in a public repo, GitHub makes them public for good.
 - A site whose machine was replaced is heard by the hub from its first message (#765). Its stream started again at message 1, and the hub skipped what it said until it passed the

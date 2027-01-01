@@ -5,6 +5,9 @@ back. With its own Sigint and Dispatch it goes on finding problems, opening case
 before. [Decision 17](../explanation/decisions/0017-a-site-owns-its-cases.md) says how the two share the work, and the
 [pad drill](https://github.com/areed145/relay/tree/main/drill/pad) runs it with a link that really drops.
 
+[The wizard](install-a-site.md) does the site's part of this, and says what is left to do at the hub. The steps below are for a site that was set up by hand, and for what the
+wizard doesn't ask, such as `from_hub`.
+
 You need a site that is already [a leaf](home-deployment.md#the-leaf-at-the-other-house), called `hewie` here, with `lake` as its hub.
 
 ## 1. Give the site its pager
