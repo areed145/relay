@@ -12,7 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Decision 33: Conn has a Grafana of its own for charts, at `/charts/` of Conn's address (#729). *View* is in the glossary.
 - *Widget* in the glossary (#757): a page of another service that Conn shows in a frame, apart from a panel, which asks a piece of Ops OS.
+- Releases of all eight pieces together (#733): the **Release** workflow and `tools/release.py` take each piece at one commit, with Relay's client at the release's own,
+  run every drill on them, and build, try and publish an image of each. *Make a release* has the steps. The conventions no longer ask each repo for a `release.yml`.
+- A site is one install, the site bundle, in one of three sizes, which a wizard picks (#683, decision 28). The install and the wizard aren't built yet.
 - What Relay is, in its own pages (#677): how the pieces connect, with events on NATS and requests over HTTP. Decision 27 is accepted. The gateway, a standard proxy
   with a name for each piece, is planned (#737).
 - After an outage, what happens now reaches the hub ahead of the readings that catch up (#689). A site can have a second link that carries only those, with a key of

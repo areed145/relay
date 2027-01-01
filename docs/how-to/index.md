@@ -12,4 +12,5 @@ Steps for a job you already know you want to do. To learn Relay from the start, 
 - [Let a site work alone](a-site-that-works-alone.md): alarms, cases and pages at a site that is cut off from the hub.
 - [Page people](page-people.md): reach them through ntfy, Teams, email, Home Assistant or your own pager.
 - [Run the simulators beside the homes](run-the-simulators.md): the synthetic oilfield and airport on a machine of their own, and how to take them away.
+- [Make a release](make-a-release.md): every piece at one commit, tested together, with an image of each.
 - [Work on all seven repos](workspace.md): clone, install and test the seven Ops OS repos side by side in one VS Code window.

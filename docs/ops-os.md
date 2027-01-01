@@ -180,6 +180,9 @@ ones a person picked stays in their browser ([decision 16](explanation/decisions
 A panel can be about a thing in Lattice, such as a room or a well. Sigint walks Lattice for what is in it and answers with each reading,
 what watches it, the alert open about it and whether it stands out (`GET /ops/things`). Conn lists them and charts one.
 
+A site's own views are drawn by a Grafana that Conn starts beside it ([decision 33](explanation/decisions/0033-conn-has-a-grafana-of-its-own.md)). It is at `/charts/` of Conn's
+address, and its views ask Conn's API for what they show, so nothing else reads a piece.
+
 It explains an alert the same way. Sigint walks Lattice from the thing in alarm, picks the readings around it that moved, says which
 moved first (`GET /ops/events/<id>/story`), and Conn draws them on one time axis. That is an order in time, not a cause.
 

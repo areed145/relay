@@ -155,6 +155,8 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
+| site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. Releases are built, and the install is planned ([#683](https://github.com/areed145/relay/issues/683)). | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
+| release (of Ops OS) | All eight pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: `2027.01.05`. The plan's six releases are stages of the buildout, and *releasing* a task gives it back. | | | | version (that is one piece's) |
 | gateway | Planned: a site's standard reverse proxy, which gives each piece a name and passes each call to the piece it names ([#737](https://github.com/areed145/relay/issues/737)). It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
 | dead letter | A message a consumer couldn't handle, copied to `relay.dlq.<site>.<subject>` with the reason. | Relay | | `relay.dlq.>` | poison message, error queue |
 | last value | The newest value of one component of one entity, kept by Relay. | Relay | `StateView` | | current value, snapshot, tag value |
@@ -326,6 +328,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 |---|---|---|---|---|---|
 | panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | tile, card |
 | widget | A page of another service, such as one chart of a Grafana, that Conn shows in a frame. Conn never reads it, and a panel's rows never come from one. | Conn | `Widget` | | panel, embed, tile |
+| view | A page of charts that a site made, as a file. Conn's own Grafana draws it at `/charts/`. | Conn (the screen), the site (the file) | | | dashboard |
 | console | A piece's own screen: its web page and its terminal app. Conn is the console over all of them. | All | | | dashboard, UI, portal |
 | switcher | The key in every console that lists the pieces and goes to one. Where they are is `OPS_OS_LINKS`. Conn's front door is the same links with each piece's health. | All | `Switcher`, `Switching` | | launcher, app menu, portal |
 | project picker | The key (`N`) in every console that shows one project at a time, or all of them. Lattice's picks a namespace. | All | `ProjectList`, `Picking` | | tenant switch, workspace menu |
