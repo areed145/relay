@@ -284,6 +284,19 @@ def main() -> int:
         must(kept == {f: f.read_text() for f in hub.iterdir()}, "and the hub's files are what they were")
         report(password, 5)
         until("and the hub goes on as before", lambda: heard() == [1, 2, 3, 4, 5])
+        run(*at_site, "down", "-v")  # the machine is gone, and a new one is set up in its place
+        shutil.rmtree(home)
+        got = run(*tool, "setup", str(site), said="\n".join(["1", *[""] * 8, "yes", "a-secret-token", ""]), env=env)
+        line = re.search(r"add-site (shed .*)", got.stdout)
+        must(got.returncode == 0 and line, "a new machine takes the site over, with keys of its own", got.stdout + got.stderr)
+        assert line is not None
+        again = [*tool, "add-site", *line[1].split(), *add[add.index("--yes") :]]
+        must("--replace" in run(*again).stderr, "the hub asks before it shuts out the old machine")
+        got = run(*again, "--replace")
+        must(got.returncode == 0, "and takes the new ones when told", got.stdout + got.stderr)
+        password = re.search(r"DEVICES_PASSWORD='(.+)'", (home / "shed/secrets.env").read_text())[1]  # type: ignore[index]
+        report(password, 6)
+        until("the hub hears the new machine, and keeps what the old one said", lambda: heard() == [1, 2, 3, 4, 5, 6])
         print("everything passed")
     finally:
         for at in (at_site, at_hub):

@@ -124,7 +124,7 @@ async def test_readings_give_way_and_no_alert_does(nats_server: Server) -> None:
         assert await all_there()
         rows = {s["name"]: s for s in await svc.streams()}
         for name in ("RELAY_HA", "SITE_LAKE"):
-            assert rows[name]["bytes"] <= rows[name]["max_bytes"] == 1_000_000 and rows[name]["first_seq"] > 1, rows[name]
+            assert rows[name]["bytes"] <= rows[name]["max_bytes"] == 1_000_000 and rows[name]["messages"] < 600, rows[name]
         assert rows["RELAY_SIGINT"]["max_bytes"] is None
     finally:
         await svc.stop()
