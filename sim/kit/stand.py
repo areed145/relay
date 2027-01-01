@@ -34,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "drill" / "kit")]
 import drillkit  # noqa: E402
 from drillkit import RELAY, Stack, section, step  # noqa: E402
+from score import by_the_clock  # noqa: E402
 from upsets import WEEK, Upsets  # noqa: E402
 from world import RATE, clock, keeps_up  # noqa: E402
 
@@ -216,7 +217,8 @@ def main() -> int:
 def judged_quiet(s: Stand, scores: list[dict[str, Any]]) -> list[str]:
     """What happened that belongs to no upset: an alarm in a quiet week, or a page to somebody who isn't in the crew."""
     mine = {c for x in scores for c in x["cases"]}
-    strays = [f"a case that belongs to no upset: '{c['title']}', {c['opened']}" for c in s.cases() if c["id"] not in mine]
+    others = [c for c in s.cases() if c["id"] not in mine and not by_the_clock(c)]
+    strays = [f"a case that belongs to no upset: '{c['title']}', {c['opened']}" for c in others]
     if port := s.spec.get("node_historian"):
         said = s.http.get(f"http://127.0.0.1:{port}/health").json()
         if said["readings"]:

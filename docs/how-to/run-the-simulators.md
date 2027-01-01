@@ -7,7 +7,8 @@ machine of their own, from `deploy/sims`. At the hub, `deploy/sims/lake` is what
 The hub's pieces have to have the project picker ([#550](https://github.com/areed145/relay/issues/550)), Sigint above all: an older one refuses a folder that
 says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exercises` on a caller
 ([helm#103](https://github.com/areed145/helm/issues/103), [dispatch#174](https://github.com/areed145/dispatch/issues/174),
-[conn#282](https://github.com/areed145/conn/issues/282), [sigint#201](https://github.com/areed145/sigint/issues/201)), or they don't start. Update them first, and give Relay every file of `examples/kinds`.
+[conn#282](https://github.com/areed145/conn/issues/282), [sigint#201](https://github.com/areed145/sigint/issues/201)), or they don't start. Dispatch also has to know `routines` and `findings`
+([#791](https://github.com/areed145/relay/issues/791)), or it refuses both sites' setups. Update them first, and give Relay every file of `examples/kinds`.
 
 ## Set it up
 
