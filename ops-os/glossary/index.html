@@ -1,0 +1,7485 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The messaging layer: one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.">
+      
+      
+      
+        <link rel="canonical" href="https://areed145.github.io/relay/ops-os/glossary/">
+      
+      
+        <link rel="prev" href="../fuzer/">
+      
+      
+        <link rel="next" href="../consoles/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Glossary - Relay</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=DM+Sans:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"DM Sans";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#glossary" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Relay" class="md-header__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Relay
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Glossary
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Ops OS
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../how-to/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Explanation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Relay" class="md-nav__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    Relay
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ops OS
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ops OS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://areed145.github.io/ops-os/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lessons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alarm-philosophy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alarm philosophy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../oilfield/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    At an oilfield
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fuzer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replacing Fuzer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-subjects-spell-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How subjects spell it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terms-used-by-every-piece" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terms used by every piece
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-there-is-at-any-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What there is, at any site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#words-for-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Words for people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lattice-identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lattice: identity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relay-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relay: messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sigint-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sigint: behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dispatch-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dispatch: work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#helm-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Helm: control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seer-reasoning-and-lessons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seer: reasoning and lessons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dossier-what-documents-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dossier: what documents say
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#badge-who-is-acting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Badge: who is acting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conn-one-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conn: one screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kinds-on-relay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kinds on Relay
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-any-piece-may-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names any piece may use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-words-collide-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the words collide today
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../consoles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consoles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/home-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the home deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/operate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/write-a-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/onboard-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboard a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/install-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/add-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/a-site-that-works-alone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Let a site work alone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/rebuild-from-a-backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rebuild from a backup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/a-name-for-each-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A name for each piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/page-people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Page people
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/run-the-simulators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the simulators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/make-a-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Make a release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work on all seven repos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cards about a thing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Principle and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/envelope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The envelope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subjects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sites and streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/bridges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bridges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last values and liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0001-site-liveness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Site liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0002-one-failure-one-case/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. One failure is one case
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0003-home-from-the-entity-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. The home starts from the entity service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0004-dispatch-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Dispatch decides who is paged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0005-terminal-consoles-in-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Terminal consoles in the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0006-who-is-asking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Who is asking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0007-a-handover-is-an-offer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. A handover is an offer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0008-a-site-is-sent-to-its-owners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. A site is sent to its owners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0009-one-key-to-another-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. One key goes to another piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0010-a-person-has-several-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. A person has several channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0011-an-alarm-on-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. An alarm made on a screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0012-history-stays-in-the-streams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. History stays in the streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0013-the-mode-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. The mode is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0014-pages-to-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Pages to the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0015-who-says-a-piece-stopped/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Who says that a piece stopped
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0016-a-browser-keeps-the-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. A browser keeps how a person arranged a console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0017-a-site-owns-its-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. A site owns its cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0018-an-alarm-goes-to-its-area/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. An alarm goes to whoever has the place it happened in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0019-a-control-system-is-read-over-opc-ua/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. A control system is read over OPC UA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0020-a-control-systems-alarm-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. A control system's alarm is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0021-what-is-lost-orders-one-priority/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. What is lost orders cases of one priority
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0022-a-project-is-a-namespace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. A project is a namespace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0023-one-project-at-a-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. A console shows one project at a time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0024-the-eighth-piece-dossier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. The eighth piece: Dossier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0025-seer-holds-the-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Seer holds the methods, and no model does the math
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0026-the-site-says-what-options-cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. The site says what its options cost, and tested code compares them
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0027-events-on-nats-requests-over-http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Relay is how the pieces connect: events on NATS, requests over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0028-a-site-is-one-install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. A site is one install, in three sizes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0029-a-key-and-an-account-for-each-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Each site links in with its own key, to its own account
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0030-relay-carries-what-is-expected/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Relay carries what is expected, and Conn puts it in order
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0031-a-second-link-for-readings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Readings that catch up have a link of their own
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0032-badge-says-who-is-acting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    32. Badge, a piece for who is acting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0033-conn-has-a-grafana-of-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Conn has a Grafana of its own for charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0034-dispatch-holds-the-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    34. Dispatch holds the plan of the work ahead
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0035-seer-holds-the-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    35. Seer holds the skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36. A seat in an exercise is being on call for it
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    37. A camera's picture stays with whoever has the camera
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0038-a-backup-is-one-moment-of-every-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    38. A backup is one moment of every piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0039-a-piece-offers-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    39. A piece offers cards, as data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0040-two-people-to-weaken-a-protection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    40. Two people to weaken a protection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0041-a-site-joins-with-a-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    41. A site joins with a code and a person's yes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0042-one-sign-in-at-the-front-door/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    42. One sign-in at the front door
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-subjects-spell-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How subjects spell it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terms-used-by-every-piece" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terms used by every piece
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-there-is-at-any-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What there is, at any site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#words-for-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Words for people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lattice-identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lattice: identity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relay-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relay: messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sigint-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sigint: behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dispatch-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dispatch: work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#helm-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Helm: control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seer-reasoning-and-lessons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seer: reasoning and lessons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dossier-what-documents-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dossier: what documents say
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#badge-who-is-acting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Badge: who is acting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conn-one-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conn: one screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kinds-on-relay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kinds on Relay
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-any-piece-may-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names any piece may use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-words-collide-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the words collide today
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="glossary">Glossary<a class="headerlink" href="#glossary" title="Permanent link">&para;</a></h1>
+<p>Ops OS has one word for each idea, and each word has one meaning in all seven pieces. This page is that language:
+what each word means, which piece owns it, the class or schema that carries it, the subjects it travels on, and the
+words we don't use for it. Domain-driven design calls this a <em>ubiquitous language</em>; here it is what keeps an alert
+from becoming an alarm in one repo and an incident in the next.</p>
+<p><strong>Using it.</strong> Before you name a class, a field, an API route, a subject or a screen, find the word here. If the idea
+is here, use its word and its class name. If it isn't, add a row in the same pull request, owned by the piece whose
+question it answers (see <a href="../">the architecture</a>). A word under <strong>Don't say</strong> is never a class name, a
+subject token or a heading; the checker enforces the ones in bold.</p>
+<p><strong>The check.</strong> <code>tools/check_conventions.py</code> reads this page. It reports a kind a piece publishes that isn't in
+<a href="#kinds-on-relay">Kinds on Relay</a>, a class in a piece's <code>models.py</code> that isn't listed for that piece, a class named
+after another piece's term, a class name built from a bold word under <strong>Don't say</strong>, and a CLAUDE.md that doesn't point
+here. Keep the tables' columns as they are: the checker reads them.</p>
+<h2 id="how-subjects-spell-it">How subjects spell it<a class="headerlink" href="#how-subjects-spell-it" title="Permanent link">&para;</a></h2>
+<p>A subject is <code>&lt;domain&gt;.&lt;site&gt;.&lt;kind&gt;.&lt;event&gt;</code> (<a href="../../explanation/subjects/">Subjects</a>). Each piece publishes under
+one domain, named for what it publishes rather than for the piece, so a replacement piece can publish the same
+kinds:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Domain</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lattice</td>
+<td><code>lattice</code></td>
+<td><code>lattice.lake.entity.merged</code></td>
+</tr>
+<tr>
+<td>Relay</td>
+<td><code>relay</code> (reserved: only Relay's own kinds)</td>
+<td><code>relay.lake.source.offline</code></td>
+</tr>
+<tr>
+<td>Sigint</td>
+<td><code>sigint</code></td>
+<td><code>sigint.lake.alert.opened</code></td>
+</tr>
+<tr>
+<td>Dispatch</td>
+<td><code>work</code></td>
+<td><code>work.lake.case.opened</code></td>
+</tr>
+<tr>
+<td>Helm</td>
+<td><code>control</code></td>
+<td><code>control.lake.command.approved</code></td>
+</tr>
+<tr>
+<td>Seer</td>
+<td><code>agents</code></td>
+<td><code>agents.lake.answer.given</code></td>
+</tr>
+<tr>
+<td>Dossier</td>
+<td><code>records</code></td>
+<td><code>records.northfield.document.read</code></td>
+</tr>
+<tr>
+<td>Badge</td>
+<td><code>identity</code></td>
+<td><code>identity.harbor.actor.switched_off</code></td>
+</tr>
+<tr>
+<td>Conn</td>
+<td>none: Conn publishes nothing</td>
+<td></td>
+</tr>
+<tr>
+<td>Bridges</td>
+<td>the source system's, such as <code>ha</code> or <code>z2m</code></td>
+<td><code>ha.lake.state.changed</code></td>
+</tr>
+</tbody>
+</table>
+<p>The second token is always a Relay <strong>site</strong>, never a Lattice namespace. The third is a noun from this page, singular.
+The fourth is a past-tense verb: <code>opened</code>, <code>closed</code>, <code>requested</code>, <code>approved</code>, <code>given</code>.</p>
+<h2 id="terms-used-by-every-piece">Terms used by every piece<a class="headerlink" href="#terms-used-by-every-piece" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>piece</td>
+<td>One of the seven parts of Ops OS.</td>
+<td>All</td>
+<td></td>
+<td></td>
+<td>component, module, service (for a piece), app</td>
+</tr>
+<tr>
+<td>neighbor</td>
+<td>Another piece this piece calls over HTTP or MCP.</td>
+<td>Seer, Conn</td>
+<td><code>Neighbor</code>, <code>Neighbors</code></td>
+<td></td>
+<td>peer, upstream</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>A thing that exists, with one Lattice id: a furnace, a room, a person, a well. The only key the pieces share.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>entities</code> in every envelope</td>
+<td><strong>thing</strong>, object, item; asset or device in anything shared between pieces</td>
+</tr>
+<tr>
+<td>Lattice id</td>
+<td>An entity's id. Every message, alert, case, command and lesson names entities by it, never by a tag, a device id or a row number.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>uid, guid, asset id</td>
+</tr>
+<tr>
+<td>site</td>
+<td>One deployment place with its own Relay node: a house, a field, a platform. The second token of every subject.</td>
+<td>Relay</td>
+<td><code>Source.site</code></td>
+<td></td>
+<td>location, plant (in subjects), namespace (in subjects)</td>
+</tr>
+<tr>
+<td>person</td>
+<td>A human who works in Ops OS, by their sign-in id.</td>
+<td>Sign-in</td>
+<td></td>
+<td></td>
+<td>user, operator (as a role name), human</td>
+</tr>
+<tr>
+<td>qualification</td>
+<td>Planned: something a person is allowed to do because they were trained or certified for it, until a date.</td>
+<td>Badge</td>
+<td></td>
+<td></td>
+<td>skill (that is Seer's), certificate, role</td>
+</tr>
+<tr>
+<td>agent</td>
+<td>Software that works tasks or asks questions as itself, never as a person: Seer, or a Dispatch step's <code>agent:</code>. Agents may request but never approve.</td>
+<td>Sign-in</td>
+<td></td>
+<td></td>
+<td><strong>bot</strong>, AI, assistant</td>
+</tr>
+<tr>
+<td>actor</td>
+<td>Whoever did something, a person, an agent or a service, as recorded on an event. Fields name it by what they did: <code>by</code>, <code>requested_by</code>, <code>asked_by</code>, <code>assignee</code>. An agent is named <code>agent:&lt;name&gt;</code> and a service <code>service:&lt;name&gt;</code>; any other name is a person's.</td>
+<td>Badge</td>
+<td><code>Actor</code>, <code>ActorKind</code></td>
+<td></td>
+<td>user, principal (in payloads)</td>
+</tr>
+<tr>
+<td>correlation</td>
+<td>The value that ties a chain of messages together: an alert, its case, the case's tasks, the page, Helm's command and Seer's answer. A message caused by another copies the cause's <code>correlation</code>, or the cause's <code>id</code> if it had none.</td>
+<td>Relay</td>
+<td><code>Envelope.correlation</code></td>
+<td>every envelope</td>
+<td>causation id, trace id, chain id; correlation (for a statistical correlation, say <em>co-movement</em> or name the statistic)</td>
+</tr>
+<tr>
+<td>cause</td>
+<td>The message that caused another. Its <code>id</code> starts the correlation when it had none; <code>Envelope.reply()</code> follows the rule.</td>
+<td>Relay</td>
+<td><code>Envelope.reply()</code></td>
+<td></td>
+<td>parent, trigger (for a message)</td>
+</tr>
+<tr>
+<td>outbox</td>
+<td>The table a piece writes its events to in the same transaction as the change; a background task publishes it to Relay.</td>
+<td>All</td>
+<td><code>Outbox</code></td>
+<td></td>
+<td>event queue, publish queue</td>
+</tr>
+<tr>
+<td>event</td>
+<td>A past-tense fact one piece published about something it owns. The fourth token of a subject.</td>
+<td>All</td>
+<td></td>
+<td></td>
+<td>notification, signal</td>
+</tr>
+<tr>
+<td>severity</td>
+<td>How bad a behavior is, from how far past normal it went.</td>
+<td>Sigint</td>
+<td><code>Alert.severity</code></td>
+<td><code>sigint.&lt;site&gt;.alert.*</code></td>
+<td>level, criticality</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>How soon someone must act. An alarm record says it for its alarm, from how bad the consequence is and how long there is to respond; Dispatch keeps it for each case and step, and works by it.</td>
+<td>Sigint for an alarm, Dispatch for work</td>
+<td><code>AlarmRecord.priority</code>, <code>Priority</code></td>
+<td><code>data.priority</code> on <code>sigint.&lt;site&gt;.alert.opened</code> and <code>.updated</code>, <code>work.&lt;site&gt;.case.*</code></td>
+<td>urgency, importance</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-there-is-at-any-site">What there is, at any site<a class="headerlink" href="#what-there-is-at-any-site" title="Permanent link">&para;</a></h2>
+<p>A namespace names its own entity kinds, such as <code>well</code> or <code>room</code>. Each one belongs to one of four classes, which are the same at a
+house and at an oilfield, so nothing outside a namespace has to know its kinds.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>entity class</td>
+<td>Which of the four an entity kind is: place, equipment, reading or group. Always <em>entity class</em>, because an alert has a class too. An entity kind's <code>class</code> in the ontology.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>category, base type, supertype</td>
+</tr>
+<tr>
+<td>place</td>
+<td>Where things are: a house, a floor, a room, a field, a pad. Places sit inside places, to any depth. The top one is a site.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>location (for the entity), zone; area (that is one with a role)</td>
+</tr>
+<tr>
+<td>equipment</td>
+<td>Something that does a job and can fail, hardware or software: a freezer, a server, a well, a compressor.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>machine, unit (as a class); asset or device in anything shared between pieces</td>
+</tr>
+<tr>
+<td>reading</td>
+<td>One thing measured or set, about a place or equipment: the kitchen's temperature, whether a door is open, a well's casing pressure. What it says at one time is its <em>value</em>. Sigint calls one it reads a <em>tag</em>, and Relay calls the newest value of one a <em>component</em>; people read <em>reading</em> for both. On a limit's alert, <code>data.reading</code> has the newest value past the limit, with its unit, the limit and since when, so a page can say "57 °F, below 60".</td>
+<td>Lattice, Sigint</td>
+<td></td>
+<td><code>data.reading</code> on <code>sigint.&lt;site&gt;.alert.*</code></td>
+<td>measurement, sample, sensor (for what it measures), point, signal, score</td>
+</tr>
+<tr>
+<td>group</td>
+<td>Things that belong together for a reason other than where they are: a pumper's route.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>collection, set, system</td>
+</tr>
+</tbody>
+</table>
+<p>What a relation means follows from the class at each end, whatever a namespace calls it:</p>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Means</th>
+<th>At a house</th>
+<th>At a field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reading</td>
+<td>equipment, or a place it <code>measures</code></td>
+<td>reading of</td>
+<td>a freezer's temperature</td>
+<td>a well's casing pressure</td>
+</tr>
+<tr>
+<td>place, equipment or reading</td>
+<td>place</td>
+<td>is in</td>
+<td>the freezer in the garage</td>
+<td>a well in the field</td>
+</tr>
+<tr>
+<td>equipment</td>
+<td>equipment</td>
+<td>part of</td>
+<td>a fridge's compressor</td>
+<td>a unit of the compression station</td>
+</tr>
+<tr>
+<td>anything</td>
+<td>group</td>
+<td>in the group</td>
+<td></td>
+<td>a well on a route</td>
+</tr>
+</tbody>
+</table>
+<p>A relation can also say something of its own: <code>installed_at</code> joins equipment to a position, which is equipment too, and means <em>fills</em>, not <em>part of</em>.</p>
+<p>Lattice's <em>part</em> is wider than <em>part of</em> here: it is whatever is retired along with a thing, and at the houses that is the readings of a device.</p>
+<p>A relation with <code>impact</code> says besides which one's failure reaches the other: <code>powered_by</code>, <code>lift_gas_from</code>. In a new ontology give each
+meaning a relation of its own, so that <code>impact</code> on <em>part of</em> doesn't also say that one failed well takes down its field.</p>
+<h2 id="words-for-people">Words for people<a class="headerlink" href="#words-for-people" title="Permanent link">&para;</a></h2>
+<p>Screens, pages and docs use the glossary's words, and these where code and messages have another:</p>
+<table>
+<thead>
+<tr>
+<th>People read</th>
+<th>Code and messages say</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>thing</td>
+<td><code>entity</code></td>
+<td>Say what it is when you know: a well, a room. Never in a class name, a field or a subject.</td>
+</tr>
+<tr>
+<td>reading, value</td>
+<td><code>tag</code>, <code>component</code></td>
+<td>"The kitchen's temperature is 57 °F."</td>
+</tr>
+<tr>
+<td>room</td>
+<td>the kind <code>area</code>, from Home Assistant</td>
+<td><em>Area</em> is a place or group whose alarms go to a role.</td>
+</tr>
+<tr>
+<td>alarm</td>
+<td>alert class <code>alarm</code></td>
+<td>Someone must respond, so it opens a case or joins one.</td>
+</tr>
+<tr>
+<td>notice</td>
+<td>alert class <code>alert</code></td>
+<td>Worth knowing, with nothing to do. It may send a quiet page, and never opens a case.</td>
+</tr>
+<tr>
+<td>log entry</td>
+<td>alert class <code>event</code></td>
+<td>Kept, and nobody is told.</td>
+</tr>
+<tr>
+<td>no news</td>
+<td><em>quiet</em> site, <em>offline</em> source, <em>stale</em> value, <code>silent:</code> monitor</td>
+<td>Never "fine".</td>
+</tr>
+<tr>
+<td>steps</td>
+<td><code>process</code></td>
+<td>"How cases are worked."</td>
+</tr>
+</tbody>
+</table>
+<p>A house and a field show the same things: cases at both, with one alarm in each or hundreds.</p>
+<h2 id="lattice-identity">Lattice: identity<a class="headerlink" href="#lattice-identity" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>namespace</td>
+<td>One independent set of entities with its own ontology: <code>home</code>, <code>plant</code>, <code>crm</code>.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>data.namespace</code> on Lattice's kinds</td>
+<td><strong>tenant</strong>, site (for a namespace)</td>
+</tr>
+<tr>
+<td>project</td>
+<td>A namespace in Lattice and the sites whose things are in it: the homes, an oilfield. Nothing in one opens a case, pages a person or runs a command in another.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td><strong>tenant</strong>, workspace, deployment (for a project)</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>A project that isn't real. Its pages and cases say so, and its commands reach only adapters meant for one.</td>
+<td>Relay, Dispatch, Helm</td>
+<td></td>
+<td></td>
+<td>test, demo, simulation (for the project)</td>
+</tr>
+<tr>
+<td>upset</td>
+<td>Something that goes wrong at a synthetic site, on purpose, with an answer key no piece can read. At an airport, <em>irregular operations</em>.</td>
+<td></td>
+<td></td>
+<td></td>
+<td>scenario, inject, incident</td>
+</tr>
+<tr>
+<td>practice</td>
+<td>An upset that a real person asks for in Conn and answers themselves. At the end they see it beside the answer key. The site's simulator keeps it, and its <em>seed</em> has the same one again.</td>
+<td></td>
+<td></td>
+<td></td>
+<td>drill (that is a scripted check of the pieces), training, game</td>
+</tr>
+<tr>
+<td>seat</td>
+<td>A role in an exercise's crew that a real person holds for one practice, by putting themselves on call for it. They <em>take</em> it and <em>leave</em> it.</td>
+<td>Dispatch</td>
+<td><code>Override</code></td>
+<td><code>work.&lt;site&gt;.rota.*</code></td>
+<td>slot, player</td>
+</tr>
+<tr>
+<td>ontology</td>
+<td>A namespace's words: the entity kinds, relations, identifier schemes and source priorities its clients declare.</td>
+<td>Lattice</td>
+<td><code>Ontology</code></td>
+<td></td>
+<td>schema (for an ontology)</td>
+</tr>
+<tr>
+<td>entity kind</td>
+<td>What an entity is in its namespace's ontology: <code>equipment</code>, <code>room</code>, <code>person</code>. Always say <em>entity kind</em> outside Lattice, because <em>kind</em> alone is a message kind.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>type, class, category</td>
+</tr>
+<tr>
+<td>interface</td>
+<td>What an entity reports and can be told to do, whatever its kind: <code>lockable</code>, <code>switchable</code>, <code>gas_lifted</code>. An ontology declares it, and entity kinds implement it, for all their entities or for those whose attributes fit.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>capability, trait, feature</td>
+</tr>
+<tr>
+<td>interface signal</td>
+<td>One thing an interface says an entity reports, such as <code>locked</code> or <code>casing_pressure</code>. The entity gives it itself, or a reading related to it does.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>property, tag (that is the series itself)</td>
+</tr>
+<tr>
+<td>interface verb</td>
+<td>One thing an interface says an entity can be told to do, such as <code>lock</code> or <code>turn_on</code>. Lattice only names it; Helm's <em>action catalog</em> says what it takes, and carrying it out is a Helm command.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>capability, command (that is Helm's)</td>
+</tr>
+<tr>
+<td>record</td>
+<td>One source system's description of an entity. Records are matched into entities.</td>
+<td>Lattice</td>
+<td><code>Record</code></td>
+<td></td>
+<td>row, document</td>
+</tr>
+<tr>
+<td>record source</td>
+<td>The system a record came from: <code>sap</code>, <code>maximo</code>, <code>homeassistant</code>. Outside Lattice say <em>record source</em>, because <em>source</em> alone is a message's publisher.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>origin, feed</td>
+</tr>
+<tr>
+<td>identifier</td>
+<td>A value in a scheme that names what a record describes: a serial number, a tag key.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>key, code</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>A typed, directed link between two entities, optionally dated: <code>installed_at</code>, <code>part_of</code>.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>edge, link, association</td>
+</tr>
+<tr>
+<td>impact</td>
+<td>Which way a failure travels along a relation: <code>upstream</code> (what it points at can bring this down) or <code>downstream</code> (it points at what this can bring down). Also what a case affects, as Lattice answers it.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>impact</code> on <code>work.&lt;site&gt;.case.opened</code></td>
+<td>dependency, blast radius, severity (for impact)</td>
+</tr>
+<tr>
+<td>position</td>
+<td>A place in the process that equipment fills, such as P-101 on the drawing. Alarms, readings and commands are about it, and it stays when the equipment is swapped. Its entity class is <code>equipment</code>, because it does a job and can fail. Standards call it a functional location.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>functional location, tag (that is a series), slot</td>
+</tr>
+<tr>
+<td>installation</td>
+<td>One period in which a piece of equipment is at a position: <code>installed_at</code>, with a start and an end when they are known. The position's and the equipment's histories are read from it.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>assignment, placement</td>
+</tr>
+<tr>
+<td>sort</td>
+<td>What the things of one kind are told apart by where they are drawn, such as a gas line and a water line: a label and a color, by what their attributes say. Rules go by the kind.</td>
+<td>Lattice</td>
+<td><code>sorts</code> of a kind in an ontology</td>
+<td></td>
+<td>subtype, variant, category</td>
+</tr>
+<tr>
+<td>hierarchy</td>
+<td>A tree made of relation types, such as <code>physical</code> (part of, located in).</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>tree, taxonomy</td>
+</tr>
+<tr>
+<td>map</td>
+<td>Everything at a site that has a place, on the Earth, with what is wrong and what is being done about it.</td>
+<td>Lattice (places), Conn (the screen)</td>
+<td></td>
+<td></td>
+<td>floor plan, layout (in Conn that is how panels are arranged)</td>
+</tr>
+<tr>
+<td>place</td>
+<td>Where a thing is: a GeoJSON point, line or area in longitude and latitude (WGS 84), in its attribute <code>geometry</code>. A thing without one is where the nearest thing above it is.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>position (that is a place in the process), location, coordinates</td>
+</tr>
+<tr>
+<td>layer</td>
+<td>Something drawn on the map together, that can be hidden: the things of a kind, or what a file such as a shapefile holds that isn't a thing, such as roads and lease lines.</td>
+<td>Dossier (files), Conn (the screen)</td>
+<td></td>
+<td></td>
+<td>overlay</td>
+</tr>
+<tr>
+<td>suggestion</td>
+<td>A possible match between records that the scoring proposed and a person hasn't decided yet.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>lattice.&lt;site&gt;.review.added</code></td>
+<td>candidate, proposal (taken by Seer)</td>
+</tr>
+<tr>
+<td>review</td>
+<td>A suggestion, issue or conflict waiting for a person in Lattice.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>lattice.&lt;site&gt;.review.*</code></td>
+<td>triage (taken by Dispatch), approval (taken by Helm)</td>
+</tr>
+<tr>
+<td>match decision</td>
+<td>A person's ruling on a suggestion: join, keep apart. Survives every sync.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>approval, <strong>verdict</strong></td>
+</tr>
+<tr>
+<td>mint, merge, split, retire</td>
+<td>What can happen to an entity's id: created, joined with another, separated, ended.</td>
+<td>Lattice</td>
+<td></td>
+<td><code>lattice.&lt;site&gt;.entity.*</code></td>
+<td>create, dedupe, delete</td>
+</tr>
+<tr>
+<td>edit</td>
+<td>One or more changes a person made by hand in Lattice, with who and why: a value, a relation, a new entity, a retirement. It holds over every source through every load, and is taken back whole.</td>
+<td>Lattice</td>
+<td><code>Edits</code></td>
+<td></td>
+<td>patch, override (that is one value set by hand; Dispatch has its own, on a rota), correction (that is about a relation)</td>
+</tr>
+<tr>
+<td>correction</td>
+<td>An edit to a relation that a source sends: its dates or details changed, or the relation taken away.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>fix, amendment</td>
+</tr>
+<tr>
+<td>set aside</td>
+<td>What happens to the records of an entity a person retires: kept, and held back from every load, so that none brings it back. An undo returns them.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>ignored, blocked, deleted</td>
+</tr>
+<tr>
+<td>part</td>
+<td>An entity that is retired with the one it belongs to when a person retires that, such as the status light of a network device. The ontology says which relations mean it, with <code>part</code>. One that also belongs to something that stays is left alone.</td>
+<td>Lattice</td>
+<td></td>
+<td></td>
+<td>child, component</td>
+</tr>
+</tbody>
+</table>
+<h2 id="relay-messages">Relay: messages<a class="headerlink" href="#relay-messages" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>message</td>
+<td>One envelope on Relay.</td>
+<td>Relay</td>
+<td><code>Envelope</code></td>
+<td></td>
+<td>event (for the envelope), packet, record</td>
+</tr>
+<tr>
+<td>envelope</td>
+<td>The fields every message has: <code>id</code>, <code>source</code>, <code>kind</code>, <code>schema</code>, <code>time</code>, <code>sent</code>, <code>entities</code>, <code>correlation</code>, <code>data</code>.</td>
+<td>Relay</td>
+<td><code>Envelope</code></td>
+<td></td>
+<td>header, wrapper</td>
+</tr>
+<tr>
+<td>source</td>
+<td>Who published a message: a service at a site.</td>
+<td>Relay</td>
+<td><code>Source</code></td>
+<td></td>
+<td>sender, origin, producer (as a field)</td>
+</tr>
+<tr>
+<td>kind</td>
+<td>A registered message type, <code>&lt;domain&gt;.&lt;noun&gt;.&lt;event&gt;</code>, such as <code>sigint.alert.opened</code>. A subject without its site.</td>
+<td>Relay</td>
+<td><code>Kind</code>, <code>KindDef</code></td>
+<td></td>
+<td>type, message type, <strong>topic</strong>, schema (for the kind)</td>
+</tr>
+<tr>
+<td>subject</td>
+<td>The name a message is published on: <code>&lt;domain&gt;.&lt;site&gt;.&lt;kind&gt;.&lt;event&gt;</code>.</td>
+<td>Relay</td>
+<td><code>Subject</code></td>
+<td></td>
+<td><strong>topic</strong>, channel, routing key</td>
+</tr>
+<tr>
+<td>domain</td>
+<td>The first token of a subject: who publishes the kind.</td>
+<td>Relay</td>
+<td></td>
+<td></td>
+<td>namespace, prefix</td>
+</tr>
+<tr>
+<td>schema</td>
+<td>One version of a kind's JSON Schema. A version never changes once something consumes it.</td>
+<td>Relay</td>
+<td></td>
+<td></td>
+<td>contract, format</td>
+</tr>
+<tr>
+<td>registry</td>
+<td>Where kinds and their schema versions are kept and checked.</td>
+<td>Relay</td>
+<td><code>Registry</code></td>
+<td></td>
+<td>catalog (that is Helm's: <em>action catalog</em>)</td>
+</tr>
+<tr>
+<td>bridge</td>
+<td>A plug-in that translates another protocol (Home Assistant, MQTT, a webhook, a pager) to and from Relay. It never writes to equipment.</td>
+<td>Relay</td>
+<td><code>Bridge</code></td>
+<td>the source's own domain</td>
+<td>connector (that is Sigint's word), adapter (that is Helm's word), integration</td>
+</tr>
+<tr>
+<td>control system</td>
+<td>What runs a site's equipment and has its own screens and tags: SCADA at a field, Home Assistant at a house. Relay reads it, and only Helm asks it for a change.</td>
+<td>Relay</td>
+<td><code>OpcUaBridge</code>, <code>HomeAssistantBridge</code></td>
+<td><code>scada.&lt;site&gt;.tag.changed</code>, <code>ha.&lt;site&gt;.&gt;</code></td>
+<td>SCADA (for any of them), PLC, DCS</td>
+</tr>
+<tr>
+<td>traffic sensor</td>
+<td>Something that follows what moves around a site: an ADS-B receiver, a radar. It is a thing in Lattice; what it sees isn't.</td>
+<td>Relay</td>
+<td><code>AdsbBridge</code>, <code>AsterixBridge</code></td>
+<td><code>tracks.&lt;site&gt;.scan.taken</code></td>
+<td>tracker, surveillance source, feed</td>
+</tr>
+<tr>
+<td>scan</td>
+<td>One look of a traffic sensor at everything it sees, such as one turn of a radar.</td>
+<td>Relay</td>
+<td></td>
+<td><code>tracks.&lt;site&gt;.scan.taken</code></td>
+<td>sweep, snapshot, frame</td>
+</tr>
+<tr>
+<td>outlook</td>
+<td>What a source outside expects in the time ahead, such as a weather office: everything it says now, sent whole, so one it leaves out is called off.</td>
+<td>Relay</td>
+<td><code>NwsBridge</code></td>
+<td><code>outlook.&lt;site&gt;.report.issued</code></td>
+<td>forecast (Sigint's, of a tag), prediction, alert</td>
+</tr>
+<tr>
+<td>period</td>
+<td>One thing in an outlook, such as a freeze warning, with when it begins and ends. On a screen, by its own name.</td>
+<td>Relay</td>
+<td><code>outlook.periods</code></td>
+<td></td>
+<td>event, window</td>
+</tr>
+<tr>
+<td>track</td>
+<td>One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each.</td>
+<td>Relay</td>
+<td><code>Track</code></td>
+<td><code>data.picture</code> on a scan</td>
+<td>target, plot, contact</td>
+</tr>
+<tr>
+<td>control system's alarm</td>
+<td>An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there.</td>
+<td>Relay, Sigint</td>
+<td></td>
+<td><code>scada.&lt;site&gt;.tag.changed</code></td>
+<td>SCADA alarm, external alarm, native alarm</td>
+</tr>
+<tr>
+<td>hub, leaf</td>
+<td>The central Relay node, and a site's node that buffers through a link drop and syncs to the hub.</td>
+<td>Relay</td>
+<td></td>
+<td></td>
+<td>server, edge, satellite</td>
+</tr>
+<tr>
+<td>neighboring site</td>
+<td>Another site that works alone and sends a page for a site that can't, over a link of their own. <code>neighbors</code> in the site bundle and in the notify bridge names them. Say <em>neighbor</em> only where no piece is meant.</td>
+<td>Relay</td>
+<td><code>Neighbor</code> in <code>relay.bridges.channels</code></td>
+<td><code>relay.page.send</code></td>
+<td>peer, mesh node, failover</td>
+</tr>
+<tr>
+<td>site bundle</td>
+<td>Everything a site runs, as one install at one release, in one of three sizes: <code>relay</code> (a <em>feeder</em>), <code>alone</code> or <code>hub</code>. <a href="../../how-to/install-a-site/">Installed</a> by a wizard, so far for the first two.</td>
+<td></td>
+<td></td>
+<td></td>
+<td>stack (for a site), distribution, pack (that is one trade's calculations and templates)</td>
+</tr>
+<tr>
+<td>release (of Ops OS)</td>
+<td>All nine pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: <code>2027.01.05</code>. The plan's six releases are stages of the buildout, and <em>releasing</em> a task gives it back.</td>
+<td></td>
+<td></td>
+<td></td>
+<td>version (that is one piece's)</td>
+</tr>
+<tr>
+<td>join</td>
+<td>How a new site gets its link to the hub: its machine asks with a code that works once, and a person lets it in. <em>Add a site</em> on a screen.</td>
+<td>Relay</td>
+<td><code>Joins</code></td>
+<td></td>
+<td>register, enroll, pair, onboard (that is sending a site's setup)</td>
+</tr>
+<tr>
+<td>gateway</td>
+<td>A site's standard reverse proxy, which gives each piece <a href="../../how-to/a-name-for-each-piece/">a name</a> and passes each call to the piece it names. It decides nothing about who is asking.</td>
+<td>Relay</td>
+<td></td>
+<td></td>
+<td>broker, API manager, bridge</td>
+</tr>
+<tr>
+<td>dead letter</td>
+<td>A message a consumer couldn't handle, copied to <code>relay.dlq.&lt;site&gt;.&lt;subject&gt;</code> with the reason.</td>
+<td>Relay</td>
+<td></td>
+<td><code>relay.dlq.&gt;</code></td>
+<td>poison message, error queue</td>
+</tr>
+<tr>
+<td>last value</td>
+<td>The newest value of one component of one entity, kept by Relay.</td>
+<td>Relay</td>
+<td><code>StateView</code></td>
+<td></td>
+<td>current value, snapshot, tag value</td>
+</tr>
+<tr>
+<td>component</td>
+<td>One fact about one entity in the last values: <code>temperature</code>, <code>door</code>, <code>power</code>.</td>
+<td>Relay</td>
+<td><code>Component</code></td>
+<td></td>
+<td>attribute, point, tag; component (for a piece)</td>
+</tr>
+<tr>
+<td>liveness</td>
+<td>Whether a source is online or offline, or a site online or quiet, from its heartbeats.</td>
+<td>Relay</td>
+<td><code>SourceStatus</code>, <code>SiteStatus</code></td>
+<td><code>relay.&lt;site&gt;.source.*</code>, <code>relay.&lt;site&gt;.site.*</code></td>
+<td>health (that is Sigint's), presence, uptime</td>
+</tr>
+<tr>
+<td>quiet</td>
+<td>Said of a site whose heartbeats the hub has stopped hearing: no news, which is not good news.</td>
+<td>Relay</td>
+<td><code>SiteStatus.status</code></td>
+<td><code>relay.&lt;hub&gt;.site.quiet</code></td>
+<td>offline (that is a source's), down, dark, dead</td>
+</tr>
+<tr>
+<td>piece watch</td>
+<td>Relay's look at whether one piece of Ops OS still works, and whom to tell when it has <em>stopped</em>: given no good answer for a while. A person can turn one off.</td>
+<td>Relay</td>
+<td><code>PieceWatch</code>, <code>Watched</code></td>
+<td><code>relay.&lt;hub&gt;.piece.*</code></td>
+<td>heartbeat (that is a site's), monitor (that is Sigint's), uptime check</td>
+</tr>
+<tr>
+<td>operating mode</td>
+<td>What a site is doing now, in its own words: home, away or asleep; normal or shutdown. One thing can have its own, such as a well in workover. The control layer owns it, and Relay's hub says when it changes.</td>
+<td>Relay</td>
+<td><code>SiteMode</code></td>
+<td><code>relay.&lt;hub&gt;.mode.*</code>, <code>relay.&lt;hub&gt;.entity_mode.*</code></td>
+<td>state (that is a last value), status, scene, profile</td>
+</tr>
+<tr>
+<td>low space</td>
+<td>Said of a site whose disk or message store is nearly full, while it still stores messages.</td>
+<td>Relay</td>
+<td><code>Room</code></td>
+<td><code>relay.&lt;hub&gt;.space.*</code></td>
+<td>disk alarm, out of space (it isn't yet), quota</td>
+</tr>
+<tr>
+<td>stale</td>
+<td>Said of something that may no longer hold because nothing newer has arrived: an expired last value (Relay), an open alert at a quiet site (Sigint).</td>
+<td>Relay, Sigint</td>
+<td><code>EventRecord.stale_since</code></td>
+<td></td>
+<td>old, outdated</td>
+</tr>
+<tr>
+<td>page</td>
+<td>A notification to a person, on their phone or another channel, with a link into Conn. Dispatch decides who gets it and what it says; Relay's notify bridge delivers it.</td>
+<td>Dispatch, Relay</td>
+<td><code>Paging</code>, <code>Page</code></td>
+<td><code>work.&lt;site&gt;.page.*</code></td>
+<td>alert (for the notification), push, ping</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>A service pages go through: Conn (web push), ntfy, Teams, email, Home Assistant or a webhook. Relay's config says which there are.</td>
+<td>Relay</td>
+<td><code>Channel</code></td>
+<td></td>
+<td>target, medium, transport</td>
+</tr>
+<tr>
+<td>way</td>
+<td>How one person is reached: an address on a channel, and when it is used. The site's config gives it, or the person in Conn. It works once a test page through it arrived.</td>
+<td>Relay</td>
+<td><code>Way</code>, <code>Reach</code></td>
+<td></td>
+<td>contact, subscription, notification setting</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sigint-behavior">Sigint: behavior<a class="headerlink" href="#sigint-behavior" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tag</td>
+<td>One measured series in the historian: a PI point, an InfluxDB field.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>point, signal, sensor (for the series), channel</td>
+</tr>
+<tr>
+<td>monitor</td>
+<td>A configured watch on one entity or tag set: its detectors, thresholds and schedule.</td>
+<td>Sigint</td>
+<td><code>Monitor</code>, <code>MonitorService</code>, <code>AssetMonitor</code></td>
+<td><code>monitor</code> in alert payloads</td>
+<td>rule (for a monitor), check, watcher</td>
+</tr>
+<tr>
+<td>detector</td>
+<td>An algorithm that scores how unusual each sample is.</td>
+<td>Sigint</td>
+<td><code>BaseDetector</code>, <code>StreamingDetector</code>, <code>DetectionResult</code></td>
+<td></td>
+<td>model (for a detector), algorithm</td>
+</tr>
+<tr>
+<td>score, threshold</td>
+<td>A detector's number for one sample, and the number past which it flags.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>value, limit (a limit is Helm's or the control layer's)</td>
+</tr>
+<tr>
+<td>alert</td>
+<td>Sigint's record that behavior left normal: opened, updated when severity rises, closed when it clears. The one message Sigint publishes.</td>
+<td>Sigint</td>
+<td><code>Alert</code>, <code>AlertManager</code></td>
+<td><code>sigint.&lt;site&gt;.alert.*</code></td>
+<td><strong>incident</strong>, alarm (for the message), finding, notification, event (for an alert)</td>
+</tr>
+<tr>
+<td>alert class</td>
+<td>What an alert asks of people (ISA-18.2): <code>alarm</code> (someone must respond, so Dispatch opens a case), <code>notice</code> (worth seeing), <code>log</code> (kept, no record). People read <em>alarm</em>, <em>notice</em> and <em>log entry</em>.</td>
+<td>Sigint</td>
+<td><code>AlarmRecord.class</code></td>
+<td><code>data.class</code></td>
+<td>type, kind (for the class)</td>
+</tr>
+<tr>
+<td>alarm</td>
+<td>An alert of class <code>alarm</code>, and the ISA-18.2 alarm logic and KPIs Sigint computes. Never a separate message.</td>
+<td>Sigint</td>
+<td><code>AlarmRecord</code>, <code>AlarmBook</code>, <code>AlarmStateMachine</code></td>
+<td></td>
+<td>alert (when you mean an alarm-class alert)</td>
+</tr>
+<tr>
+<td>condition</td>
+<td>One limit on one reading that an alarm needs, joined with others by <code>all</code>, <code>any</code> and <code>not</code>. True once the reading has been past it for its own <code>on_delay</code>; <em>unknown</em> when the reading is silent. It is <em>met</em> when it is as the alarm needs it, which under <code>not</code> is false.</td>
+<td>Sigint</td>
+<td><code>conditions</code></td>
+<td><code>conditions</code> in alert payloads</td>
+<td>rule (alone), clause, trigger, criterion</td>
+</tr>
+<tr>
+<td>alarm record</td>
+<td>The rationalized definition of one alarm: its class, priority, cause, consequence, response and time to respond.</td>
+<td>Sigint</td>
+<td><code>AlarmRecord</code></td>
+<td></td>
+<td>alarm definition, alarm config</td>
+</tr>
+<tr>
+<td>loss</td>
+<td>What is lost for as long as an alarm stands, as its record says for the asset: a number and the site's own unit, such as 90 bbl/d. A case's is the sum over the things its open alerts are about; people read <em>losing</em>. It orders cases of one priority and never changes one.</td>
+<td>Sigint, Dispatch</td>
+<td><code>AlarmRecord.loss</code>, <code>Loss</code></td>
+<td><code>data.loss</code> on <code>sigint.&lt;site&gt;.alert.opened</code></td>
+<td>cost, deferment, impact (that is what a case affects), severity</td>
+</tr>
+<tr>
+<td>flood</td>
+<td>More than 10 alarms in 10 minutes (ISA-18.2): more than a person can read, let alone act on.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>storm, burst, avalanche</td>
+</tr>
+<tr>
+<td>standing alarm</td>
+<td>One that has been on for more than a day.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>stale alarm (stale is a reading's), permanent alarm</td>
+</tr>
+<tr>
+<td>repeating alarm</td>
+<td>One that goes off 3 times or more within a day. On a screen, <em>coming and going</em>.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>nuisance alarm; chattering (that is within a minute, and Sigint joins it into one alarm)</td>
+</tr>
+<tr>
+<td>asset</td>
+<td>Sigint's view of an entity it monitors, read from PI AF, a CSV or Lattice. Inside Sigint only; anything Sigint sends says entity.</td>
+<td>Sigint</td>
+<td><code>Asset</code>, <code>AssetRegistry</code>, <code>LatticeAssets</code></td>
+<td></td>
+<td>equipment, device</td>
+</tr>
+<tr>
+<td>data source</td>
+<td>Where Sigint reads tags from: PI, Kusto, InfluxDB, a file.</td>
+<td>Sigint</td>
+<td><code>FrameSource</code>, <code>FileSource</code>, <code>PISource</code>, <code>KustoSource</code></td>
+<td></td>
+<td>source (alone: that is a message's publisher), feed</td>
+</tr>
+<tr>
+<td>forecast</td>
+<td>A monitor that alerts when a tag's trend will cross a threshold within its horizon, and the alert it opens, which says how long is left.</td>
+<td>Sigint</td>
+<td><code>TrendForecaster</code></td>
+<td><code>data.time_to_threshold_s</code></td>
+<td>prediction, projection, early warning</td>
+</tr>
+<tr>
+<td>knock-on</td>
+<td>An alert that opened while something upstream of it, or its own forecast, was alerting. Sigint marks it <code>consequence_of</code> its root; a person's label can still say otherwise.</td>
+<td>Sigint</td>
+<td></td>
+<td><code>data.consequence_of</code></td>
+<td>child alert, duplicate</td>
+</tr>
+<tr>
+<td>same alarm</td>
+<td>Two alerts that are one alarm, seen two ways, such as by a limit of Sigint's and by the control system's own alarm. The alarm record lists the ways, and the second alert is <code>same_as</code> the first.</td>
+<td>Sigint</td>
+<td><code>same_as</code></td>
+<td><code>data.same_as</code></td>
+<td>duplicate, correlated alarm</td>
+</tr>
+<tr>
+<td>root</td>
+<td>The first alert in a chain of knock-ons, and the entity it is about. What the marks point at, not a diagnosis.</td>
+<td>Sigint</td>
+<td></td>
+<td><code>data.root_entity</code>, <code>data.root_correlation</code></td>
+<td>root cause (that is a conclusion), parent</td>
+</tr>
+<tr>
+<td>label</td>
+<td>What triage learned about an alert: <code>true</code>, <code>false</code> or <code>consequential</code>. Comes back from Dispatch and tunes thresholds.</td>
+<td>Sigint</td>
+<td></td>
+<td><code>work.&lt;site&gt;.case.triaged</code></td>
+<td>tag, <strong>verdict</strong>, feedback, ground truth</td>
+</tr>
+<tr>
+<td>sink</td>
+<td>Where Sigint sends alerts: a log, a webhook, PI, Relay.</td>
+<td>Sigint</td>
+<td><code>RelaySink</code></td>
+<td></td>
+<td>output, destination, exporter</td>
+</tr>
+<tr>
+<td>explanation</td>
+<td>Why an alert fired: the top contributing tags, the matched signature, the time to a limit.</td>
+<td>Sigint</td>
+<td><code>Explanation</code></td>
+<td><code>data.details</code></td>
+<td>root cause (that is a person's or Seer's conclusion), diagnosis</td>
+</tr>
+<tr>
+<td>story</td>
+<td>The readings that belong beside an alert, on one time axis: why each is there, when it moved, and which moved first. An order in time, not a cause.</td>
+<td>Sigint</td>
+<td><code>story</code></td>
+<td></td>
+<td>timeline, context, root cause</td>
+</tr>
+<tr>
+<td>health</td>
+<td>A score for how an asset is doing, from its monitors.</td>
+<td>Sigint</td>
+<td><code>HealthScore</code>, <code>HealthFactor</code></td>
+<td></td>
+<td>condition, status (for health)</td>
+</tr>
+<tr>
+<td>coverage</td>
+<td>What would raise an alarm about a thing: its <em>value</em>, only its <em>silence</em>, <em>nothing</em>, or <em>can't tell</em> when Sigint doesn't answer. One that nothing watches never looks fine. Planned: Sigint knows it, and nothing serves it yet.</td>
+<td>Sigint</td>
+<td></td>
+<td></td>
+<td>watched (alone: say by what), monitored</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dispatch-work">Dispatch: work<a class="headerlink" href="#dispatch-work" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>case</td>
+<td>One piece of work about one or more entities, from opened to closed, started by an alert, a person or a schedule.</td>
+<td>Dispatch</td>
+<td><code>Case</code>, <code>CaseState</code></td>
+<td><code>work.&lt;site&gt;.case.*</code></td>
+<td><strong>incident</strong>, <strong>ticket</strong>, issue, work order, <strong>job</strong></td>
+</tr>
+<tr>
+<td>task</td>
+<td>One step of a case given to a queue, a person or an agent. Claimed, completed, released or handed off, or cancelled when its case ends first or the command it asked for isn't done.</td>
+<td>Dispatch</td>
+<td><code>Task</code>, <code>TaskState</code></td>
+<td><code>work.&lt;site&gt;.task.*</code></td>
+<td><strong>job</strong>, assignment, action item, to-do</td>
+</tr>
+<tr>
+<td>process</td>
+<td>A case's definition: its steps in order, and what they are for. A trigger starts one, and can start another for an alarm that has steps of its own. Configuration, never code.</td>
+<td>Dispatch</td>
+<td><code>Process</code>, <code>StepsProcess</code>, <code>ProcessConfig</code></td>
+<td><code>data.process</code></td>
+<td><strong>workflow</strong>, <strong>playbook</strong>, <strong>runbook</strong>, procedure (for the definition)</td>
+</tr>
+<tr>
+<td>process change</td>
+<td>The steps a person gave a process on a screen, kept in Dispatch beside the site's setup. As a <em>draft</em> it does nothing; turned <em>on</em>, the next case follows it. Every case keeps the steps it opened with.</td>
+<td>Dispatch</td>
+<td><code>ProcessChange</code></td>
+<td><code>work.&lt;site&gt;.process.*</code></td>
+<td>workflow edit, process version, override (that is a rota's)</td>
+</tr>
+<tr>
+<td>step</td>
+<td>One entry in a process; it becomes a task when the case reaches it. It can ask Helm for a <em>command</em> and wait for it, and names the step to go to when that isn't done (<code>otherwise</code>).</td>
+<td>Dispatch</td>
+<td><code>Step</code>, <code>StepCommand</code></td>
+<td><code>data.step</code></td>
+<td>stage, phase, activity</td>
+</tr>
+<tr>
+<td>branch</td>
+<td>One of several parts of a process that are worked at the same time, each by a team in its own order. The next step without one waits for all of them.</td>
+<td>Dispatch</td>
+<td><code>Step.branch</code></td>
+<td></td>
+<td>lane, track, fork, parallel gateway</td>
+</tr>
+<tr>
+<td>queue</td>
+<td>Where tasks wait for whoever holds a role.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>inbox, pool, bucket</td>
+</tr>
+<tr>
+<td>trigger</td>
+<td>A plug-in that starts or updates cases from events on Relay.</td>
+<td>Dispatch</td>
+<td><code>Trigger</code>, <code>RuleTrigger</code></td>
+<td></td>
+<td>rule (alone), listener, subscription, hook</td>
+</tr>
+<tr>
+<td>routine</td>
+<td>What opens a case at a set time instead of from an event: a time of day, and which days or how far apart, by the site's own clock. In a site's setup, and nothing starts by the clock without one. A <em>round</em> is a routine whose case is walked and read.</td>
+<td>Dispatch</td>
+<td><code>Routine</code>, <code>Routines</code>, <code>SeenRoutine</code></td>
+<td></td>
+<td>schedule, <strong>job</strong>, cron, timer, recurring task</td>
+</tr>
+<tr>
+<td>finding</td>
+<td>What a step's form says is a bad reading: below <code>low</code>, above <code>high</code> or one of <code>bad</code>. It opens a case of its own, and the same one again counts on the case that is still open.</td>
+<td>Dispatch</td>
+<td><code>Finding</code>, <code>findings</code> on a step</td>
+<td></td>
+<td>defect, exception, deviation</td>
+</tr>
+<tr>
+<td>grouping</td>
+<td>Putting a knock-on in its root's open case (<code>group_by</code>) instead of opening another. Undone when the root is declined. One that comes just after that case closed can wait first, to see whether it lasts (<code>settle</code>).</td>
+<td>Dispatch</td>
+<td></td>
+<td><code>joined: grouped</code> on <code>work.&lt;site&gt;.case.repeated</code></td>
+<td>merge (that is a person's), correlation, deduplication</td>
+</tr>
+<tr>
+<td>triage</td>
+<td>The first look at a case an alert opened: accept, decline or merge it. Its label goes back to Sigint.</td>
+<td>Dispatch</td>
+<td><code>Triage</code></td>
+<td><code>work.&lt;site&gt;.case.triaged</code></td>
+<td>review (that is Lattice's), acknowledge</td>
+</tr>
+<tr>
+<td>claim, release, hand off, complete</td>
+<td>What a person or agent does with a task. Handing one to a queue or an agent moves it at once; handing it to a person offers it.</td>
+<td>Dispatch</td>
+<td></td>
+<td><code>work.&lt;site&gt;.task.*</code></td>
+<td>take, assign (for a claim), finish, close (for a task)</td>
+</tr>
+<tr>
+<td>handover</td>
+<td>Offering your work to the next person: a whole shift's cases, tasks and waiting commands, or one task, with a note. The next person <em>accepts</em> or <em>declines</em> it, and until then it is still yours.</td>
+<td>Dispatch</td>
+<td><code>Handover</code>, <code>Handovers</code>, <code>HandoverState</code>, <code>HandoverConfig</code>, <code>HandedCase</code>, <code>HandedTask</code>, <code>HandedCommand</code>, <code>HandedAside</code>, <code>Note</code>, <code>Scope</code></td>
+<td><code>work.&lt;site&gt;.handover.*</code></td>
+<td>transfer, shift report, turnover</td>
+</tr>
+<tr>
+<td>note, reminder</td>
+<td>What a person noticed and wants kept: on a case, on a thing that has no case, or on their shift. Its <em>holder</em> is reminded once if they said when, and whoever accepts the shift has it next. It holds nothing and silences nothing. The note written at a handover is that handover's own.</td>
+<td>Dispatch</td>
+<td><code>ShiftNote</code>, <code>Notes</code>, <code>HandedNote</code></td>
+<td><code>work.&lt;site&gt;.note.*</code></td>
+<td>comment, memo, task (somebody has to do that), log entry, snooze</td>
+</tr>
+<tr>
+<td>offer</td>
+<td>What a task shows while a handover of it waits for an answer: who offered it, and to whom.</td>
+<td>Dispatch</td>
+<td><code>Offer</code>, <code>Task.offer</code></td>
+<td><code>work.&lt;site&gt;.handover.offered</code></td>
+<td>pending assignment, invitation</td>
+</tr>
+<tr>
+<td>SLA, escalation</td>
+<td>How long a step may take, and what happens when it runs past. <em>Escalated</em> in Dispatch means late.</td>
+<td>Dispatch</td>
+<td></td>
+<td><code>work.&lt;site&gt;.task.escalated</code></td>
+<td>escalate (for a rising severity: that is <code>alert.updated</code>)</td>
+</tr>
+<tr>
+<td>setup</td>
+<td>What one site adds to a node: its processes and people in Dispatch, its policies in Helm, its assets and alarm records in Sigint. Sent whole over the piece's API, and replaced whole. <em>Onboarding</em> a site sends every piece its part.</td>
+<td>Dispatch, Helm, Sigint</td>
+<td><code>Setup</code></td>
+<td><code>work.&lt;site&gt;.setup.*</code>, <code>control.&lt;site&gt;.setup.*</code></td>
+<td>configuration (that is the node's file), tenant, profile</td>
+</tr>
+<tr>
+<td>single alarm</td>
+<td>An alarm that a person adds or changes on its own, kept in Sigint beside each site's setup: one reading, one thing wrong with it, and its alarm record.</td>
+<td>Sigint</td>
+<td><code>single_alarms</code></td>
+<td></td>
+<td>custom alarm, user alarm, one-off alarm</td>
+</tr>
+<tr>
+<td>site alarm</td>
+<td>An alarm that a site came with: a limit, a silence, a forecast or a set of conditions in Sigint's assets file or a site's setup. A <em>single alarm</em> is one a person made on its own.</td>
+<td>Sigint</td>
+<td><code>site_alarms</code></td>
+<td></td>
+<td>built-in alarm, default alarm, system alarm</td>
+</tr>
+<tr>
+<td>alarm change</td>
+<td>What a person changed about a site alarm: off, or other limits, times or words. Kept in Sigint beside the site's setup, which says the rest and is never written over. <em>Restoring</em> the alarm takes the change away.</td>
+<td>Sigint</td>
+<td><code>Kept</code>, <code>SiteAlarmBody</code></td>
+<td></td>
+<td>override (that is a rota's), snooze, tuning</td>
+</tr>
+<tr>
+<td>second person</td>
+<td>Somebody else who has to agree before one person can weaken what a site lists: an alarm in Sigint, shelving, a rule or a process in Dispatch, a policy in Helm. Nothing is listed unless a site says so (<a href="../../explanation/decisions/0040-two-people-to-weaken-a-protection/">decision 40</a>).</td>
+<td>Sigint, Dispatch, Helm</td>
+<td><code>SecondPerson</code>, <code>SecondPersonConfig</code>, <code>second_person</code></td>
+<td></td>
+<td>four eyes, dual control, co-signer</td>
+</tr>
+<tr>
+<td>waiting change</td>
+<td>A change that would weaken something listed, from when it is asked for until it is made or not: <em>agreed</em> to, <em>turned down</em>, <em>withdrawn</em> by who asked, or <em>lapsed</em> after a day. The old setting holds meanwhile. Agreeing is not an <em>approval</em>, which is for a command.</td>
+<td>Sigint, Dispatch, Helm</td>
+<td><code>WaitingChange</code></td>
+<td><code>sigint.&lt;site&gt;.alarm_change.*</code>, <code>work.&lt;site&gt;.change.*</code>, <code>control.&lt;site&gt;.setup_change.*</code></td>
+<td>pending change, change request</td>
+</tr>
+<tr>
+<td>weakened</td>
+<td>What a listed alarm or rule is while it is off or looser than its site has it. It says who, why and until when, and then comes back by itself. Somebody else than who asked ends it sooner only by <em>overriding</em>.</td>
+<td>Sigint, Dispatch</td>
+<td><code>weakened</code>, <code>Weakened</code></td>
+<td><code>sigint.&lt;site&gt;.alarm.weakened</code>, <code>.restored</code></td>
+<td>tag (that is a historian's), bypassed, defeated</td>
+</tr>
+<tr>
+<td>draft</td>
+<td>A single alarm, or a change to a process, that is kept and does nothing, so it may be unfinished.</td>
+<td>Sigint, Dispatch</td>
+<td><code>stage: draft</code></td>
+<td></td>
+<td>pending alarm, template</td>
+</tr>
+<tr>
+<td>trial</td>
+<td>A single alarm that runs on live readings while nobody is told: Sigint lists when it would have gone off, until a person turns it on. <em>Trying</em> an alarm is different: that is on past readings, and saves nothing.</td>
+<td>Sigint</td>
+<td><code>stage: trial</code>, <code>trial_until</code></td>
+<td></td>
+<td>test mode, silent mode, shadow (that is a monitor's)</td>
+</tr>
+<tr>
+<td>recipient rule</td>
+<td>Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page.</td>
+<td>Dispatch</td>
+<td><code>RecipientRule</code></td>
+<td><code>work.&lt;site&gt;.recipient.*</code></td>
+<td>subscription, route, notification rule</td>
+</tr>
+<tr>
+<td>area</td>
+<td>A place or group in Lattice whose alarms go to a role of its own, such as a pumper's route. A thing's own area has it, or else the nearest above it.</td>
+<td>Dispatch</td>
+<td><code>AreaRule</code></td>
+<td></td>
+<td>room (that is what Home Assistant calls an area), route (that is one kind of group), zone, territory, region</td>
+</tr>
+<tr>
+<td>standing rule</td>
+<td>A page rule or a trigger that Dispatch's config file or a site's setup brings, as a person sees it on a screen: what it hears, and whom it tells or which case it opens.</td>
+<td>Dispatch</td>
+<td><code>StandingRule</code></td>
+<td></td>
+<td>automation, notification setting, system rule</td>
+</tr>
+<tr>
+<td>rule change</td>
+<td>What a person changed about a standing rule: off, or for a page rule another role, no sound or other words. Kept in Dispatch beside the site's setup, which says the rest. <em>Restoring</em> the rule takes the change away.</td>
+<td>Dispatch</td>
+<td><code>RuleChange</code></td>
+<td><code>work.&lt;site&gt;.rule.*</code></td>
+<td>override (that is a rota's), mute, preference</td>
+</tr>
+<tr>
+<td>rota</td>
+<td>Who holds a role when: shifts by the clock, a rotation, or both. An <em>override</em> puts someone else on for a while.</td>
+<td>Dispatch</td>
+<td><code>OnCallConfig</code>, <code>Shift</code>, <code>Override</code></td>
+<td><code>work.&lt;site&gt;.rota.*</code></td>
+<td>schedule (for people), roster</td>
+</tr>
+<tr>
+<td>on call</td>
+<td>Holding a role right now, by its rota, an override or, without either, the role itself.</td>
+<td>Dispatch</td>
+<td><code>OnCall</code></td>
+<td></td>
+<td>on watch, on duty, on shift (for a role)</td>
+</tr>
+<tr>
+<td>quiet page</td>
+<td>A page for something to know and not to answer, such as a door that opened: once, without a sound, to the first level, and with no case of its own.</td>
+<td>Dispatch</td>
+<td><code>PageRule.quiet</code></td>
+<td><code>data.quiet</code> on <code>work.&lt;site&gt;.page.*</code></td>
+<td>note, info alert; notice (that is an alert, which may send one)</td>
+</tr>
+<tr>
+<td>level</td>
+<td>One rung of a queue's escalation: the role paged next when nobody has answered.</td>
+<td>Dispatch</td>
+<td><code>Level</code></td>
+<td><code>data.level</code> on <code>work.&lt;site&gt;.page.*</code></td>
+<td>tier, stage</td>
+</tr>
+<tr>
+<td>answered</td>
+<td>Said of a page once someone claims, completes or triages what it is about.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>acknowledged (of a page), seen</td>
+</tr>
+<tr>
+<td>mark</td>
+<td>A line Dispatch puts on an open task for whoever holds it, such as a command that wasn't approved in time.</td>
+<td>Dispatch</td>
+<td><code>Task.mark</code></td>
+<td><code>work.&lt;site&gt;.task.marked</code></td>
+<td>note (that is a person's), flag</td>
+</tr>
+<tr>
+<td>copy</td>
+<td>A site's case as the hub shows it. The site works the case; the hub asks for what changed, and passes on what people answer there.</td>
+<td>Dispatch</td>
+<td><code>Copied</code>, <code>Sites</code>, <code>Hub</code></td>
+<td><code>work.&lt;site&gt;.copy.read</code>, <code>work.&lt;site&gt;.answer.pass</code></td>
+<td>replica, mirror, sync, shadow case</td>
+</tr>
+<tr>
+<td>outcome</td>
+<td>How a case ended: a word a person or a process step gave it.</td>
+<td>Dispatch</td>
+<td><code>Case.outcome</code></td>
+<td><code>work.&lt;site&gt;.case.closed</code></td>
+<td>resolution, result (a result is a task's)</td>
+</tr>
+<tr>
+<td>decision</td>
+<td>What a person chose to do on a case, why, what else there was, the evidence, and whether it followed the process's own options. Never changed; a change of mind is another.</td>
+<td>Dispatch</td>
+<td><code>Decision</code>, <code>DecisionMade</code>, <code>StepDecision</code></td>
+<td><code>work.&lt;site&gt;.decision.made</code></td>
+<td>resolution, <strong>verdict</strong>, ruling; approval (that is Helm's), match decision (that is Lattice's)</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>What the site expects of one option of a decision: how long it takes, what it costs, how often it works, and which option it falls back on. Someone at the site writes it down.</td>
+<td>Dispatch</td>
+<td><code>Estimate</code>, <code>StepDecision.estimates</code></td>
+<td></td>
+<td>cost (only one part of it), forecast (worked out from readings)</td>
+</tr>
+<tr>
+<td>worth</td>
+<td>What one unit of a loss is worth in money over a time, such as $60 a barrel each day. It says how to turn a case's loss into money, and nothing else uses it.</td>
+<td>Dispatch</td>
+<td><code>Worth</code>, <code>StepDecision.worth</code></td>
+<td></td>
+<td>price, value</td>
+</tr>
+<tr>
+<td>usual loss</td>
+<td>What a case like this one usually loses, as the site wrote it down, for a decision that comes before the case's own alarms say. The larger of the two counts.</td>
+<td>Dispatch</td>
+<td><code>StepDecision.loses</code></td>
+<td></td>
+<td>default loss, estimate (of an option)</td>
+</tr>
+<tr>
+<td>unsafe</td>
+<td>Said of an option of a decision while an alarm is on that the step says it doesn't go with, such as a restart while there is gas. It has no price then, and is only taken with a reason.</td>
+<td>Dispatch</td>
+<td><code>Unsafe</code>, <code>Task.unsafe</code>, <code>StepDecision.unsafe_while</code></td>
+<td></td>
+<td>blocked (Helm's, of a command), held, risky</td>
+</tr>
+<tr>
+<td>undecided</td>
+<td>Said of a case that closed by itself before the person who had it said what they decided. It names them until somebody says what was decided: they, or another person who knows.</td>
+<td>Dispatch</td>
+<td><code>Case.decision_owed_by</code></td>
+<td></td>
+<td>unresolved, pending</td>
+</tr>
+<tr>
+<td>retrospective</td>
+<td>What a person learned from a case once it was over: the lesson, why it happened and what is left to do, beside the facts Dispatch wrote down. Written again, the newest counts. On a screen, <em>looking back</em>.</td>
+<td>Dispatch</td>
+<td><code>Retrospective</code>, <code>RetrospectiveWritten</code>, <code>Case.retrospective_owed_by</code></td>
+<td><code>work.&lt;site&gt;.retrospective.*</code></td>
+<td>review (that is Lattice's), after-action review, post-mortem</td>
+</tr>
+<tr>
+<td>shelve</td>
+<td>To take one alarm out of service for a while, with a reason: it opens no case and pages nobody, and comes back by itself when the time is up. The alarm still runs in Sigint. <em>Returning</em> it is doing that sooner.</td>
+<td>Dispatch</td>
+<td><code>Shelved</code>, <code>ShelvingConfig</code></td>
+<td><code>work.&lt;site&gt;.alarm.*</code></td>
+<td>silence, snooze, mute, suppress (that is Sigint's, by mode), hold (that is Helm's), acknowledge</td>
+</tr>
+<tr>
+<td>put off (an alarm)</td>
+<td>To shelve one alarm of one thing that has no case until a day, past the hours that a shelved one may have. Why is a note on the thing, which reminds whoever put it off. With a case, its repair is put off instead.</td>
+<td>Dispatch</td>
+<td><code>Shelved</code></td>
+<td><code>work.&lt;site&gt;.alarm.*</code></td>
+<td>snooze, ignore, remind later</td>
+</tr>
+<tr>
+<td>still on</td>
+<td>Said of an alarm whose alert is open when a person closes its case. Dispatch says so before the case closes, and keeps the event to hear it again.</td>
+<td>Dispatch</td>
+<td><code>StillOn</code>, <code>StillOnAlarm</code>, <code>Task.still_on</code></td>
+<td></td>
+<td>active, standing, unresolved, uncleared</td>
+</tr>
+<tr>
+<td>again</td>
+<td>A case that opens because its alarm was still on some time after the last case was closed (<code>again</code> on the trigger, an hour unless the site says otherwise). Each case names the other.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>reopen (the closed case stays closed), repeat (that is an <em>occurrence</em>), re-alarm</td>
+</tr>
+<tr>
+<td>stay closed</td>
+<td>What a person says, with a reason, when a case closes with its alarm on and nobody should hear of it until it goes off again. An alarm the site never shelves can't.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>ignore, dismiss, acknowledge, force close</td>
+</tr>
+<tr>
+<td>defer, deferral</td>
+<td>To put a case's repair off until a date, with a reason and its <em>limits</em>. The case's alarms are shelved until then, and on the day its steps are late. <em>Resuming</em> is taking it up sooner. On a screen, <em>put the repair off</em>.</td>
+<td>Dispatch</td>
+<td><code>Deferral</code>, <code>DeferralConfig</code></td>
+<td><code>work.&lt;site&gt;.case.deferred</code>, <code>work.&lt;site&gt;.case.resumed</code></td>
+<td>postpone, waive, exception, known issue</td>
+</tr>
+<tr>
+<td>back</td>
+<td>A thing that a trouble took down is well again: nothing that watches it is past its limit or silent. A case <em>waits until everything is back</em> when its trigger says so (<code>back_for</code>), and closes by itself then. <em>Closing it anyway</em> is a person's, with a reason.</td>
+<td>Dispatch, by what Sigint answers</td>
+<td><code>Recovery</code>, <code>Recoveries</code>, <code>NotBack</code>, <code>close_anyway</code></td>
+<td><code>recovery</code> on a case</td>
+<td>restored, recovered, resolved, green</td>
+</tr>
+<tr>
+<td>limit (of a deferral)</td>
+<td>What must or mustn't be done while a repair is put off, in a person's words. Nothing enforces it: a hold in Helm does. An alarm's <em>limit</em> is a number.</td>
+<td>Dispatch</td>
+<td><code>Deferral.limits</code></td>
+<td></td>
+<td>condition, restriction, rule</td>
+</tr>
+<tr>
+<td>aside</td>
+<td>Why nobody is paged about a case now: its alarms are shelved or its repair is deferred, by whom and until when. A handover lists all of it, whoever did it.</td>
+<td>Dispatch</td>
+<td><code>Aside</code>, <code>HandedAside</code>, <code>Case.aside</code></td>
+<td></td>
+<td>muted, on hold, paused</td>
+</tr>
+<tr>
+<td>visit</td>
+<td>A person's time at a place, as they or somebody who hears them said it: until when, and when they check in next. Only what people say, never where a phone or a badge is. A site keeps them only when its setup says so. On a screen, <em>who is out</em>.</td>
+<td>Dispatch</td>
+<td><code>Visit</code>, <code>VisitsConfig</code>, <code>AtCase</code></td>
+<td><code>work.&lt;site&gt;.visit.*</code></td>
+<td>presence, location, tracking, position, lone worker</td>
+</tr>
+<tr>
+<td>check in</td>
+<td>To say that somebody who is out is all right, or that they were heard from. One that isn't said in time is a <em>missed check-in</em>, and opens a case that pages somebody other than them.</td>
+<td>Dispatch</td>
+<td><code>Visit.due</code>, <code>Visit.missed</code></td>
+<td><code>work.&lt;site&gt;.visit.checked_in</code>, <code>work.&lt;site&gt;.visit.missed</code></td>
+<td>sign in (that is to an account), ping, heartbeat (that is Relay's), acknowledge</td>
+</tr>
+<tr>
+<td>big case</td>
+<td>A case that asks for a retrospective once it is over, by the retrospective rule. Every other case asks for nothing.</td>
+<td>Dispatch</td>
+<td><code>Case.retrospective_because</code></td>
+<td><code>work.&lt;site&gt;.retrospective.asked</code></td>
+<td>major incident, serious case</td>
+</tr>
+<tr>
+<td>retrospective rule</td>
+<td>Which cases are big: by priority and how long they lasted, by how many alerts they held, or by a command that was never confirmed. The config file has one, and a person can change it on a screen.</td>
+<td>Dispatch</td>
+<td><code>RetrospectiveRule</code></td>
+<td><code>work.&lt;site&gt;.retrospective.rule_changed</code></td>
+<td>threshold, severity rule</td>
+</tr>
+<tr>
+<td>follow-up</td>
+<td>One thing a retrospective says is left to do. It is a case of its own.</td>
+<td>Dispatch</td>
+<td><code>FollowUp</code></td>
+<td></td>
+<td>action item, corrective action</td>
+</tr>
+<tr>
+<td>plan</td>
+<td>The work ahead, by day: every booking there is, on the cases themselves. Planned (<a href="../../explanation/decisions/0034-dispatch-holds-the-plan/">decision 34</a>).</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>schedule (for work), calendar, second list</td>
+</tr>
+<tr>
+<td>booking</td>
+<td>A task of a case put on a day, with how long it takes and who does it. Planned.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td><strong>job</strong>, appointment, slot, reservation</td>
+</tr>
+<tr>
+<td>work window</td>
+<td>A stretch of time that holds the bookings of several cases and moves them together, such as a shutdown or a runway closure. Planned.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>container, campaign, maintenance window (that is Sigint's)</td>
+</tr>
+<tr>
+<td>resource</td>
+<td>Anything the plan can run out of, such as a crew, beds, boats or a gate. Its kinds are configuration. Planned.</td>
+<td>Dispatch</td>
+<td></td>
+<td></td>
+<td>capacity (only how much there is), asset</td>
+</tr>
+<tr>
+<td>result</td>
+<td>What a completed task produced: its filled-in form.</td>
+<td>Dispatch</td>
+<td><code>Task.result</code></td>
+<td><code>work.&lt;site&gt;.task.completed</code></td>
+<td>output, answer (taken by Seer)</td>
+</tr>
+<tr>
+<td>occurrence</td>
+<td>One more alert that matched an open case and was counted against it instead of opening another.</td>
+<td>Dispatch</td>
+<td><code>Case.occurrences</code></td>
+<td><code>work.&lt;site&gt;.case.repeated</code></td>
+<td>duplicate, repeat</td>
+</tr>
+</tbody>
+</table>
+<h2 id="helm-control">Helm: control<a class="headerlink" href="#helm-control" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>command</td>
+<td>A request to change equipment, aimed at one entity, from requested to succeeded, failed or refused.</td>
+<td>Helm</td>
+<td><code>Command</code>, <code>CommandState</code></td>
+<td><code>control.&lt;site&gt;.command.*</code></td>
+<td>action (for the whole command), operation, <strong>job</strong>, setpoint change</td>
+</tr>
+<tr>
+<td>target</td>
+<td>The Lattice id a command acts on.</td>
+<td>Helm</td>
+<td><code>Command.target</code></td>
+<td><code>entities</code></td>
+<td>device, asset</td>
+</tr>
+<tr>
+<td>acts on</td>
+<td>What a command's target was found to be in the adapter's own system when it was asked for, such as <code>lock.front_door</code>.</td>
+<td>Helm</td>
+<td><code>Command.acts_on</code></td>
+<td><code>data.acts_on</code></td>
+<td>resolved entity</td>
+</tr>
+<tr>
+<td>command action</td>
+<td>What a command does to its target, in the adapter's words: <code>light.turn_on</code>, <code>valve.set_position</code>. Outside Helm say <em>command action</em>.</td>
+<td>Helm</td>
+<td><code>Command.action</code>, or <code>Command.call</code> when a catalog action was asked for</td>
+<td></td>
+<td>verb (that is an interface's), service</td>
+</tr>
+<tr>
+<td>action catalog</td>
+<td>Configuration of the actions each interface has: what each takes, what must be so first, what shows that it worked, and the command action that carries it out, its <em>call</em>.</td>
+<td>Helm</td>
+<td><code>Catalog</code>, <code>CatalogInterface</code></td>
+<td></td>
+<td>registry (that is Relay's), capability list</td>
+</tr>
+<tr>
+<td>catalog action</td>
+<td>One of them, named by its interface: <code>lockable.lock</code>. A command asked for by it keeps the command action that carries it out in <code>call</code>.</td>
+<td>Helm</td>
+<td><code>CatalogAction</code>, <code>Command.call</code></td>
+<td></td>
+<td>verb (that is an interface's, and Lattice only names it)</td>
+</tr>
+<tr>
+<td>policy</td>
+<td>Configuration that says which commands may run, who approves them, and with what limits. A command with no policy is blocked.</td>
+<td>Helm</td>
+<td><code>Policy</code>, <code>Match</code></td>
+<td><code>data.policy</code></td>
+<td>rule (for a policy), permission</td>
+</tr>
+<tr>
+<td>limit</td>
+<td>A bound on a command's parameters or rate.</td>
+<td>Helm</td>
+<td><code>Limit</code></td>
+<td></td>
+<td>threshold (that is Sigint's), constraint</td>
+</tr>
+<tr>
+<td>interlock</td>
+<td>A plug-in check that refuses a command when the world is in the wrong state.</td>
+<td>Helm</td>
+<td><code>Interlock</code>, <code>Lockout</code>, <code>Window</code></td>
+<td></td>
+<td>guard, safety check, permissive</td>
+</tr>
+<tr>
+<td>approval</td>
+<td>A person's yes to a waiting command. Nobody it was reassigned to can approve it, nor who asked for it, except on a device the policy lists under <code>own_approval</code>. Agents never approve.</td>
+<td>Helm</td>
+<td><code>Approval</code></td>
+<td><code>control.&lt;site&gt;.command.approved</code></td>
+<td>sign-off, authorization, review</td>
+</tr>
+<tr>
+<td>owner (of a command)</td>
+<td>The person who follows a command and may cancel it: whoever asked for it, until it is <em>reassigned</em>, as a handover does.</td>
+<td>Helm</td>
+<td><code>Owner</code>, <code>Command.owner</code></td>
+<td><code>control.&lt;site&gt;.command.reassigned</code></td>
+<td>assignee, holder</td>
+</tr>
+<tr>
+<td>hold</td>
+<td>A person's stop on one waiting command, one entity or one site. Any person may <em>pause</em> things this way; only someone who may approve <em>lifts</em> it, with a reason. Nothing on hold runs. One <em>for work</em> is on the parts of the equipment too, and whoever placed it lifts it; anyone else <em>overrides</em> it.</td>
+<td>Helm</td>
+<td><code>Hold</code>, <code>Hold.for_work</code></td>
+<td><code>control.&lt;site&gt;.hold.*</code></td>
+<td>lockout (that is an interlock), suspend, freeze</td>
+</tr>
+<tr>
+<td>restart</td>
+<td>A start after anything but an ordinary stop, such as a trip or a power cut, where a policy has a <code>restart</code>. It takes a reason, a second person, and everyone saying what they <em>checked</em>.</td>
+<td>Helm</td>
+<td><code>Restart</code> (the policy's), <code>Restarting</code> (the command's)</td>
+<td><code>data.restart</code>, <code>data.people</code> in <code>control.&lt;site&gt;.command.requested</code></td>
+<td>reset (that is by hand), re-energize, startup</td>
+</tr>
+<tr>
+<td>check (of a restart)</td>
+<td>One thing that everyone who asks for or approves a restart says they checked, such as that everybody is clear of it. Configuration of the policy.</td>
+<td>Helm</td>
+<td><code>Check</code>, <code>Command.checked</code></td>
+<td></td>
+<td>confirmation (that is the command's effect), interlock</td>
+</tr>
+<tr>
+<td>asked override</td>
+<td>The first person's wish to lift somebody else's hold for work, where it takes two. The hold stays on until a second person agrees, and the wish lapses after a day.</td>
+<td>Helm</td>
+<td><code>Asking</code>, <code>Hold.override_asked</code></td>
+<td><code>control.&lt;site&gt;.hold.override_asked</code></td>
+<td>waiting change</td>
+</tr>
+<tr>
+<td>confirmation</td>
+<td>Whether a command that ran was seen to take effect, from its target's last value on Relay: <em>waiting</em>, <em>confirmed</em> or <em>unconfirmed</em>. What Helm looks for is the <em>expected</em> value.</td>
+<td>Helm</td>
+<td><code>Confirmation</code>, <code>ConfirmState</code>, <code>Expected</code>, <code>Confirm</code></td>
+<td><code>control.&lt;site&gt;.command.confirmed</code>, <code>.unconfirmed</code></td>
+<td>readback, verification, acknowledgment</td>
+</tr>
+<tr>
+<td>preview</td>
+<td>A dry run of a command: what would happen, with no side effects.</td>
+<td>Helm</td>
+<td><code>Adapter.dry_run</code></td>
+<td></td>
+<td>simulation, test</td>
+</tr>
+<tr>
+<td>adapter</td>
+<td>A plug-in that talks to equipment; the only code that does.</td>
+<td>Helm</td>
+<td><code>Adapter</code></td>
+<td></td>
+<td>driver, bridge (that is Relay's), connector</td>
+</tr>
+<tr>
+<td>audit log</td>
+<td>The insert-only, hash-chained record of every command event.</td>
+<td>Helm</td>
+<td><code>AuditLog</code></td>
+<td></td>
+<td>history, journal</td>
+</tr>
+</tbody>
+</table>
+<h2 id="seer-reasoning-and-lessons">Seer: reasoning and lessons<a class="headerlink" href="#seer-reasoning-and-lessons" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>question</td>
+<td>What a person or a task asks Seer.</td>
+<td>Seer</td>
+<td></td>
+<td><code>data.question</code></td>
+<td>prompt, query</td>
+</tr>
+<tr>
+<td>answer</td>
+<td>Seer's reply to a question, with the lessons and tool calls it drew on.</td>
+<td>Seer</td>
+<td><code>Answer</code></td>
+<td><code>agents.&lt;site&gt;.answer.given</code></td>
+<td>response, completion, recommendation</td>
+</tr>
+<tr>
+<td>lesson</td>
+<td>Something learned, about named entities, that Seer remembers and cites.</td>
+<td>Seer</td>
+<td><code>Lesson</code>, <code>Knowledge</code></td>
+<td><code>agents.&lt;site&gt;.lesson.*</code></td>
+<td>note, memory, knowledge article, insight</td>
+</tr>
+<tr>
+<td>lesson draft</td>
+<td>What Seer thinks a closed case taught, each part with its evidence, or what an agent says it learned. No answer uses it. A person accepts it, and then it is a lesson, or declines it.</td>
+<td>Seer</td>
+<td><code>LessonDraft</code></td>
+<td><code>agents.&lt;site&gt;.lesson.drafted</code>, <code>.declined</code></td>
+<td>suggestion (that is Lattice's), proposal</td>
+</tr>
+<tr>
+<td>method</td>
+<td>A calculation that Seer can run, such as a decline or a remaining life: tested code with a standard, a range and a refusal.</td>
+<td>Seer</td>
+<td><code>Method</code>, <code>Result</code></td>
+<td></td>
+<td>formula, model, algorithm, skill</td>
+</tr>
+<tr>
+<td>skill</td>
+<td>What to check for one kind of trouble, in what order, and how to weigh it, in words that a model follows. It calls a method for every sum. Each has versions and a score. Planned (<a href="../../explanation/decisions/0035-seer-holds-the-skills/">decision 35</a>).</td>
+<td>Seer</td>
+<td></td>
+<td></td>
+<td>playbook, prompt, procedure, process (Dispatch's: who does what)</td>
+</tr>
+<tr>
+<td>comparison</td>
+<td>The options of a case's open decision with what each is expected to cost: the money spent, and what is lost while it is done. The method <code>compare_options</code> works it out from the site's estimates each time it is read, and no model takes part. It says which costs least, and a person decides.</td>
+<td>Seer</td>
+<td><code>Comparison</code>, <code>ComparedOption</code>, <code>Choice</code></td>
+<td></td>
+<td>recommendation, ranking, scenario</td>
+</tr>
+<tr>
+<td>pack</td>
+<td>What only one trade needs from the pieces, such as oil and gas: its calculations, templates and processes, in <code>packs/</code>. Only the projects that name it are offered it.</td>
+<td>Seer for methods</td>
+<td><code>Method.package</code>, <code>MethodsOf</code></td>
+<td></td>
+<td>domain package, bundle, module</td>
+</tr>
+<tr>
+<td>knowledge</td>
+<td>What is known about a thing as it stands now, on one page: statements drafted by Seer and accepted by a person. A page for a kind of thing is planned (<a href="https://github.com/areed145/relay/issues/599">#599</a>).</td>
+<td>Seer</td>
+<td><code>KnowledgePage</code></td>
+<td><code>agents.&lt;site&gt;.knowledge.changed</code>, <code>.doubted</code></td>
+<td>wiki, notes, lesson (one event)</td>
+</tr>
+<tr>
+<td>statement</td>
+<td>One thing that is known about a thing, with the evidence it rests on. It is in doubt when some of that no longer holds, until a person says that it does or accepts a change.</td>
+<td>Seer</td>
+<td><code>Statement</code></td>
+<td></td>
+<td>fact (what a document says, Dossier's), claim (taken by Dispatch)</td>
+</tr>
+<tr>
+<td>knowledge draft</td>
+<td>How Seer would change what is known about a thing: statements to add, change or remove. No answer uses it until a person accepts it.</td>
+<td>Seer</td>
+<td><code>KnowledgeDraft</code>, <code>Change</code></td>
+<td><code>agents.&lt;site&gt;.knowledge.drafted</code>, <code>.declined</code></td>
+<td>suggestion (that is Lattice's), proposal</td>
+</tr>
+<tr>
+<td>recalled lesson</td>
+<td>A lesson picked for an answer, with why it was picked and whether it applies here.</td>
+<td>Seer</td>
+<td><code>RecalledLesson</code></td>
+<td></td>
+<td>match, hit</td>
+</tr>
+<tr>
+<td>provider</td>
+<td>A plug-in for one model vendor.</td>
+<td>Seer</td>
+<td><code>Provider</code></td>
+<td></td>
+<td>backend, LLM, engine</td>
+</tr>
+<tr>
+<td>tool call</td>
+<td>One call Seer made on a neighbor's MCP tools while answering.</td>
+<td>Seer</td>
+<td><code>ToolCall</code>, <code>Toolbox</code></td>
+<td><code>data.steps</code></td>
+<td>action (taken by Helm and Conn), step (taken by Dispatch)</td>
+</tr>
+<tr>
+<td>investigation</td>
+<td>Seer's look into one case as it opens: the evidence it gathered, the hypotheses, and what it couldn't read.</td>
+<td>Seer</td>
+<td><code>Investigation</code></td>
+<td></td>
+<td>diagnosis, analysis, root cause</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td>One fact in an investigation, with the piece it was read from and the record's id there.</td>
+<td>Seer</td>
+<td><code>Evidence</code></td>
+<td><code>data.evidence</code></td>
+<td>finding, proof</td>
+</tr>
+<tr>
+<td>hypothesis</td>
+<td>A possible cause Seer posts on a case, with its evidence and a verdict: <code>validated</code>, <code>invalidated</code> or <code>inconclusive</code>. Advice; a person decides.</td>
+<td>Seer</td>
+<td><code>Hypothesis</code></td>
+<td><code>agents.&lt;site&gt;.hypothesis.posted</code></td>
+<td>theory, diagnosis, suggestion (that is Lattice's)</td>
+</tr>
+<tr>
+<td>proposal</td>
+<td>Planned: a suggested change waiting for a person (one for equipment becomes a Helm command request).</td>
+<td>Seer</td>
+<td></td>
+<td><code>agents.&lt;site&gt;.proposal.*</code> (planned)</td>
+<td>suggestion (that is Lattice's), recommendation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dossier-what-documents-say">Dossier: what documents say<a class="headerlink" href="#dossier-what-documents-say" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>record source</td>
+<td>A folder or a database that a site's documents come from. Read, and never written.</td>
+<td>Dossier</td>
+<td><code>RecordSource</code>, <code>SourceRule</code></td>
+<td></td>
+<td>connector, feed, integration</td>
+</tr>
+<tr>
+<td>document</td>
+<td>One file or one table of a record source. Its <code>type</code> is what people call it: drawing, procedure, work order.</td>
+<td>Dossier</td>
+<td><code>Document</code></td>
+<td><code>records.&lt;site&gt;.document.*</code></td>
+<td>file, asset, attachment</td>
+</tr>
+<tr>
+<td>version</td>
+<td>A document as it was at one time. One is <em>current</em>; one that says far less than the last is <em>held</em> until a person lets it through.</td>
+<td>Dossier</td>
+<td><code>Version</code></td>
+<td><code>data.number</code></td>
+<td>revision (that is what the title block says)</td>
+</tr>
+<tr>
+<td>reader</td>
+<td>A plug-in that turns a version into facts. It copies, and never guesses.</td>
+<td>Dossier</td>
+<td><code>Reader</code></td>
+<td></td>
+<td>parser, extractor, OCR</td>
+</tr>
+<tr>
+<td>fact</td>
+<td>One thing a document says, with its spot. What it says may be wrong.</td>
+<td>Dossier</td>
+<td><code>Fact</code></td>
+<td></td>
+<td>claim, chunk, extraction</td>
+</tr>
+<tr>
+<td>spot</td>
+<td>Where in a version a fact is: a page and a box, a line, a row, or a feature of a map.</td>
+<td>Dossier</td>
+<td><code>Spot</code></td>
+<td></td>
+<td>anchor, region, provenance</td>
+</tr>
+<tr>
+<td>read from a picture</td>
+<td>Said of a fact whose text was recognized on a scanned page or a photo, so a letter can be wrong.</td>
+<td>Dossier</td>
+<td><code>Spot.picture</code></td>
+<td></td>
+<td>scan (that is a radar's look), OCR</td>
+</tr>
+<tr>
+<td>name</td>
+<td>Words in a document that name a thing: <em>matched</em> by Lattice, <em>waiting</em> for a person, or <em>unknown</em>.</td>
+<td>Dossier</td>
+<td><code>Name</code></td>
+<td><code>records.&lt;site&gt;.name.*</code>, <code>records.&lt;site&gt;.names.*</code></td>
+<td>mention, tag (that is a control system's, or a name on a drawing)</td>
+</tr>
+<tr>
+<td>layer</td>
+<td>The features of one map file, as something to draw. A feature that is a thing gives Lattice its shape.</td>
+<td>Dossier</td>
+<td><code>Layer</code></td>
+<td></td>
+<td>overlay, shapefile (that is a format)</td>
+</tr>
+<tr>
+<td>copy</td>
+<td>A value that a document says of a thing and that the site's setup has Lattice keep too, such as a serial number. Dated, and under its record source, such as <code>dossier.cmms</code>.</td>
+<td>Dossier</td>
+<td><code>CopyRule</code>, <code>Fact.copies</code></td>
+<td></td>
+<td>golden value (that is what Lattice makes of all its sources), sync</td>
+</tr>
+<tr>
+<td>document limit</td>
+<td>A value that a document says a reading should stay above or below, such as a trip setting on a drawing. Sigint shows it beside its own limit, and a person takes it or turns it down.</td>
+<td>Dossier (what is said), Sigint (the answer)</td>
+<td><code>LimitRule</code>, <code>Limit</code>; <code>Answer</code> in Sigint</td>
+<td></td>
+<td>setpoint (that is what a control loop aims for), alarm</td>
+</tr>
+<tr>
+<td>connection</td>
+<td>Two things that a line on a drawing joins, compared with Lattice's relations. Accepted by a person, it becomes a relation there.</td>
+<td>Dossier</td>
+<td><code>Connection</code></td>
+<td><code>records.&lt;site&gt;.connection.*</code></td>
+<td>edge, link, relation (that is Lattice's)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="badge-who-is-acting">Badge: who is acting<a class="headerlink" href="#badge-who-is-acting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>made up</td>
+<td>Said of a person, an agent or a service that exists only in an exercise. They can act only at its site, and nobody real has their name.</td>
+<td>Badge</td>
+<td><code>Actor.made_up</code></td>
+<td><code>data.made_up</code></td>
+<td>fake, dummy, test user</td>
+</tr>
+<tr>
+<td>switched off</td>
+<td>Said of somebody who gets no new work and no pages until a person switches them on again. Their open steps go back to a queue.</td>
+<td>Badge</td>
+<td><code>Actor.off_at</code></td>
+<td><code>identity.&lt;site&gt;.actor.switched_off</code></td>
+<td>disabled, suspended, deleted</td>
+</tr>
+<tr>
+<td>answers for</td>
+<td>Which person an agent or a service belongs to. Switched off with them.</td>
+<td>Badge</td>
+<td><code>Helper.answered_by</code></td>
+<td><code>data.answered_by</code></td>
+<td>owner (that is of an alarm), manager</td>
+</tr>
+<tr>
+<td>door</td>
+<td>Where people sign in for the pieces' pages: the gateway asks it about each request. It signs people in and decides nothing else.</td>
+<td>Badge</td>
+<td><code>DoorConfig</code></td>
+<td><code>DOOR_AT</code></td>
+<td>login page, portal, SSO</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conn-one-screen">Conn: one screen<a class="headerlink" href="#conn-one-screen" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Owner</th>
+<th>Class or schema</th>
+<th>Subjects</th>
+<th>Don't say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>panel</td>
+<td>One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs.</td>
+<td>Conn, Lattice, Sigint</td>
+<td><code>Panel</code></td>
+<td></td>
+<td>tile, card</td>
+</tr>
+<tr>
+<td>card</td>
+<td>What one piece has to show about one thing, as plain rows in <a href="../../reference/cards/">one shape</a> that any screen can draw. Its <code>rank</code> is how soon a person needs it: <em>act</em>, <em>know</em> or <em>reference</em>.</td>
+<td>All</td>
+<td><code>Card</code></td>
+<td></td>
+<td>panel, widget, tile</td>
+</tr>
+<tr>
+<td>widget</td>
+<td>A page of another service, such as one chart of a Grafana, that Conn shows in a frame. Conn never reads it, and a panel's rows never come from one.</td>
+<td>Conn</td>
+<td><code>Widget</code></td>
+<td></td>
+<td>panel, embed, tile</td>
+</tr>
+<tr>
+<td>camera</td>
+<td>Something that gives pictures of a place, and is a thing in Lattice. What is in its picture is the relation <code>sees</code>; without one it shows where it is. Conn shows it on a case only when its config lists it.</td>
+<td>Lattice (the thing), Conn (the list)</td>
+<td><code>Camera</code></td>
+<td></td>
+<td>webcam, feed, video source</td>
+</tr>
+<tr>
+<td>still</td>
+<td>One picture from a camera, from <em>now</em> or from <em>then</em>, when the case's alarm went off. Whoever has the camera keeps it, and no piece does.</td>
+<td>Whoever has the camera</td>
+<td></td>
+<td></td>
+<td>snapshot, frame, image</td>
+</tr>
+<tr>
+<td>view</td>
+<td>A page of charts that a site made, as a file. Conn's own Grafana draws it at <code>/charts/</code>.</td>
+<td>Conn (the screen), the site (the file)</td>
+<td></td>
+<td></td>
+<td>dashboard</td>
+</tr>
+<tr>
+<td>console</td>
+<td>A piece's own screen: its web page and its terminal app. Conn is the console over all of them.</td>
+<td>All</td>
+<td></td>
+<td></td>
+<td>dashboard, UI, portal</td>
+</tr>
+<tr>
+<td>switcher</td>
+<td>The key in every console that lists the pieces and goes to one. Where they are is <code>OPS_OS_LINKS</code>. Conn's front door is the same links with each piece's health.</td>
+<td>All</td>
+<td><code>Switcher</code>, <code>Switching</code></td>
+<td></td>
+<td>launcher, app menu, portal</td>
+</tr>
+<tr>
+<td>project picker</td>
+<td>The key (<code>N</code>) in every console that shows one project at a time, or all of them. Lattice's picks a namespace.</td>
+<td>All</td>
+<td><code>ProjectList</code>, <code>Picking</code></td>
+<td></td>
+<td>tenant switch, workspace menu</td>
+</tr>
+<tr>
+<td>Conn action</td>
+<td>A person's click that Conn forwards, unchanged, to the owner's API: claim, complete, accept, decline, merge, shelve, defer, say who goes out, checks in or is out, hand off or hand over work and answer a handover, ask Helm for a command, approve, reject, cancel, hold or lift, ask Seer. An allowlist.</td>
+<td>Conn</td>
+<td><code>ACTIONS</code></td>
+<td></td>
+<td>command (that is Helm's), operation</td>
+</tr>
+<tr>
+<td>viewer</td>
+<td>The person looking at Conn, whose identity Conn forwards with every action.</td>
+<td>Conn</td>
+<td></td>
+<td></td>
+<td>user, operator</td>
+</tr>
+<tr>
+<td>status (of an entity)</td>
+<td>One word for how a thing is, put together from what its owners answer. The worst first: <em>in alarm</em>, <em>knock-on</em>, <em>no news</em>, <em>can't tell</em> (an owner didn't answer), <em>notice</em>, <em>held back</em> (by its mode), <em>not watched</em>, <em>fine</em>. A place, a group or equipment with parts shows the worst of what is in it, and how many. Planned.</td>
+<td>Conn</td>
+<td></td>
+<td></td>
+<td>health (that is Sigint's score), state, condition, mark (that is Dispatch's)</td>
+</tr>
+<tr>
+<td>needs you</td>
+<td>What waits for the viewer's own answer: cases and tasks they have or could claim, approvals they may give, handovers offered to them, and decisions and retrospectives they owe. Never a notice, nor someone else's case.</td>
+<td>Conn</td>
+<td></td>
+<td></td>
+<td>inbox, to-do, action items</td>
+</tr>
+<tr>
+<td>measure</td>
+<td>One number about how well alarms are handled, such as the time to accept. Sigint, Dispatch and Helm each count their own, and Conn shows them. Not a reading, which Lattice says <code>measures</code> a place.</td>
+<td>Sigint, Dispatch, Helm</td>
+<td><code>Measures</code>, <code>AlarmsHandled</code>, <code>PagesAnswered</code>, <code>HandoversMade</code>, <code>Rung</code>, <code>Took</code>, <code>Seen</code></td>
+<td></td>
+<td>KPI (on a screen), metric (that is Prometheus's), statistic</td>
+</tr>
+<tr>
+<td>target (of a measure)</td>
+<td>What is good enough at a site, from its <a href="../alarm-philosophy/">alarm philosophy</a>. Configuration of Conn. Alone, <em>target</em> is what a command acts on.</td>
+<td>Conn</td>
+<td><code>MeasuresConfig</code></td>
+<td></td>
+<td>goal, SLA (that is a step's), threshold</td>
+</tr>
+</tbody>
+</table>
+<h2 id="kinds-on-relay">Kinds on Relay<a class="headerlink" href="#kinds-on-relay" title="Permanent link">&para;</a></h2>
+<p>Every kind a piece publishes is listed here before it ships. Status is <strong>Built</strong> (on <code>main</code>), <strong>Release 1</strong> (in an
+open pull request) or <strong>Planned</strong> (with its issue on the <a href="../">architecture page</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Owner</th>
+<th>Meaning</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lattice.entity.minted</code></td>
+<td>Lattice</td>
+<td>An entity got a new Lattice id</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>lattice.entity.merged</code></td>
+<td>Lattice</td>
+<td>Two entities became one</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>lattice.entity.split</code></td>
+<td>Lattice</td>
+<td>One entity became two</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>lattice.entity.retired</code></td>
+<td>Lattice</td>
+<td>An entity's id ended. Sigint stops watching it, and Dispatch says so on the cases about it</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>lattice.review.added</code></td>
+<td>Lattice</td>
+<td>A suggestion, issue or conflict is waiting for a person</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>lattice.review.closed</code></td>
+<td>Lattice</td>
+<td>A person decided it</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>relay.source.online</code></td>
+<td>Relay</td>
+<td>A source's heartbeats started</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>relay.source.offline</code></td>
+<td>Relay</td>
+<td>A source's heartbeats stopped</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>relay.reach.read</code></td>
+<td>Relay</td>
+<td>A request: how people chose to be reached at the hub, for a site that delivers its own pages</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.page.send</code></td>
+<td>Relay</td>
+<td>A request: a site that can't send a page asks a neighbor to send it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.site.heartbeat</code></td>
+<td>Relay</td>
+<td>A site's Relay is there (live, not stored)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.site.quiet</code></td>
+<td>Relay</td>
+<td>The hub stopped hearing a site</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.site.back</code></td>
+<td>Relay</td>
+<td>The hub hears a quiet site again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.mode.changed</code></td>
+<td>Relay</td>
+<td>A site's operating mode changed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.entity_mode.changed</code></td>
+<td>Relay</td>
+<td>The operating mode of one thing changed, such as a well</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.piece.stopped</code></td>
+<td>Relay</td>
+<td>A piece of Ops OS gave no good answer for a while</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.piece.back</code></td>
+<td>Relay</td>
+<td>It works again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.space.low</code></td>
+<td>Relay</td>
+<td>A site is running out of room for messages</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>relay.space.ok</code></td>
+<td>Relay</td>
+<td>It has room again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alert.opened</code></td>
+<td>Sigint</td>
+<td>Behavior left normal</td>
+<td>Built (Relay example), Release 1 (Sigint)</td>
+</tr>
+<tr>
+<td><code>sigint.alert.updated</code></td>
+<td>Sigint</td>
+<td>An open alert's severity rose</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>sigint.alert.closed</code></td>
+<td>Sigint</td>
+<td>Behavior came back to normal</td>
+<td>Built (Relay example), Release 1 (Sigint)</td>
+</tr>
+<tr>
+<td><code>sigint.alarm.weakened</code></td>
+<td>Sigint</td>
+<td>An alarm that takes two people is off, or looser than its site has it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm.restored</code></td>
+<td>Sigint</td>
+<td>It is as its site has it again: by whoever weakened it, by somebody else, or because its time was up</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm_change.asked</code></td>
+<td>Sigint</td>
+<td>Somebody asked to weaken such an alarm, and it waits</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm_change.agreed</code></td>
+<td>Sigint</td>
+<td>Somebody else agreed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm_change.turned_down</code></td>
+<td>Sigint</td>
+<td>Somebody said no, and why</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm_change.withdrawn</code></td>
+<td>Sigint</td>
+<td>Whoever asked took it back</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>sigint.alarm_change.lapsed</code></td>
+<td>Sigint</td>
+<td>Nobody agreed in time</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.opened</code></td>
+<td>Dispatch</td>
+<td>A case started</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.repeated</code></td>
+<td>Dispatch</td>
+<td>An event matched an open case and was counted against it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.updated</code></td>
+<td>Dispatch</td>
+<td>A case's priority changed, or a handover gave it to someone else</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.message</code></td>
+<td>Dispatch</td>
+<td>A named message reached a running case</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.triaged</code></td>
+<td>Dispatch</td>
+<td>A person accepted, declined or merged a case</td>
+<td>Release 1</td>
+</tr>
+<tr>
+<td><code>work.case.closed</code></td>
+<td>Dispatch</td>
+<td>A case ended, with its outcome</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.cancelled</code></td>
+<td>Dispatch</td>
+<td>A case was cancelled</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.created</code></td>
+<td>Dispatch</td>
+<td>A step opened as a task</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.claimed</code></td>
+<td>Dispatch</td>
+<td>Someone took a task</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.released</code></td>
+<td>Dispatch</td>
+<td>A task went back to its queue</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.handed_off</code></td>
+<td>Dispatch</td>
+<td>A task moved to another person, queue or agent</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.completed</code></td>
+<td>Dispatch</td>
+<td>A task finished with a result</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.cancelled</code></td>
+<td>Dispatch</td>
+<td>A task ended unfinished, because its case did or the command it asked for wasn't done, with who had it and why</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.escalated</code></td>
+<td>Dispatch</td>
+<td>A task ran past its SLA</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.task.marked</code></td>
+<td>Dispatch</td>
+<td>Something its holder should know was put on a task</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.page.requested</code></td>
+<td>Dispatch</td>
+<td>Someone has to be told, by name and in these words</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.page.updated</code></td>
+<td>Dispatch</td>
+<td>A page says something new or is taken away, without a sound</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.page.cleared</code></td>
+<td>Dispatch</td>
+<td>The alarm cleared before anyone answered its page</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.page.unrouted</code></td>
+<td>Dispatch</td>
+<td>Nobody holds any role a page could go to</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.rota.overridden</code></td>
+<td>Dispatch</td>
+<td>Someone was put on call for a while in place of the rota</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.rota.restored</code></td>
+<td>Dispatch</td>
+<td>An override was taken away</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.decision.made</code></td>
+<td>Dispatch</td>
+<td>What was decided on a case, on what evidence, by whom</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.retrospective.asked</code></td>
+<td>Dispatch</td>
+<td>A big case ended, and a person is asked to look back on it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.retrospective.written</code></td>
+<td>Dispatch</td>
+<td>What a person learned from a case, and what is left to do</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.retrospective.skipped</code></td>
+<td>Dispatch</td>
+<td>A person said a big case has nothing to teach</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.retrospective.rule_changed</code></td>
+<td>Dispatch</td>
+<td>A person said which cases are big</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.offered</code></td>
+<td>Dispatch</td>
+<td>Someone offered their work, or one task, to the next person</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.accepted</code></td>
+<td>Dispatch</td>
+<td>They accepted, and it is theirs</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.declined</code></td>
+<td>Dispatch</td>
+<td>They declined, and it stays with whoever offered it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.withdrawn</code></td>
+<td>Dispatch</td>
+<td>Whoever offered it took it back</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.lapsed</code></td>
+<td>Dispatch</td>
+<td>The one task it offered ended or went elsewhere first</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.handover.escalated</code></td>
+<td>Dispatch</td>
+<td>Nobody answered it in time</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.note.written</code></td>
+<td>Dispatch</td>
+<td>Somebody noted something, or changed when to be reminded</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.note.reminded</code></td>
+<td>Dispatch</td>
+<td>A note's holder was reminded</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.note.done</code></td>
+<td>Dispatch</td>
+<td>Nobody needs a note any more</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.update.posted</code></td>
+<td>Dispatch</td>
+<td>A status update was posted on a case</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td><code>work.copy.read</code></td>
+<td>Dispatch</td>
+<td>A request: the cases at a site that changed since the hub last asked</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.answer.pass</code></td>
+<td>Dispatch</td>
+<td>A request: what someone at the hub answered, for the site to do</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.alarm.shelved</code></td>
+<td>Dispatch</td>
+<td>A person shelved an alarm until a time, or changed until when</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.alarm.returned</code></td>
+<td>Dispatch</td>
+<td>A shelved alarm is back in service: its time was up, a person returned it, or its deferral ended</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.deferred</code></td>
+<td>Dispatch</td>
+<td>A person put a case's repair off until a date, or changed that</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.case.resumed</code></td>
+<td>Dispatch</td>
+<td>A deferral ended: it was due, a person took the case up again, or the case closed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.visit.started</code></td>
+<td>Dispatch</td>
+<td>Somebody said that a person is out at a place, and until when</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.visit.checked_in</code></td>
+<td>Dispatch</td>
+<td>They were heard from</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.visit.missed</code></td>
+<td>Dispatch</td>
+<td>Nobody heard from them when they were to check in, and a case opened about it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.visit.ended</code></td>
+<td>Dispatch</td>
+<td>They are out of there, or moved to another place</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.setup.changed</code></td>
+<td>Dispatch</td>
+<td>What a site adds was sent or changed, by name</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.setup.removed</code></td>
+<td>Dispatch</td>
+<td>What a site added was taken away</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.recipient.changed</code></td>
+<td>Dispatch</td>
+<td>A person said who hears about one alarm</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.recipient.removed</code></td>
+<td>Dispatch</td>
+<td>That was taken back, so the trigger and its process say again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.rule.changed</code></td>
+<td>Dispatch</td>
+<td>A person changed a page rule or trigger that a setup or the config file brings</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.rule.restored</code></td>
+<td>Dispatch</td>
+<td>It is as its site has it again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.process.changed</code></td>
+<td>Dispatch</td>
+<td>A person changed a process's steps, for the next case</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.process.restored</code></td>
+<td>Dispatch</td>
+<td>The site's own steps are back, for the next case</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.change.asked</code></td>
+<td>Dispatch</td>
+<td>Somebody asked for a change that takes two people, such as shelving a listed alarm, and it waits</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.change.agreed</code></td>
+<td>Dispatch</td>
+<td>Somebody else agreed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.change.turned_down</code></td>
+<td>Dispatch</td>
+<td>Somebody said no, and why</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.change.withdrawn</code></td>
+<td>Dispatch</td>
+<td>Whoever asked took it back</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>work.change.lapsed</code></td>
+<td>Dispatch</td>
+<td>Nobody agreed in time</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.requested</code></td>
+<td>Helm</td>
+<td>A command was asked for</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.blocked</code></td>
+<td>Helm</td>
+<td>Policy, a limit or an interlock refused it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.approved</code></td>
+<td>Helm</td>
+<td>A person approved it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.rejected</code></td>
+<td>Helm</td>
+<td>A person refused it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.cancelled</code></td>
+<td>Helm</td>
+<td>Its owner withdrew it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.reassigned</code></td>
+<td>Helm</td>
+<td>It is someone else's to follow</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.expired</code></td>
+<td>Helm</td>
+<td>Nobody approved it in time</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.started</code></td>
+<td>Helm</td>
+<td>Its adapter began</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.succeeded</code></td>
+<td>Helm</td>
+<td>Its adapter finished</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.failed</code></td>
+<td>Helm</td>
+<td>Its adapter failed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.confirmed</code></td>
+<td>Helm</td>
+<td>The world was seen to change as the command should have it</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.command.unconfirmed</code></td>
+<td>Helm</td>
+<td>Its adapter finished, and nothing showed in time that it took effect</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup.changed</code></td>
+<td>Helm</td>
+<td>What a site adds was sent or changed, by name</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup.removed</code></td>
+<td>Helm</td>
+<td>What a site added was taken away</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup_change.asked</code></td>
+<td>Helm</td>
+<td>Somebody asked to loosen a policy that takes two people, and it waits</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup_change.agreed</code></td>
+<td>Helm</td>
+<td>Somebody else agreed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup_change.turned_down</code></td>
+<td>Helm</td>
+<td>Somebody said no, and why</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup_change.withdrawn</code></td>
+<td>Helm</td>
+<td>Whoever asked took it back</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.setup_change.lapsed</code></td>
+<td>Helm</td>
+<td>Nobody agreed in time</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.hold.placed</code></td>
+<td>Helm</td>
+<td>A person stopped a waiting command, an entity or a site</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.hold.lifted</code></td>
+<td>Helm</td>
+<td>An approver ended that, or whoever placed one for work, and why</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.hold.override_asked</code></td>
+<td>Helm</td>
+<td>Someone wants to end such a hold, and it takes a second person. The hold is still on</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>control.hold.overridden</code></td>
+<td>Helm</td>
+<td>Someone else ended a hold that a person placed for their work on equipment</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.answer.given</code></td>
+<td>Seer</td>
+<td>Seer answered a question</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.lesson.added</code></td>
+<td>Seer</td>
+<td>A lesson was added</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.lesson.updated</code></td>
+<td>Seer</td>
+<td>A lesson changed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.lesson.removed</code></td>
+<td>Seer</td>
+<td>A lesson was removed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.lesson.drafted</code></td>
+<td>Seer</td>
+<td>Seer drafted a lesson from a closed case, for a person to accept</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.lesson.declined</code></td>
+<td>Seer</td>
+<td>A person declined a drafted lesson</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.knowledge.drafted</code></td>
+<td>Seer</td>
+<td>Seer drafted what is known about a thing, or a change to it, for a person to accept</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.knowledge.changed</code></td>
+<td>Seer</td>
+<td>A person changed what is known about a thing</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.knowledge.doubted</code></td>
+<td>Seer</td>
+<td>Evidence for what is known about a thing no longer holds</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.knowledge.declined</code></td>
+<td>Seer</td>
+<td>A person declined a draft of what is known about a thing</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.hypothesis.posted</code></td>
+<td>Seer</td>
+<td>Seer posted a possible cause on a case</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>agents.proposal.*</code></td>
+<td>Seer</td>
+<td>Seer proposed a change for a person to approve</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td><code>records.site.set_up</code></td>
+<td>Dossier</td>
+<td>What a site has Dossier read was set or changed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.site.taken_down</code></td>
+<td>Dossier</td>
+<td>Dossier stopped reading for a site</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.read</code></td>
+<td>Dossier</td>
+<td>A new version of a document was read, and is the current one</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.held</code></td>
+<td>Dossier</td>
+<td>A new version says far less than the one before, and waits for a person</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.failed</code></td>
+<td>Dossier</td>
+<td>A new version could not be read</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.let_through</code></td>
+<td>Dossier</td>
+<td>A person let a held version through</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.refused</code></td>
+<td>Dossier</td>
+<td>A person refused a held version</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.gone</code></td>
+<td>Dossier</td>
+<td>A source no longer has a document</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.document.back</code></td>
+<td>Dossier</td>
+<td>A source has a document again that was gone</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.names.waiting</code></td>
+<td>Dossier</td>
+<td>Names in a document wait for a person to say which things they are</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.name.decided</code></td>
+<td>Dossier</td>
+<td>A person said which thing a name is, or that it is none</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.connection.waiting</code></td>
+<td>Dossier</td>
+<td>A drawing joins two things, and Lattice has nothing between them</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.connection.accepted</code></td>
+<td>Dossier</td>
+<td>A person said that a connection is so, and Lattice has it now</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>records.connection.refused</code></td>
+<td>Dossier</td>
+<td>A person left a connection out</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.actor.added</code></td>
+<td>Badge</td>
+<td>Somebody acts at a site who didn't before</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.actor.changed</code></td>
+<td>Badge</td>
+<td>What a site says of somebody changed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.actor.left</code></td>
+<td>Badge</td>
+<td>A site's setup no longer has somebody</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.actor.switched_off</code></td>
+<td>Badge</td>
+<td>A person switched somebody off, so they get no new work</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.actor.switched_on</code></td>
+<td>Badge</td>
+<td>A person switched somebody on again</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.site.set_up</code></td>
+<td>Badge</td>
+<td>Who acts at a site was set or changed</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>identity.site.taken_down</code></td>
+<td>Badge</td>
+<td>Nobody acts at a site any more</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>ha.state.changed</code></td>
+<td>Relay</td>
+<td>A Home Assistant entity's state changed (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>ha.event.fired</code></td>
+<td>Relay</td>
+<td>A Home Assistant event fired (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>scada.tag.changed</code></td>
+<td>Relay</td>
+<td>A tag of a control system has another value or quality, or is said again (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>tracks.scan.taken</code></td>
+<td>Relay</td>
+<td>A traffic sensor looked at everything it sees (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>z2m.device.reported</code></td>
+<td>Relay</td>
+<td>A Zigbee device said something, as Zigbee2MQTT sent it (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>outlook.report.issued</code></td>
+<td>Relay</td>
+<td>A source outside, such as a weather office, said what it expects (bridge)</td>
+<td>Built</td>
+</tr>
+<tr>
+<td><code>demo.reading.taken</code></td>
+<td>Relay</td>
+<td>The demo's sample reading</td>
+<td>Built</td>
+</tr>
+</tbody>
+</table>
+<h2 id="names-any-piece-may-use">Names any piece may use<a class="headerlink" href="#names-any-piece-may-use" title="Permanent link">&para;</a></h2>
+<p>Each piece has its own plumbing with the same names, and that is fine: they mean the same thing everywhere and never
+cross a piece boundary. <code>Model</code>, <code>Config</code>, <code>NodeConfig</code>, <code>HttpConfig</code>, <code>NatsConfig</code>, <code>RelayConfig</code>, <code>Bus</code>,
+<code>MemoryBus</code>, <code>RelayBus</code>, <code>Outbox</code>, <code>Database</code>, <code>Store</code>, <code>MemoryStore</code>, <code>Who</code>, the <code>…Service</code> class of each piece,
+and request bodies ending in <code>In</code>, <code>Body</code>, <code>Request</code>, <code>Patch</code> or <code>Update</code>.</p>
+<h2 id="where-the-words-collide-today">Where the words collide today<a class="headerlink" href="#where-the-words-collide-today" title="Permanent link">&para;</a></h2>
+<p>The audit of December 2026 found these. A row marked <strong>Done</strong> has been renamed; the rest are recommendations for
+the owning piece, to do when it next touches the code. The checker reports the ones a script can see.</p>
+<table>
+<thead>
+<tr>
+<th>Collision</th>
+<th>Where</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Case</code> is also Sigint's benchmark case</td>
+<td><code>sigint/benchmarks/datasets.py</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/sigint/pull/32">sigint#32</a>): <code>BenchmarkCase</code></td>
+</tr>
+<tr>
+<td><code>Source</code> is also Sigint's data source protocol</td>
+<td><code>sigint/runner.py</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/sigint/pull/33">sigint#33</a>): <code>DataSource</code>, with <code>Source</code> kept as an alias</td>
+</tr>
+<tr>
+<td><em>source</em> means four things: a message's publisher (Relay), a record's system (Lattice), an alert's series or asset id (Sigint's <code>Alert.source</code>), a lesson's origin (Seer's <code>Lesson.source</code>)</td>
+<td>all four</td>
+<td>Keep <code>source</code> for the publisher. <strong>Done</strong> for Sigint (<a href="https://github.com/areed145/sigint/issues/140">sigint#140</a>), whose alert field is <code>asset</code>, and for Seer (<a href="https://github.com/areed145/seer/issues/43">seer#43</a>), whose lesson has an <code>origin</code>. The old names are still read, and sent beside the new ones until <a href="https://github.com/areed145/relay/issues/403">relay#403</a>. Lattice says <em>record source</em> in prose</td>
+</tr>
+<tr>
+<td><em>kind</em> means a message kind (Relay), an entity kind (Lattice) and an alert's detector family (<code>anomaly</code>, <code>forecast</code>, <code>drift</code>) in Sigint's <code>Alert.kind</code></td>
+<td>Relay, Lattice, Sigint</td>
+<td>Keep <em>kind</em> for messages; Lattice says <em>entity kind</em> outside its own code. <strong>Done</strong> for Sigint (<a href="https://github.com/areed145/sigint/issues/140">sigint#140</a>): its field is <code>detection</code></td>
+</tr>
+<tr>
+<td><em>severity</em> is <code>low</code>, <code>medium</code>, <code>high</code> on Sigint's Python <code>Alert</code> but <code>info</code>, <code>warning</code>, <code>critical</code> on the kind</td>
+<td><code>sigint/alerts.py</code>, <code>sigint.alert.*</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/sigint/pull/33">sigint#33</a>): <code>info</code>, <code>warning</code>, <code>critical</code> everywhere; the old names still read</td>
+</tr>
+<tr>
+<td><em>priority</em> is <code>low</code>, <code>normal</code>, <code>high</code>, <code>urgent</code> in Dispatch but <code>low</code>, <code>medium</code>, <code>high</code>, <code>urgent</code> on Sigint's alarm record</td>
+<td><code>dispatch/models.py</code>, <code>sigint.alert.*</code> v2</td>
+<td><strong>Done</strong> (Release 1): Sigint's alarm records use <code>normal</code></td>
+</tr>
+<tr>
+<td><em>escalate</em> means a task ran late (Dispatch) and an alert got worse (Sigint's <code>transition: escalate</code>)</td>
+<td><code>dispatch</code>, <code>sigint/alerts.py</code></td>
+<td>Sigint's transition is published as <code>alert.updated</code>; rename the internal transition to <code>worsen</code></td>
+</tr>
+<tr>
+<td><em>action</em> is a Helm command's verb (<code>light.turn_on</code>) and Conn's allowlisted click</td>
+<td><code>helm/models.py</code>, <code>conn/actions.py</code></td>
+<td>Keep both, qualified: <em>command action</em> and <em>Conn action</em></td>
+</tr>
+<tr>
+<td><em>correlation</em> is the envelope's chain id and, in Sigint, a statistical correlation (<code>CorrelationBreak</code>)</td>
+<td>Relay, Sigint</td>
+<td>Keep both; in Sigint's prose about messages say <em>correlation id</em></td>
+</tr>
+<tr>
+<td><em>incident</em> names Sigint's look-back module (<code>sigint/incidents.py</code>) and the post-incident flow in the architecture</td>
+<td>Sigint, Relay docs</td>
+<td>A case is the unit of work. Rename the module to <code>lookback.py</code> and say <em>post-case review</em></td>
+</tr>
+<tr>
+<td><code>Outcome</code> in Dispatch's processes is what a process wants next, not how a case ended</td>
+<td><code>dispatch/processes.py</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/dispatch/pull/10">dispatch#10</a>): <code>NextSteps</code>, with <code>Outcome</code> kept as an alias</td>
+</tr>
+<tr>
+<td><em>merge</em> is Lattice's entity merge and Dispatch's triage merge of two cases</td>
+<td>Lattice, Dispatch</td>
+<td>Keep both, always with the noun: <em>entity merge</em>, <em>case merge</em></td>
+</tr>
+<tr>
+<td><em>review</em> is Lattice's queue and Dispatch's look back on a case</td>
+<td>Lattice, Dispatch</td>
+<td>Lattice keeps <em>review</em>; Dispatch says <em>retrospective</em></td>
+</tr>
+<tr>
+<td><em>panel</em> is a plug-in in Conn and a widget in the Lattice and Sigint terminal consoles</td>
+<td>three consoles</td>
+<td>Same idea, one box on a screen; listed for all three</td>
+</tr>
+<tr>
+<td><em>component</em> is a Relay last value and the <a href="../components/">Components</a> page about pieces</td>
+<td>Relay</td>
+<td>Rename the page's sense to <em>what each piece changes</em>; <em>component</em> means a last value</td>
+</tr>
+<tr>
+<td>Who did something is <code>actor</code>, <code>person</code>, <code>assignee</code>, <code>by</code>, <code>requested_by</code>, <code>asked_by</code> and <code>viewer</code></td>
+<td>every piece</td>
+<td>Keep the verb-specific fields; on events always <code>by</code> for whoever caused it</td>
+</tr>
+<tr>
+<td><em>alert</em> is everything Sigint raises and one of its three classes, and <em>event</em> is a published fact and another class</td>
+<td><code>sigint.alert.*</code> <code>data.class</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/sigint/issues/140">sigint#140</a>): the classes are <code>alarm</code>, <code>notice</code> and <code>log</code>, from version 3 of <code>sigint.alert.*</code>. Alarm files with the old words still read</td>
+</tr>
+<tr>
+<td><em>severity</em> is how far past normal an alert is (<code>info</code>, <code>warning</code>, <code>critical</code>) and what an alarm record's consequence is (<code>minor</code>, <code>major</code>, <code>severe</code>)</td>
+<td>Sigint's <code>AlarmRecord.severity</code>, sites' <code>alarms.yaml</code></td>
+<td><strong>Done</strong> (<a href="https://github.com/areed145/sigint/issues/140">sigint#140</a>): the record's is <code>consequence_level</code>, and the old name still reads</td>
+</tr>
+<tr>
+<td>A reading's entity kind is <code>entity</code> at the houses and <code>tag</code> at the drills' other sites, and <code>tag</code> is a position in the process in Lattice's plant example</td>
+<td>each namespace's ontology</td>
+<td>Keep the kinds, since ids and selectors rest on them, and give each its entity class</td>
+</tr>
+<tr>
+<td><em>area</em> is Home Assistant's room and Dispatch's place with a role</td>
+<td>the home ontology, Dispatch's <code>areas</code></td>
+<td>Keep both keys. The home kind's label becomes <em>Room</em></td>
+</tr>
+<tr>
+<td>Lattice's own published subjects were drafted as <code>lattice.&lt;namespace&gt;.…</code></td>
+<td>the architecture page</td>
+<td>The second token is always a site; the namespace goes in <code>data</code> (Release 1 does this)</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../fuzer/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Replacing Fuzer">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Replacing Fuzer
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../consoles/" class="md-footer__link md-footer__link--next" aria-label="Next: Consoles">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Consoles
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "content.code.copy", "content.tabs.link", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/vendor/svg-pan-zoom.min.js"></script>
+      
+        <script src="../../javascripts/diagrams.js"></script>
+      
+    
+<script>
+  (function () {
+    var title = document.querySelector(".md-header__title");
+    if (!title || document.querySelector(".ar-home")) return;
+    var a = document.createElement("a");
+    a.className = "ar-home";
+    a.href = "https://areed145.github.io/";
+    a.title = "All of areed145's projects";
+    a.innerHTML = '<img src="https://areed145.github.io/assets/avatar.png" alt="" width="20" height="20"><span>All projects</span>';
+    title.after(a);
+  })();
+</script>
+
+  </body>
+</html>

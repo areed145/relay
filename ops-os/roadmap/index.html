@@ -1,0 +1,6868 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The messaging layer: one envelope, subject rules, schema checks and protocol bridges on NATS JetStream.">
+      
+      
+      
+        <link rel="canonical" href="https://areed145.github.io/relay/ops-os/roadmap/">
+      
+      
+        <link rel="prev" href="../plan/">
+      
+      
+        <link rel="next" href="../components/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Roadmap - Relay</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=DM+Sans:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"DM Sans";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ops-os-roadmap" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Relay" class="md-header__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Relay
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Roadmap
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Ops OS
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../how-to/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Explanation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Relay" class="md-nav__button md-logo" aria-label="Relay" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    Relay
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/areed145/relay" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    areed145/relay
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ops OS
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ops OS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://areed145.github.io/ops-os/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#fix-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fix first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#epics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Epics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#issues-by-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issues by phase
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Issues by phase">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#drill-fixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drill fixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-relay-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1: Relay core
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-lattice-and-sigint-on-relay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2: Lattice and Sigint on Relay
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-3-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 3: Dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-5-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 5: Helm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-6-seer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 6: Seer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-7-conn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 7: Conn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#home-on-ops-os" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home on Ops OS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-foundations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared foundations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#three-projects-one-ops-os" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three projects, one Ops OS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-4-ops-os-replaces-fuzer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 4: Ops OS replaces Fuzer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-phase-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No phase yet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#each-pieces-own-backlog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Each piece's own backlog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#needs-triage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Needs triage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-each-piece-stands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each piece stands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-path-to-running-the-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The path to running the home
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#beside-the-homes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beside the homes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-that-fuzer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After that: Fuzer
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lessons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../alarm-philosophy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alarm philosophy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../oilfield/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    At an oilfield
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fuzer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replacing Fuzer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../consoles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consoles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/home-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the home deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/operate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate Relay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/write-a-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/onboard-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboard a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/install-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/add-a-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/a-site-that-works-alone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Let a site work alone
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/rebuild-from-a-backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rebuild from a backup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/a-name-for-each-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A name for each piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/page-people/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Page people
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/run-the-simulators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run the simulators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/make-a-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Make a release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work on all seven repos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cards about a thing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Principle and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/envelope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The envelope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subjects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sites and streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/bridges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bridges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last values and liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0001-site-liveness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Site liveness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0002-one-failure-one-case/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. One failure is one case
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0003-home-from-the-entity-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. The home starts from the entity service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0004-dispatch-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Dispatch decides who is paged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0005-terminal-consoles-in-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Terminal consoles in the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0006-who-is-asking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Who is asking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0007-a-handover-is-an-offer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. A handover is an offer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0008-a-site-is-sent-to-its-owners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. A site is sent to its owners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0009-one-key-to-another-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. One key goes to another piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0010-a-person-has-several-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. A person has several channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0011-an-alarm-on-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. An alarm made on a screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0012-history-stays-in-the-streams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. History stays in the streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0013-the-mode-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. The mode is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0014-pages-to-the-browser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Pages to the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0015-who-says-a-piece-stopped/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Who says that a piece stopped
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0016-a-browser-keeps-the-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. A browser keeps how a person arranged a console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0017-a-site-owns-its-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. A site owns its cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0018-an-alarm-goes-to-its-area/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. An alarm goes to whoever has the place it happened in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0019-a-control-system-is-read-over-opc-ua/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. A control system is read over OPC UA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0020-a-control-systems-alarm-is-a-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. A control system's alarm is a reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0021-what-is-lost-orders-one-priority/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. What is lost orders cases of one priority
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0022-a-project-is-a-namespace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. A project is a namespace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0023-one-project-at-a-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. A console shows one project at a time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0024-the-eighth-piece-dossier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. The eighth piece: Dossier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0025-seer-holds-the-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Seer holds the methods, and no model does the math
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0026-the-site-says-what-options-cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. The site says what its options cost, and tested code compares them
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0027-events-on-nats-requests-over-http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Relay is how the pieces connect: events on NATS, requests over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0028-a-site-is-one-install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. A site is one install, in three sizes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0029-a-key-and-an-account-for-each-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Each site links in with its own key, to its own account
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0030-relay-carries-what-is-expected/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Relay carries what is expected, and Conn puts it in order
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0031-a-second-link-for-readings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Readings that catch up have a link of their own
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0032-badge-says-who-is-acting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    32. Badge, a piece for who is acting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0033-conn-has-a-grafana-of-its-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Conn has a Grafana of its own for charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0034-dispatch-holds-the-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    34. Dispatch holds the plan of the work ahead
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0035-seer-holds-the-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    35. Seer holds the skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36. A seat in an exercise is being on call for it
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    37. A camera's picture stays with whoever has the camera
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0038-a-backup-is-one-moment-of-every-piece/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    38. A backup is one moment of every piece
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0039-a-piece-offers-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    39. A piece offers cards, as data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0040-two-people-to-weaken-a-protection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    40. Two people to weaken a protection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0041-a-site-joins-with-a-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    41. A site joins with a code and a person's yes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decisions/0042-one-sign-in-at-the-front-door/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    42. One sign-in at the front door
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/gaps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#fix-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fix first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#epics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Epics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#issues-by-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issues by phase
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Issues by phase">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#drill-fixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drill fixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-1-relay-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1: Relay core
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-2-lattice-and-sigint-on-relay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2: Lattice and Sigint on Relay
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-3-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 3: Dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-5-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 5: Helm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-6-seer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 6: Seer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-7-conn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 7: Conn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#home-on-ops-os" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home on Ops OS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-foundations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared foundations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#three-projects-one-ops-os" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three projects, one Ops OS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-4-ops-os-replaces-fuzer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 4: Ops OS replaces Fuzer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-phase-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No phase yet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#each-pieces-own-backlog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Each piece's own backlog
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#needs-triage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Needs triage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-each-piece-stands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each piece stands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-path-to-running-the-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The path to running the home
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#beside-the-homes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beside the homes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-that-fuzer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After that: Fuzer
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ops-os-roadmap">Ops OS roadmap<a class="headerlink" href="#ops-os-roadmap" title="Permanent link">&para;</a></h1>
+<p>The roadmap is a view of the backlog, never a separate list. Every piece of work is a GitHub issue: Ops OS work in
+<a href="https://github.com/areed145/relay/issues">Relay's repo</a>, with one <a href="https://github.com/areed145/relay/milestones">milestone</a>
+per phase and a label for each repo where it lands, and work inside one piece in that piece's repo. Each issue has a
+type (bug, gap, feature, or pattern for an epic) and a priority, and drill-found bugs go ahead of new features. How
+issues are filed, triaged and closed is in the <a href="../../conventions/#work-tracking">conventions</a>.</p>
+<p>The part of this page between the markers below is generated from the issues by <code>tools/backlog.py roadmap</code>, and the
+docs build runs it, so the published page is never older than a day. To change the roadmap, change the issues.</p>
+<!-- backlog:start -->
+
+<p><em>Generated from the issues on 2027-01-02 by <code>tools/backlog.py roadmap</code>. Change an issue, its labels or its milestone, not this part of the page; the docs build regenerates it.</em></p>
+<h2 id="fix-first">Fix first<a class="headerlink" href="#fix-first" title="Permanent link">&para;</a></h2>
+<p>Open bugs and everything at priority P0 or P1, in all seven repos, highest first. Drill-found bugs go ahead of new features.</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/242">sigint#242</a> A sink's address shows its NATS password to everybody who signed in</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/905">#905</a> Close what the review found in the signed-in terminals</td>
+<td>-</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/906">#906</a> A review that read nothing fails its check</td>
+<td>-</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/910">#910</a> A hub whose script makes its files can't let a site in with a code</td>
+<td>relay, stack</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/28">#28</a> Propose lessons from closed cases</td>
+<td>seer</td>
+<td>Phase 6: Seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/35">#35</a> Shared sign-in across the pieces</td>
+<td>conn, dispatch, helm, relay, stack</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/508">#508</a> Load records from other systems on a schedule, and hold a bad load</td>
+<td>stack</td>
+<td>Phase 4: Ops OS replaces Fuzer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/514">#514</a> A register of calculations, each with its standard and its limits</td>
+<td>seer</td>
+<td>Phase 4: Ops OS replaces Fuzer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/589">#589</a> Show what the documents say about a case's things</td>
+<td>conn, seer, stack</td>
+<td>Phase 4: Ops OS replaces Fuzer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/599">#599</a> Keep what is known about a thing, drafted by Seer and approved by a person</td>
+<td>seer</td>
+<td>Phase 6: Seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/637">#637</a> Methods for a home: freezing pipes, heating against the weather, watering</td>
+<td>seer</td>
+<td>Phase 6: Seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/899">#899</a> Seer, Dossier and Lattice behind the one sign-in at the gateway</td>
+<td>-</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/900">#900</a> A piece's terminal works as the person who signed in at the gateway</td>
+<td>-</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/61">lattice#61</a> Listing a hierarchy's roots is slow on a large namespace</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/helm/issues/87">helm#87</a> A command isn't confirmed when the readings of its target are entities of their own</td>
+<td>helm</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/89">lattice#89</a> A restored export or a renamed key can group records differently, because arrival order is lost</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/helm/issues/90">helm#90</a> A waiting command keeps its old number of approvals when its policy changes under the same name</td>
+<td>helm</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/104">lattice#104</a> A dry run that retires most of a big source takes minutes</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/105">lattice#105</a> A key given to another record in the same load can swap two things</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/107">lattice#107</a> Several keys renamed and reused in one load can stop it, once something is retired</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/108">seer#108</a> A draft alarm or process doesn't say who asked for it</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/131">#131</a> make lint fails on main in all seven repos: ruff format --check</td>
+<td>conn, dispatch, helm, lattice, relay, seer, sigint</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/140">lattice#140</a> Records stay unresolved when a load is sent again after its resolve failed</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/159">dispatch#159</a> The cases list shows the node's site, not the site the case is about</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/186">dispatch#186</a> After a missed check-in, the next step pages the person who is missing</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/203">dispatch#203</a> A new line with a person's name in the lake's config stops its updates</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/210">#210</a> Pager: a service that takes the connection and then goes silent</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/322">#322</a> A house doesn't catch up after a link drop on nats-server 2.15</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/conn/issues/329">conn#329</a> A hold on everything reads "Everything at * is on hold"</td>
+<td>conn</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/376">#376</a> Gas lift field: one failed well is said to take down the whole field</td>
+<td>relay</td>
+<td>Drill fixes</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/414">#414</a> A signed-in person's token crosses the broker when Dispatch passes a step to a site</td>
+<td>dispatch</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/448">#448</a> A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day</td>
+<td>dispatch, helm, seer, sigint</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/537">#537</a> The automatic review finds nothing, may not say so, and fails</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/710">#710</a> test_a_key_is_made_kept_and_never_shown fails about one run in ten</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/768">#768</a> The pad drill once gave up waiting for Seer's brief</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/775">#775</a> test_a_key_is_made_kept_and_never_shown fails about one run in ten</td>
+<td>-</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/778">#778</a> A hub on a new machine: its sites skip its first messages</td>
+<td>relay</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/21">seer#21</a> A draft stops looking after eight things Sigint can't read, though it answers for others</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/23">seer#23</a> A restated place on a changed step can shift another step</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/28">dispatch#28</a> Two Dispatch processes on one Postgres can both complete, release or hand off the same step</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/29">seer#29</a> test_events_over_relay fails now and then</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/30">seer#30</a> Looking at an old case again can miss an earlier decision</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/44">dispatch#44</a> Editing a rule copied from a setup can lose the setup's alarms</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/61">sigint#61</a> A select can register a named asset twice while the asset is busy</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/65">lattice#65</a> Switching namespace while Neighbors loads can keep the old namespace's thing</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/68">lattice#68</a> The tree leaves out tops past 200 without saying so</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/69">sigint#69</a> Held limits: a gap and a failed read together can hide or delay an event, and two limits can't share a tag</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/70">lattice#70</a> Hierarchy tests fail now and then: a name depends on the clock crossing a second</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/72">sigint#72</a> A held limit can page again when its asset can't be saved</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/75">dispatch#75</a> A recipient rule and an agent's step disagree in three places</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/80">lattice#80</a> A refresh loses your place on the Queue, Tree and Neighbors tabs</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/83">lattice#83</a> The Entities tab can lose its place when a load is slow or fails</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/83">sigint#83</a> A monitor that can't save skips data older than the next run reads again</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/88">lattice#88</a> The console's detail panes can miss an update after a namespace switch or a queue join</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/91">dispatch#91</a> A message sent by hand runs the process twice</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/seer/issues/91">seer#91</a> Fewer wrong or missed finds when names and places are left out</td>
+<td>seer</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/93">lattice#93</a> Undoing a split: two rare orders leave a "different" listed but without effect, and big batches are slow</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/helm/issues/93">helm#93</a> List an adapter's own action when the catalog's left-out one needs nothing, and let the log adapter say what it was sent</td>
+<td>helm</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/95">dispatch#95</a> A second process that writes can hold up a site's Dispatch while the hub reads</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/97">sigint#97</a> Alarm records and the Relay sink: edges the review of set-aside alerts left</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/101">lattice#101</a> A dry run can miss that a thing comes back</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/conn/issues/101">conn#101</a> Removing notifications on a shared device cuts off the other person</td>
+<td>conn</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/helm/issues/102">helm#102</a> Terminal console: a reading that arrives while it closes raises NoMatches</td>
+<td>helm</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/103">sigint#103</a> A held limit's alert can say the wrong 'since' after crossing the whole band</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/111">lattice#111</a> Console: a typed name should win over names that only start with it or differ in capitals</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/112">dispatch#112</a> A step can open on a case that another process is closing</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/114">sigint#114</a> Two runners can both take over a lapsed claim on a file store</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/118">lattice#118</a> An edit that alternates adds and relations is slow with probabilistic scoring</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/121">lattice#121</a> Retiring: a parent whose load waits isn't seen, and year-only end dates read two ways</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/lattice/issues/123">lattice#123</a> Taking back an edit that added many things is slow with many relations added by hand</td>
+<td>lattice</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/124">sigint#124</a> A console test fails now and then on a slow runner</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/142">dispatch#142</a> A queue's page stays on the other phones once someone has the step</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/159">sigint#159</a> An alarm seen three ways can name itself as its cause</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/164">sigint#164</a> Around a thing: say when Lattice listed only 500 of what depends on it</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/177">sigint#177</a> test_a_claim_that_couldnt_be_released_is_taken_back[memory] fails now and then</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/180">#180</a> Removing every route and adding some back can page what an older Relay left behind</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/180">sigint#180</a> A fault labeled while it goes on is only left out up to that moment</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/182">sigint#182</a> Taking a label back doesn't reach the monitor</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/186">sigint#186</a> Planned work that ends in the same moment as the mode changes back isn't held back</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/sigint/issues/200">sigint#200</a> Trends of a site with its own historian miss readings that no alarm watches</td>
+<td>sigint</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/204">#204</a> A push to any branch cancels the docs publish for main</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/conn/issues/209">conn#209</a> "Your Accept didn't go through" can show while it is still going</td>
+<td>conn</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/dispatch/issues/221">dispatch#221</a> The same old silence told twice after a rebuild rings twice when the hour is over</td>
+<td>dispatch</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/conn/issues/233">conn#233</a> A passing refusal while Conn looks at the last save can make an alarm twice</td>
+<td>conn</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/247">#247</a> A mode delivered again from a clock that is ahead can win over a newer one</td>
+<td>-</td>
+<td>Phase 2: Lattice and Sigint on Relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/270">#270</a> The home compose file's ha-registry service can't be built</td>
+<td>stack</td>
+<td>Home on Ops OS</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/301">#301</a> Rare cases that the piece watch still gets wrong</td>
+<td>stack</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/314">#314</a> Simulated day: stopping InfluxDB may page 'Sigint stopped' on some runs</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/366">#366</a> A console test fails on a slow machine: test_messages_follow_hold_the_selection_and_filter</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/397">#397</a> deploy/nats/leaf.conf doesn't start on NATS 2.10.0</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/409">#409</a> A test of how people are reached fails when two stamps share a millisecond</td>
+<td>relay</td>
+<td>Shared foundations</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/425">#425</a> A drill that fails to start leaves NATS and Lattice running, and the next run reads their state</td>
+<td>relay</td>
+<td>Drill fixes</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/568">#568</a> Consoles: a tap on the project picker's key does nothing, only one on the name</td>
+<td>conn, dispatch, helm, relay, seer, sigint</td>
+<td>Three projects, one Ops OS</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/572">#572</a> Terminal console: live messages that arrive while it closes raise NoMatches</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/706">#706</a> The simulator stops when the historian takes longer than a second</td>
+<td>relay</td>
+<td>Three projects, one Ops OS</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/715">#715</a> A test of the site keys fails now and then with nothing wrong</td>
+<td>relay</td>
+<td>Phase 1: Relay core</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/774">#774</a> add-site: try an earlier change to the hub's Relay config before loading it</td>
+<td>relay</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h2 id="epics">Epics<a class="headerlink" href="#epics" title="Permanent link">&para;</a></h2>
+<p>One epic per fix pattern; the findings it fixes are its sub-issues, and it is done when they are.</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Epic</th>
+<th>Sub-issues done</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><a href="https://github.com/areed145/relay/issues/123">#123</a> Epic: Approval authority</td>
+<td>1 of 3</td>
+<td>Drill fixes</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><a href="https://github.com/areed145/relay/issues/124">#124</a> Epic: Site liveness</td>
+<td>3 of 5</td>
+<td>Drill fixes</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><a href="https://github.com/areed145/relay/issues/450">#450</a> Epic: Several projects on one Ops OS, kept apart</td>
+<td>16 of 18</td>
+<td>Three projects, one Ops OS</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><a href="https://github.com/areed145/relay/issues/506">#506</a> Epic: Ops OS replaces Fuzer</td>
+<td>1 of 34</td>
+<td>Phase 4: Ops OS replaces Fuzer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><a href="https://github.com/areed145/relay/issues/720">#720</a> Epic: Conn with a Grafana of its own, as one site</td>
+<td>3 of 6</td>
+<td>Phase 7: Conn</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phases">Phases<a class="headerlink" href="#phases" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Done when</th>
+<th>Issues closed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/10">Drill fixes</a></td>
+<td>Every drill in relay/drill/ passes, with each finding they raised turned into a check</td>
+<td>24 of 29</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/1">Phase 1: Relay core</a></td>
+<td>Home Assistant events from both houses reach the hub and survive a link drop</td>
+<td>10 of 23</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/2">Phase 2: Lattice and Sigint on Relay</a></td>
+<td>A Sigint alert and a Lattice merge show in Relay's console with the right entity ids, and one alert runs end to end in the stack test</td>
+<td>18 of 21</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/3">Phase 3: Dispatch</a></td>
+<td>A Sigint alert opens a triage case at home, and the case closes when the alert clears</td>
+<td>17 of 29</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/5">Phase 5: Helm</a></td>
+<td>A light and a lock at the lake house change through Helm, the lock only after an approval</td>
+<td>10 of 18</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/6">Phase 6: Seer</a></td>
+<td>Seer works a <code>diagnose</code> step on a real alert case at home, citing lessons</td>
+<td>4 of 23</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/7">Phase 7: Conn</a></td>
+<td>The person on shift handles an alert, its case and a command from Conn at home</td>
+<td>14 of 23</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/9">Home on Ops OS</a></td>
+<td>A simulated day on a copy of the lake's setup, then three real days in a row at the lake, with every alarm reaching a page and a closed case</td>
+<td>11 of 32</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/8">Shared foundations</a></td>
+<td>Sign-in, paging, watching Ops OS, the home historian, systems of record, a simulation site and an alarm philosophy</td>
+<td>39 of 79</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/11">Three projects, one Ops OS</a></td>
+<td>A house, an oilfield and an airport run on one set of components for four weeks, a synthetic upset at each work site every week, with none of it reaching a house, its phones or its measures, and each upset's findings filed</td>
+<td>43 of 66</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/relay/milestone/4">Phase 4: Ops OS replaces Fuzer</a></td>
+<td>Every kind of work Fuzer closes at Ocant, its made-up offshore field, closes on Ops OS, every row of the Replacing Fuzer page but 3D and contracts is done or dropped by a decision, and Fuzer's repository is archived</td>
+<td>22 of 70</td>
+</tr>
+</tbody>
+</table>
+<h2 id="issues-by-phase">Issues by phase<a class="headerlink" href="#issues-by-phase" title="Permanent link">&para;</a></h2>
+<p>Open issues in Relay's repo, each phase highest priority first.</p>
+<h3 id="drill-fixes">Drill fixes<a class="headerlink" href="#drill-fixes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>pattern</td>
+<td><a href="https://github.com/areed145/relay/issues/123">#123</a> Epic: Approval authority</td>
+<td>conn, helm, relay, seer, stack</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>pattern</td>
+<td><a href="https://github.com/areed145/relay/issues/124">#124</a> Epic: Site liveness</td>
+<td>dispatch, helm, relay, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/376">#376</a> Gas lift field: one failed well is said to take down the whole field</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/106">#106</a> Generalize past the home: findings from the gas lift cascade drill</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/425">#425</a> A drill that fails to start leaves NATS and Lattice running, and the next run reads their state</td>
+<td>relay</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-1-relay-core">Phase 1: Relay core<a class="headerlink" href="#phase-1-relay-core" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/322">#322</a> A house doesn't catch up after a link drop on nats-server 2.15</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/775">#775</a> test_a_key_is_made_kept_and_never_shown fails about one run in ten</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/8">#8</a> Run Relay at both houses</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/233">#233</a> A house going quiet is forgotten after 7 days, and its case is not</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/180">#180</a> Removing every route and adding some back can page what an older Relay left behind</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/366">#366</a> A console test fails on a slow machine: test_messages_follow_hold_the_selection_and_filter</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/397">#397</a> deploy/nats/leaf.conf doesn't start on NATS 2.10.0</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/572">#572</a> Terminal console: live messages that arrive while it closes raise NoMatches</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/715">#715</a> A test of the site keys fails now and then with nothing wrong</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/377">#377</a> Read a field that publishes Sparkplug B</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/398">#398</a> Reading all last values takes one request per value</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/412">#412</a> Read a control system's alarms that aren't tags</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/698">#698</a> A site with its own key doesn't get what the hub decided about its alarms</td>
+<td>relay</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-2-lattice-and-sigint-on-relay">Phase 2: Lattice and Sigint on Relay<a class="headerlink" href="#phase-2-lattice-and-sigint-on-relay" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/14">#14</a> Version rules between pieces</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/247">#247</a> A mode delivered again from a clock that is ahead can win over a newer one</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/378">#378</a> A mode read from a control system's tag lands on the tag, not the well</td>
+<td>relay</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-3-dispatch">Phase 3: Dispatch<a class="headerlink" href="#phase-3-dispatch" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/53">#53</a> Playbooks: decisions made ahead of time</td>
+<td>dispatch, seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/657">#657</a> Shelve or put off an alarm that no alarm record covers</td>
+<td>dispatch, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/16">#16</a> BPMN process type</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/55">#55</a> Incident roles and severity</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/73">#73</a> Decision tables (DMN) for playbooks</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/85">#85</a> Case lifecycle: statuses, timestamps and the post-incident flow</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/86">#86</a> Status updates to the people affected</td>
+<td>conn, dispatch, relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/90">#90</a> One task status vocabulary and capability catalogs</td>
+<td>dispatch, helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/91">#91</a> Intent on playbooks and cases</td>
+<td>dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/92">#92</a> Critical information requirements</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/93">#93</a> A battle rhythm: briefs on a schedule</td>
+<td>conn, dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/747">#747</a> Let an outsider into one case with a link that expires</td>
+<td>conn, dispatch</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-5-helm">Phase 5: Helm<a class="headerlink" href="#phase-5-helm" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/19">#19</a> Home Assistant adapter at the lake house</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/21">#21</a> State interlock from Relay</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/22">#22</a> Command requests over Relay</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/23">#23</a> Approvals as Dispatch tasks and in Conn</td>
+<td>conn, dispatch, helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/25">#25</a> OPC UA write adapter at work</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/57">#57</a> Respect manual and local control</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/102">#102</a> Helm at a work site: an industrial adapter, live permissives, grouped commands</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/249">#249</a> Change a site's operating mode from Conn, through Helm</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-6-seer">Phase 6: Seer<a class="headerlink" href="#phase-6-seer" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/28">#28</a> Propose lessons from closed cases</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/599">#599</a> Keep what is known about a thing, drafted by Seer and approved by a person</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/637">#637</a> Methods for a home: freezing pipes, heating against the weather, watering</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/82">#82</a> Documents linked to entities</td>
+<td>lattice, seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/600">#600</a> Raise an alarm on what a method works out</td>
+<td>seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/601">#601</a> Let a method find its curve, limits and failures by itself</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/639">#639</a> More methods for homes and airports</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/26">#26</a> Lattice MCP server</td>
+<td>lattice</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/27">#27</a> Run Seer's tool loop against the real pieces</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/29">#29</a> Embeddings retrieval and document readers</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/30">#30</a> Seer evals</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/31">#31</a> Run Seer at home</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/58">#58</a> Answers that show evidence, confidence and the rule used</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/67">#67</a> Seer starts investigating when a case opens</td>
+<td>dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/74">#74</a> Graduated autonomy per decision type</td>
+<td>dispatch, helm, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/79">#79</a> Seer proposes typed actions, staged for review</td>
+<td>conn, dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/219">#219</a> Seer can use a model on the local network</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/438">#438</a> Lessons and lists still show a retired thing by its bare id</td>
+<td>conn, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/673">#673</a> Methods for the offshore field</td>
+<td>seer</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-7-conn">Phase 7: Conn<a class="headerlink" href="#phase-7-conn" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>pattern</td>
+<td><a href="https://github.com/areed145/relay/issues/720">#720</a> Epic: Conn with a Grafana of its own, as one site</td>
+<td>conn, sigint, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/729">#729</a> Conn starts a Grafana of its own</td>
+<td>conn, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/746">#746</a> A still from the nearest camera on a case</td>
+<td>conn, lattice, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/32">#32</a> Entities in Conn</td>
+<td>conn</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/60">#60</a> Screens for the abnormal (ISA-101)</td>
+<td>conn</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/360">#360</a> Say when a list of cases is cut short</td>
+<td>conn</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/705">#705</a> What Sigint expects belongs in the next 12 hours too</td>
+<td>conn, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/730">#730</a> Charts on cases and places, cases on the dashboards, and views for the synthetic sites</td>
+<td>conn, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/760">#760</a> Move the homes' Trends views to Conn's Grafana</td>
+<td>conn, stack</td>
+</tr>
+</tbody>
+</table>
+<h3 id="home-on-ops-os">Home on Ops OS<a class="headerlink" href="#home-on-ops-os" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/65">#65</a> The first ten home alarms</td>
+<td>sigint, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/66">#66</a> The home test: a simulated day, then three real days at the lake</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/201">#201</a> Keep the lake house's live setup in Git</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/213">#213</a> Lattice replaces the homelab entity service</td>
+<td>lattice, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/217">#217</a> Turn off a Home Assistant notification once its Ops OS alarm is proven</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/263">#263</a> Conn from anywhere: conn.kk6gpv.net behind Cloudflare Access</td>
+<td>conn, relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/647">#647</a> Hewie says when the whole lake server is gone</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/650">#650</a> Turn on the wall power alarm at the lake</td>
+<td>sigint, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/666">#666</a> Install notes, putting an alarm off and cases that wait at the lake</td>
+<td>conn, dispatch, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/701">#701</a> Say that the page from the other house can't reach the phone before the lake is gone</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/721">#721</a> Grafana's alert rules watch the homes beside Sigint, and open no case</td>
+<td>sigint, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/788">#788</a> Hewie's NATS is a version that gets no more fixes</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/270">#270</a> The home compose file's ha-registry service can't be built</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/218">#218</a> Add the lake house's front door lock to Home Assistant</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/264">#264</a> The other consoles from anywhere, one at a time behind Cloudflare Access</td>
+<td>dispatch, lattice, relay, sigint, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/330">#330</a> Say when a device the wall power alarm needs has been unplugged for a day</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/648">#648</a> Hewie works its own cases and pages while it is cut off from the lake</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/649">#649</a> Load Hewie into Lattice every 10 minutes, as the lake is</td>
+<td>lattice, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/704">#704</a> Weather warnings for the houses in the next 12 hours</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/722">#722</a> The homes' readings from before Ops OS are only in the homelab's historian</td>
+<td>sigint, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/726">#726</a> A power cut at a house isn't over until its devices are back</td>
+<td>dispatch, lattice, sigint, stack</td>
+</tr>
+</tbody>
+</table>
+<h3 id="shared-foundations">Shared foundations<a class="headerlink" href="#shared-foundations" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/905">#905</a> Close what the review found in the signed-in terminals</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/906">#906</a> A review that read nothing fails its check</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/35">#35</a> Shared sign-in across the pieces</td>
+<td>conn, dispatch, helm, relay, stack</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/899">#899</a> Seer, Dossier and Lattice behind the one sign-in at the gateway</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/900">#900</a> A piece's terminal works as the person who signed in at the gateway</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/131">#131</a> make lint fails on main in all seven repos: ruff format --check</td>
+<td>conn, dispatch, helm, lattice, relay, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/210">#210</a> Pager: a service that takes the connection and then goes silent</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/414">#414</a> A signed-in person's token crosses the broker when Dispatch passes a step to a site</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/448">#448</a> A plain build of Sigint, Helm, Dispatch or Seer takes whatever Relay client is on main that day</td>
+<td>dispatch, helm, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/537">#537</a> The automatic review finds nothing, may not say so, and fails</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/710">#710</a> test_a_key_is_made_kept_and_never_shown fails about one run in ten</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/403">#403</a> Drop the old names once every site has the new ones</td>
+<td>conn, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/723">#723</a> Badge: one piece for who is acting, with Pocket ID for passkeys</td>
+<td>conn, dispatch, helm, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/737">#737</a> A standard gateway: one Caddy setup that gives each piece a name</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/749">#749</a> Open a case when Ops OS itself is misused</td>
+<td>conn, dispatch, helm, relay, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/903">#903</a> Give each piece only its own keys, not the whole settings file</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/204">#204</a> A push to any branch cancels the docs publish for main</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/301">#301</a> Rare cases that the piece watch still gets wrong</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/314">#314</a> Simulated day: stopping InfluxDB may page 'Sigint stopped' on some runs</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/409">#409</a> A test of how people are reached fails when two stamps share a millisecond</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/39">#39</a> Connectors to systems of record</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/75">#75</a> Person actions as typed verbs</td>
+<td>conn, relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/80">#80</a> Agent identities and scopes</td>
+<td>relay, seer, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/83">#83</a> Lattice and Sigint as standard Ops OS pieces</td>
+<td>lattice, sigint, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/89">#89</a> Every site runs the loop disconnected</td>
+<td>conn, dispatch, helm, relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/152">#152</a> The lake drill's compose file starts second copies of Lattice, Dispatch and Conn</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/177">#177</a> onboard.py --check can't tell that a Lattice token may not write</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/205">#205</a> Page by text or phone call</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/228">#228</a> Conventions: say what /healthz answers when a piece's own worker has ended</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>?</td>
+<td><a href="https://github.com/areed145/relay/issues/266">#266</a> Docs: a producer's refused message is a dead letter too</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/267">#267</a> Review Ops OS after 30 days at both houses (in the background)</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/287">#287</a> Simulated day: a flood of alerts, and a disk that fills</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/293">#293</a> Say when a piece falls behind, not only when it stops</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/651">#651</a> Choose a license for the public repositories</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/658">#658</a> Pause my own pages for a while, instead of removing the phone</td>
+<td>conn, dispatch, relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/659">#659</a> Pause the watch on one piece for planned work</td>
+<td>conn, relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/738">#738</a> Agents reach each piece's MCP server through the gateway</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/753">#753</a> Conn: one page for people and agents</td>
+<td>conn, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/754">#754</a> Badge: projects and qualifications</td>
+<td>dispatch, helm, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/859">#859</a> A page that an alarm change waits ends at the first yes, when an agent asked and it takes two</td>
+<td>dispatch</td>
+</tr>
+</tbody>
+</table>
+<h3 id="three-projects-one-ops-os">Three projects, one Ops OS<a class="headerlink" href="#three-projects-one-ops-os" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>pattern</td>
+<td><a href="https://github.com/areed145/relay/issues/450">#450</a> Epic: Several projects on one Ops OS, kept apart</td>
+<td>conn, dispatch, helm, lattice, relay, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/454">#454</a> Two projects can't use the same name for a role, a rule or a process</td>
+<td>dispatch, relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/457">#457</a> Measures and lessons are counted over every project together</td>
+<td>conn, dispatch, helm, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/461">#461</a> The synthetic oilfield</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/462">#462</a> The synthetic airport</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/463">#463</a> Each week's upset ends in an improvement that isn't about its domain</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/464">#464</a> Put the synthetic oilfield and airport beside the homes at the lake</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/470">#470</a> Carry records that start and end, such as a work order or a flight</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/503">#503</a> At the synthetic airport nobody can approve what the duty manager asks for</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/629">#629</a> What a failure reaches depends on which valves and breakers are open</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/630">#630</a> Start a whole facility again as one approved sequence</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/632">#632</a> A synthetic offshore field: Ocant</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/695">#695</a> Run the offshore field beside the homes</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/696">#696</a> The offshore field's drawing, procedures and lists for Dossier</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/568">#568</a> Consoles: a tap on the project picker's key does nothing, only one on the name</td>
+<td>conn, dispatch, helm, relay, seer, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/706">#706</a> The simulator stops when the historian takes longer than a second</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/489">#489</a> A synthetic site can't leave a word out of a step</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/605">#605</a> Nobody is told when a site's traffic sensor stops</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/631">#631</a> Places on several levels: decks, floors</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/633">#633</a> Mark an exercise beside its project's name in every terminal console</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/660">#660</a> The oilfield can open one well, not only a whole pad</td>
+<td>helm</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/725">#725</a> Count who is accounted for when a place is cleared</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/727">#727</a> Look three days ahead, for a storm or a hard freeze</td>
+<td>conn, relay</td>
+</tr>
+</tbody>
+</table>
+<h3 id="phase-4-ops-os-replaces-fuzer">Phase 4: Ops OS replaces Fuzer<a class="headerlink" href="#phase-4-ops-os-replaces-fuzer" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/508">#508</a> Load records from other systems on a schedule, and hold a bad load</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/514">#514</a> A register of calculations, each with its standard and its limits</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/589">#589</a> Show what the documents say about a case's things</td>
+<td>conn, seer, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>pattern</td>
+<td><a href="https://github.com/areed145/relay/issues/506">#506</a> Epic: Ops OS replaces Fuzer</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/512">#512</a> An oil and gas pack, outside the pieces</td>
+<td>dispatch, lattice, seer, sigint</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/513">#513</a> Give the synthetic oilfield the records Fuzer's made-up facilities have</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/519">#519</a> One plan of the work ahead, on the cases themselves</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/523">#523</a> Do a field job on a phone with no signal</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/531">#531</a> Maps, networks and drawings with live work on them</td>
+<td>conn, lattice</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/532">#532</a> Read drawings, datasheets and curves</td>
+<td>lattice, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/588">#588</a> Make Ops OS eight pieces in the shared pages, tools and dev kit</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/593">#593</a> Give Dossier a sign-in, and say who may read which project</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/610">#610</a> Dossier reads SQL Server and Oracle tables</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/611">#611</a> Dossier reads DXF and DEXPI drawings</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/612">#612</a> Dossier reads KML and GeoPackage</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/672">#672</a> Leave an option out of the comparison when Helm would refuse its command</td>
+<td>conn, helm, seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/674">#674</a> A decline needs years of daily rates, and history ends at 31 days</td>
+<td>sigint, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/830">#830</a> Offer what documents name and Lattice doesn't have for adding to Lattice</td>
+<td>conn, lattice</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/18">#18</a> Fuzer's processes as a Dispatch process pack</td>
+<td>dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/509">#509</a> Match records to things with a measured confidence</td>
+<td>lattice</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/510">#510</a> Problems with data arrive as cases</td>
+<td>conn, dispatch, lattice</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/511">#511</a> Write to another system only what a person approved</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/515">#515</a> Carry over Fuzer's detectors, scored on known upsets</td>
+<td>sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/516">#516</a> Raise work from a record: a date that passed, or two records that disagree</td>
+<td>dispatch, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/517">#517</a> Production, lost production and wells</td>
+<td>conn, seer, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/518">#518</a> Equipment health, reliability and integrity</td>
+<td>conn, seer, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/520">#520</a> Crews, shared resources and clashes on the plan</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/521">#521</a> Say what a job is still waiting for before anyone is sent</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/522">#522</a> Show what protection is out of service, before anyone acts</td>
+<td>conn, dispatch, helm, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/524">#524</a> Rounds and other work that repeats</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/525">#525</a> Compare the options on a case, and replan when something breaks</td>
+<td>conn, dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/526">#526</a> A message in plain words becomes a case about the right thing</td>
+<td>conn, dispatch, relay, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/527">#527</a> Close a case with what it was, what fixed it, and whether that held</td>
+<td>conn, dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/528">#528</a> One register of measures, compared across sites and against a target</td>
+<td>conn, dispatch, helm, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/529">#529</a> Reports that a person signs</td>
+<td>conn, dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/530">#530</a> An engineer's view of a thing: grouped trends, events beneath, and studies</td>
+<td>conn, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/533">#533</a> Skills for Seer, each with a score</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/534">#534</a> One standard way of working for several sites, with named differences</td>
+<td>conn, dispatch, helm, relay, sigint</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/535">#535</a> Close every kind of work Fuzer closes, then retire Fuzer</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/592">#592</a> Read scanned drawings and photos with a model, once its cost is agreed</td>
+<td>stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/613">#613</a> Dossier reads an airport's AIXM data</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/614">#614</a> Dossier reads saved email and its attachments</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/668">#668</a> Compare what an option was expected to take and cost with what it took</td>
+<td>dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/669">#669</a> Let an option end only part of the loss, or start it later</td>
+<td>dispatch, seer</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/770">#770</a> What an outage costs the customers it hits</td>
+<td>dispatch, seer, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/771">#771</a> A 3D view of a site, drawn from what Lattice knows</td>
+<td>conn, lattice</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/772">#772</a> Say how each process is doing, and where its work waits</td>
+<td>conn, dispatch</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/773">#773</a> No limit on how many sent events Dispatch, Helm and Seer keep</td>
+<td>dispatch, helm, seer</td>
+</tr>
+</tbody>
+</table>
+<h3 id="no-phase-yet">No phase yet<a class="headerlink" href="#no-phase-yet" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Type</th>
+<th>Issue</th>
+<th>Lands in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/910">#910</a> A hub whose script makes its files can't let a site in with a code</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/768">#768</a> The pad drill once gave up waiting for Seer's brief</td>
+<td>seer</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/778">#778</a> A hub on a new machine: its sites skip its first messages</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/716">#716</a> Run a new image once against its mounted files before swapping it in</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/761">#761</a> The developer kit, the conventions checker and releases know Badge</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/762">#762</a> Run Badge at the lake, and give it the oilfield's ten</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/823">#823</a> A hub from the wizard can't command any equipment yet</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/889">#889</a> A machine that joins over Tailscale reaches only what a site needs</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/902">#902</a> "Add a site" on Relay's own page</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>bug</td>
+<td><a href="https://github.com/areed145/relay/issues/774">#774</a> add-site: try an earlier change to the hub's Relay config before loading it</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>gap</td>
+<td><a href="https://github.com/areed145/relay/issues/719">#719</a> A copied site key can stop the hub from copying that site, unseen</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/736">#736</a> Sites follow releases, and Conn shows which one each site runs</td>
+<td>relay, stack</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/802">#802</a> Send a site to some of its pieces only, with tools/onboard.py</td>
+<td>-</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/811">#811</a> More made-up cameras at the synthetic airport, such as gates and runways</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/820">#820</a> Say which consumers nothing reads, and how to remove them</td>
+<td>relay</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>feature</td>
+<td><a href="https://github.com/areed145/relay/issues/849">#849</a> Keep the picture from an alarm with its case, where a camera may</td>
+<td>relay</td>
+</tr>
+</tbody>
+</table>
+<h2 id="each-pieces-own-backlog">Each piece's own backlog<a class="headerlink" href="#each-pieces-own-backlog" title="Permanent link">&para;</a></h2>
+<p>Work inside one piece that no Ops OS phase waits on stays in that piece's repo.</p>
+<table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Open</th>
+<th>P0 and P1</th>
+<th>Needs triage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/areed145/lattice/issues">lattice</a></td>
+<td>36</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/sigint/issues">sigint</a></td>
+<td>26</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/dispatch/issues">dispatch</a></td>
+<td>22</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/helm/issues">helm</a></td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/seer/issues">seer</a></td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/areed145/conn/issues">conn</a></td>
+<td>12</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="needs-triage">Needs triage<a class="headerlink" href="#needs-triage" title="Permanent link">&para;</a></h2>
+<p>Open issues without a type or a priority (or, in Relay's repo, a phase):</p>
+<ul>
+<li><a href="https://github.com/areed145/relay/issues/266">#266</a> Docs: a producer's refused message is a dead letter too</li>
+<li><a href="https://github.com/areed145/relay/issues/716">#716</a> Run a new image once against its mounted files before swapping it in</li>
+<li><a href="https://github.com/areed145/relay/issues/719">#719</a> A copied site key can stop the hub from copying that site, unseen</li>
+<li><a href="https://github.com/areed145/relay/issues/736">#736</a> Sites follow releases, and Conn shows which one each site runs</li>
+<li><a href="https://github.com/areed145/relay/issues/761">#761</a> The developer kit, the conventions checker and releases know Badge</li>
+<li><a href="https://github.com/areed145/relay/issues/762">#762</a> Run Badge at the lake, and give it the oilfield's ten</li>
+<li><a href="https://github.com/areed145/relay/issues/768">#768</a> The pad drill once gave up waiting for Seer's brief</li>
+<li><a href="https://github.com/areed145/relay/issues/774">#774</a> add-site: try an earlier change to the hub's Relay config before loading it</li>
+<li><a href="https://github.com/areed145/relay/issues/778">#778</a> A hub on a new machine: its sites skip its first messages</li>
+<li><a href="https://github.com/areed145/relay/issues/802">#802</a> Send a site to some of its pieces only, with tools/onboard.py</li>
+<li><a href="https://github.com/areed145/relay/issues/811">#811</a> More made-up cameras at the synthetic airport, such as gates and runways</li>
+<li><a href="https://github.com/areed145/relay/issues/820">#820</a> Say which consumers nothing reads, and how to remove them</li>
+<li><a href="https://github.com/areed145/relay/issues/823">#823</a> A hub from the wizard can't command any equipment yet</li>
+<li><a href="https://github.com/areed145/relay/issues/849">#849</a> Keep the picture from an alarm with its case, where a camera may</li>
+<li><a href="https://github.com/areed145/relay/issues/889">#889</a> A machine that joins over Tailscale reaches only what a site needs</li>
+<li><a href="https://github.com/areed145/relay/issues/902">#902</a> "Add a site" on Relay's own page</li>
+<li><a href="https://github.com/areed145/relay/issues/910">#910</a> A hub whose script makes its files can't let a site in with a code</li>
+<li><a href="https://github.com/areed145/conn/issues/116">conn#116</a> Conn's lake config leaves out Seer, and the lake's script patches it in by its text</li>
+</ul>
+<!-- backlog:end -->
+
+<h2 id="where-each-piece-stands">Where each piece stands<a class="headerlink" href="#where-each-piece-stands" title="Permanent link">&para;</a></h2>
+<p>As of December 29, 2026, 6 AM Central, from the records of what was installed. Three words, kept apart: <strong>built</strong> is merged,
+with its tests and drills passing; <strong>installed</strong> is on a house's own server; <strong>on</strong> is doing its job there. This is the one page that keeps
+what runs at the lake: each piece's own roadmap points here.</p>
+<p>Relay, Lattice, Sigint, Dispatch and Conn have been on at the lake house since December 22, and Helm since December 26. Relay is also on at
+the second house, Hewie, since December 23, and passes what Hewie's Home Assistant says to the lake
+(<a href="https://github.com/areed145/relay/issues/8">#8</a> is still open). Seer runs at the lake and waits for the key to its model. Dossier runs there since December 29.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Built</th>
+<th>At the lake house</th>
+<th>Its roadmap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lattice</td>
+<td>Version 0.2; its own scale and governance phases are in its repo</td>
+<td>On: knows both houses' devices, and loads the lake's again every 10 minutes</td>
+<td><a href="https://areed145.github.io/lattice/project/roadmap/">Lattice</a></td>
+</tr>
+<tr>
+<td>Relay</td>
+<td>Phase 1, tested across a link drop between pretend sites, and a key of its own for each site's link (<a href="https://github.com/areed145/relay/issues/690">#690</a>), and a second link for the readings that catch up after an outage (<a href="https://github.com/areed145/relay/issues/689">#689</a>)</td>
+<td>On: the hub, with Hewie linked to it</td>
+<td><a href="../../project/roadmap/">Relay</a></td>
+</tr>
+<tr>
+<td>Sigint</td>
+<td>Version 0.1, with alarms made and changed in Conn</td>
+<td>On: watches the lake's alarms and sends its alerts through Relay</td>
+<td><a href="https://areed145.github.io/sigint/project/roadmap/">Sigint</a></td>
+</tr>
+<tr>
+<td>Dispatch</td>
+<td>Cases, on call, processes, decisions, a look back on a big case, visits, notes with reminders, and several teams on one case</td>
+<td>On: opens cases, pages, and pages again while an alarm stays on, and keeps notes. Visits are on for the synthetic airport only. Several teams on one case isn't installed</td>
+<td><a href="https://areed145.github.io/dispatch/project/roadmap/">Dispatch</a></td>
+</tr>
+<tr>
+<td>Helm</td>
+<td>Approvals, holds and confirmed commands</td>
+<td>On: the lake's kitchen lights, and one light and the thermostat at Hewie, each with a person's yes</td>
+<td><a href="https://areed145.github.io/helm/project/roadmap/">Helm</a></td>
+</tr>
+<tr>
+<td>Seer</td>
+<td>Answers, lessons, investigations, ten methods and what is known about each thing; not yet tested against a real model</td>
+<td>On, and set to Claude Sonnet with a monthly limit, but without its key: it gathers a case's facts and lists lessons, and can't answer. The methods are installed, the homes' three among them. Drafting lessons and pages about things is off</td>
+<td><a href="https://areed145.github.io/seer/project/roadmap/">Seer</a></td>
+</tr>
+<tr>
+<td>Conn</td>
+<td>Cases, alarms, processes, places, pages, commands, notes, methods, the map, the project picker and the next 12 hours</td>
+<td>On: at home, and from anywhere behind Cloudflare Access. The next 12 hours isn't installed</td>
+<td><a href="https://areed145.github.io/conn/project/roadmap/">Conn</a></td>
+</tr>
+<tr>
+<td>Dossier</td>
+<td>A first version, for drawings, procedures, tables, maps and scans</td>
+<td>On for the synthetic oilfield and airport, with their made-up papers. It has none of the homes'</td>
+<td><a href="https://areed145.github.io/dossier/project/roadmap/">Dossier</a></td>
+</tr>
+</tbody>
+</table>
+<p>The main things that are built, and how far each one is:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Built</th>
+<th>Installed</th>
+<th>On</th>
+<th>What is left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control from Conn (<a href="https://github.com/areed145/relay/issues/19">#19</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes: both lights work, and the kitchen's were switched from outside the house, behind Cloudflare Access and the person's own sign-in, which Helm checks (<a href="https://github.com/areed145/relay/issues/265">#265</a>); the thermostat hasn't been used yet</td>
+<td>A lock behind an approval</td>
+</tr>
+<tr>
+<td>Steps of their own for the lake's six common alarms (<a href="https://github.com/areed145/relay/issues/53">#53</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes, for five</td>
+<td>The sixth, a power cut, waits for its alarm (<a href="https://github.com/areed145/relay/issues/650">#650</a>); Seer citing the steps isn't built</td>
+</tr>
+<tr>
+<td>A look back on each big case, whose lesson shows on the next one like it (<a href="https://github.com/areed145/relay/issues/59">#59</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>The look back is, and hasn't been asked for yet: no big case has closed since. Seer doesn't learn from it there, so its lesson wouldn't show on the next case</td>
+<td>Seer learning from it, and a model that drafts it</td>
+</tr>
+<tr>
+<td>What a person decided on a case, and why (<a href="https://github.com/areed145/relay/issues/52">#52</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>A page when a piece of Ops OS stops (<a href="https://github.com/areed145/relay/issues/37">#37</a>)</td>
+<td>Yes</td>
+<td>At the lake</td>
+<td>At the lake</td>
+<td>Hewie's part, which notices when the whole lake server is gone (<a href="https://github.com/areed145/relay/issues/647">#647</a>). Adam has agreed to it</td>
+</tr>
+<tr>
+<td>A site that works alone when its link is down (<a href="https://github.com/areed145/relay/issues/89">#89</a>)</td>
+<td>Yes, in the pad drill</td>
+<td>No</td>
+<td>No</td>
+<td>A yes to set it up at Hewie (<a href="https://github.com/areed145/relay/issues/648">#648</a>)</td>
+</tr>
+<tr>
+<td>Seer's investigations (<a href="https://github.com/areed145/relay/issues/67">#67</a>)</td>
+<td>Yes, tested without a real model</td>
+<td>Yes</td>
+<td>For the homes' cases, with the facts only</td>
+<td>The model's key, and a real case to judge it by (<a href="https://github.com/areed145/relay/issues/31">#31</a>)</td>
+</tr>
+<tr>
+<td>Sign-in shared by the pieces (<a href="https://github.com/areed145/relay/issues/35">#35</a>)</td>
+<td>In Conn, Helm, Dispatch and Sigint</td>
+<td>At the lake</td>
+<td>In Conn and Helm</td>
+<td>Seer, Lattice and Relay's own API</td>
+</tr>
+<tr>
+<td>One project at a time (<a href="https://github.com/areed145/relay/issues/550">#550</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Counting by project in Dispatch and Helm (<a href="https://github.com/areed145/relay/issues/457">#457</a>)</td>
+</tr>
+<tr>
+<td>Who is out at a place, and a page about somebody who misses a check-in (<a href="https://github.com/areed145/relay/issues/577">#577</a>)</td>
+<td>Yes, against made-up people</td>
+<td>Yes</td>
+<td>At the synthetic airport</td>
+<td>Nothing for the homes, which keep it off. The oilfield gets it with the shale gas field</td>
+</tr>
+<tr>
+<td>Notes with reminders, and putting an alarm off (<a href="https://github.com/areed145/relay/issues/580">#580</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>A real reminder that comes on its day (<a href="https://github.com/areed145/relay/issues/666">#666</a>)</td>
+</tr>
+<tr>
+<td>A case that waits until things are back (<a href="https://github.com/areed145/relay/issues/578">#578</a>), and what each option costs (<a href="https://github.com/areed145/relay/issues/635">#635</a>)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>The synthetic sites use them from their next update. The homes keep closing cases as before</td>
+</tr>
+<tr>
+<td>Several teams on one case at once (<a href="https://github.com/areed145/relay/issues/579">#579</a>)</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>The new Dispatch and Conn, then the airport's update</td>
+</tr>
+<tr>
+<td>The next 12 hours on one page (<a href="https://github.com/areed145/relay/issues/581">#581</a>)</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>The new Conn, and the synthetic sites' forecast, which comes with the shale gas field. Weather warnings for the houses wait for a yes (<a href="https://github.com/areed145/relay/issues/704">#704</a>)</td>
+</tr>
+<tr>
+<td>The oilfield as a shale gas field (<a href="https://github.com/areed145/relay/issues/626">#626</a>)</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>A rehearsal on a copy of the lake's, and the updates that come before it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-path-to-running-the-home">The path to running the home<a class="headerlink" href="#the-path-to-running-the-home" title="Permanent link">&para;</a></h2>
+<p>The order the home gets there, from <a href="../lessons/">Lessons</a>. Home Assistant keeps devices, integrations, the operating
+mode and every reflex that must work with the network down; Ops OS supervises and decides with the person.</p>
+<ol>
+<li><strong>Sense:</strong> Relay at both houses (<a href="https://github.com/areed145/relay/issues/8">#8</a>), with liveness and quality
+   (<a href="https://github.com/areed145/relay/issues/44">#44</a>), last values (<a href="https://github.com/areed145/relay/issues/45">#45</a>)
+   and the home historian (<a href="https://github.com/areed145/relay/issues/38">#38</a>).</li>
+<li><strong>Know what exists:</strong> both houses' Home Assistant registries in Lattice (<a href="https://github.com/areed145/relay/issues/46">#46</a>).</li>
+<li><strong>Write the <a href="../alarm-philosophy/">alarm philosophy</a> and the first ten alarms</strong> (<a href="https://github.com/areed145/relay/issues/64">#64</a>,
+   <a href="https://github.com/areed145/relay/issues/65">#65</a>), each with a response and a playbook.</li>
+<li><strong>Understand:</strong> Sigint's alerts on Relay (<a href="https://github.com/areed145/relay/issues/10">#10</a>), rationalized
+   (<a href="https://github.com/areed145/relay/issues/47">#47</a>) and mode-aware (<a href="https://github.com/areed145/relay/issues/48">#48</a>),
+   with rules over several things (<a href="https://github.com/areed145/relay/issues/197">#197</a>) and a designer in Conn to make
+   them (<a href="https://github.com/areed145/relay/issues/200">#200</a>).</li>
+<li><strong>Decide:</strong> cases from alerts (<a href="https://github.com/areed145/relay/issues/15">#15</a>), on call at home
+   (<a href="https://github.com/areed145/relay/issues/49">#49</a>) and playbooks (<a href="https://github.com/areed145/relay/issues/53">#53</a>).</li>
+<li><strong>Reach the person:</strong> the home pager (<a href="https://github.com/areed145/relay/issues/62">#62</a>) opening Conn on the
+   phone (<a href="https://github.com/areed145/relay/issues/61">#61</a>, <a href="https://github.com/areed145/relay/issues/34">#34</a>).</li>
+<li><strong>Act:</strong> Helm at the lake house (<a href="https://github.com/areed145/relay/issues/19">#19</a>), with commands requested in Conn
+   (<a href="https://github.com/areed145/relay/issues/33">#33</a>), every command confirmed
+   (<a href="https://github.com/areed145/relay/issues/56">#56</a>) and a hold one tap away (<a href="https://github.com/areed145/relay/issues/69">#69</a>).</li>
+<li><strong>Investigate:</strong> Seer at home (<a href="https://github.com/areed145/relay/issues/31">#31</a>), looking into each case as it opens
+   (<a href="https://github.com/areed145/relay/issues/67">#67</a>).</li>
+<li><strong>Hand over and learn:</strong> handover (<a href="https://github.com/areed145/relay/issues/50">#50</a>), decision records
+   (<a href="https://github.com/areed145/relay/issues/52">#52</a>) and reviews (<a href="https://github.com/areed145/relay/issues/59">#59</a>).</li>
+<li><strong>Simulate, then run:</strong> a simulated day on a copy of the lake's setup (<a href="https://github.com/areed145/relay/issues/63">#63</a>),
+    then three real days (<a href="https://github.com/areed145/relay/issues/66">#66</a>).</li>
+</ol>
+<p>Steps 1 to 7 and 9 are on at the lake, with parts left: a pull of the real link (step 1), a few alarms (step 3), the operating mode, which the lake's setup doesn't name yet (step 4), and a lock (step 7). Seer's
+investigations (step 8) wait for the model's key, and the three real days (step 10) haven't been run: see
+<a href="#where-each-piece-stands">Where each piece stands</a>.</p>
+<h2 id="beside-the-homes">Beside the homes<a class="headerlink" href="#beside-the-homes" title="Permanent link">&para;</a></h2>
+<p>Two synthetic projects, an oilfield and an airport, run on the same pieces as the homes since December 28, 2026, with an upset at each about once a week.
+<a href="../projects/">Three projects, one Ops OS</a> has the plan and its order. Every console can show one project at a time (<a href="https://github.com/areed145/relay/issues/550">#550</a>), and this is on at the lake.</p>
+<p>The oilfield is now built as a shale gas field onshore (<a href="https://github.com/areed145/relay/issues/626">#626</a>); the lake still runs the older field with gas lift. The <a href="../projects/#then-an-offshore-field">offshore field</a>
+is Ocant, which Fuzer was tried on (<a href="https://github.com/areed145/relay/issues/743">#743</a>): it has its world, its documents and records, a crew and seven upsets, and isn't at the lake yet (<a href="https://github.com/areed145/relay/issues/695">#695</a>).</p>
+<h2 id="after-that-fuzer">After that: Fuzer<a class="headerlink" href="#after-that-fuzer" title="Permanent link">&para;</a></h2>
+<p>What Fuzer does for Ocant, its made-up offshore field, moves to Ops OS, and then Fuzer is retired. Its gas plant and its pipeline don't come over. <a href="../fuzer/">Replacing Fuzer</a> has every capability,
+where it goes, what is left behind and the order.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../plan/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Plan">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Plan
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../components/" class="md-footer__link md-footer__link--next" aria-label="Next: Components">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Components
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "content.code.copy", "content.tabs.link", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/vendor/svg-pan-zoom.min.js"></script>
+      
+        <script src="../../javascripts/diagrams.js"></script>
+      
+    
+<script>
+  (function () {
+    var title = document.querySelector(".md-header__title");
+    if (!title || document.querySelector(".ar-home")) return;
+    var a = document.createElement("a");
+    a.className = "ar-home";
+    a.href = "https://areed145.github.io/";
+    a.title = "All of areed145's projects";
+    a.innerHTML = '<img src="https://areed145.github.io/assets/avatar.png" alt="" width="20" height="20"><span>All projects</span>';
+    title.after(a);
+  })();
+</script>
+
+  </body>
+</html>
