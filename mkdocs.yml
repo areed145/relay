@@ -113,6 +113,7 @@ nav:
       - Onboard a site: how-to/onboard-a-site.md
       - Install a site: how-to/install-a-site.md
       - Let a site work alone: how-to/a-site-that-works-alone.md
+      - Rebuild from a backup: how-to/rebuild-from-a-backup.md
       - A name for each piece: how-to/a-name-for-each-piece.md
       - Page people: how-to/page-people.md
       - Run the simulators: how-to/run-the-simulators.md
@@ -173,6 +174,7 @@ nav:
           - 35. Seer holds the skills: explanation/decisions/0035-seer-holds-the-skills.md
           - 36. A seat in an exercise is being on call for it: explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call.md
           - 37. A camera's picture stays with whoever has the camera: explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera.md
+          - 38. A backup is one moment of every piece: explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

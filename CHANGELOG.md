@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
+- One command backs up every piece of Ops OS on a machine, encrypted, and one puts them all back on an empty machine (#744): `deploy/site/backup.py`, with *Rebuild from a backup*
+  and decision 38. A rebuilt hub runs no command until a person lifts the hold, and pages nobody about what they have answered. Needs a Helm with `hold-all` and a Dispatch with `rebuilt`.
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.
 - The page of a made-up camera shows its picture too (#814), without a case. Conn has to know `page` first. The hub lists all 45 cameras
   of the gas field at the 200 wells it is drawn with there, and not only the nine of the first 40 wells. Run `add.py` again at a hub that has the sites.
@@ -28,6 +30,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.
 - The wizard installs a site that works alone (#797): Sigint, Dispatch and a place for readings beside Relay, with its own pager. A feeder can become one, and keeps its keys and messages.
   `onboard.py --only` sends just the parts that are named, and a release names an InfluxDB.
+- A practice says by when it starts and by when the first page comes, and how long that can take for each upset (#825). A surprise is one that is found within the hour,
+  where the seat has at least two of those. **Start the simulators again** to have it.
 - A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
   once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
   *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
