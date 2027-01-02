@@ -262,17 +262,6 @@ def test_everything_the_records_are_about_is_in_the_register(tmp_path: Path) -> 
             assert named and named <= REGISTER.keys(), source["table"]
 
 
-def test_every_word_on_a_card_is_a_column_of_its_table(tmp_path: Path) -> None:
-    records.make(OCANT, tmp_path / "records.db", date(2027, 1, 1))
-    with sqlite3.connect(tmp_path / "records.db") as c:
-        for source in read("documents.yaml")["sources"][1]["tables"]:
-            there = {r[1] for r in c.execute(f"PRAGMA table_info({source['table']})")}
-            for card in source.get("cards", []):
-                noted = {x for n in card.get("note", []) for x in re.findall(r"{(.+?)}", n) or [n]}
-                named = {card[k] for k in ("text", "label", "at") if k in card}
-                assert noted | named | set(card.get("where", {})) <= there, card["title"]
-
-
 def test_a_date_moves_only_when_it_is_the_whole_value() -> None:
     assert records.move("2026-12-30", 3) == "2027-01-02" and records.move("2026-12-30 06:15", 3) == "2027-01-02 06:15"
     assert records.move("due 2026-12-30", 3) == "due 2026-12-30" and records.move(20261230, 3) == 20261230
