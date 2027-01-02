@@ -165,7 +165,7 @@ The pieces connect through Relay ([decision 27](explanation/decisions/0027-event
 cares. A question, or something asked of one piece, goes straight to that piece over HTTP, or MCP for an agent, and it answers, refuses or isn't heard. One piece asks
 another directly, not through Relay's own program. Conn and agents sit on top and use every piece. Only Helm's adapters touch equipment.
 
-A new site [joins with a code and a person's yes](how-to/add-a-site.md): its machine asks the hub's Relay, Conn shows that and forwards the yes, and the hub's installer lets it in
+A new site [joins with a code and a person's yes](how-to/add-a-site.md): its machine asks the hub's Relay, a person there says yes, and the hub's installer lets it in
 ([decision 41](explanation/decisions/0041-a-site-joins-with-a-code.md)).
 
 Conn is the front door: it asks every piece's `/healthz` and lists them with a link to each one's console, and `0` in any

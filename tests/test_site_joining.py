@@ -13,7 +13,7 @@ import pytest
 import uvicorn
 import yaml
 from conftest import free_port, wait_port
-from test_joins import WANTS, cfg
+from test_joins import WANTS, Machine, cfg
 from test_site_install import ALONE, CENTER, PUBLIC, home  # noqa: F401
 
 import joining  # type: ignore[import-not-found]  # isort: skip  # test_site_install puts it on the path
@@ -173,6 +173,70 @@ def test_the_hubs_machine_lets_in_what_was_approved_and_says_how_it_went(monkeyp
     assert joining.add(one, Path("ops_os.py"), tmp_path) is None and joining.add(one, Path("ops_os.py"), tmp_path) == "no room"
     at = lines[0].index("add-site")
     assert lines[0][at : at + 2] == ["add-site", "barn"] and {"--works-alone", "--yes", str(tmp_path)} <= set(lines[0])
+
+
+@pytest.fixture
+def jo(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """``new_site`` at a hub, with Relay's own rules behind it."""
+    at = Joins(cfg(), MemoryStore())
+    monkeypatch.setattr(joining, "EVERY", 0.0)
+
+    def call(port: int, token: str, path: str, body: Any = None) -> Any:
+        where, _, by = path.removeprefix("/api/joins").partition("?by=")
+        key, _, what = where.strip("/").partition("/")
+        if what in ("approve", "refuse"):
+            return (
+                at.approve(key, by=by, seen=body["check"]) if what == "approve" else at.refuse(key, by=by, reason=body["reason"])
+            )
+        return at.done(key, body["problem"]) if what == "done" else at.invite(body["site"], by=by) if body else at.view()
+
+    monkeypatch.setattr(joining, "call", call)
+    return at, lambda agree: joining.new_site("barn", "jo", lambda: "t", Path("ops_os.py"), Path("/mesa"), agree)
+
+
+def asked(at: Joins) -> str:
+    """A machine with barn's line has asked."""
+    new = at.invite("barn", by="jo")
+    assert Machine(at, new["line"]).say(join=WANTS)
+    return str(new["id"])
+
+
+def test_a_person_at_the_hub_says_yes_and_sees_the_check(jo: Any, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    at, run = jo
+    key = asked(at)
+
+    def yes(what: str) -> bool:
+        assert at.view()["joins"][0]["check"] in capsys.readouterr().out
+        at.seen -= 700  # nothing else here lets sites in, so this does
+        return True
+
+    added: list[Any] = []
+    monkeypatch.setattr(joining, "add", lambda one, *_: added.append(one["id"]))
+    run(yes)
+    assert added == [key] and at.view()["joins"][0]["status"] == "joined" and "barn is in" in capsys.readouterr().out
+
+
+def test_a_no_at_the_hub_keeps_it_out(jo: Any) -> None:
+    at, run = jo
+    asked(at)
+    with pytest.raises(joining.Failed, match="barn stays out"):
+        run(lambda what: False)
+    assert at.view()["joins"][0]["status"] == "refused" and at.approved() == []
+
+
+def test_the_line_comes_first_and_running_it_out_ends_the_wait(jo: Any, capsys: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    at, run = jo
+    monkeypatch.setattr(joining.time, "sleep", lambda s: at.refuse(at.view()["joins"][0]["id"], by="jo"))
+    with pytest.raises(joining.Failed, match="isn't waiting any more"):
+        run(lambda what: True)
+    assert "curl x | sh -s -- mesa-hub:8097 " in capsys.readouterr().out
+
+
+def test_only_who_may_can_add_a_site_at_the_hub(tmp_path: Path) -> None:
+    for bundle, by, says in ((CENTER, None, "takes no new sites yet"), (TAKES, "ann-lee", "ann-lee may not")):
+        (tmp_path / "bundle.yaml").write_text(yaml.safe_dump(bundle, sort_keys=False))
+        with pytest.raises(joining.Failed, match=says):
+            ops_os.new_site(tmp_path, "barn", by)
 
 
 def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

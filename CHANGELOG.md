@@ -12,9 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A new site joins with one line on its machine and a person's yes in Conn (#874). The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub
+- A new site joins with one line on its machine and a person's yes at the hub (#874): `ops_os.py new-site` there gives the line, waits, and takes the yes. The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub
   how new sites reach it, over the network that is there or over Tailscale, which the line then offers to a machine that can't reach the hub. In `bundle.yaml` it is `joins`. It opens port 8097 there, for asking and nothing
-  else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). Conn needs areed145/conn#381. A hub without `joins` runs as before.
+  else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). A hub without `joins` runs as before.
 - Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a
   Lattice that knows `sorts` (areed145/lattice#176).
 - At the lake, Dispatch goes by Badge for the homes too (#752): somebody switched off in Pocket ID gets no more work or pages, and a step can't go to a name that Badge doesn't have. Who is on call doesn't change.

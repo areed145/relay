@@ -4,8 +4,9 @@
         --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial [--tailscale]
 
 It is for a throwaway machine, like ``trial_hub.py``. Each new machine is a container with a Docker of its own, where the
-line runs at a terminal as Conn would show it. With ``--tailscale`` one more can't reach the hub until it is on a tailnet, which a
-Headscale here keeps, so no account is needed. What this doesn't try is the installers of Docker, uv and Tailscale.
+line runs at a terminal. At the hub a person runs ``new-site``, which gives it and takes the yes. With ``--tailscale``
+one more can't reach the hub until it is on a tailnet, which a Headscale here keeps, so no account is needed. What this
+doesn't try is the installers of Docker, uv and Tailscale.
 """
 
 from __future__ import annotations
@@ -141,13 +142,17 @@ def main() -> int:
         return re.search(rf"(?m)^{name}='(.+)'$", (home / "mesa/secrets.env").read_text())[1]  # type: ignore[index]
 
     def relay(path: str, body: dict[str, Any] | None = None) -> Any:
-        """What Conn asks of Relay."""
+        """What Relay says."""
         try:
             return joining.call(8096, secret("RELAY_TOKEN"), path, body)
         except urllib.error.HTTPError as e:
             return {"status": e.code, "detail": e.read().decode()}
         except OSError as e:  # it starts again
             return {"status": 0, "detail": str(e), "joins": []}
+
+    def at_hub_runs(site: str) -> Terminal:
+        """Jo adds a site, at the hub's machine."""
+        return Terminal("env", *(f"{k}={v}" for k, v in env.items()), *tool, "new-site", str(mesa), site)
 
     def row(site: str) -> dict[str, Any]:
         return next((j for j in relay("/api/joins")["joins"] if j["site"] == site), {})
@@ -186,11 +191,12 @@ trial.report(word, 7)"""
         else:
             keeper = subprocess.Popen([*tool, "let-in", str(mesa)], env=os.environ | env)
         got = run(*tool, "check", str(mesa), env=env)
-        must("New sites can join from Conn" in got.stdout and not got.returncode, "check says so", got.stdout + got.stderr)
+        must("New sites can join" in got.stdout and not got.returncode, "check says so", got.stdout + got.stderr)
         listens = run("curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", f"http://{gateway}:8097/api/joins")
         must(listens.stdout == "404", "the port for new machines has nothing else on it", listens.stdout)
 
-        line = relay("/api/joins?by=jo", {"site": "barn"})["line"]
+        jo = at_hub_runs("barn")
+        line = said_line(jo)
         print(f"    {re.sub('-[A-Z2-9]{28}$', '-…', line)}")
         barn = new("barn")
         wrong = barn.types(line[:-4] + "AAAA", source)
@@ -212,25 +218,30 @@ trial.report(word, 7)"""
         must("BARN" not in nats, "nothing at the hub has it before a yes")
         got = relay(f"/api/joins/{asks['id']}/approve?by=sam", {"check": seen})
         must(got["status"] == 403, "somebody who may not can't say yes", json.dumps(got))
-        got = relay(f"/api/joins/{asks['id']}/approve?by=jo", {"check": seen})
-        must(got["status"] == "approved", "Jo says yes", json.dumps(got))
+        must(
+            jo.sees(f"barn wants to join, from the machine barn-pc[\\s\\S]*Check +{seen}"),
+            "the hub asks Jo, with that check",
+            jo.out,
+        )
+        jo.asked("Go on\\? Type yes", "yes")
         must(t.sees("barn is in, and linked to mesa", 180), "the hub lets it in, and it links", t.out)
-        until("the hub says so too", lambda: row("barn").get("status") == "joined")
+        must(jo.sees("barn is in"), "the hub says so too", jo.out)
         heard(barn, "barn")
         until("and hears that barn is there",
               lambda: any(x["site"] == "barn" and x["status"] == "online" for x in relay("/api/sites")))  # fmt: skip
 
-        line = relay("/api/joins?by=jo", {"site": "shack"})["line"]
+        jo = at_hub_runs("shack")
+        line = said_line(jo)
         shack = new("shack")
         t = shack.installs(line, source)
         must(t.sees("It shows", 180), "another site asks", t.out)
-        got = relay(f"/api/joins/{row('shack')['id']}/refuse?by=jo", {"reason": "not that one"})
-        must(t.sees("said no to shack at mesa: not that one"), "and hears Jo's no", t.out)
+        jo.asked("shack wants to join[\\s\\S]*Type yes", "no")
+        must(t.sees("said no to shack at mesa"), "and hears Jo's no", t.out)
         must("SHACK" not in (home / "mesa/nats.conf").read_text(), "so the hub doesn't have it")
         run("docker", "rm", "-fv", shack.name)
 
         if a.tailscale:
-            over_tailscale(new, relay, row, heard, at, source, home)
+            over_tailscale(new, at_hub_runs, heard, at, source)
         print("everything passed")
     except (SystemExit, AssertionError, OSError, KeyError):
         print(run(*at_hub, "logs", "--tail", "15", "relay", "nats").stdout[-9000:], file=sys.stderr)
@@ -246,6 +257,12 @@ trial.report(word, 7)"""
             run(*at_hub, "down", "-v", "--timeout", "3")
             shutil.rmtree(top, ignore_errors=True)
     return 0
+
+
+def said_line(jo: Terminal) -> str:
+    """What to run at the new machine, from what the hub printed."""
+    must(jo.sees(r"curl [^\r\n]*[\r\n]"), "the hub gives a line", jo.out)
+    return re.findall(r"curl [^\r\n]*", jo.out)[-1]
 
 
 def links_key() -> str:
@@ -284,9 +301,10 @@ def tailnet(image: str, top: Path, gateway: str, names: list[str]) -> str:
     return run("docker", "exec", names[-1], "tailscale", "ip", "-4").stdout.strip()
 
 
-def over_tailscale(new: Any, relay: Any, row: Any, heard: Any, at: str, source: str, home: Path) -> None:
+def over_tailscale(new: Any, at_hub_runs: Any, heard: Any, at: str, source: str) -> None:
     gateway = re.search(r"//([\d.]+):", source)[1]  # type: ignore[index]
-    line = relay("/api/joins?by=jo", {"site": "mill"})["line"].replace("sh -s --", "sh -s -- --tailscale")
+    jo = at_hub_runs("mill")
+    line = said_line(jo).replace("sh -s --", "sh -s -- --tailscale")
     mill = new("mill", "--device", "/dev/net/tun")
     mill.run("ip", "route", "add", "unreachable", "100.64.0.0/10")  # or it would get there through this machine's bridge
     must(not mill.run("ping", "-c1", "-W2", at).returncode == 0, "mill doesn't reach the hub")
@@ -298,8 +316,7 @@ def over_tailscale(new: Any, relay: Any, row: Any, heard: Any, at: str, source: 
     t.asked("Its base topic", "")
     t.asked(r"Install it\? Type yes", "yes")
     must(t.sees("It shows", 180), "once it is on the tailnet, mill asks to join", t.out)
-    asks = row("mill")
-    relay(f"/api/joins/{asks['id']}/approve?by=jo", {"check": asks["check"]})
+    jo.asked("mill wants to join[\\s\\S]*Type yes", "yes")
     must(t.sees("mill is in, and linked to mesa", 180), "and links in over it", t.out)
     heard(mill, "mill")
 

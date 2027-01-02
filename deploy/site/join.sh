@@ -1,5 +1,5 @@
 #!/bin/sh
-# Has this machine join an Ops OS hub, as a new site. Conn shows the line to run, under Add a site:
+# Has this machine join an Ops OS hub, as a new site. ops_os.py new-site at the hub gives the line to run:
 #
 #   curl -fsSL https://github.com/areed145/relay/releases/download/ops-os-<release>/join.sh | sh -s -- <hub> <code>
 #

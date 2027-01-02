@@ -9,14 +9,14 @@ the wizard left to whoever installs it. Adam asked for a new site to be as simpl
 
 ## Decision
 
-- **Relay owns joining.** Whether a site may link in is about how messages get there. Badge says who acts, and a site isn't somebody. Conn shows who waits and forwards a person's yes.
+- **Relay owns joining.** Whether a site may link in is about how messages get there. Badge says who acts, and a site isn't somebody.
 - **One line, with a code that works once.** The line installs the site and asks the hub. The first machine to use the code is the only one that can: a second is refused. It lasts a day.
-- **A code lets nobody in.** It only lets a machine ask. A person that the hub's setup names then says yes in Conn, beside a check that both screens show. An agent can't be named there.
+- **A code lets nobody in.** It only lets a machine ask. A person that the hub's setup names then says yes at the hub, beside a check that both screens show. An agent can't be named there.
 - **The code isn't sent.** The machine signs what it asks with it, and the hub signs its answer. So the line works over plain HTTP, and whoever listens on the network can't join or answer in the hub's place.
 - **The site makes its own keys,** as before, and sends only their public halves.
 - **Asking has a port of its own,** 8097, which answers nothing else. Relay's API stays on the hub's own machine.
 - **Something outside the containers lets the site in.** NATS and Relay have to start again on new files. A service on the hub's machine asks Relay every three seconds what a person approved, and runs the `add-site` that a person ran until
-  now. So Relay and Conn can't control Docker, and a fault in either can't do more than add a site that somebody approved.
+  now. So Relay can't control Docker, and a fault in it can't do more than add a site that somebody approved.
 - **Tailscale is a choice, and outside Relay.** The installer offers it where the hub's setup says so, and only to a machine that can't reach the hub. The person signs in on Tailscale's own page, and Ops OS keeps no key to anybody's tailnet. Any other
   network works the same, a Headscale too.
 
@@ -24,11 +24,13 @@ the wizard left to whoever installs it. Adam asked for a new site to be as simpl
 
 - It works at a hub that the wizard installed. One set up by hand still takes `add-site` there.
 - The hub's NATS, Relay and Dispatch start again for some seconds at each new site, as they did.
-- Whoever has Relay's token can speak for any person, here as in the rest of its API. Conn says who is signed in.
+- Whoever has Relay's token can speak for any person, here as in the rest of its API.
+- The yes is given with a command on the hub's machine, where being there is enough. Relay's own page gets the same once it has a sign-in ([#35](https://github.com/areed145/relay/issues/35)), since it has none now.
 - Who was let in, and by whom, is kept for 90 days, in Relay's store. Nothing is published, since no other piece acts on it.
 
 ## Alternatives
 
+- **Ask and approve in Conn.** It was built, and taken out: a site's link is Relay's own business, and Conn would be one more place to keep up with it. Conn links to Relay's page as to any piece's.
 - **Bundle Tailscale with Relay.** A site with its own VPN would run two, and Ops OS would stop working with an account somewhere else.
 - **Join as soon as the code is right,** as Tailscale does with a key. A line that was pasted in the wrong chat would be enough to send the hub made-up readings.
 - **Have the hub make a Tailscale key for each code.** Nobody would sign in at the new machine. The hub would keep a credential that can add machines to the tailnet, so it is left for when somebody asks for it.

@@ -10,7 +10,7 @@ hub's answers the same way. That holds without TLS. The first machine that asks 
 
 A code lets nobody in. It only makes a request that a person in ``joins.people`` answers. What then changes the hub's files and
 starts NATS again is ``deploy/site/ops_os.py let-in``, on the hub's machine and outside any container: it asks here what was
-approved, and says how it went. So neither this process nor Conn gets to control the machine.
+approved, and says how it went. So this process doesn't get to control the machine.
 
 New machines reach a port of its own (``joins.port``), which answers nothing but signed requests about a code.
 """
@@ -65,7 +65,7 @@ def sign(secret: str, *parts: bytes) -> str:
 
 
 def check(site: str, asked: dict[str, Any]) -> str:
-    """Eight letters that stand for all that a machine asks for. Conn and the machine show them, so a person can compare."""
+    """Eight letters that stand for all that a machine asks for. The hub and the machine show them, so a person can compare."""
     said = [site, asked["key"], asked["readings_key"], "alone" if asked["alone"] else "feeds", ",".join(sorted(asked["domains"]))]
     got = hashlib.sha256("\n".join(said).encode()).hexdigest()[:8]
     return f"{got[:4]} {got[4:]}"
@@ -219,12 +219,12 @@ class Joins:
 
     def _answer(self, key: str, one: dict[str, Any], said: dict[str, Any]) -> dict[str, Any]:
         if one["status"] == "expired":
-            raise Refused("This code ran out. Get a new line in Conn")
+            raise Refused("This code ran out. Get a new line at the hub")
         if "join" in said:
             asked = self._asked(said["join"])
             had = one["asked"]
             if had and (had["key"], had["readings_key"]) != (asked["key"], asked["readings_key"]):
-                raise Refused("Another machine has used this code. If that wasn't you, say no to it in Conn, and get a new line")
+                raise Refused("Another machine has used this code. If that wasn't you, say no at the hub, and get a new line")
             if one["status"] in ("invited", "asked", "failed") and asked != had:
                 now = utcnow()
                 one = self._put(key, one | {"status": "asked", "at": now.isoformat(), "asked": asked, "problem": None,

@@ -2,7 +2,7 @@
 
 Proposed December 2026, accepted January 2027 with a wizard, a switch for a mesh, and sites that fetch a release themselves. Issue: [#683](https://github.com/areed145/relay/issues/683).
 Releases are built ([#733](https://github.com/areed145/relay/issues/733)). So is the wizard for a feeder ([#734](https://github.com/areed145/relay/issues/734), [how](../../how-to/install-a-site.md)). It installs a site that works alone ([#797](https://github.com/areed145/relay/issues/797)) and a hub ([#735](https://github.com/areed145/relay/issues/735)) too. `backup` and `restore` are [a tool of their own](../../how-to/rebuild-from-a-backup.md). So are `upgrade` and `rollback` ([#824](https://github.com/areed145/relay/issues/824), [how](../../how-to/install-a-site.md#to-a-new-release-and-back)). They keep a copy of the stores on the machine and not a backup, which would need its key at each upgrade. The mesh isn't built yet.
-A site can also [join from Conn](0041-a-site-joins-with-a-code.md), with nothing to run at the hub.
+A site can also [join with a code](0041-a-site-joins-with-a-code.md), with no keys to copy.
 
 ## Context
 

@@ -3,7 +3,8 @@
 The code and the yes are Relay's (``src/relay/joins.py``). Here is what runs on the two machines, outside the containers:
 
 - ``let_in_loop``, at the hub: asks its Relay what a person approved, and runs ``add-site`` for that and nothing else. It is a
-  service of systemd's, so neither Relay nor Conn has to control Docker.
+  service of systemd's, so Relay doesn't have to control Docker.
+- ``new_site``, at the hub: a person gets the line, and says yes or no once the new machine asks.
 - ``Hub``, at the new machine: says what this site wants, signed with the code, and hears how that went.
 """
 
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -71,10 +73,10 @@ def config(bundle: Bundle, releases: str) -> dict[str, Any]:
 def question(was: Bundle, people: list[str], ask: Callable[..., str], choose: Callable[..., str]) -> Bundle:
     had = was.get("joins", {})
     before = ("2" if had.get("tailscale") else "1") if had else "3"
-    said = choose("New sites can join from Conn: one line to run there, and a yes from you. How do they reach this machine?", [
+    said = choose("New sites can join with one line to run there, and a yes from you. How do they reach this machine?", [
         "Over a network or a VPN that is there already",
         "Over Tailscale. A new machine that isn't on it yet is offered it",
-        "No new sites from Conn",
+        "No new sites that way",
     ], before).strip()  # fmt: skip
     if said not in ("1", "2"):
         return {}
@@ -138,6 +140,62 @@ def say(one: dict[str, Any], problem: str | None, token: Callable[[], str]) -> N
             time.sleep(1)
 
 
+def new_site(name: str, by: str, token: Callable[[], str], tool: Path, folder: Path, agree: Callable[[str], bool]) -> None:
+    """A person at the hub adds a site: gives the line to run there, waits for its machine, and takes the yes."""
+
+    def relay(path: str, body: Any = None) -> Any:
+        """Relay's answer, or why it says no. While it starts again, this waits."""
+        until = time.monotonic() + 180
+        while True:
+            try:
+                return call(8096, token(), f"/api/joins{path}", body)
+            except urllib.error.HTTPError as e:
+                if e.code < 500:
+                    raise Failed(f"Relay says no: {json.load(e).get('detail', e)}") from None
+                if time.monotonic() > until:
+                    raise
+            except OSError:
+                if time.monotonic() > until:
+                    raise
+            time.sleep(1)
+
+    who = f"by={urllib.parse.quote(by)}"
+    one = next((j for j in relay("")["joins"] if j["site"] == name and j["status"] in ("asked", "failed", "approved")), None)
+    if one is None:
+        one = relay(f"?{who}", {"site": name})
+        print("Run this on the new machine. It works once, for a day, and lets nobody in until you say yes here:")
+        print(f"\n{one['line']}\n")
+        print("Waiting for it. You can stop with Ctrl-C and run this again once it has asked.", flush=True)
+    key, told = one["id"], ""
+    while True:
+        said = relay("")
+        one = next((j for j in said["joins"] if j["id"] == key), None)
+        if one is None or one["status"] in ("expired", "refused"):
+            raise Failed(f"{name} isn't waiting any more: its line ran out, was called off, or a newer one took its place.")
+        if one["status"] == "joined":
+            print(f"{name} is in.")
+            return
+        if one["status"] in ("asked", "failed"):
+            a = one["asked"]
+            if one["status"] == "failed":
+                print(f"\nIt didn't get in: {one['problem']}")
+            print(f"\n{name} wants to join, from the machine {a['machine'] or 'without a name'}.\n"
+                  f"  Sends   {', '.join(a['reads'] or a['domains'])}\n"
+                  f"  Alarms  {'it works alone, and pages its own people' if a['alone'] else 'the hub watches it'}\n"
+                  f"  Check   {one['check']}, which the new machine has to show too")  # fmt: skip
+            if not agree("Let it in?"):
+                if one["status"] == "asked":
+                    relay(f"/{key}/refuse?{who}", {"reason": ""})
+                raise Failed(f"{name} stays out.")
+            relay(f"/{key}/approve?{who}", {"check": one["check"]})
+        elif one["status"] == "approved" and told != "approved":
+            print("The hub lets it in now: a few seconds.", flush=True)
+            if said["problem"]:  # no service here does it
+                say(one, add(one, tool, folder), token)
+        told = one["status"]
+        time.sleep(EVERY)
+
+
 def unit(site: str) -> tuple[Path, list[str]]:
     name = f"ops-os-{site}-let-in.service"
     if os.geteuid() == 0:
@@ -161,7 +219,7 @@ def keep_running(site: str, tool: Path, folder: Path, wanted: bool) -> str | Non
     quoted = " ".join('"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"' for x in line)
     sets = "".join(f'Environment="{k}={v}"\n' for k, v in given.items())
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(f"""# Made by ops_os.py. Lets a new site in to {site} after a person's yes in Conn, and does nothing else.
+    file.write_text(f"""# Made by ops_os.py. Lets a new site in to {site} after a person's yes, and does nothing else.
 [Unit]
 Description=Ops OS: lets new sites in to {site}
 After=docker.service network-online.target
@@ -233,7 +291,7 @@ class Hub:
                 answer, theirs = r.read(65536), r.headers.get("Relay-Signature", "")
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                raise Failed("The hub doesn't know this code. It ran out or was called off. Get a new line in Conn.") from None
+                raise Failed("The hub doesn't know this code. It ran out or was called off. Get a new line at the hub.") from None
             raise
         if not hmac.compare_digest(sign(self.secret, b"answer", mine.encode(), answer), theirs):
             raise Failed("Something that isn't the hub answered. Nothing was sent that it could use.")
@@ -257,10 +315,10 @@ class Hub:
             if status == "refused":
                 raise Failed(f"Somebody said no to {where}{': ' + got['problem'] if got.get('problem') else ''}.")
             words = {
-                "asked": f"Now open Conn and let {got['site']} in. It shows {got.get('check')} beside it, as here.\n"
+                "asked": f"Now say yes at the hub, where the line came from. It shows {got.get('check')} too.\n"
                 "You can stop waiting with Ctrl-C: the site links in by itself once it may.",
                 "approved": "Somebody said yes. The hub lets it in now.",
-                "failed": f"The hub didn't take it: {got.get('problem')}\nOnce that is put right, say yes again in Conn.",
+                "failed": f"The hub didn't take it: {got.get('problem')}\nOnce that is put right, say yes again at the hub.",
             }
             if status != told:
                 print(f"\n{words.get(status, status)}", flush=True)

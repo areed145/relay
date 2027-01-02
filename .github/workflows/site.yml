@@ -133,7 +133,7 @@ jobs:
         run: >-
           python deploy/site/trial_passkeys.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial
           --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial --badge badge:trial
-      - name: Add sites with the line from Conn, over the network and over a tailnet of its own
+      - name: Add sites with the one line, over the network and over a tailnet of its own
         run: >-
           python deploy/site/trial_join.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial
           --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial --tailscale

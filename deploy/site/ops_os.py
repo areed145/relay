@@ -7,7 +7,8 @@
     uv run deploy/site/ops_os.py setup sites/shed      # asks what the site is for, shows what it will do, and does it after a yes
     uv run deploy/site/ops_os.py check sites/shed      # what is wrong. Changes nothing
     uv run deploy/site/ops_os.py up sites/shed         # start it, or bring it in line with bundle.yaml
-    uv run deploy/site/ops_os.py join <hub> <code>     # at a new site: install it, and ask the hub for a yes. Conn has the line
+    uv run deploy/site/ops_os.py new-site sites/mesa barn  # at the hub: the line for a new site, and your yes once it asks
+    uv run deploy/site/ops_os.py join <hub> <code>     # at a new site: what that line runs
     uv run deploy/site/ops_os.py add-site shed ...     # at the hub: let a site link in. ``setup`` prints the whole line
     uv run deploy/site/ops_os.py add-neighbor shed ... # at a neighbor: send a page for that site when it can't. The same
 
@@ -800,8 +801,8 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
             port = "1411, where people sign in" if passkeys.own(bundle) else "8112, where your sign-in tells Badge who there is"
             lines.append(f"             And {port}")
         if "joins" in bundle:
-            lines += [f"             And {joining.PORT}, where a new machine asks to join with a code from Conn",
-                      "  Service    lets a new site in after a yes in Conn. It runs on this machine, outside Docker"]  # fmt: skip
+            lines += [f"             And {joining.PORT}, where a new machine asks to join with a code",
+                      "  Service    lets a new site in after your yes. It runs on this machine, outside Docker"]  # fmt: skip
     elif alone(bundle):
         lines.append("  Opens      port 8100 to the local network, where people answer cases while the site is cut off")
     return "\n".join(lines)
@@ -1057,7 +1058,7 @@ def up(folder: Path, then: Callable[[Bundle, dict[str, str]], None] | None = Non
     if is_hub(bundle):
         todo = joining.keep_running(site, Path(__file__).resolve(), folder.resolve(), "joins" in bundle)
         if todo or "joins" in bundle:
-            print(f"- {todo or 'New sites can join: Add a site in Conn has the line to run there'}")
+            print(f"- {todo or f'New sites can join. For the line to run at one: {me()} new-site {folder} <its name>'}")
     if then:
         then(bundle, read_secrets(site))
     if wrong:
@@ -1530,7 +1531,7 @@ def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
     except (OSError, ValueError) as e:
         raise Failed(f"The hub at {hub.at} can't be asked: {e}") from None
     if got["status"] == "refused":
-        raise Failed("Somebody said no to this site. Get a new line in Conn to try again.")
+        raise Failed("Somebody said no to this site. Get a new line at the hub to try again.")
     site, tell = got["site"], got["tell"]
     folder = folder or Path(site)
     print(f"This machine becomes {site}, a site of {got['hub']}.")
@@ -1558,6 +1559,17 @@ def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
 def let_in_forever(folder: Path) -> None:
     site = read(folder)["site"]
     joining.let_in_loop(lambda: read_secrets(site).get("RELAY_TOKEN", ""), Path(__file__).resolve(), folder)
+
+
+def new_site(folder: Path, name: str, by: str | None) -> None:
+    bundle = read(folder)
+    if "joins" not in bundle:
+        raise Failed(f"{bundle['site']} takes no new sites yet. Run {me()} setup {folder}, and say how they reach it.")
+    may = bundle["joins"].get("people") or list(bundle["people"])[:1]
+    if (by := by or may[0]) not in may:
+        raise Failed(f"{by} may not add a site here. {', '.join(may)} may: joins.people in bundle.yaml.")
+    tool, at = Path(__file__).resolve(), folder.resolve()
+    joining.new_site(name, by, lambda: read_secrets(bundle["site"])["RELAY_TOKEN"], tool, at, agreed)
 
 
 def takes_sites(bundle: Bundle, have: dict[str, str]) -> str | None:
@@ -1620,8 +1632,8 @@ def check(folder: Path) -> None:
             stops.append(f"Nobody can sign in: {why}")
         if "joins" in bundle:
             why = takes_sites(bundle, have)
-            stops += [f"No new site can join from Conn: {why}"] if why else []
-            notes += [] if why else ["New sites can join from Conn"]
+            stops += [f"No new site can join: {why}"] if why else []
+            notes += [] if why else ["New sites can join"]
         if may := [x["site"] for x in lets_in(site)]:
             notes.append(f"It sends a page for {', '.join(may)} when they can't")
         notes += [stands_in(bundle, x) or x + SENDS for x in near(bundle)]
@@ -1960,17 +1972,23 @@ def main() -> int:
     n.add_argument("--replace", action="store_true", help="the other site has a new key")
     n.add_argument("--remove", action="store_true", help="stop doing that, and shut its key out")
     n.add_argument("--yes", action="store_true", help="don't ask")
-    j = sub.add_parser("join", help="at a new site: install it, and have the hub let it in. Conn shows the line")
+    x = sub.add_parser("new-site", help="at a hub: the line to run at a new site, and your yes once it asks to join")
+    x.add_argument("folder", type=Path, help="the hub's folder")
+    x.add_argument("name", help="what the new site is called, such as barn")
+    x.add_argument("--by", help="who says yes (default: the first who may)")
+    j = sub.add_parser("join", help="at a new site: install it, and have the hub let it in. The hub gives the line")
     j.add_argument("hub", help="the hub's address")
-    j.add_argument("code", help="from Conn. It works once")
+    j.add_argument("code", help="from the hub. It works once")
     j.add_argument("--tailscale", action="store_true", help="offer Tailscale if this machine doesn't reach the hub yet")
     j.add_argument("--folder", type=Path, help="the site's folder (default: its name, here)")
-    w = sub.add_parser("let-in", help="at a hub: let in the sites that a person approves in Conn, for as long as this runs")
+    w = sub.add_parser("let-in", help="at a hub: let in the sites that a person approves, for as long as this runs")
     w.add_argument("folder", type=Path)
     a = p.parse_args()
     try:
         if a.step == "join":
             join(a.hub, a.code, a.tailscale, a.folder)
+        elif a.step == "new-site":
+            new_site(a.folder, a.name, a.by)
         elif a.step == "let-in":
             let_in_forever(a.folder)
         elif a.step == "add-neighbor":
