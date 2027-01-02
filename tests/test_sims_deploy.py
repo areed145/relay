@@ -49,16 +49,11 @@ def test_the_hub_only_gains_and_a_second_time_nothing() -> None:
     assert sum(aside) < 0.9 * parse_size(new["space"]["max_store"])
 
 
-def test_a_photo_that_the_hub_has_for_its_homes_stays_on_them() -> None:
+def test_the_hub_says_what_lies_under_the_map_for_every_project() -> None:
+    """The made-up sites brought backgrounds of their own, so the map looked different in each project (#832)."""
     more = read(SIMS / "lake" / "conn.yaml")
-    photo, streets = more["map"]["backgrounds"]
-    new = add.added({"map": {"backgrounds": [photo | {"projects": ["home"]}]}}, more)
-    assert new["map"]["backgrounds"] == [photo | {"projects": ["home", "field", "airfield"]}, streets]
-    spaces = {read(ROOT / "sim" / s / "site.yaml")["lattice"]["namespace"] for s in ("northfield", "airport", "ocant")}
-    assert set(photo["projects"]) | set(streets["projects"]) == spaces, "a made-up site's map has nothing under it"
-    assert add.added(new, more) == new
-    with pytest.raises(add.Clash, match="another Satellite"):
-        add.added({"map": {"backgrounds": [photo | {"url": "https://else/{z}/{x}/{y}"}]}}, more)
+    own = {"backgrounds": [{"name": "Satellite", "url": "https://own/{z}/{x}/{y}", "attribution": "Own", "projects": ["*"]}]}
+    assert "map" not in more and add.added({"map": own}, more)["map"] == own
 
 
 def test_the_hub_shows_the_made_up_cameras_beside_its_own() -> None:

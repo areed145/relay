@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
+- Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
+  camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
+  runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
 - One command backs up every piece of Ops OS on a machine, encrypted, and one puts them all back on an empty machine (#744): `deploy/site/backup.py`, with *Rebuild from a backup*
   and decision 38. A rebuilt hub runs no command until a person lifts the hold, and pages nobody about what they have answered. Needs a Helm with `hold-all` and a Dispatch with `rebuilt`.
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.
@@ -29,6 +32,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   the two at the hub's Conn, which has to know `cameras` first. No camera of a home is listed.
 - The wizard installs a site that works alone (#797): Sigint, Dispatch and a place for readings beside Relay, with its own pager. A feeder can become one, and keeps its keys and messages.
   `onboard.py --only` sends just the parts that are named, and a release names an InfluxDB.
+- A practice says by when it starts and by when the first page comes, and how long that can take for each upset (#825). A surprise is one that is found within the hour,
+  where the seat has at least two of those. **Start the simulators again** to have it.
 - A person can practice at a synthetic site (#745): Conn asks its simulator for an upset, one they pick or a surprise, and the simulator scores what they do beside the answer key
   once it is over. `practice` in `simulator.yaml` is the key Conn asks with, and without one nobody can. `deploy/sims` has it for the three sites, `keys.py --more` makes it, and
   *Run the simulators beside the homes* has the steps. **Update Conn and Dispatch first.**
@@ -361,6 +366,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The made-up sites bring no map backgrounds to the hub's Conn any more (#832). The hub's own list says what lies under the map, for every project at once with
+  `projects: ["*"]`, so the map has the same ones after a switch.
 - `GET /api/state` at a busy hub takes a fifth of the time (#782): Relay asks NATS for 64 values together, and with `project=` only for those at that
   project's sites.
 - A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with

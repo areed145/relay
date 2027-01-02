@@ -270,6 +270,49 @@ def test_the_crew_goes_on_with_a_round_as_a_round(stage: Stage) -> None:
     assert [j["steps"] for j in crew.jobs if j["do"] == "work"] == [[{"finish": "walk", "at": ""}]]
 
 
+def test_it_says_by_when_the_first_page_comes_and_a_surprise_says_no_more(stage: Stage) -> None:
+    (seat,) = stage.view()["seats"]
+    page = {u["name"]: u["page_within"] for u in seat["upsets"]}
+    raw = {u["name"]: u for u in stage.site.upsets.raw}
+    now = stage.sits(upset="overload")["now"]
+    asked = simulate.when(now["asked"])
+    assert simulate.when(now["page_by"]) - asked == page["overload"]
+    assert asked < stage.site.practice.now["at"] <= simulate.when(now["starts_by"])  # type: ignore[index]
+    stage.api.post("/practice/leave", json={"person": "pat"})
+    stage.site.practice.now, stage.site.practice.owed = None, []
+    told, kinds = set(), set()
+    for n in range(40):
+        now = stage.ask(seed=f"p-{n:08x}").json()["now"]
+        mine = stage.site.practice.now
+        assert mine and mine["at"] <= mine["starts_by"]
+        assert mine["at"] + practice.seconds(raw[mine["name"]]["key"]["within"]) <= mine["page_by"]
+        told.add((now["starts_by"], now["page_by"], now["until"]))
+        kinds.add(mine["name"])
+        stage.site.practice.now = None
+    assert len(told) == 1 and len(kinds) > 1  # the same whichever it is
+    [(_, by, _)] = told
+    assert simulate.when(by) - asked == seat["page_within"]
+
+
+def test_a_surprise_is_no_slow_one_where_there_are_others(stage: Stage) -> None:
+    def some(*within: str) -> list[Any]:
+        return [{"name": w, "key": {"within": w}} for w in within]
+
+    def names(*within: str) -> list[str]:
+        return [u["name"] for u in stage.site.practice._surprises(some(*within))]
+
+    assert names("15m", "45m", "3h") == ["15m", "45m"]
+    assert names("15m", "2h") == ["15m", "2h"] and names("5h") == ["5h"]
+
+
+def test_one_from_before_an_update_goes_on_without_the_times(stage: Stage) -> None:
+    stage.sits(upset="overload")
+    for k in ("starts_by", "page_by"):
+        del stage.site.practice.now[k]  # type: ignore[union-attr]
+    stage.restart()
+    assert "page_by" not in stage.view()["now"]
+
+
 def test_by_hand_only_what_the_world_knows_and_a_mistake_changes_nothing(stage: Stage) -> None:
     stage.sits(upset="overload")
     before = json.dumps(stage.site.world.state, default=str)

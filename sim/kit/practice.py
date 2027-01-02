@@ -46,6 +46,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("sim.practice")
 LEAD = 2 * 60  # seconds from asking until it goes wrong: time to go on call
 SURPRISE = 15 * 60  # and up to this much more for whoever wants to be surprised
+SOON = 3600  # a surprise is one that is found this fast, where there are two of them to choose from: nobody sits for hours
 LATE = 30 * 60  # one that should have begun this long ago, while the simulator was off, doesn't begin any more
 KEEPS = 10  # of each person, how many are shown
 Row = dict[str, Any]
@@ -129,11 +130,26 @@ class Practice:
         roles = dict.fromkeys(u["key"]["who"] for u in self.site.upsets.raw)
         some = {r: [self._told(u) for u in self._for(r) if self._fits(u, now)] for r in roles}
         out = [{"role": r, "name": spoken(r), "upsets": upsets} for r, upsets in some.items()]
-        return [s for s in out if s["upsets"]]
+        return [s | {"page_within": self._surprise_within(s["role"], now)} for s in out if s["upsets"]]
 
-    @staticmethod
-    def _told(u: Row) -> Row:
-        return {"name": u["name"], "title": spoken(u["name"]), "at_most": round(seconds(u["key"]["recovered"]))}
+    def _told(self, u: Row) -> Row:
+        """``page_within`` is how long after they take the seat it can be until the first page, in seconds."""
+        most = round(seconds(u["key"]["recovered"]))
+        page = round(self._waits(u, LEAD) + seconds(u["key"]["within"]))
+        return {"name": u["name"], "title": spoken(u["name"]), "at_most": most, "page_within": page}
+
+    def _waits(self, raw: Row, least: float) -> float:
+        """From taking the seat until it goes wrong."""
+        return max(least, self._missed_after(raw)) + STEP
+
+    def _surprises(self, some: list[Row]) -> list[Row]:
+        """Those that a surprise can be."""
+        soon = [u for u in some if seconds(u["key"]["within"]) <= SOON]
+        return soon if len(soon) > 1 else some
+
+    def _surprise_within(self, role: str, now: float) -> int:
+        pool = self._surprises([u for u in self._for(role) if self._fits(u, now)])
+        return round(max(self._waits(u, LEAD + SURPRISE) + seconds(u["key"]["within"]) for u in pool))
 
     def _fits(self, raw: Row, now: float) -> bool:
         following = self.site.upsets[self.site.n]
@@ -176,9 +192,11 @@ class Practice:
         seed = a.seed or f"p-{secrets.token_hex(4)}"
         some = [u for u in self._for(a.role) if self._fits(u, now)]
         rng = random.Random(f"{seed}/{a.role}")
-        picked = next((u for u in some if u["name"] == a.upset), None) if a.upset else rng.choice(some) if some else None
+        pool = [u for u in some if u["name"] == a.upset] if a.upset else self._surprises(some)
+        picked = rng.choice(pool) if pool else None
         if picked is None:
             raise Busy("That isn't one this role can start here now")
+        most = LEAD if a.upset else LEAD + SURPRISE  # what is told goes by all it could be, so that it gives no surprise away
         wait = LEAD if a.upset else LEAD + rng.uniform(0, SURPRISE)
         at = now + max(wait, self._missed_after(picked))
         self.now = {
@@ -190,11 +208,13 @@ class Practice:
             "seed": seed,
             "asked": now,
             "at": at + STEP - at % STEP,
+            "starts_by": now + max(self._waits(u, most) for u in pool),
+            "page_by": now + max(self._waits(u, most) + seconds(u["key"]["within"]) for u in pool),
             "override": None,
             "cases": [],
             "did": [],
             "left": None,
-            "until": max(seconds(u["key"]["recovered"]) + self._missed_after(u) for u in (some if a.upset is None else [picked]))
+            "until": max(seconds(u["key"]["recovered"]) + self._missed_after(u) for u in pool)
             + now
             + LEAD
             + SURPRISE
@@ -365,6 +385,7 @@ class Practice:
         if n and n["person"] == person:
             mine = {k: n[k] for k in ("id", "role", "surprise", "override", "cases")}
             mine |= {"seat": spoken(n["role"]), "asked": iso(n["asked"]), "until": iso(n["until"])}
+            mine |= {k: iso(n[k]) for k in ("starts_by", "page_by") if k in n}  # one from before an update has neither
             mine["title"] = None if n["surprise"] else spoken(n["name"])
             mine["left"] = n["left"] and iso(n["left"])
             mine["did"] = [{"at": iso(d["at"]), "what": spoken(d["what"]), "thing": d["thing"]} for d in n["did"]]
