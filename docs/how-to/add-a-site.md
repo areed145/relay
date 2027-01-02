@@ -2,7 +2,7 @@
 
 A new site joins a hub with one line on its machine and a yes from you at the hub. The line has a code that works once, and nobody copies keys.
 
-It needs a hub that [the wizard installed](install-a-site.md), at a release that has this: the wizard says so if yours doesn't. At a hub that was set up by hand, [add the site there](install-a-site.md#at-the-hub). Why it works this way is in
+It needs a hub that [the wizard installed](install-a-site.md), at a release that has this: the wizard says so if yours doesn't. A hub that runs from a checkout can [do it too](#at-a-hub-that-was-set-up-by-hand). Why it works this way is in
 [decision 41](../explanation/decisions/0041-a-site-joins-with-a-code.md).
 
 ## Once, at the hub
@@ -37,6 +37,40 @@ New machines have to reach three ports here: 8097 to ask, 7422 for the link, and
 
 `up` also starts `let-in` on this machine, as a service of systemd's. It lets a site in once you said yes, and does nothing else. So Relay can't control Docker. Where there is no systemd, `up` prints the
 line to keep running.
+
+### At a hub that was set up by hand
+
+Such a hub runs `deploy/docker-compose.hub.yml` from a checkout of Relay, as the lake house does. Its sites are then listed in a folder beside the checkout, so an update of the checkout goes on as before. NATS and Relay run on files
+in that folder: the checkout's, with the new sites and the door for them added. Nothing in the checkout changes.
+
+It needs NATS on `hub.sitekeys.conf` or `hub.twolinks.conf` ([Security](security.md#a-key-for-each-sites-link)), and a Relay that has `joins`.
+
+1. Make a folder with a `hub.yaml`. `compose` is the command that you run this hub's compose with, in full, up to where `up` would come. It can be a script of your own around it:
+
+    ```yaml
+    # /root/ops-os/sites/hub.yaml
+    compose: [/usr/bin/docker, compose, -f, /root/relay/deploy/docker-compose.hub.yml, --env-file, /root/relay/deploy/hub.env]
+    joins: {address: 192.168.4.46, people: [jo]}
+    ```
+
+    `joins` is as above, and `people` is needed. Leave `joins` out first, if you like: the hub then runs on the same files as today, to the letter, and only from another place.
+
+2. Have the hub run on them:
+
+    ```bash
+    uv run deploy/site/ops_os.py up /root/ops-os/sites
+    ```
+
+    NATS and Relay start again on the new files, for some seconds. If either doesn't, both go back to what they ran on. Port 8097 opens, and `let-in` starts as a service.
+
+3. From now on, run this hub's compose with the `compose` in that folder, by hand and in whatever updates the hub: `/root/ops-os/sites/compose up -d relay`. It makes the files again from the checkout as it is then, and stops before it
+   changes anything if the sites don't fit in them any more. `check` with the folder says whether the hub runs on what it should.
+
+!!! warning
+    The hub's own compose, without that, puts NATS and Relay back on the checkout's files. The sites that were added are then shut out until `up` is run again.
+
+**To go back,** take `joins` out of `hub.yaml` and run `up`, which closes the port and takes the service away. Then start NATS and Relay with the hub's own compose: `… up -d --no-deps --force-recreate nats relay`. They run on the checkout's
+files as before, and the folder can go. **To take out a site,** take it out of `sites.json` in the folder and run `up`.
 
 ## For each site
 
@@ -89,4 +123,4 @@ If your tailnet has rules, they have to let the new machine reach ports 7422, 80
 
 The same line on the same machine goes on where it stopped. What it fetched is in `~/ops-os/.installer`, and the site's folder is beside that. A site that asked waits up to seven days for an answer.
 
-**To take out a site that is in,** there is no command yet. At the hub, take it out of `~/.ops-os/<hub>/sites.json` and run `up`, which shuts its keys out.
+**To take out a site that is in,** there is no command yet. At a hub that the wizard installed, take it out of `~/.ops-os/<hub>/sites.json` and run `up`, which shuts its keys out.
