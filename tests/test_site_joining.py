@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import pwd
 import stat
 import subprocess
 import sys
@@ -285,6 +286,7 @@ def test_only_who_may_can_add_a_site_at_the_hub(tmp_path: Path) -> None:
 
 def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     file, ran = tmp_path / "x/ops-os-mesa-let-in.service", list[list[str]]()
+    monkeypatch.delenv("UV", raising=False)
     monkeypatch.setattr(joining, "unit", lambda site: (file, ["systemctl", "--user"]))
     monkeypatch.setattr(joining.shutil, "which", lambda x: None)
     todo = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), Path("/home/a b/100%"), True)
@@ -298,12 +300,31 @@ def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(joining.shutil, "which", lambda x: f"/bin/{x}")
     monkeypatch.setattr(joining.Path, "is_dir", lambda self: True)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(joining, "LINGERS", tmp_path)
     monkeypatch.setenv("DOCKER_HOST", "unix:///run/user/7/docker.sock")
     assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/home/a b/100%"), True) is None
     unit = file.read_text()
     assert 'ExecStart="/bin/uv" "run" "/o/ops_os.py" "let-in" "/s/the mesa"' in unit and "/home/a b/100%%" in unit
     assert "DOCKER_HOST=unix:///run/user/7/docker.sock" in unit
     assert ["systemctl", "--user", "restart", file.name] in ran and not stat.S_IMODE(file.stat().st_mode) & stat.S_IWOTH
+    monkeypatch.setattr(joining.os, "geteuid", lambda: 0)
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True) is None
+    monkeypatch.setattr(joining.os, "geteuid", lambda: 7)
+    monkeypatch.setattr(joining.pwd, "getpwuid", lambda _: pwd.struct_passwd(("jo", "x", 7, 7, "", "/", "/bin/sh")))
+    monkeypatch.setattr(joining, "LINGERS", tmp_path)
+    (tmp_path / "jo").touch()  # it goes on after they sign out already, so nothing is asked of systemd
+    before = len(ran)
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True) is None
+    assert not [x for x in ran[before:] if x[0] == "loginctl"]
+    (tmp_path / "jo").unlink()
+    no = {"loginctl": 1}
+    monkeypatch.setattr(subprocess, "run", lambda line, **_: subprocess.CompletedProcess(line, no.get(line[0], 0), "", ""))
+    said = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True)
+    assert said and "until jo signs out" in said and said.endswith("sudo loginctl enable-linger jo")
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(joining.shutil, "which", lambda x: None if x == "uv" else f"/bin/{x}")
+    joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True)  # no uv to start it with
+    assert f'ExecStart="{sys.executable}" "/o/ops_os.py" "let-in"' in file.read_text()
     joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/home/a b/100%"), False)
     assert not file.exists() and "disable" in ran[-1]
 
