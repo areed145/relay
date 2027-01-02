@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- At the lake, Dispatch goes by Badge for the homes too (#752): somebody switched off in Pocket ID gets no more work or pages, and a step can't go to a name that Badge doesn't have. Who is on call doesn't change.
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.
   In `bundle.yaml` it is `sign_in`. `ops_os.py invite` gives somebody the link for their first passkey. Pages go out with Badge and Pocket ID stopped. `deploy/site/trial_passkeys.py` tries all of it. A hub that has no
