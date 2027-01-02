@@ -332,6 +332,8 @@ class RelayConsole(Picking[None]):
 
     def _base(self, selector: str, kind: type[W]) -> W:
         """A widget of the main screen, also while the splash or the keys cover it."""
+        if not self.screen_stack:
+            raise NoMatches("The console has closed")
         return self.screen_stack[0].query_one(selector, kind)
 
     def say(self, what: str, style: str = "") -> None:
@@ -434,27 +436,28 @@ class RelayConsole(Picking[None]):
         self.fresh = True
         wait = 1.0
         only = {} if self.correlation else self.of_project  # a chain is followed wherever it goes
-        while True:
-            try:
-                async for m in self.node.tail(self.pattern, **only):
-                    if m is None:  # listening: now the stored ones, so that none falls in between
-                        ask = {"subject": self.pattern, "limit": 200, "correlation": self.correlation, **only}
-                        stored = await self.node.get("/api/messages", **ask)
-                        self.live.update((m["id"], m) for m in stored)
-                        self.fresh, wait = True, 1.0
-                        if self.tab == "messages":
-                            self._summary("messages")
-                        continue
-                    if self.pattern == ">" and m["kind"] == "relay.site.heartbeat":
-                        continue  # live only, every few seconds, and Home says who is heard
-                    if self.correlation in (None, m.get("correlation"), m["id"]):
-                        self.live[m["id"]] = m
-                        self.fresh = True
-            except Unreachable as e:
-                if self.tab == "messages":
-                    self.say(str(e), BAD)
-            await asyncio.sleep(wait)
-            wait = min(wait * 2, 15)
+        with self._until_closed():
+            while True:
+                try:
+                    async for m in self.node.tail(self.pattern, **only):
+                        if m is None:  # listening: now the stored ones, so that none falls in between
+                            ask = {"subject": self.pattern, "limit": 200, "correlation": self.correlation, **only}
+                            stored = await self.node.get("/api/messages", **ask)
+                            self.live.update((m["id"], m) for m in stored)
+                            self.fresh, wait = True, 1.0
+                            if self.tab == "messages":
+                                self._summary("messages")
+                            continue
+                        if self.pattern == ">" and m["kind"] == "relay.site.heartbeat":
+                            continue  # live only, every few seconds, and Home says who is heard
+                        if self.correlation in (None, m.get("correlation"), m["id"]):
+                            self.live[m["id"]] = m
+                            self.fresh = True
+                except Unreachable as e:
+                    if self.tab == "messages":
+                        self.say(str(e), BAD)
+                await asyncio.sleep(wait)
+                wait = min(wait * 2, 15)
 
     def _draw_live(self) -> None:
         if self.fresh:
@@ -474,7 +477,7 @@ class RelayConsole(Picking[None]):
         try:
             yield
         except NoMatches:
-            if self.is_running:
+            if self.is_running and self.screen_stack:
                 raise
 
     # -- drawing --

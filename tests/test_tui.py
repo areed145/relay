@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -321,6 +322,16 @@ async def test_a_paused_console_keeps_only_so_many() -> None:
         app.fresh = True
         await p.pause(1.2)
         assert len(app.live) <= 541 and len(app.rows["messages"]) == 41
+
+
+@pytest.mark.parametrize("reader", ["poll", "follow"])
+async def test_a_reader_that_goes_on_after_the_console_closed_ends_quietly(reader: str) -> None:
+    app = RelayConsole(node(), tab="messages", splash=False)
+    async with app.run_test() as p:
+        await p.pause(0.1)
+    assert not app.screen_stack
+    app.node = node()  # its answer was on the way
+    await asyncio.wait_for(getattr(RelayConsole, reader).__wrapped__(app), 5)
 
 
 async def test_a_refusal_is_on_the_status_line() -> None:
