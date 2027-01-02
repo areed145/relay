@@ -72,6 +72,7 @@ The site needs at least two people who may agree, or nothing that is listed can 
 
 Nobody is paged about an alarm in Sigint that waits, or one that somebody else turned on again, until a page rule in `setup/dispatch.yaml` says who is. These two do, as at the
 drill's field. Dispatch pages about its own changes by itself when its list names a `role`.
+Instead of `control-room`, name a role whose people may set the site up. When an agent asked, the first yes ends the page, and the second person has to look in Conn.
 
 ```yaml
 paging:
