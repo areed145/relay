@@ -155,3 +155,11 @@ def test_adding_a_site_takes_a_group_with_sites_and_isnt_the_services(client: Cl
     assert c.get("/api/joins/approved", headers=signed()).status_code == 403
     assert c.post("/api/joins/x/done", json={}, headers=signed()).status_code == 403
     assert c.get("/api/joins/approved", headers=SHARED).json() == []
+
+
+def test_the_terminal_console_knows_who_the_gateway_sends(client: Client) -> None:
+    c = client()
+    assert c.get("/terminal/session", headers=signed(**GUEST)).json() == {"ok": True, "name": "bea"}
+    assert c.get("/terminal/session", headers=signed(key=OTHER)).status_code == 401
+    assert c.get("/terminal/session", headers=SHARED).status_code == 401  # it goes on with its own sign-in, in a cookie
+    assert client(sign_in=None).get("/terminal/session", headers=signed()).status_code == 401

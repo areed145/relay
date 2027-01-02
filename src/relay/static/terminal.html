@@ -107,6 +107,7 @@
     if (!who) return;
     fetch("terminal/session").then(function (r) {
       if (r.status !== 401 && !r.ok) return;  // no telling now
+      if (r.headers.get("X-Sign-In")) return again();  // signed out at the gateway
       return r.json().then(function (said) { if (said.name !== who) again(); });
     }).catch(function () {});
   }
@@ -118,6 +119,7 @@
     fetch("terminal/session").then(function (r) {
       if (r.ok) return r.json().then(function (said) { who = said.name; open(); });
       if (r.status !== 401) throw new Error(r.status);
+      if (r.headers.get("X-Sign-In")) return goSignIn(r.headers.get("X-Sign-In"));  // at the gateway
       return r.json().then(function (said) { if (said.login) goSignIn(said.login); else askOrUseKept(); });
     }).catch(waitForServer);
   }
