@@ -32,9 +32,9 @@ APART = (9000, 6000)  # meters from one block of pads to the next, on the field'
 BLOCKS = ((0, 0), (-1, 0), (-2, 0), (-2, 1), (-2, 2), (-1, 2))
 # Where things are in a block, in meters from its corner: made up, as the field is
 PADS = ((700, 4300), (500, 2900), (4700, 3900), (3700, 700), (7300, 500))
-SIDES = {
-    "NORTH": {"station": (2500, 3500), "tower": (3200, 4800), "gate": (200, 3700)},
-    "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100), "gate": (2900, 1000)},
+SIDES: dict[str, dict[str, tuple[int, ...]]] = {
+    "NORTH": {"station": (2500, 3500), "tower": (3200, 4800), "gate": (200, 3700), "lease": (100, 2700, 5100, 2300)},
+    "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100), "gate": (2900, 1000), "lease": (2700, 300, 5100, 2000)},
 }
 SALES = (100, 2100)  # the way out is to the west
 PAD, BLOCK = 8, 5  # wells on a pad, and pads in a block
@@ -73,32 +73,44 @@ def register(wells: int) -> Plot:
     add = plot.add
     add("NORTH", "route", "The north pumper's round")
     add("SOUTH", "route", "The south pumper's round")
-    add("WX", "weather", "The field's weather station", {"temp": "°F"}, at="3600 2500")
+    add("WX", "weather", "The field's weather station", {"temp": "°F"}, parent="Central facilities", at="3600 2500")
     made = {"rate": "Mcf/d", "plan": "Mcf/d", "of_plan": "%"}
+    add("Central facilities", "area", "What the whole field shares: the way to the buyer, and where the water goes")
     add("GAS", "production", "What the whole field sells, against the plan for the day", made)
     x, y = SALES
-    add("SALES", "meter", "Where the buyer's pipeline takes the gas", {"flow": "Mcf/d", "pressure": "psi"}, at=f"{x} {y}")
+    shared = {"parent": "Central facilities"}
+    add(
+        "SALES",
+        "meter",
+        "Where the buyer's pipeline takes the gas",
+        {"flow": "Mcf/d", "pressure": "psi"},
+        **shared,
+        at=f"{x} {y}",
+    )
     add(
         "SWD-P",
         "pump",
         "Disposal pump, which puts the field's water down the disposal wells",
         {"running": "", "fault": ""},
+        **shared,
         behind="LG-S",
         at="1900 1300",
     )
     water = {"emptied_by": "SWD-P", "behind": "LG-S", "at": "1500 1500"}
-    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, **water)
+    add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, **shared, **water)
     pads = range(1, wells // PAD + 1)
     for first in pads[::BLOCK]:
         block, at = "" if first == 1 else str(first // BLOCK + 1), corner(first // BLOCK)
+        area = f"Area {block or 1}"
+        add(area, "area", "Five well pads, with a lease to the north and one to the south")
         for route, units, mine in (("NORTH", "ABC", pads[first - 1 : first + 2]), ("SOUTH", "AB", pads[first + 2 : first + 4])):
             if mine:
-                _side(add, route, f"{route[0]}CS{block}", f"TWR-{route[0]}{block}", units[: len(mine)], mine, at)
+                _side(add, route, f"{route[0]}CS{block}", f"TWR-{route[0]}{block}", units[: len(mine)], mine, at, area)
     return plot
 
 
 def _side(
-    add: Callable[..., None], route: str, station: str, tower: str, units: str, pads: range, corner: tuple[int, int]
+    add: Callable[..., None], route: str, station: str, tower: str, units: str, pads: range, corner: tuple[int, int], area: str
 ) -> None:
     side, detector, names = route.lower(), f"{station}-GD", [f"{station}-{u}" for u in units]
     left, low = corner
@@ -108,24 +120,39 @@ def _side(
     pipe = {"outside_diameter": (16.0, "in"), "wall": (0.375, "in"), "grade": ("X60", ""), "mop": (1440, "psi")} | {
         "design_factor": (0.6, "")
     }
+    lease = f"Lease {station[0]}{station[3:]}"
+    lx, ly, wide, high = SIDES[route]["lease"]
+    ground = outline(left + lx, low + ly, wide, high)
+    add(lease, "lease", f"The lease with the {side} pads, their station and their radio tower", parent=area, at=ground)
     add(
         trunk,
         "line",
         f"Trunk line from {station} to the sales meter",
         {"pressure": "psi"},
         pipe,
+        parent=lease,
         flows_to="SALES",
         at=along(middle, SALES),
     )
     gate, (gx, gy) = f"LG-{station[0]}{station[3:]}", SIDES[route]["gate"]
-    add(gate, "gate", f"Gate of the lease with the {side} pads", on_route=route, at=f"{left + gx} {low + gy}")
-    add(f"{gate}-CAM", "camera", "Camera at the lease gate", sees=gate, at=f"{left + gx + 20} {low + gy}")
-    add(tower, "tower", f"Radio tower for {side} pads", {"link": ""}, on_route=route, behind=gate, at=f"{left + tx} {low + ty}")
+    add(gate, "gate", f"Gate of the lease with the {side} pads", parent=lease, on_route=route, at=f"{left + gx} {low + gy}")
+    add(f"{gate}-CAM", "camera", "Camera at the lease gate", parent=gate, sees=gate, at=f"{left + gx + 20} {low + gy}")
+    add(
+        tower,
+        "tower",
+        f"Radio tower for {side} pads",
+        {"link": ""},
+        parent=lease,
+        on_route=route,
+        behind=gate,
+        at=f"{left + tx} {low + ty}",
+    )
     add(
         station,
         "station",
         f"Compressor station for {side} pads",
         {"header_p": "psi"},
+        parent=lease,
         compressed_by=";".join(names),
         dried_by=f"{station}-DH",
         flows_to=trunk,
@@ -133,7 +160,14 @@ def _side(
         at=outline(sx, sy, 320, 120),
     )
     seen = f"{station}-FL;{station}"
-    add(f"{station}-CAM", "camera", "Camera on the flare, with the compressor building", sees=seen, at=f"{sx + 310} {sy + 10}")
+    add(
+        f"{station}-CAM",
+        "camera",
+        "Camera on the flare, with the compressor building",
+        parent=station,
+        sees=seen,
+        at=f"{sx + 310} {sy + 10}",
+    )
     add(
         f"{station}-V",
         "separator",
@@ -194,10 +228,19 @@ def _side(
             "design_factor": (0.72, "")
         }
         to = along((px + 130, py + 80), middle)
-        add(line, "line", f"Gathering line from pad {p} to {station}", {"pressure": "psi"}, pipe, flows_to=station, at=to)
-        near = {"radio_by": tower, "on_route": route, "behind": gate, "at": outline(px, py, 260, 160)}
+        add(
+            line,
+            "line",
+            f"Gathering line from pad {p} to {station}",
+            {"pressure": "psi"},
+            pipe,
+            parent=pad,
+            flows_to=station,
+            at=to,
+        )
+        near = {"parent": lease, "radio_by": tower, "on_route": route, "behind": gate, "at": outline(px, py, 260, 160)}
         add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, **near)
-        add(f"{pad}-CAM", "camera", f"Camera over well pad {p}", sees=pad, at=f"{px + 250} {py + 10}")
+        add(f"{pad}-CAM", "camera", f"Camera over well pad {p}", parent=pad, sees=pad, at=f"{px + 250} {py + 10}")
         tests = {"well": "", "gas": "Mcf/d", "water": "bbl/d"}
         add(
             f"{pad}-TS",

@@ -1,125 +1,143 @@
 element,kind,parent,flows_to,lift_gas_to,compressed_by,driven_by,stopped_by,cooled_by,tripped_by,lift_gas_from,gas_from,pumped_by,kept_open_by,sees,id:floc,description
-OKA_PP,platform,,OK-PL-058;OK-PL-060,,,,,,,,,10-P-1001A;10-P-1001B;10-P-1001C,,,OCANT-10,Ocant Production Platform
-OK_GGCP,platform,,OK-PL-056;OK-PL-061,OK-PL-002;OK-PL-006;OK-PL-012;OK-PL-046;OK-PL-049;OK-PL-050;OK-PL-051,,,,,,,,,,,OCANT-20,Ocant Gas Gathering and Compression Platform
-OKA_ST1,satellite,,OK-PL-052,OK-PL-010;OK-PL-014;OK-PL-018;OK-PL-020;OK-PL-022;OK-PL-026;OK-PL-030,,,,,,,,,,,OCANT-30,Ocant Satellite 1
-OKA_ST2,satellite,,OK-PL-053,OK-PL-034;OK-PL-036;OK-PL-040;OK-PL-048,,,,,,,,,,,OCANT-40,Ocant Satellite 2
+Central platforms,area,,,,,,,,,,,,,,,"Production, compression and the flare, joined by bridges"
+Central jackets,area,,,,,,,,,,,,,,,The jackets whose oil goes straight to the production platform
+Satellite 1 area,area,,,,,,,,,,,,,,,Satellite 1 and the jackets that it gathers from
+Satellite 2 area,area,,,,,,,,,,,,,,,Satellite 2 and the jackets that it gathers from
+Main pipelines,area,,,,,,,,,,,,,,,"The lines between the platforms, and to shore"
+Shore,area,,,,,,,,,,,,,,,Where the field's oil and gas land
+PP separation,system,OKA_PP,,,,,,,,,,,,,,"Parts the oil, the gas and the water"
+PP oil export,system,OKA_PP,,,,,,,,,,,,,,"Cools, meters and pumps the oil to shore"
+GGCP gas compression,system,OK_GGCP,,,,,,,,,,,,,,The inlet separator and the three trains behind it
+GGCP gas delivery,system,OK_GGCP,,,,,,,,,,,,,,"Dries the gas, shares out the lift gas and meters what goes to shore"
+GGCP flare,system,OK_GGCP,,,,,,,,,,,,,,Burns what the trains can't take
+NWP gas wells,system,OKA_NWP,,,,,,,,,,,,,,The wells that feed the lift gas header
+NWP oil wells,system,OKA_NWP,,,,,,,,,,,,,,The wells whose oil goes to the production platform
+NWP separation and export,system,OKA_NWP,,,,,,,,,,,,,,"Parts the oil from the gas, and meters the gas"
+Oil pipelines,system,Main pipelines,,,,,,,,,,,,,,"From the satellites to the production platform, and on to shore"
+Gas pipelines,system,Main pipelines,,,,,,,,,,,,,,"From the new wells to the compressors, and to shore"
+Lift gas pipelines,system,Main pipelines,,,,,,,,,,,,,,From the compressors to the satellites
+Flare pipelines,system,Main pipelines,,,,,,,,,,,,,,From the platforms to where the gas is burned
+OKA_PP,platform,Central platforms,OK-PL-058;OK-PL-060,,,,,,,,,10-P-1001A;10-P-1001B;10-P-1001C,,,OCANT-10,Ocant Production Platform
+OK_GGCP,platform,Central platforms,OK-PL-056;OK-PL-061,OK-PL-002;OK-PL-006;OK-PL-012;OK-PL-046;OK-PL-049;OK-PL-050;OK-PL-051,,,,,,,,,,,OCANT-20,Ocant Gas Gathering and Compression Platform
+OKA_ST1,satellite,Satellite 1 area,OK-PL-052,OK-PL-010;OK-PL-014;OK-PL-018;OK-PL-020;OK-PL-022;OK-PL-026;OK-PL-030,,,,,,,,,,,OCANT-30,Ocant Satellite 1
+OKA_ST2,satellite,Satellite 2 area,OK-PL-053,OK-PL-034;OK-PL-036;OK-PL-040;OK-PL-048,,,,,,,,,,,OCANT-40,Ocant Satellite 2
 OKA_NWP,satellite,,OK-PL-054;OK-PL-055;OK-PL-057,,,,,,,,,,,,OCANT-50,Ocant New Wells Platform
-OKJ-01,jacket,,OK-PL-001,OK-PL-016,,,,,,,,,,,OCANT-61,Ocant Jacket 01
-OKJ-02,jacket,,OK-PL-003,,,,,,,,,,OKJ-03,,OCANT-62,Ocant Jacket 02
-OKJ-03,jacket,,OK-PL-005,OK-PL-004,,,,,,,,,,,OCANT-63,Ocant Jacket 03
-OKJ-04,jacket,,OK-PL-007,,,,,,,,,,OKJ-08,,OCANT-64,Ocant Jacket 04
-OKJ-05,jacket,,OK-PL-009,,,,,,,,,,,,OCANT-65,Ocant Jacket 05
-OKJ-06,jacket,,OK-PL-011,,,,,,,,,,,,OCANT-66,Ocant Jacket 06
-OKJ-07,jacket,,OK-PL-013,OK-PL-032,,,,,,,,,,,OCANT-67,Ocant Jacket 07
-OKJ-08,jacket,,OK-PL-015,OK-PL-008,,,,,,,,,OKJ-01,,OCANT-68,Ocant Jacket 08
-OKJ-09,jacket,,OK-PL-017,OK-PL-024,,,,,,,,,,,OCANT-69,Ocant Jacket 09
-OKJ-10,jacket,,OK-PL-019,,,,,,,,,,,,OCANT-70,Ocant Jacket 10
-OKJ-11,jacket,,OK-PL-021,,,,,,,,,,,,OCANT-71,Ocant Jacket 11
-OKJ-12,jacket,,OK-PL-023,,,,,,,,,,OKJ-09,,OCANT-72,Ocant Jacket 12
-OKJ-13,jacket,,OK-PL-025,,,,,,,,,,,,OCANT-73,Ocant Jacket 13
-OKJ-14,jacket,,OK-PL-027,,,,,,,,,,OKJ-15,,OCANT-74,Ocant Jacket 14
-OKJ-15,jacket,,OK-PL-029,OK-PL-028,,,,,,,,,,,OCANT-75,Ocant Jacket 15
-OKJ-16,jacket,,OK-PL-031,,,,,,,,,,OKJ-07,,OCANT-76,Ocant Jacket 16
-OKJ-17,jacket,,OK-PL-033,,,,,,,,,,,,OCANT-77,Ocant Jacket 17
-OKJ-18,jacket,,OK-PL-035,OK-PL-038,,,,,,,,,,,OCANT-78,Ocant Jacket 18
-OKJ-19,jacket,,OK-PL-037,,,,,,,,,,OKJ-18,,OCANT-79,Ocant Jacket 19
-OKJ-20,jacket,,OK-PL-039,,,,,,,,,,,,OCANT-80,Ocant Jacket 20
-OKJ-21,jacket,,OK-PL-041,,,,,,,,,,OKJ-23,,OCANT-81,Ocant Jacket 21
-OKJ-22,jacket,,OK-PL-043,,,,,,,,,,OKJ-24,,OCANT-82,Ocant Jacket 22
-OKJ-23,jacket,,OK-PL-045,OK-PL-042,,,,,,,,,,,OCANT-83,Ocant Jacket 23
-OKJ-24,jacket,,OK-PL-047,OK-PL-044,,,,,,,,,,,OCANT-84,Ocant Jacket 24
-EGP,terminal,,,,,,,,,,,,,,,Escravos Gas Plant
-ESCRAVOS,terminal,,,,,,,,,,,,,,,Escravos crude terminal
-OKA_FLJ,platform,,,,,,,,,,,,,,OCANT-26,Ocant Alternate Flare Jacket
+OKJ-01,jacket,Central jackets,OK-PL-001,OK-PL-016,,,,,,,,,,,OCANT-61,Ocant Jacket 01
+OKJ-02,jacket,Central jackets,OK-PL-003,,,,,,,,,,OKJ-03,,OCANT-62,Ocant Jacket 02
+OKJ-03,jacket,Central jackets,OK-PL-005,OK-PL-004,,,,,,,,,,,OCANT-63,Ocant Jacket 03
+OKJ-04,jacket,Central jackets,OK-PL-007,,,,,,,,,,OKJ-08,,OCANT-64,Ocant Jacket 04
+OKJ-05,jacket,Satellite 1 area,OK-PL-009,,,,,,,,,,,,OCANT-65,Ocant Jacket 05
+OKJ-06,jacket,Central jackets,OK-PL-011,,,,,,,,,,,,OCANT-66,Ocant Jacket 06
+OKJ-07,jacket,Satellite 1 area,OK-PL-013,OK-PL-032,,,,,,,,,,,OCANT-67,Ocant Jacket 07
+OKJ-08,jacket,Central jackets,OK-PL-015,OK-PL-008,,,,,,,,,OKJ-01,,OCANT-68,Ocant Jacket 08
+OKJ-09,jacket,Satellite 1 area,OK-PL-017,OK-PL-024,,,,,,,,,,,OCANT-69,Ocant Jacket 09
+OKJ-10,jacket,Satellite 1 area,OK-PL-019,,,,,,,,,,,,OCANT-70,Ocant Jacket 10
+OKJ-11,jacket,Satellite 1 area,OK-PL-021,,,,,,,,,,,,OCANT-71,Ocant Jacket 11
+OKJ-12,jacket,Satellite 1 area,OK-PL-023,,,,,,,,,,OKJ-09,,OCANT-72,Ocant Jacket 12
+OKJ-13,jacket,Satellite 1 area,OK-PL-025,,,,,,,,,,,,OCANT-73,Ocant Jacket 13
+OKJ-14,jacket,Satellite 1 area,OK-PL-027,,,,,,,,,,OKJ-15,,OCANT-74,Ocant Jacket 14
+OKJ-15,jacket,Satellite 1 area,OK-PL-029,OK-PL-028,,,,,,,,,,,OCANT-75,Ocant Jacket 15
+OKJ-16,jacket,Satellite 1 area,OK-PL-031,,,,,,,,,,OKJ-07,,OCANT-76,Ocant Jacket 16
+OKJ-17,jacket,Satellite 2 area,OK-PL-033,,,,,,,,,,,,OCANT-77,Ocant Jacket 17
+OKJ-18,jacket,Satellite 2 area,OK-PL-035,OK-PL-038,,,,,,,,,,,OCANT-78,Ocant Jacket 18
+OKJ-19,jacket,Satellite 2 area,OK-PL-037,,,,,,,,,,OKJ-18,,OCANT-79,Ocant Jacket 19
+OKJ-20,jacket,Satellite 2 area,OK-PL-039,,,,,,,,,,,,OCANT-80,Ocant Jacket 20
+OKJ-21,jacket,Central jackets,OK-PL-041,,,,,,,,,,OKJ-23,,OCANT-81,Ocant Jacket 21
+OKJ-22,jacket,Satellite 2 area,OK-PL-043,,,,,,,,,,OKJ-24,,OCANT-82,Ocant Jacket 22
+OKJ-23,jacket,Central jackets,OK-PL-045,OK-PL-042,,,,,,,,,,,OCANT-83,Ocant Jacket 23
+OKJ-24,jacket,Satellite 2 area,OK-PL-047,OK-PL-044,,,,,,,,,,,OCANT-84,Ocant Jacket 24
+EGP,terminal,Shore,,,,,,,,,,,,,,Escravos Gas Plant
+ESCRAVOS,terminal,Shore,,,,,,,,,,,,,,Escravos crude terminal
+OKA_FLJ,platform,Central platforms,,,,,,,,,,,,,OCANT-26,Ocant Alternate Flare Jacket
 OCANT-OIL,production,,,,,,,,,,,,,,,"What the whole field makes, against its plan for the day"
-OK-PL-001,line,,OKA_PP,,,,,,,,,,,,,10 in production flowline 61 to 10
-OK-PL-002,line,,,OKJ-01,,,,,,,,,,,,6 in gas lift 20 to 61
-OK-PL-003,line,,OKJ-03,,,,,,,,,,,,,6 in production flowline 62 to 63
-OK-PL-004,line,,,OKJ-02,,,,,,,,,,,,4 in gas lift 63 to 62
-OK-PL-005,line,,OKA_PP,,,,,,,,,,,,,8 in production flowline 63 to 10
-OK-PL-006,line,,,OKJ-03,,,,,,,,,,,,4 in gas lift 20 to 63
-OK-PL-007,line,,OKJ-08,,,,,,,,,,,,,8 in production flowline 64 to 68
-OK-PL-008,line,,,OKJ-04,,,,,,,,,,,,4 in gas lift 68 to 64
-OK-PL-009,line,,OKA_ST1,,,,,,,,,,,,,10 in production flowline 65 to 30
-OK-PL-010,line,,,OKJ-05,,,,,,,,,,,,6 in gas lift 30 to 65
-OK-PL-011,line,,OKA_PP,,,,,,,,,,,,,8 in production flowline 66 to 10
-OK-PL-012,line,,,OKJ-06,,,,,,,,,,,,4 in gas lift 20 to 66
-OK-PL-013,line,,OKA_ST1,,,,,,,,,,,,,10 in production flowline 67 to 30
-OK-PL-014,line,,,OKJ-07,,,,,,,,,,,,6 in gas lift 30 to 67
-OK-PL-015,line,,OKJ-01,,,,,,,,,,,,,6 in production flowline 68 to 61
-OK-PL-016,line,,,OKJ-08,,,,,,,,,,,,6 in gas lift 61 to 68
-OK-PL-017,line,,OKA_ST1,,,,,,,,,,,,,10 in production flowline 69 to 30
-OK-PL-018,line,,,OKJ-09,,,,,,,,,,,,6 in gas lift 30 to 69
-OK-PL-019,line,,OKA_ST1,,,,,,,,,,,,,8 in production flowline 70 to 30
-OK-PL-020,line,,,OKJ-10,,,,,,,,,,,,6 in gas lift 30 to 70
-OK-PL-021,line,,OKA_ST1,,,,,,,,,,,,,8 in production flowline 71 to 30
-OK-PL-022,line,,,OKJ-11,,,,,,,,,,,,4 in gas lift 30 to 71
-OK-PL-023,line,,OKJ-09,,,,,,,,,,,,,10 in production flowline 72 to 69
-OK-PL-024,line,,,OKJ-12,,,,,,,,,,,,4 in gas lift 69 to 72
-OK-PL-025,line,,OKA_ST1,,,,,,,,,,,,,6 in production flowline 73 to 30
-OK-PL-026,line,,,OKJ-13,,,,,,,,,,,,6 in gas lift 30 to 73
-OK-PL-027,line,,OKJ-15,,,,,,,,,,,,,10 in production flowline 74 to 75
-OK-PL-028,line,,,OKJ-14,,,,,,,,,,,,6 in gas lift 75 to 74
-OK-PL-029,line,,OKA_ST1,,,,,,,,,,,,,6 in production flowline 75 to 30
-OK-PL-030,line,,,OKJ-15,,,,,,,,,,,,6 in gas lift 30 to 75
-OK-PL-031,line,,OKJ-07,,,,,,,,,,,,,8 in production flowline 76 to 67
-OK-PL-032,line,,,OKJ-16,,,,,,,,,,,,4 in gas lift 67 to 76
-OK-PL-033,line,,OKA_ST2,,,,,,,,,,,,,8 in production flowline 77 to 40
-OK-PL-034,line,,,OKJ-17,,,,,,,,,,,,4 in gas lift 40 to 77
-OK-PL-035,line,,OKA_ST2,,,,,,,,,,,,,8 in production flowline 78 to 40
-OK-PL-036,line,,,OKJ-18,,,,,,,,,,,,4 in gas lift 40 to 78
-OK-PL-037,line,,OKJ-18,,,,,,,,,,,,,6 in production flowline 79 to 78
-OK-PL-038,line,,,OKJ-19,,,,,,,,,,,,6 in gas lift 78 to 79
-OK-PL-039,line,,OKA_ST2,,,,,,,,,,,,,10 in production flowline 80 to 40
-OK-PL-040,line,,,OKJ-20,,,,,,,,,,,,6 in gas lift 40 to 80
-OK-PL-041,line,,OKJ-23,,,,,,,,,,,,,10 in production flowline 81 to 83
-OK-PL-042,line,,,OKJ-21,,,,,,,,,,,,6 in gas lift 83 to 81
-OK-PL-043,line,,OKJ-24,,,,,,,,,,,,,8 in production flowline 82 to 84
-OK-PL-044,line,,,OKJ-22,,,,,,,,,,,,4 in gas lift 84 to 82
-OK-PL-045,line,,OKA_PP,,,,,,,,,,,,,10 in production flowline 83 to 10
-OK-PL-046,line,,,OKJ-23,,,,,,,,,,,,6 in gas lift 20 to 83
-OK-PL-047,line,,OKA_ST2,,,,,,,,,,,,,8 in production flowline 84 to 40
-OK-PL-048,line,,,OKJ-24,,,,,,,,,,,,6 in gas lift 40 to 84
-OK-PL-049,line,,,OKA_ST1,,,,,,,,,,,,10 in gas lift 20 to 30
-OK-PL-050,line,,,OKA_ST2,,,,,,,,,,,,10 in gas lift 20 to 40
-OK-PL-051,line,,,OKA_NWP,,,,,,,,,,,,6 in gas lift 20 to 50
-OK-PL-052,line,,OKA_PP,,,,,,,,,,,,,16 in production trunkline 30 to 10
-OK-PL-053,line,,OKA_PP,,,,,,,,,,,,,14 in production trunkline 40 to 10
-OK-PL-054,line,,OKA_PP,,,,,,,,,,,,,10 in production trunkline 50 to 10
-OK-PL-055,line,,OK_GGCP,,,,,,,,,,,,,10 in gas 50 to 20
-OK-PL-056,line,,EGP,,,,,,,,,,,,,16 in gas export 20 to EGP
-OK-PL-057,line,,EGP,,,,,,,,,,,,,12 in gas export 50 to EGP
-OK-PL-058,line,,ESCRAVOS,,,,,,,,,,,,,20 in oil export 10 to ESCRAVOS
-OK-PL-059,line,,,,,,,,,,,,,,,8 in production flowline 69 to 30
-OK-PL-060,line,,OK_GGCP,,,,,,,,,,,,,10 in flare 10 to 20
-OK-PL-061,line,,OKA_FLJ,,,,,,,,,,,,,20 in flare 20 to 26
-10-V-2001,separator,OKA_PP,,,,,,,,,,,,,OCANT-10-V2001,HP Production Separator
-10-V-2002,separator,OKA_PP,,,,,,,,,,,,,OCANT-10-V2002,LP Production Separator
-10-V-2003,separator,OKA_PP,,,,,,,,,,,,,OCANT-10-V2003,Test Separator
-10-V-2004,separator,OKA_PP,,,,,,,,,,,,,OCANT-10-V2004,Export Surge Drum
-10-P-1001A,pump,OKA_PP,,,,,,,,,,,,,OCANT-10-P1001A,Oil Export Pump A
-10-P-1001B,pump,OKA_PP,,,,,,,,,,,,,OCANT-10-P1001B,Oil Export Pump B
-10-P-1001C,pump,OKA_PP,,,,,,,,,,,,,OCANT-10-P1001C,Oil Export Pump C
-20-V-2001,separator,OK_GGCP,,,,,,,,,,,,,OCANT-20-V2001,GGCP Inlet Separator
-20-V-2002,separator,OK_GGCP,,,,,,,,,,,,,OCANT-20-V2002,Lift Gas Scrubber
-20-V-2400,separator,OK_GGCP,,,,,,,,,,,,,OCANT-20-V2400,Glycol Contactor
+OK-PL-001,line,OKJ-01,OKA_PP,,,,,,,,,,,,,10 in production flowline 61 to 10
+OK-PL-002,line,OKJ-01,,OKJ-01,,,,,,,,,,,,6 in gas lift 20 to 61
+OK-PL-003,line,OKJ-02,OKJ-03,,,,,,,,,,,,,6 in production flowline 62 to 63
+OK-PL-004,line,OKJ-02,,OKJ-02,,,,,,,,,,,,4 in gas lift 63 to 62
+OK-PL-005,line,OKJ-03,OKA_PP,,,,,,,,,,,,,8 in production flowline 63 to 10
+OK-PL-006,line,OKJ-03,,OKJ-03,,,,,,,,,,,,4 in gas lift 20 to 63
+OK-PL-007,line,OKJ-04,OKJ-08,,,,,,,,,,,,,8 in production flowline 64 to 68
+OK-PL-008,line,OKJ-04,,OKJ-04,,,,,,,,,,,,4 in gas lift 68 to 64
+OK-PL-009,line,OKJ-05,OKA_ST1,,,,,,,,,,,,,10 in production flowline 65 to 30
+OK-PL-010,line,OKJ-05,,OKJ-05,,,,,,,,,,,,6 in gas lift 30 to 65
+OK-PL-011,line,OKJ-06,OKA_PP,,,,,,,,,,,,,8 in production flowline 66 to 10
+OK-PL-012,line,OKJ-06,,OKJ-06,,,,,,,,,,,,4 in gas lift 20 to 66
+OK-PL-013,line,OKJ-07,OKA_ST1,,,,,,,,,,,,,10 in production flowline 67 to 30
+OK-PL-014,line,OKJ-07,,OKJ-07,,,,,,,,,,,,6 in gas lift 30 to 67
+OK-PL-015,line,OKJ-08,OKJ-01,,,,,,,,,,,,,6 in production flowline 68 to 61
+OK-PL-016,line,OKJ-08,,OKJ-08,,,,,,,,,,,,6 in gas lift 61 to 68
+OK-PL-017,line,OKJ-09,OKA_ST1,,,,,,,,,,,,,10 in production flowline 69 to 30
+OK-PL-018,line,OKJ-09,,OKJ-09,,,,,,,,,,,,6 in gas lift 30 to 69
+OK-PL-019,line,OKJ-10,OKA_ST1,,,,,,,,,,,,,8 in production flowline 70 to 30
+OK-PL-020,line,OKJ-10,,OKJ-10,,,,,,,,,,,,6 in gas lift 30 to 70
+OK-PL-021,line,OKJ-11,OKA_ST1,,,,,,,,,,,,,8 in production flowline 71 to 30
+OK-PL-022,line,OKJ-11,,OKJ-11,,,,,,,,,,,,4 in gas lift 30 to 71
+OK-PL-023,line,OKJ-12,OKJ-09,,,,,,,,,,,,,10 in production flowline 72 to 69
+OK-PL-024,line,OKJ-12,,OKJ-12,,,,,,,,,,,,4 in gas lift 69 to 72
+OK-PL-025,line,OKJ-13,OKA_ST1,,,,,,,,,,,,,6 in production flowline 73 to 30
+OK-PL-026,line,OKJ-13,,OKJ-13,,,,,,,,,,,,6 in gas lift 30 to 73
+OK-PL-027,line,OKJ-14,OKJ-15,,,,,,,,,,,,,10 in production flowline 74 to 75
+OK-PL-028,line,OKJ-14,,OKJ-14,,,,,,,,,,,,6 in gas lift 75 to 74
+OK-PL-029,line,OKJ-15,OKA_ST1,,,,,,,,,,,,,6 in production flowline 75 to 30
+OK-PL-030,line,OKJ-15,,OKJ-15,,,,,,,,,,,,6 in gas lift 30 to 75
+OK-PL-031,line,OKJ-16,OKJ-07,,,,,,,,,,,,,8 in production flowline 76 to 67
+OK-PL-032,line,OKJ-16,,OKJ-16,,,,,,,,,,,,4 in gas lift 67 to 76
+OK-PL-033,line,OKJ-17,OKA_ST2,,,,,,,,,,,,,8 in production flowline 77 to 40
+OK-PL-034,line,OKJ-17,,OKJ-17,,,,,,,,,,,,4 in gas lift 40 to 77
+OK-PL-035,line,OKJ-18,OKA_ST2,,,,,,,,,,,,,8 in production flowline 78 to 40
+OK-PL-036,line,OKJ-18,,OKJ-18,,,,,,,,,,,,4 in gas lift 40 to 78
+OK-PL-037,line,OKJ-19,OKJ-18,,,,,,,,,,,,,6 in production flowline 79 to 78
+OK-PL-038,line,OKJ-19,,OKJ-19,,,,,,,,,,,,6 in gas lift 78 to 79
+OK-PL-039,line,OKJ-20,OKA_ST2,,,,,,,,,,,,,10 in production flowline 80 to 40
+OK-PL-040,line,OKJ-20,,OKJ-20,,,,,,,,,,,,6 in gas lift 40 to 80
+OK-PL-041,line,OKJ-21,OKJ-23,,,,,,,,,,,,,10 in production flowline 81 to 83
+OK-PL-042,line,OKJ-21,,OKJ-21,,,,,,,,,,,,6 in gas lift 83 to 81
+OK-PL-043,line,OKJ-22,OKJ-24,,,,,,,,,,,,,8 in production flowline 82 to 84
+OK-PL-044,line,OKJ-22,,OKJ-22,,,,,,,,,,,,4 in gas lift 84 to 82
+OK-PL-045,line,OKJ-23,OKA_PP,,,,,,,,,,,,,10 in production flowline 83 to 10
+OK-PL-046,line,OKJ-23,,OKJ-23,,,,,,,,,,,,6 in gas lift 20 to 83
+OK-PL-047,line,OKJ-24,OKA_ST2,,,,,,,,,,,,,8 in production flowline 84 to 40
+OK-PL-048,line,OKJ-24,,OKJ-24,,,,,,,,,,,,6 in gas lift 40 to 84
+OK-PL-049,line,Lift gas pipelines,,OKA_ST1,,,,,,,,,,,,10 in gas lift 20 to 30
+OK-PL-050,line,Lift gas pipelines,,OKA_ST2,,,,,,,,,,,,10 in gas lift 20 to 40
+OK-PL-051,line,Lift gas pipelines,,OKA_NWP,,,,,,,,,,,,6 in gas lift 20 to 50
+OK-PL-052,line,Oil pipelines,OKA_PP,,,,,,,,,,,,,16 in production trunkline 30 to 10
+OK-PL-053,line,Oil pipelines,OKA_PP,,,,,,,,,,,,,14 in production trunkline 40 to 10
+OK-PL-054,line,Oil pipelines,OKA_PP,,,,,,,,,,,,,10 in production trunkline 50 to 10
+OK-PL-055,line,Gas pipelines,OK_GGCP,,,,,,,,,,,,,10 in gas 50 to 20
+OK-PL-056,line,Gas pipelines,EGP,,,,,,,,,,,,,16 in gas export 20 to EGP
+OK-PL-057,line,Gas pipelines,EGP,,,,,,,,,,,,,12 in gas export 50 to EGP
+OK-PL-058,line,Oil pipelines,ESCRAVOS,,,,,,,,,,,,,20 in oil export 10 to ESCRAVOS
+OK-PL-059,line,OKJ-09,,,,,,,,,,,,,,8 in production flowline 69 to 30
+OK-PL-060,line,Flare pipelines,OK_GGCP,,,,,,,,,,,,,10 in flare 10 to 20
+OK-PL-061,line,Flare pipelines,OKA_FLJ,,,,,,,,,,,,,20 in flare 20 to 26
+10-V-2001,separator,PP separation,,,,,,,,,,,,,OCANT-10-V2001,HP Production Separator
+10-V-2002,separator,PP separation,,,,,,,,,,,,,OCANT-10-V2002,LP Production Separator
+10-V-2003,separator,PP separation,,,,,,,,,,,,,OCANT-10-V2003,Test Separator
+10-V-2004,separator,PP oil export,,,,,,,,,,,,,OCANT-10-V2004,Export Surge Drum
+10-P-1001A,pump,PP oil export,,,,,,,,,,,,,OCANT-10-P1001A,Oil Export Pump A
+10-P-1001B,pump,PP oil export,,,,,,,,,,,,,OCANT-10-P1001B,Oil Export Pump B
+10-P-1001C,pump,PP oil export,,,,,,,,,,,,,OCANT-10-P1001C,Oil Export Pump C
+20-V-2001,separator,GGCP gas compression,,,,,,,,,,,,,OCANT-20-V2001,GGCP Inlet Separator
+20-V-2002,separator,GGCP gas delivery,,,,,,,,,,,,,OCANT-20-V2002,Lift Gas Scrubber
+20-V-2400,separator,GGCP gas delivery,,,,,,,,,,,,,OCANT-20-V2400,Glycol Contactor
 30-V-2001,separator,OKA_ST1,,,,,,,,,,,,,OCANT-30-V2001,ST1 Test Separator
 30-V-2002,separator,OKA_ST1,,,,,,,,,,,,,OCANT-30-V2002,ST1 Production Separator
 40-V-2001,separator,OKA_ST2,,,,,,,,,,,,,OCANT-40-V2001,ST2 Test Separator
 40-V-2002,separator,OKA_ST2,,,,,,,,,,,,,OCANT-40-V2002,ST2 Production Separator
-50-V-2001,separator,OKA_NWP,,,,,,,,,,,,,OCANT-50-V2001,NWP Production Separator
-50-V-2002,separator,OKA_NWP,,,,,,,,,,,,,OCANT-50-V2002,NWP Test Separator
-10-E-3001,cooler,OKA_PP,,,,,,,,,,,,,OCANT-10-E3001,Crude Cooler
-LG-HDR-GGCP,header,OK_GGCP,,,GGCP-TRAIN-A;GGCP-TRAIN-B;GGCP-TRAIN-C,,,,,,OK-NWP-G1;OK-NWP-G2;OK-NWP-G3,,,,,Lift gas header on OK_GGCP
+50-V-2001,separator,NWP separation and export,,,,,,,,,,,,,OCANT-50-V2001,NWP Production Separator
+50-V-2002,separator,NWP separation and export,,,,,,,,,,,,,OCANT-50-V2002,NWP Test Separator
+10-E-3001,cooler,PP oil export,,,,,,,,,,,,,OCANT-10-E3001,Crude Cooler
+LG-HDR-GGCP,header,GGCP gas delivery,,,GGCP-TRAIN-A;GGCP-TRAIN-B;GGCP-TRAIN-C,,,,,,OK-NWP-G1;OK-NWP-G2;OK-NWP-G3,,,,,Lift gas header on OK_GGCP
 LG-HDR-ST1,header,OKA_ST1,,,,,,,,LG-HDR-GGCP,,,,,,Lift gas header on OKA_ST1
 LG-HDR-ST2,header,OKA_ST2,,,,,,,,LG-HDR-GGCP,,,,,,Lift gas header on OKA_ST2
-10-FT-3001,meter,OKA_PP,,,,,,,,,,,,,OCANT-10-FT3001,Oil Export Fiscal Meter
+10-FT-3001,meter,PP oil export,,,,,,,,,,,,,OCANT-10-FT3001,Oil Export Fiscal Meter
 30-FT-3001,meter,OKA_ST1,,,,,,,,,,,,,OCANT-30-FT3001,ST1 Trunkline Meter
 40-FT-3001,meter,OKA_ST2,,,,,,,,,,,,,OCANT-40-FT3001,ST2 Trunkline Meter
-20-FT-3001,meter,OK_GGCP,,,,,,,,,,,,,OCANT-20-FT3001,EGP Gas Export Meter
-50-FT-3001,meter,OKA_NWP,,,,,,,,,,,,,OCANT-50-FT3001,NWP Gas Export Meter
-20-XV-3100,valve,OK_GGCP,,,,,,,,,,,,,OCANT-20-XV3100,Compression Bypass Valve
-50-XV-3100,valve,OKA_NWP,,,,,,,,,,,,,OCANT-50-XV3100,NWP EGP Export ESDV
+20-FT-3001,meter,GGCP gas delivery,,,,,,,,,,,,,OCANT-20-FT3001,EGP Gas Export Meter
+50-FT-3001,meter,NWP separation and export,,,,,,,,,,,,,OCANT-50-FT3001,NWP Gas Export Meter
+20-XV-3100,valve,GGCP gas compression,,,,,,,,,,,,,OCANT-20-XV3100,Compression Bypass Valve
+50-XV-3100,valve,NWP separation and export,,,,,,,,,,,,,OCANT-50-XV3100,NWP EGP Export ESDV
 20-TT-3004,weather,OK_GGCP,,,,,,,,,,,,,OCANT-20-TT3004,Air temperature on OK_GGCP
 10-LIC-2002,loop,10-V-2002,,,,,,,,,,,,,,LP Production Separator Level Control
 10-PIC-2001,loop,10-V-2001,,,,,,,,,,,,,,HP Production Separator Pressure Control
@@ -127,12 +145,12 @@ LG-HDR-ST2,header,OKA_ST2,,,,,,,,LG-HDR-GGCP,,,,,,Lift gas header on OKA_ST2
 10-FIC-1001,loop,10-V-2004,,,,,,,,,,,,,,Oil Export Flow Control
 20-PIC-3003,loop,20-V-2002,,,,,,,,,,,,,,Lift Gas Header Pressure Control
 20-LIC-2400,loop,20-V-2400,,,,,,,,,,,,,,Glycol Contactor Level Control
-25-V-4001,separator,OK_GGCP,,,,,,,,,,,,,OCANT-25-V4001,HP Flare Knock-out Drum
-25-FT-4003,meter,OK_GGCP,,,,,,,,,,,,,OCANT-25-FT4003,GGCP Flare Gas Meter
-25-FL-4010,flare,OK_GGCP,,,,,,,,,,,,,OCANT-25-FL4010,GGCP Flare Boom
+25-V-4001,separator,GGCP flare,,,,,,,,,,,,,OCANT-25-V4001,HP Flare Knock-out Drum
+25-FT-4003,meter,GGCP flare,,,,,,,,,,,,,OCANT-25-FT4003,GGCP Flare Gas Meter
+25-FL-4010,flare,GGCP flare,,,,,,,,,,,,,OCANT-25-FL4010,GGCP Flare Boom
 26-V-4032,separator,OKA_FLJ,,,,,,,,,,,,,OCANT-26-V4032,Alternate Flare Stack Seal Drum
 26-FL-4030,flare,OKA_FLJ,,,,,,,,,,,,,OCANT-26-FL4030,Alternate Flare Stack
-GGCP-TRAIN-A,train,OK_GGCP,,,,20-GT-2000A,20-K-2100A;20-K-2200A;20-K-2300A,20-E-2150A;20-E-2250A;20-E-2350A,20-V-2001,,,,,,,"Compression train A: three compressors on one shaft, driven by a gas turbine"
+GGCP-TRAIN-A,train,GGCP gas compression,,,,20-GT-2000A,20-K-2100A;20-K-2200A;20-K-2300A,20-E-2150A;20-E-2250A;20-E-2350A,20-V-2001,,,,,,,"Compression train A: three compressors on one shaft, driven by a gas turbine"
 20-GT-2000A,turbine,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-GT2000A,Train A Gas Turbine Driver
 20-V-2101A,separator,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-V2101A,1st Stage Suction Scrubber A
 20-K-2100A,compressor,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-K2100A,Train A 1st Stage Compressor
@@ -143,7 +161,7 @@ GGCP-TRAIN-A,train,OK_GGCP,,,,20-GT-2000A,20-K-2100A;20-K-2200A;20-K-2300A,20-E-
 20-V-2301A,separator,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-V2301A,3rd Stage Suction Scrubber A
 20-K-2300A,compressor,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-K2300A,Train A 3rd Stage Compressor
 20-E-2350A,cooler,GGCP-TRAIN-A,,,,,,,,,,,,,OCANT-20-E2350A,Train A 3rd Stage After-cooler
-GGCP-TRAIN-B,train,OK_GGCP,,,,20-GT-2000B,20-K-2100B;20-K-2200B;20-K-2300B,20-E-2150B;20-E-2250B;20-E-2350B,20-V-2001,,,,,,,"Compression train B: three compressors on one shaft, driven by a gas turbine"
+GGCP-TRAIN-B,train,GGCP gas compression,,,,20-GT-2000B,20-K-2100B;20-K-2200B;20-K-2300B,20-E-2150B;20-E-2250B;20-E-2350B,20-V-2001,,,,,,,"Compression train B: three compressors on one shaft, driven by a gas turbine"
 20-GT-2000B,turbine,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-GT2000B,Train B Gas Turbine Driver
 20-V-2101B,separator,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-V2101B,1st Stage Suction Scrubber B
 20-K-2100B,compressor,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-K2100B,Train B 1st Stage Compressor
@@ -154,7 +172,7 @@ GGCP-TRAIN-B,train,OK_GGCP,,,,20-GT-2000B,20-K-2100B;20-K-2200B;20-K-2300B,20-E-
 20-V-2301B,separator,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-V2301B,3rd Stage Suction Scrubber B
 20-K-2300B,compressor,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-K2300B,Train B 3rd Stage Compressor
 20-E-2350B,cooler,GGCP-TRAIN-B,,,,,,,,,,,,,OCANT-20-E2350B,Train B 3rd Stage After-cooler
-GGCP-TRAIN-C,train,OK_GGCP,,,,20-GT-2000C,20-K-2100C;20-K-2200C;20-K-2300C,20-E-2150C;20-E-2250C;20-E-2350C,20-V-2001,,,,,,,"Compression train C: three compressors on one shaft, driven by a gas turbine"
+GGCP-TRAIN-C,train,GGCP gas compression,,,,20-GT-2000C,20-K-2100C;20-K-2200C;20-K-2300C,20-E-2150C;20-E-2250C;20-E-2350C,20-V-2001,,,,,,,"Compression train C: three compressors on one shaft, driven by a gas turbine"
 20-GT-2000C,turbine,GGCP-TRAIN-C,,,,,,,,,,,,,OCANT-20-GT2000C,Train C Gas Turbine Driver
 20-V-2101C,separator,GGCP-TRAIN-C,,,,,,,,,,,,,OCANT-20-V2101C,1st Stage Suction Scrubber C
 20-K-2100C,compressor,GGCP-TRAIN-C,,,,,,,,,,,,,OCANT-20-K2100C,Train C 1st Stage Compressor
@@ -331,21 +349,21 @@ OK-J24-02,well,OKJ-24,,,,,,,,LG-HDR-ST2,,,,,OCANT-WELL-OKJ24-02,Oil well on gas 
 OK-J24-03,well,OKJ-24,,,,,,,,LG-HDR-ST2,,,,,OCANT-WELL-OKJ24-03,Oil well on gas lift
 OK-J24-04,well,OKJ-24,,,,,,,,LG-HDR-ST2,,,,,OCANT-WELL-OKJ24-04,Oil well on gas lift
 OK-J24-05,well,OKJ-24,,,,,,,,,,,,,OCANT-WELL-OKJ24-05,Oil well that flows by itself
-OK-NWP-01,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-01,Oil well on gas lift
-OK-NWP-02,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-02,Oil well on gas lift
-OK-NWP-03,well,OKA_NWP,,,,,,,,,,,,,OCANT-WELL-OKNWP-03,Oil well that flows by itself
-OK-NWP-04,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-04,Oil well on gas lift
-OK-NWP-05,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-05,Oil well on gas lift
-OK-NWP-06,well,OKA_NWP,,,,,,,,,,,,,OCANT-WELL-OKNWP-06,Oil well that flows by itself
-OK-NWP-07,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-07,Oil well on gas lift
-OK-NWP-08,well,OKA_NWP,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-08,Oil well on gas lift
-OK-NWP-G1,well,OKA_NWP,,,,,,,,,,,,,OCANT-WELL-OKNWP-G1,"Gas well, which feeds the lift gas header"
-OK-NWP-G2,well,OKA_NWP,,,,,,,,,,,,,OCANT-WELL-OKNWP-G2,"Gas well, which feeds the lift gas header"
-OK-NWP-G3,well,OKA_NWP,,,,,,,,,,,,,OCANT-WELL-OKNWP-G3,"Gas well, which feeds the lift gas header"
-GGCP-CAM,camera,,,,,,,,,,,,,OK_GGCP;25-FL-4010,,"Camera over the compression deck, with the flare boom"
-NWP-CAM,camera,,,,,,,,,,,,,OKA_NWP,,Camera on the gas wells' lines
-ST2-CAM,camera,,,,,,,,,,,,,OKA_ST2,,Camera at the landing of Satellite 2
-J01-CAM,camera,,,,,,,,,,,,,OKJ-01,,Camera at the landing of Jacket 01
-J05-CAM,camera,,,,,,,,,,,,,OKJ-05,,Camera at the landing of Jacket 05
-J07-CAM,camera,,,,,,,,,,,,,OKJ-07,,Camera at the landing of Jacket 07
-J18-CAM,camera,,,,,,,,,,,,,OKJ-18,,Camera at the landing of Jacket 18
+OK-NWP-01,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-01,Oil well on gas lift
+OK-NWP-02,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-02,Oil well on gas lift
+OK-NWP-03,well,NWP oil wells,,,,,,,,,,,,,OCANT-WELL-OKNWP-03,Oil well that flows by itself
+OK-NWP-04,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-04,Oil well on gas lift
+OK-NWP-05,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-05,Oil well on gas lift
+OK-NWP-06,well,NWP oil wells,,,,,,,,,,,,,OCANT-WELL-OKNWP-06,Oil well that flows by itself
+OK-NWP-07,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-07,Oil well on gas lift
+OK-NWP-08,well,NWP oil wells,,,,,,,,LG-HDR-GGCP,,,,,OCANT-WELL-OKNWP-08,Oil well on gas lift
+OK-NWP-G1,well,NWP gas wells,,,,,,,,,,,,,OCANT-WELL-OKNWP-G1,"Gas well, which feeds the lift gas header"
+OK-NWP-G2,well,NWP gas wells,,,,,,,,,,,,,OCANT-WELL-OKNWP-G2,"Gas well, which feeds the lift gas header"
+OK-NWP-G3,well,NWP gas wells,,,,,,,,,,,,,OCANT-WELL-OKNWP-G3,"Gas well, which feeds the lift gas header"
+GGCP-CAM,camera,OK_GGCP,,,,,,,,,,,,OK_GGCP;25-FL-4010,,"Camera over the compression deck, with the flare boom"
+NWP-CAM,camera,OKA_NWP,,,,,,,,,,,,OKA_NWP,,Camera on the gas wells' lines
+ST2-CAM,camera,OKA_ST2,,,,,,,,,,,,OKA_ST2,,Camera at the landing of Satellite 2
+J01-CAM,camera,OKJ-01,,,,,,,,,,,,OKJ-01,,Camera at the landing of Jacket 01
+J05-CAM,camera,OKJ-05,,,,,,,,,,,,OKJ-05,,Camera at the landing of Jacket 05
+J07-CAM,camera,OKJ-07,,,,,,,,,,,,OKJ-07,,Camera at the landing of Jacket 07
+J18-CAM,camera,OKJ-18,,,,,,,,,,,,OKJ-18,,Camera at the landing of Jacket 18

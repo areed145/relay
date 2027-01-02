@@ -58,6 +58,53 @@ ON_A_FLARE = {
     "26-TT-4030": ("26-FL-4030", "flame_temperature"),
     "26-LT-4032": ("26-V-4032", "liquid_level"),
 }
+# The levels between the field and its equipment. Ocant has the platforms, and nothing between a platform and a pump
+AREAS = {
+    "Central platforms": "Production, compression and the flare, joined by bridges",
+    "Central jackets": "The jackets whose oil goes straight to the production platform",
+    "Satellite 1 area": "Satellite 1 and the jackets that it gathers from",
+    "Satellite 2 area": "Satellite 2 and the jackets that it gathers from",
+    "Main pipelines": "The lines between the platforms, and to shore",
+    "Shore": "Where the field's oil and gas land",
+}
+SYSTEMS = {  # what it is part of, what it is, and which things are in it
+    "PP separation": ("OKA_PP", "Parts the oil, the gas and the water", "10-V-2001 10-V-2002 10-V-2003"),
+    "PP oil export": (
+        "OKA_PP",
+        "Cools, meters and pumps the oil to shore",
+        "10-E-3001 10-V-2004 10-P-1001A 10-P-1001B 10-P-1001C 10-FT-3001",
+    ),
+    "GGCP gas compression": (
+        "OK_GGCP",
+        "The inlet separator and the three trains behind it",
+        "20-V-2001 GGCP-TRAIN-A GGCP-TRAIN-B GGCP-TRAIN-C 20-XV-3100",
+    ),
+    "GGCP gas delivery": (
+        "OK_GGCP",
+        "Dries the gas, shares out the lift gas and meters what goes to shore",
+        "20-V-2400 20-V-2002 LG-HDR-GGCP 20-FT-3001",
+    ),
+    "GGCP flare": ("OK_GGCP", "Burns what the trains can't take", "25-V-4001 25-FT-4003 25-FL-4010"),
+    "NWP gas wells": ("OKA_NWP", "The wells that feed the lift gas header", ""),
+    "NWP oil wells": ("OKA_NWP", "The wells whose oil goes to the production platform", ""),
+    "NWP separation and export": (
+        "OKA_NWP",
+        "Parts the oil from the gas, and meters the gas",
+        "50-V-2001 50-V-2002 50-FT-3001 50-XV-3100",
+    ),
+    "Oil pipelines": ("Main pipelines", "From the satellites to the production platform, and on to shore", ""),
+    "Gas pipelines": ("Main pipelines", "From the new wells to the compressors, and to shore", ""),
+    "Lift gas pipelines": ("Main pipelines", "From the compressors to the satellites", ""),
+    "Flare pipelines": ("Main pipelines", "From the platforms to where the gas is burned", ""),
+}
+CARRIES = {
+    "production trunkline": "Oil pipelines",
+    "oil export": "Oil pipelines",
+    "gas": "Gas pipelines",
+    "gas export": "Gas pipelines",
+    "gas lift": "Lift gas pipelines",
+    "flare": "Flare pipelines",
+}
 WELL_IS = {
     "GL": "Oil well on gas lift",
     "NF": "Oil well that flows by itself",
@@ -101,6 +148,7 @@ class Ocant:
         self.unit = {r["tag"]: r["engunits"] for r in files.rows("pi_points")}
         self.normal = self._normal()
         self.levels: list[dict[str, Any]] = []
+        self.runs: dict[str, tuple[str, str, str]] = {}  # what each line carries, and the places it runs between
         self.spots: dict[str, int] = defaultdict(int)
 
     # names ---------------------------------------------------------------------------------------------------------------
@@ -180,6 +228,7 @@ class Ocant:
         self._trains()
         self._wells()
         self._cameras()
+        self._levels()
         flocs = {
             self.thing(f): f
             for f in reversed(list(self.floc))
@@ -246,6 +295,7 @@ class Ocant:
                 "status": (p["status"], ""),
             }
             at = ", ".join(f"{x} {y}" for x, y in map(self.meters, f["geometry"]["coordinates"]))
+            self.runs[p["line_id"]] = p["service"], a, b
             used = p["status"] == "in service"
             which = "lift_gas_to" if p["service"] == "gas lift" else "flows_to"
             self.add(p["line_id"], "line", p["name"].replace('"', " in"), known, at=at, **{which: b} if used else {})
@@ -342,6 +392,35 @@ class Ocant:
             floc = next(f for f, p in self.place.items() if p["facility_id"] == on)
             x, y = self.meters(self.at[floc])
             self.plot.add(name, "camera", says, sees=";".join(sees), at=f"{x + 4} {y + 6}")
+
+    def _levels(self) -> None:
+        """Put each thing in its area or its system. A jacket is with the platform that its oil ends up at, its own two lines are
+        part of it, and a camera is part of the place that it looks at."""
+        things = {t["element"]: t for t in self.plot.things}
+        gathers = {"OKA_PP": "Central jackets", "OKA_ST1": "Satellite 1 area", "OKA_ST2": "Satellite 2 area"}
+        parent = dict.fromkeys(("OKA_PP", "OK_GGCP", "OKA_FLJ"), "Central platforms")
+        parent |= {"EGP": "Shore", "ESCRAVOS": "Shore"} | {"OKA_ST1": "Satellite 1 area", "OKA_ST2": "Satellite 2 area"}
+        for system, (_, _, names) in SYSTEMS.items():
+            parent |= dict.fromkeys(names.split(), system)
+        for name, t in things.items():
+            if t["kind"] == "jacket":
+                end = name
+                while end in self.next:
+                    end = self.next[end]
+                parent[name] = gathers[end]
+            elif t["kind"] == "camera":
+                parent[name] = t["sees"].split(";")[0]
+            elif t["kind"] == "well" and t["parent"] == "OKA_NWP":
+                parent[name] = "NWP gas wells" if t["description"] == WELL_IS["gas"] else "NWP oil wells"
+            elif t["kind"] == "line":
+                service, start, end = self.runs[name]
+                jacket = end if service == "gas lift" else start
+                parent[name] = jacket if things[jacket]["kind"] == "jacket" else CARRIES[service]
+        for name, on in parent.items():
+            things[name]["parent"] = on
+        groups = [{"element": n, "kind": "area", "description": says} for n, says in AREAS.items()]
+        groups += [{"element": n, "kind": "system", "description": says, "parent": on} for n, (on, says, _) in SYSTEMS.items()]
+        self.plot.things[:0] = groups
 
     def _wells(self) -> None:
         tests: dict[str, list[dict[str, str]]] = defaultdict(list)
