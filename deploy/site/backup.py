@@ -268,10 +268,10 @@ def look_around(projects: list[str], also: list[str], leave: list[str]) -> Here:
                          f"`--leave {loose[0]}` if nobody needs it.")  # fmt: skip
     there, used = {labels(c)[SERVICE] for c in here.containers}, {m.get("Name") for c in here.containers for m in c["Mounts"]}
     for x in leave:
-        if x in there and x not in used:
+        if x in there and x not in {*used, *lacking}:
             raise Failed(f"{x} has a container, so it is backed up. To leave out its store, name its volume.")
-        if "/" not in x and x not in {*used, *lacking, *volumes}:
-            raise Failed(f"There is no service or volume {x} to leave out.")
+        if not os.path.lexists(x) if "/" in x else x not in {*used, *lacking, *volumes}:
+            raise Failed(f"There is no service, volume or folder {x} to leave out.")
     out = [os.path.abspath(x) for x in leave if "/" in x]
     keep = set()
     for x in paths:

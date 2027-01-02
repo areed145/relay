@@ -102,7 +102,7 @@ def main() -> int:
         got = make("--leave", "helm")
         must(got.returncode and "name its volume" in got.stderr, "what is there isn't said to be left out", got.stderr)
         got = make("--leave", "hlem")
-        must(got.returncode and "no service or volume hlem" in got.stderr, "nor is a name that is nothing", got.stderr)
+        must(got.returncode and "no service, volume or folder hlem" in got.stderr, "nor is a name that is nothing", got.stderr)
         conf["services"]["relay"]["command"] = ["relay", "serve", "--other"]
         file.write_text(json.dumps(conf))
         got = make()
