@@ -4,7 +4,7 @@ Pocket ID that was there before.
     python deploy/site/trial_passkeys.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial \\
         --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial --badge badge:trial
 
-It is for a throwaway machine, like ``trial_hub.py``: it needs Docker, a hub's ports with 1411 and 443, openssl, curl and about
+It is for a throwaway machine, like ``trial_hub.py``: it needs Docker, a hub's ports with 1411, openssl, curl and about
 4 GB of memory. What it makes goes when it is done. People get in with the link that ``invite`` gives. Making the passkey itself
 takes a browser, and isn't tried here.
 """
@@ -44,11 +44,13 @@ http {{
 class Browser:
     """One person's browser, as far as this needs one: cookies, and the way from Conn to the sign-in and back."""
 
+    https = ""  # the address of the container that answers for NAMES. It takes no port of the machine, which may be in use (#881)
+
     def __init__(self, top: Path, name: str) -> None:
         self.jar, self.ca = top / f"{name}.cookies", top / "tls/ca.pem"
 
     def __call__(self, url: str, body: Any = None) -> tuple[int, str]:
-        at = [x for n in NAMES for x in ("--resolve", f"{n}:443:127.0.0.1")]
+        at = [x for n in NAMES for x in ("--resolve", f"{n}:443:{self.https}")]
         send = ["-H", "Content-Type: application/json", "-H", "Origin: " + "/".join(url.split("/")[:3]), "-d", json.dumps(body)]
         got = run("curl", "-sSL", "--noproxy", "*", "--cacert", str(self.ca), "-b", str(self.jar), "-c", str(self.jar),
                   *at, "-w", "\n%{http_code}", *(send if body is not None else []), url)  # fmt: skip
@@ -130,9 +132,11 @@ def main() -> int:
         must("Nobody can sign in yet" in got.stdout, "and says that nothing leads to the sign-in yet", got.stdout)
         must(not any(v in got.stdout for v in words().values()), "without showing a secret")
         alias = [x for n in NAMES for x in ("--network-alias", n)]
-        got = run("docker", "run", "-d", "--name", proxy, "--network", "ops-os-mesa_default", *alias, "-p", "443:443",
+        got = run("docker", "run", "-d", "--name", proxy, "--network", "ops-os-mesa_default", *alias,
                   "-v", f"{top}/nginx.conf:/etc/nginx/nginx.conf:ro", "-v", f"{tls}:/tls:ro", a.nginx)  # fmt: skip
         must(got.returncode == 0, "HTTPS is put in front", got.stderr)
+        [net] = json.loads(run("docker", "inspect", proxy).stdout)[0]["NetworkSettings"]["Networks"].values()
+        Browser.https = net["IPAddress"]
         until("then check finds nothing wrong", lambda: run(*tool, "check", str(mesa), env=env).returncode == 0, 30)
         got = run(*tool, "up", str(mesa), env=env)
         must(got.returncode == 0 and "Made an account" not in got.stdout, "a second up makes nobody again", got.stderr)
