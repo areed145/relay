@@ -586,13 +586,18 @@ def fetch(name: str) -> dict[str, Any]:
 
 def find_images(bundle: Bundle) -> dict[str, str]:
     """Each image by its digest. One that the bundle names itself takes the release's place, and wasn't tested with the rest."""
-    own, run = dict(bundle.get("images", {})), runs(bundle)
-    if set(own) == set(run):
-        return own
+    if set(bundle.get("images", {})) == set(runs(bundle)):
+        return dict(bundle["images"])
     kept = place(bundle["site"]) / "release.json"
     got = json.loads(kept.read_text()) if kept.exists() else {}
     if got.get("release") != bundle["release"]:
         got = fetch(str(bundle["release"]))
+    return images_of(got, bundle)
+
+
+def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
+    """The same, for a release that is there already."""
+    own, run = dict(bundle.get("images", {})), runs(bundle)
     has = {"nats": got["nats"], "influxdb": got.get("influxdb"), **got["pieces"]}
     lacks = [x for x in run if x not in own and not has.get(x)]
     if lacks:
@@ -917,12 +922,13 @@ def up(folder: Path) -> None:
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
     no_way_back(bundle)
+    settled(at, folder, up_will_do=True)
     stops, notes = machine(bundle)
     have = read_secrets(site)
     stops += [f"{k} isn't in {at / 'secrets.env'}: {why}" for k, why in missing(bundle, have).items()]
     if stops:
         raise Failed("\n".join(["Not started:", *(f"- {x}" for x in stops)]))
-    images = start(bundle, folder, in_turn=unfinished(at))
+    images = start(bundle, folder, in_turn=state(at) == "upgrade")
     finished(at)
     print(f"{site} is running.")
     for n in notes:
@@ -990,10 +996,11 @@ def start(bundle: Bundle, folder: Path, in_turn: bool = False, first: Callable[[
 def comes_up(site: str, piece: str, within: float = 180) -> bool:
     """Whether a piece answers its own health check. This asks each second, and Docker only every 30."""
     until, box = time.monotonic() + within, docker(*of_site(site), "ps", "-aq", piece).stdout.strip()
+    had = json.loads(docker("inspect", box).stdout)[0]["RestartCount"]  # NATS may have run on, for months
     while time.monotonic() < until:
         time.sleep(1)
         got = json.loads(docker("inspect", box).stdout)[0]
-        if got["RestartCount"] >= 3:
+        if got["RestartCount"] >= had + 3:
             return False
         test = (got["Config"].get("Healthcheck") or {}).get("Test") or ["CMD-SHELL", "true"]
         words = ["sh", "-c", test[1]] if test[0] == "CMD-SHELL" else test[1:]
@@ -1018,6 +1025,7 @@ def pull(images: dict[str, str]) -> None:
 IN_TURN = ("nats", "influxdb", "relay", "lattice", "dispatch", "sigint", "helm", "seer", "dossier", "conn")
 GOES_ON = ("nats", "influxdb", "conn")  # messages and readings aren't taken back, and Conn has no store
 COPY = "find /to -mindepth 1 -delete && cp -a /from/. /to/"
+WHOLE = ".ops-os-whole"  # a file that a copy gets once all of it is there
 
 
 def number(release: str) -> tuple[int, ...]:
@@ -1030,11 +1038,29 @@ def stores(bundle: Bundle) -> dict[str, str]:
     return {v: f"{v}-before" for v in names.values()}
 
 
-def copy(image: str, pairs: dict[str, str]) -> None:
+def copy(image: str, pairs: dict[str, str], back: bool = False) -> None:
+    name = f"{next(iter(pairs)).split('_')[0]}-copy"  # one that outlived a tool that was killed has to go first
     for a, b in pairs.items():
+        docker("rm", "-f", name, check=False)
         docker("volume", "create", b)
-        docker("run", "--rm", "--network", "none", "--user", "0", "-v", f"{a}:/from:ro", "-v", f"{b}:/to", "--entrypoint", "sh",
-               image, "-c", COPY)  # fmt: skip
+        words = f"test -f /from/{WHOLE} && {COPY} && rm /to/{WHOLE}" if back else f"{COPY} && touch /to/{WHOLE}"
+        try:
+            docker("run", "--rm", "--name", name, "--network", "none", "--user", "0", "-v", f"{a}:/from:ro", "-v", f"{b}:/to",
+                   "--entrypoint", "sh", image, "-c", words)  # fmt: skip
+        except BaseException:
+            docker("rm", "-f", name, check=False)
+            raise
+
+
+def whole(image: str, copies: list[str]) -> None:
+    """Stops unless every copy is there. Docker would make one that is gone, and empty, and that would be put back."""
+    at = [x for i, v in enumerate(copies) for x in ("-v", f"{v}:/v/{i}:ro")]
+    test = " && ".join(f"test -f /v/{i}/{WHOLE}" for i in range(len(copies)))
+    if docker("volume", "inspect", *copies, check=False).returncode or docker(
+        "run", "--rm", "--network", "none", "--user", "0", *at, "--entrypoint", "sh", image, "-c", test, check=False
+    ).returncode:
+        raise Failed("The copies of the stores aren't all there any more, so it can't go back. Nothing was changed.\n"
+                     "A backup is another way: https://areed145.github.io/relay/how-to/rebuild-from-a-backup/")  # fmt: skip
 
 
 def room(image: str, pairs: dict[str, str]) -> None:
@@ -1048,12 +1074,18 @@ def room(image: str, pairs: dict[str, str]) -> None:
                      "Nothing was changed.")  # fmt: skip
 
 
-def name_release(folder: Path, release: str) -> None:
+def naming(folder: Path, release: str) -> str:
+    """The words of bundle.yaml with another release in them, and nothing else changed."""
     file = folder / "bundle.yaml"
     new, n = re.subn(r"(?m)^(release:\s*)[^\s#]+", rf"\g<1>{release}", file.read_text())
-    if n != 1:
-        raise Failed(f"{file} has to have one line with release: in it.")
-    write(file, new, file.stat().st_mode & 0o777)
+    if n != 1 or not os.access(folder, os.W_OK):
+        raise Failed(f"{file} has to have one line that starts with release:, and be yours to change. Nothing was done.")
+    return new
+
+
+def name_release(folder: Path, release: str) -> None:
+    file = folder / "bundle.yaml"
+    write(file, naming(folder, release), file.stat().st_mode & 0o777)
 
 
 def upgrade(folder: Path, to: str, yes: bool) -> None:
@@ -1064,20 +1096,23 @@ def upgrade(folder: Path, to: str, yes: bool) -> None:
     if not (at / "compose.yaml").exists():
         raise Failed(f"{site} isn't installed here. Start it with: {me()} up {folder}")
     before = at / "before.json"
-    if unfinished(at):
-        raise Failed(f"The last upgrade didn't finish, and this one would lose the way back from it. First either of these:\n"
-                     f"  {me()} rollback {folder}\n  {me()} up {folder}")  # fmt: skip
-    was, now = str(bundle["release"]), str(fetch(to)["release"])
+    settled(at, folder)
+    was, had = str(bundle["release"]), json.loads((at / "release.json").read_text())
+    if had["release"] != was:
+        raise Failed(f"bundle.yaml names {was}, and {site} runs on {had['release']}. First: {me()} up {folder}")
+    new = fetch(to)
+    now = str(new["release"])
     if was == now:
         print(f"{site} is on {now} already. Nothing was changed.")
         return
     if number(now) < number(was):
         raise Failed(f"{now} is older than {was}. To undo the last upgrade: {me()} rollback {folder}")
-    running = find_images(bundle)
+    running = images_of(had, bundle)
     stops, _ = machine(bundle)
     if stops:
         raise Failed("\n".join(["Not upgraded, and nothing was changed:", *(f"- {x}" for x in stops)]))
-    news = {k: v for k, v in find_images(bundle | {"release": now}).items() if v != running[k]}
+    news = {k: v for k, v in images_of(new, bundle).items() if v != running[k]}
+    naming(folder, now)
     print(f"{site} goes from {was} to {now}, which changes {', '.join(news) or 'no piece'}.\n"
           "Its pieces stop while their stores are copied, and then start one after the other.\n"
           "NATS keeps what is said meanwhile. The copy of the upgrade before this one goes.")  # fmt: skip
@@ -1087,7 +1122,7 @@ def upgrade(folder: Path, to: str, yes: bool) -> None:
     pairs = stores(bundle)
     room(running["relay"], pairs)
     stop_on_signals()
-    kept = {"release": was, "file": json.loads((at / "release.json").read_text()), "stores": pairs}
+    kept = {"release": was, "file": had, "stores": pairs, "ran": list(running), "images": bundle.get("images", {})}
     try:
         before.unlink(missing_ok=True)
         docker(*of_site(site), "stop", *(x for x in running if x not in GOES_ON))
@@ -1095,11 +1130,16 @@ def upgrade(folder: Path, to: str, yes: bool) -> None:
         copy(running["relay"], pairs)
         write(before, json.dumps(kept | {"at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}, indent=1))
     except (Failed, OSError, KeyboardInterrupt) as e:
-        undisturbed(bundle, folder)
         why = str(e) or "stopped"
+        try:
+            undisturbed(bundle, folder)
+        except (Failed, OSError) as also:
+            raise Failed(f"It stopped before anything was upgraded: {why}\n{site} DOESN'T RUN on {was} either: {also}\n"
+                         f"Put it right, and then: {me()} up {folder}") from None  # fmt: skip
         raise Failed(f"It stopped before anything was upgraded, and {site} runs on {was} as before: {why}") from None
-    name_release(folder, now)
     try:
+        write(at / "release.json", json.dumps(new, indent=2))
+        name_release(folder, now)
         images = start(read(folder), folder, in_turn=True)
     except (Failed, OSError, KeyboardInterrupt) as e:
         raise Failed(f"{str(e) or 'Stopped.'}\n\n{site} is between {was} and {now}. Go back with: {me()} rollback {folder}\n"
@@ -1111,16 +1151,25 @@ def upgrade(folder: Path, to: str, yes: bool) -> None:
         tell(bundle, folder, images["relay"])
 
 
-def unfinished(at: Path) -> bool:
-    """Whether an upgrade stopped on its way, and what ran before it is still wanted."""
+def state(at: Path) -> str:
+    """Of the last upgrade: done, or the step that it or its rollback stopped in. Empty without one."""
     file = at / "before.json"
-    return file.exists() and not json.loads(file.read_text()).get("done")
+    return json.loads(file.read_text()).get("state", "upgrade") if file.exists() else ""
+
+
+def settled(at: Path, folder: Path, up_will_do: bool = False) -> None:
+    """Stops while the stores are between two releases."""
+    if state(at) == "rollback":
+        raise Failed(f"A rollback didn't finish, and the stores are between two releases. First: {me()} rollback {folder}")
+    if state(at) == "upgrade" and not up_will_do:
+        raise Failed(f"The last upgrade didn't finish, and the way back from it is still wanted. First either of these:\n"
+                     f"  {me()} rollback {folder}\n  {me()} up {folder}")  # fmt: skip
 
 
 def finished(at: Path) -> None:
     """Every piece runs, so the next upgrade may have the place of this one's copies."""
     if (file := at / "before.json").exists():
-        write(file, json.dumps(json.loads(file.read_text()) | {"done": True}, indent=1))
+        write(file, json.dumps(json.loads(file.read_text()) | {"state": "done"}, indent=1))
 
 
 def undisturbed(bundle: Bundle, folder: Path) -> None:
@@ -1130,32 +1179,61 @@ def undisturbed(bundle: Bundle, folder: Path) -> None:
         start(bundle, folder)
 
 
-def rollback(folder: Path, yes: bool) -> None:
+def rollback(folder: Path, yes: bool, by: str | None = None) -> None:
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
     before = at / "before.json"
     if not before.exists():
         raise Failed(f"There is no upgrade of {site} to undo. Nothing was changed.")
     kept = json.loads(before.read_text())
+    was, own = kept["release"], bundle.get("images", {})
+    if other := [x for x in kept["ran"] if own.get(x) != kept["images"].get(x)]:
+        raise Failed(f"images in bundle.yaml has changed for {', '.join(other)} since the upgrade. It was "
+                     f"{kept['images'] or 'empty'}. Put that back first. Nothing was changed.")  # fmt: skip
+    images = images_of(kept["file"], bundle | {"release": was})
+    naming(folder, was)
+    holds_commands = "helm" in images
+    if holds_commands:
+        by = by or (next(iter(bundle["people"])) if len(bundle["people"]) == 1 else None)
+        if by not in bundle["people"]:
+            raise Failed(f"Helm holds every command afterwards, in somebody's name. Say whose: --by {'|'.join(bundle['people'])}")
     since = dt.datetime.fromisoformat(kept["at"])
-    print(f"{site} goes back to {kept['release']}, with its stores as they were on {since.astimezone():%b %d, %Y, %H:%M %Z}.\n"
+    print(f"{site} goes back to {was}, with its stores as they were on {since.astimezone():%b %d, %Y, %H:%M %Z}.\n"
           "What people and pieces did since is lost there: cases, answers, settings, commands and new ids.\n"
           "Readings and messages stay, and a piece doesn't hear again what it had already heard.")  # fmt: skip
-    if "helm" in runs(bundle):
-        print("Helm forgets the commands that ran since. Look at the equipment before you ask for one again.")
+    if holds_commands:
+        print(f"Helm forgets the commands that ran since, so it holds every command, in {by}'s name, until somebody lifts it.")
     if not yes and input("Go on? Type yes: ").strip().lower() != "yes":
         raise Failed("Nothing was changed.")
-    images = {x: kept["file"][x]["image"] if x in kept["file"] else kept["file"]["pieces"][x]["image"] for x in runs(bundle)}
-    images |= bundle.get("images", {})
     pull(images)
-    docker(*of_site(site), "stop", *(x for x in images if x not in GOES_ON))
-    print("Putting the stores back", flush=True)
-    copy(images["relay"], {b: a for a, b in kept["stores"].items()})
-    write(at / "release.json", json.dumps(kept["file"], indent=2))
-    name_release(folder, kept["release"])
-    start(read(folder), folder, in_turn=True, first=(lambda: quiet(site)) if "dispatch" in images else None)
+    whole(images["relay"], list(kept["stores"].values()))
+    if holds_commands and docker("run", "--rm", "--network", "none", "--entrypoint", "helm", images["helm"], "hold-all", "--help",
+                                 check=False).returncode:  # fmt: skip
+        raise Failed(f"The Helm of {was} can't hold its commands, so some might run a second time. Nothing was changed.")
+
+    def careful() -> None:
+        if holds_commands:
+            why = f"Went back to {was}. Helm doesn't know what ran since {since:%Y-%m-%d %H:%M} UTC"
+            docker(*of_site(site), "run", "--rm", "-T", "--no-deps", "helm", "helm", "hold-all", "--by", str(by), "--reason", why)
+        if "dispatch" in images:
+            quiet(site)
+
+    stop_on_signals()
+    try:
+        write(before, json.dumps(kept | {"state": "rollback"}, indent=1))
+        docker(*of_site(site), "stop", *(x for x in images if x not in GOES_ON))
+        print("Putting the stores back", flush=True)
+        copy(images["relay"], {b: a for a, b in kept["stores"].items()}, back=True)
+        write(at / "release.json", json.dumps(kept["file"], indent=2))
+        name_release(folder, was)
+        start(read(folder), folder, in_turn=True, first=careful)
+    except (Failed, OSError, KeyboardInterrupt) as e:
+        raise Failed(f"{str(e) or 'Stopped.'}\n\n{site} isn't back yet, and not all of it runs. The copies are still there. "
+                     f"Again: {me()} rollback {folder}") from None  # fmt: skip
     before.unlink()
-    print(f"{site} runs on {kept['release']} again.")
+    print(f"{site} runs on {was} again.")
+    if holds_commands:
+        print("Look at the equipment, and then lift the hold in Conn or in Helm's console.")
 
 
 def quiet(site: str) -> None:
@@ -1316,6 +1394,7 @@ def let_in(a: argparse.Namespace, folder: Path) -> None:
     """Writes the site down, and starts the hub's pieces again on files that have it."""
     bundle = read(folder)
     hub, file = bundle["site"], place(bundle["site"]) / "sites.json"
+    settled(file.parent, folder)
     was = joined_to(hub)
     wanted = set(a.domains.split(","))
     if more := sorted(wanted - set(domains(bundle))):
@@ -1522,6 +1601,7 @@ def main() -> int:
     u.add_argument("--to", default="latest", help="the release, such as 2027.01.05 (default: the newest)")
     b = sub.add_parser("rollback", help="undo the last upgrade")
     b.add_argument("folder", type=Path)
+    b.add_argument("--by", help="at a hub: the person in whose name Helm holds every command afterwards")
     for x in (u, b):
         x.add_argument("--yes", action="store_true", help="don't ask")
     s = sub.add_parser("add-site", help="at the hub: let a site link in")
@@ -1545,7 +1625,7 @@ def main() -> int:
         elif a.step == "upgrade":
             upgrade(a.folder, a.to, a.yes)
         elif a.step == "rollback":
-            rollback(a.folder, a.yes)
+            rollback(a.folder, a.yes, a.by)
         else:
             {"setup": setup, "check": check, "up": up}[a.step](a.folder)
     except Failed as e:

@@ -126,3 +126,7 @@ jobs:
       - run: >-
           python deploy/site/trial_hub.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
           --helm helm:trial --seer seer:trial --conn conn:trial
+      - name: Take a hub to a new release and back
+        run: >-
+          python deploy/site/trial_upgrade.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
+          --helm helm:trial --seer seer:trial --conn conn:trial

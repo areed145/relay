@@ -183,6 +183,7 @@ uv run deploy/site/ops_os.py rollback sites/shed                 # undo the last
 historian, Relay, and then the rest. It writes the new release into `bundle.yaml`. In the trial the pieces are away for under half a minute. A large store takes longer to copy. NATS keeps
 what devices and other sites say meanwhile. At a site that reads Home Assistant or OPC UA, what they say while Relay is away isn't read.
 
+- **If a power cut or a reboot comes in between,** run `up`. It says so if `rollback` has to come first.
 - **If a piece isn't ready,** it stops there, shows the end of that piece's log, and leaves the pieces after it off. Run `rollback`, or put it right and run `up`. Until one of them is done, there
   is no other upgrade.
 - **If it is stopped before the new release starts,** the site runs on the old one as before.
@@ -191,10 +192,11 @@ what devices and other sites say meanwhile. At a site that reads Home Assistant 
 
 - **Lost:** what people and pieces did since, such as cases, answers, settings, commands and new ids. So go back soon, or not at all.
 - **Kept:** readings, and the messages in NATS. A piece doesn't hear again what it had already heard.
-- **Helm forgets the commands that ran since.** Look at the equipment before asking for one again.
+- **Helm holds every command** at a hub, since it forgets those that ran since, and Dispatch could ask for one again. Look at the equipment, and then lift the hold. It is in the name of the
+  person you give with `--by`.
 - **Dispatch pages nobody for an hour** about what began before the rollback, since people may have answered it.
 
-Only the last upgrade can be undone, and only once. The copies are on the same disk, as volumes that end in `-before`, and need as much room as the stores. They are no backup: for a disk that
+A rollback that is cut off has to be run again, and nothing else works until then. Only the last upgrade can be undone, and only once. The copies are on the same disk, as volumes that end in `-before`, and need as much room as the stores. `docker volume prune -a` takes them away, and `rollback` then says that it can't. They are no backup: for a disk that
 breaks, [make one](rebuild-from-a-backup.md) before a big step.
 
 ## Try it first
