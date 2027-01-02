@@ -171,7 +171,7 @@ def test_secrets_and_roles(m: ModuleType) -> None:
 
 def test_a_piece_people_sign_in_to_gets_the_check(tmp_path: Path) -> None:
     kit = load()
-    assert "src/seer/id_token.py" not in kit.wanted(tmp_path, kit.PIECES["seer"])
+    assert "src/seer/id_token.py" not in kit.wanted(tmp_path, kit.Piece("seer", 8104))
     assert kit.wanted(tmp_path, kit.PIECES["helm"])["src/helm/id_token.py"] == SOURCE.read_text()
 
 
@@ -179,4 +179,4 @@ def test_a_copy_made_by_hand_is_held_to_the_source(tmp_path: Path) -> None:
     kit = load()
     (tmp_path / "src/seer").mkdir(parents=True)
     (tmp_path / "src/seer/id_token.py").touch()
-    assert kit.wanted(tmp_path, kit.PIECES["seer"])["src/seer/id_token.py"] == SOURCE.read_text()
+    assert kit.wanted(tmp_path, kit.Piece("seer", 8104))["src/seer/id_token.py"] == SOURCE.read_text()
