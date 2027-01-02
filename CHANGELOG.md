@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
+  `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
