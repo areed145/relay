@@ -161,6 +161,7 @@ def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[
     for name, s in conf["services"].items():
         s.pop("build", None)
         s.pop("profiles", None)
+        s.pop("pull_policy", None)  # a rebuild goes by what the backup has
         after = s.get("depends_on") or {}
         s["depends_on"] = {k: v for k, v in after.items() if k in there}
         s["image"] = started_by(there[name])
