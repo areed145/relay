@@ -118,9 +118,13 @@ def _side(
     (sx, sy), (tx, ty) = SIDES[route]["station"], SIDES[route]["tower"]
     sx, sy = left + sx, low + sy
     middle, trunk = (sx + 160, sy + 60), f"TL-{station[0]}{station[3:]}"
-    pipe = {"outside_diameter": (16.0, "in"), "wall": (0.375, "in"), "grade": ("X60", ""), "mop": (1440, "psi")} | {
-        "design_factor": (0.6, "")
-    }
+    pipe = {
+        "service": ("trunk", ""),
+        "outside_diameter": (16.0, "in"),
+        "wall": (0.375, "in"),
+        "grade": ("X60", ""),
+        "mop": (1440, "psi"),
+    } | {"design_factor": (0.6, "")}
     lease = f"Lease {station[0]}{station[3:]}"
     lx, ly, wide, high = SIDES[route]["lease"]
     ground = outline(left + lx, low + ly, wide, high)
@@ -225,9 +229,13 @@ def _side(
         px, py = PADS[(p - 1) % BLOCK]
         px, py = left + px, low + py
         line, (since, lift) = f"GL-{p}", PADS_ARE[(p - 1) % BLOCK]
-        pipe = {"outside_diameter": (8.625, "in"), "wall": (0.322, "in"), "grade": ("X52", ""), "mop": (1000, "psi")} | {
-            "design_factor": (0.72, "")
-        }
+        pipe = {
+            "service": ("gathering", ""),
+            "outside_diameter": (8.625, "in"),
+            "wall": (0.322, "in"),
+            "grade": ("X52", ""),
+            "mop": (1000, "psi"),
+        } | {"design_factor": (0.72, "")}
         heart = (px + 130, py + 80)
         to = along(heart, middle)
         add(
@@ -242,8 +250,25 @@ def _side(
         )
         if lift == "gas lift":
             says = f"Lift gas line from {station} to pad {p}"
-            add(f"LL-{p}", "line", says, parent=pad, lift_gas_from=station, at=along(middle, heart))
-        add(f"WL-{p}", "line", f"Water line from pad {p} to the tank", parent=pad, water_to="SWD", at=along(heart, TANK))
+            add(
+                f"LL-{p}",
+                "line",
+                says,
+                known={"service": ("lift gas", "")},
+                parent=pad,
+                lift_gas_from=station,
+                at=along(middle, heart),
+            )
+        water = {"service": ("water", "")}
+        add(
+            f"WL-{p}",
+            "line",
+            f"Water line from pad {p} to the tank",
+            known=water,
+            parent=pad,
+            water_to="SWD",
+            at=along(heart, TANK),
+        )
         near = {"parent": lease, "radio_by": tower, "on_route": route, "behind": gate, "at": outline(px, py, 260, 160)}
         add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, **near)
         add(f"{pad}-CAM", "camera", f"Camera over well pad {p}", parent=pad, sees=pad, at=f"{px + 250} {py + 10}")

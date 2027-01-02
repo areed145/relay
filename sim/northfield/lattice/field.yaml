@@ -12,7 +12,14 @@ kinds:
   well:       {label: Well, description: "A gas well: one that flows by itself, or on plunger or gas lift", color: "#5b8fe0"}
   station:    {label: Compression station, description: Takes in the gas of its pads, compresses and dries it, and feeds the lift gas header, color: "#e0a35b"}
   compressor: {label: Compressor unit, color: "#e07b5b"}
-  line:       {label: Pipeline, description: "A gathering line from a pad, or a trunk line to the buyer", color: "#c97b9b"}
+  line:
+    label: Pipeline
+    description: A gathering line from a pad, a trunk line to the buyer, or a pad's line for water or lift gas
+    color: "#c97b9b"
+    sorts:     # a map's colors. Red and amber are for what is wrong
+      - {label: Gas line, color: "#2fae66", where: {service: [gathering, trunk]}}
+      - {label: Water line, color: "#2f8fe0", where: {service: [water]}}
+      - {label: Lift gas line, color: "#b36be8", where: {service: [lift gas]}}
   separator:  {label: Separator, description: "Parts gas from water: at a station's inlet, or to test a pad's wells", color: "#6aa9c9"}
   dehydrator: {label: Dehydrator, description: Dries the gas for the buyer, color: "#a3a35b"}
   flare:      {label: Flare, description: Burns the gas that can't be sold, color: "#e0c05b"}
