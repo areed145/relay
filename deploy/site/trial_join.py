@@ -199,8 +199,8 @@ trial.report(word, 7)"""
         else:
             must(not a.installers, "systemd runs let-in", got.stdout)
             keeper = subprocess.Popen([*tool, "let-in", str(mesa)], env=os.environ | env)
-        got = run(*tool, "check", str(mesa), env=env)
-        must("New sites can join" in got.stdout and not got.returncode, "check says so", got.stdout + got.stderr)
+        can = lambda: "New sites can join" in (got := run(*tool, "check", str(mesa), env=env)).stdout and not got.returncode  # noqa: E731
+        until("check says so", can, 60)  # the service has just started
         listens = run("curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", f"http://{gateway}:8097/api/joins")
         must(listens.stdout == "404", "the port for new machines has nothing else on it", listens.stdout)
 
@@ -260,6 +260,9 @@ trial.report(word, 7)"""
         print("everything passed")
     except (SystemExit, AssertionError, OSError, KeyError):
         print(run(*at_hub, "logs", "--tail", "15", "relay", "nats").stdout[-9000:], file=sys.stderr)
+        if a.installers:
+            file, ctl = joining.unit("mesa")
+            print(run(*ctl, "status", "--no-pager", "-l", "-n", "20", file.name).stdout, file=sys.stderr)
         raise
     finally:
         phone.srv.shutdown()
