@@ -31,6 +31,7 @@ PIECES = {
     "helm": 8102,
     "seer": 8104,
     "dossier": 8106,
+    "badge": 8112,
 }
 
 needs_caddy = pytest.mark.skipif(CADDY is None, reason="caddy not on PATH (set CADDY)")
@@ -239,10 +240,36 @@ def test_people_sign_in_at_a_name_and_the_piece_gets_their_token(tmp_path: Path)
 
 @needs_caddy
 def test_a_piece_that_cannot_check_a_sign_in_stays_as_it_was(tmp_path: Path) -> None:
-    dispatch, door = Piece("dispatch"), Door()
-    with gateway(tmp_path, DISPATCH_AT=dispatch.at, DOOR_AT=door.at) as (call, _):
-        assert call("GET", "dispatch", "/cases", token="dispatch").status_code == 200
+    seer, door = Piece("seer"), Door()
+    with gateway(tmp_path, SEER_AT=seer.at, DOOR_AT=door.at) as (call, _):
+        assert call("GET", "seer", "/lessons", token="seer").status_code == 200
         assert door.asked == []
+
+
+@needs_caddy
+@pytest.mark.parametrize(
+    ("name", "api", "pages"),
+    [
+        ("dispatch", ["/cases", "/cases/c1/notes", "/tasks/t1/claim", "/work", "/api/info"], ["/", "/web", "/casesx", "/docs"]),
+        ("helm", ["/commands", "/commands/c1/approve", "/audit/verify", "/api/info"], ["/", "/web", "/terminal/ws", "/docs"]),
+        ("sigint", ["/ops/setups/harbor", "/monitors/m1/ws", "/air"], ["/", "/ui", "/ui/alerts", "/airs", "/docs"]),
+        ("badge", ["/scim/v2/Users", "/api/actors"], ["/", "/web", "/scim", "/docs"]),
+    ],
+)
+def test_a_piece_with_an_api_outside_api(tmp_path: Path, name: str, api: list[str], pages: list[str]) -> None:
+    """A program's token goes to the piece at each path of its API, and at no page. A person signs in for all of them."""
+    piece, door = Piece(name), Door()
+    with gateway(tmp_path, **{f"{name.upper()}_AT": piece.at, "DOOR_AT": door.at}) as (call, _):
+        for path in api:
+            assert call("POST", name, path, token=name).status_code == 200, path
+            assert call("POST", name, path, token="made-up").json() == {"detail": f"{name} doesn't know this token"}, path
+        assert door.asked == []
+        been = len(piece.asked)
+        for path in pages:
+            assert call("GET", name, path, token="made-up").status_code == 401, path
+        for path in api:
+            assert call("GET", name, path).status_code == 401, path
+        assert len(piece.asked) == been and len(door.asked) == len(pages) + len(api)
 
 
 @needs_caddy
