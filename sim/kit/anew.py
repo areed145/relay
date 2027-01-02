@@ -37,7 +37,7 @@ from simulate import settings  # noqa: E402
 DAY = 86400
 SLICE = DAY // 4  # copied at once
 OLDEST = 400  # days back that readings are looked for. The live bucket forgets sooner
-STATE = ("state.json", "scores", "report.md")  # what a simulator writes down
+STATE = ("state.json", "scores", "report.md", "cameras.jsonl")  # what a simulator writes down
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 

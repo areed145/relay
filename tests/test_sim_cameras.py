@@ -13,7 +13,7 @@ import onboard  # noqa: E402
 import pytest  # noqa: E402
 import simulate  # noqa: E402
 import yaml  # noqa: E402
-from cameras import HIGH, KEEPS, TIMES, WIDE, Pass, Recorder, Scene, png, words  # noqa: E402
+from cameras import HIGH, KEEPS, TIMES, WIDE, Box, Pass, Recorder, Scene, png, words  # noqa: E402
 from world import World, load  # noqa: E402
 
 AIRPORT, FIELD, OCANT = (ROOT / "sim" / s for s in ("airport", "northfield", "ocant"))
@@ -78,6 +78,54 @@ def test_a_camera_has_a_picture_before_the_first_minute_after_a_start(tmp_path: 
     monkeypatch.setattr(type(site.world), "scenes", lambda *a: {"CAM": seen}, raising=False)
     site.catch_up(START + 30)
     assert site.recorder.picture("CAM", START + 30) == png("CAM", seen, START)
+
+
+def test_a_recorder_has_its_pictures_after_a_restart_and_those_it_missed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(simulate.historian, "write", lambda *a: len(list(a[3])))
+    monkeypatch.setenv("SIM_TOKEN", "x")
+    sees = {
+        "CAM": lambda at: Scene((int(at / 60) % 200, 0, 0), (Box((1, 2, 3), 1, 2.5, 3, 4),)),
+        "STILL": lambda at: Scene((9, 9, 9), ()),
+    }
+
+    def start(at: float, cameras: tuple[str, ...] = ("CAM", "STILL")) -> tuple[simulate.Site, Recorder]:
+        site = simulate.Site(ROOT / "sim" / "toy", tmp_path, "1", at)
+        site.recorder = r = Recorder(tmp_path / "cameras.jsonl", anew=not (tmp_path / "state.json").exists())
+        monkeypatch.setattr(type(site.world), "scenes", lambda _, t, *a: {c: sees[c](t) for c in cameras}, raising=False)
+        return site, r
+
+    def has(r: Recorder, at: float, camera: str = "CAM") -> bool:
+        return r.picture(camera, at) == png(camera, sees[camera](at), at)
+
+    site, r = start(START)
+    site.catch_up(START)
+    site.keep()
+    assert has(r, START - KEEPS + 60) and len(r.kept) <= KEEPS // 60 + 1
+    r.look(site.world, START + 60)  # the world of this minute wasn't written down any more
+    with (tmp_path / "cameras.jsonl").open("a") as f:
+        f.write('{"at": 17977')  # nor this line whole
+    site, r = start(START + 3600, ("CAM",))
+    site.catch_up(START + 3600)
+    assert all(has(r, START + 60 * n) for n in (-600, -1, 0, 1, 30, 60)), "from before, while it was off, and now"
+    assert has(r, START - 600, "STILL") and r.picture("STILL", START + 3600) is None, "a camera that went stays in the past"
+    assert [t for t, _ in r.kept] == sorted({t for t, _ in r.kept})
+    site.keep()
+    _, again = start(START + 3600)
+    assert list(again.kept)[-len(r.kept) :] == list(r.kept)
+    (tmp_path / "state.json").unlink()
+    assert not start(START)[1].kept, "a site begun anew has no past"
+
+
+def test_the_recorders_file_does_not_grow_for_ever(tmp_path: Path) -> None:
+    class Any:
+        def scenes(self, at: float, passed: object = ()) -> dict[str, Scene]:
+            return {"CAM": Scene((int(at / 60) % 200, 0, 0), ())}
+
+    r = Recorder(tmp_path / "c.jsonl")
+    for n in range(3 * KEEPS // 60):
+        r.look(Any(), START + 60 * n)
+    assert len((tmp_path / "c.jsonl").read_text().splitlines()) <= 2 * KEEPS // 60 + 1
+    assert list(Recorder(tmp_path / "c.jsonl").kept)[-len(r.kept) :] == list(r.kept)
 
 
 @pytest.mark.parametrize("site", [AIRPORT, FIELD, OCANT])
