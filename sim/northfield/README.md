@@ -98,6 +98,9 @@ Lattice's hierarchy `equipment` goes from the field to `Area 1`, which is five p
 pads, station, gate, tower and trunk line, and then to the wells and machines. A pad has its gathering line, its water line and its lift gas line. What the whole field shares is in `Central facilities`.
 A camera is under what it looks at. Every five more pads bring one more area and two more leases.
 
+The hierarchy `flow` has the gas from its end: the sales meter at the top, the two trunk lines and their stations under it, then each gathering
+line with the wells that feed it. What no gas goes through isn't in it.
+
 ## Its size
 
 The size is the register's. `grow.py` writes one of 40 wells or more, in pads of 8:

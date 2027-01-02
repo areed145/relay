@@ -275,6 +275,15 @@ def test_the_field_fits_its_ontology_and_its_world() -> None:
     assert tags_of(source) == set(KIND.tags) and onto["strict"]
 
 
+def test_the_hierarchy_of_flow_has_every_well_under_the_sales_meter_and_is_not_what_it_is_part_of() -> None:
+    hierarchies = read("lattice/field.yaml")["hierarchies"]
+    assert next(iter(hierarchies)) == "equipment", "the physical one is first"
+    flow = hierarchies["flow"]
+    assert flow["relations"] == ["flows_to"] and flow["contains"] is False
+    ends = {e["flows_to"] for e in REGISTER.values()} - {"", *(n for n, e in REGISTER.items() if e["flows_to"])}
+    assert ends == {"SALES"}
+
+
 def test_every_upset_is_one_that_the_world_the_process_and_the_register_know() -> None:
     asked = [s for p in read("setup/dispatch.yaml")["processes"].values() for s in p["steps"] if "decision" in s]
     options = [o for s in asked for o in s["decision"]["options"]]

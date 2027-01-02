@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
+- A hierarchy of flow at the oilfield and the offshore field (#838): where the oil and gas end at the top, and what feeds each thing under it. Conn's Places has it beside the equipment.
+  Lattice has to have areed145/lattice#160 before it takes the ontology, and Sigint areed145/sigint#216, or a well counts as a part of the sales meter.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
