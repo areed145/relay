@@ -416,6 +416,30 @@ def test_a_hold_that_may_still_be_on_is_lifted_later_and_the_work_isnt_done_twic
     assert fake.did[-1][1] == "request_command"
 
 
+def test_a_crew_that_may_not_read_what_helm_offers_learns_it_from_the_first_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    checks = [{"id": "clear", "says": "Everybody is clear of it"}]
+    does, reads = fake.act, fake.get
+
+    def act(action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        got = does(action, target, viewer, **fields)
+        if action == "request_command":
+            state = "succeeded" if fields.get("checked") == ["clear"] else "blocked"
+            fake.command |= {"state": state, "restart": {"checks": checks}, "reasons": ["check first"]}
+        return got
+
+    monkeypatch.setattr(fake, "act", act)  # as beside the homes, where their token is for exercises only
+    monkeypatch.setattr(
+        fake, "get", lambda p, path, **k: refusing(403)("", "", "") if path == "/actions" else reads(p, path, **k)
+    )
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 90)
+    asked = [fields.get("checked") for _, action, fields in fake.did if action == "request_command"]
+    assert asked == [None, ["clear"]] and not c.jobs and "pump.start W-1" in c.through["c1"]
+
+
 def test_a_helm_that_refuses_to_hold_stops_nobody(monkeypatch: pytest.MonkeyPatch) -> None:
     w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
     w.go_wrong("overload", "W-1")

@@ -255,6 +255,7 @@ class Crew:
             if e.response.status_code >= 500:
                 raise
             return self._note(now, who, f"couldn't hold {step['at']}: {e.response.text[:200]}", case=ref, refused=True)
+        self.locks = [x for x in self.locks if x["id"] != hold["id"]]  # asking again gives the hold they have
         self.locks.append({"id": hold["id"], "who": who, "ref": ref, "at": step["at"]})
         self._note(now, who, f"at work on {step['at']}, so nobody starts it", case=ref)
 
@@ -654,8 +655,7 @@ class Crew:
             )  # it may have got there without an answer
             if made is None:
                 fields = {"action": step["ask"], "case_id": job["ref"], "reason": self._why(job["ref"], step["at"])}
-                offers = self.pieces.get("helm", "/actions", target=entity, case_id=job["ref"])
-                restart = next((a.get("restart") for a in offers if a["action"] == step["ask"]), None) or step.get("restart")
+                restart = step.get("restart") or self._takes_checks(entity, step["ask"], job["ref"])
                 made = self.pieces.act("request_command", entity, who, **fields, **self._checks(restart))
             self._note(now, who, f"asked for {what}", case=job["ref"], command=made["id"])
             step = step | {"command": made["id"], "tries": step.get("tries", 0) + 1}
@@ -670,9 +670,16 @@ class Crew:
             return True
         why = "; ".join(command.get("reasons") or []) or command["state"]
         self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)
+        if command.get("restart") and not step.get("restart"):  # now they know what to check, which isn't a try
+            learned = {k: v for k, v in step.items() if k not in ("command", "since")} | {
+                "restart": command["restart"],
+                "tries": 0,
+            }
+            self._again(job | {"steps": [learned, *job["steps"][1:]]}, now)
+            return False
         if step["tries"] >= TRIES:
             return True
-        step = {k: v for k, v in step.items() if k not in ("command", "since")} | {"restart": command.get("restart")}
+        step = {k: v for k, v in step.items() if k not in ("command", "since")}
         self._again(job | {"steps": [step, *job["steps"][1:]]}, now, self._takes("works"))
         return False
 
@@ -681,6 +688,17 @@ class Crew:
         case = self.pieces.case(ref)
         made = [d["decided"] for d in case.get("decisions") or [] if d.get("decided")]
         return f"{case['title']}. {'We found: ' + made[0] + '. ' if made else ''}{thing} is ready for it"
+
+    def _takes_checks(self, entity: str, action: str, ref: str) -> dict[str, Any] | None:
+        """What Helm says that a start takes, before it is asked for. Beside the homes the crew may not read that, and then what
+        Helm says to their first request tells them."""
+        try:
+            offers = self.pieces.get("helm", "/actions", target=entity, case_id=ref)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code >= 500:
+                raise
+            return None
+        return next((a.get("restart") for a in offers if a["action"] == action), None)
 
     @staticmethod
     def _checks(restart: dict[str, Any] | None) -> dict[str, Any]:
