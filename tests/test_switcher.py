@@ -9,7 +9,7 @@ from textual.app import ComposeResult
 from textual.widgets import Footer, Input
 
 from relay.links import LINKS, absolute, links
-from relay.switcher import Switcher, Switching
+from relay.switcher import Switcher, Switching, Top, WebPage
 
 HERE = "conn=:8110 relay=:8096, helm=https://helm.example.net"
 
@@ -22,6 +22,7 @@ class Tiny(Switching[None]):
         self.opened: list[tuple[str, bool]] = []
 
     def compose(self) -> ComposeResult:
+        yield Top()
         yield Input()
         yield Footer()
 
@@ -88,3 +89,24 @@ async def test_a_tap_goes_there_in_the_same_browser_tab(monkeypatch: pytest.Monk
         await pilot.click("OptionList", offset=(5, 0))
         await pilot.pause()
         assert app.opened == [(":8110", False)]  # the page knows the host (static/terminal.html)
+
+
+@pytest.mark.parametrize("web", [True, False])
+async def test_the_web_page_is_one_key_or_one_tap_away(monkeypatch: pytest.MonkeyPatch, web: bool) -> None:
+    monkeypatch.setattr(Tiny, "is_web", web)
+    app = Tiny()
+    app.switch_base = "http://nuc:8096"
+    async with app.run_test(size=(48, 30)) as pilot:
+        app.screen.set_focus(None)
+        await pilot.press("B")
+        await pilot.click(WebPage)
+        await pilot.pause()
+        assert app.opened == [("/web", False) if web else ("http://nuc:8096/web", True)] * 2
+
+
+async def test_there_is_no_way_to_a_web_page_that_nobody_serves() -> None:
+    app = Tiny()  # in a shell, with no server behind it
+    async with app.run_test() as pilot:
+        app.screen.set_focus(None)
+        await pilot.press("B")
+        assert app.opened == [] and not app.query(WebPage)
