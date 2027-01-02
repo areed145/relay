@@ -12,7 +12,8 @@ config, the Claude GitHub workflows, and the "Working here" section of CLAUDE.md
 
 Files are rendered with ``{{piece}}``, ``{{Name}}``, ``{{port}}``, ``{{extras}}`` and ``{{mypy_paths}}`` from
 ``PIECES`` below. That table is the only per-piece knowledge here, and it is about how each repo is built, never
-about a domain.
+about a domain. ``{{nats}}`` is the NATS that ``release.py`` gives a site. Any other workflow of a repo that has a
+``NATS_VERSION`` gets that version too, and is otherwise left alone.
 
 A piece whose terminal console is served in the browser (``terminal`` in the table) also gets Relay's ``terminal.py`` and
 ``static/terminal.html``, which serve it, and ``switcher.py`` and ``links.py``, which go from it to another piece's, as they are.
@@ -39,6 +40,8 @@ GITIGNORE = [".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "site/"
 TERMINAL = ("terminal.py", "links.py", "switcher.py", "static/terminal.html")
 PICKER = "projects.py"  # not Lattice's: its console picks a namespace, which it had first
 SIGN_IN = "id_token.py"  # in tools/devkit/shared, not in the relay package: who someone is isn't Relay's to say
+NATS = re.findall(r'^NATS = "([\d.]+)"', (HERE / "release.py").read_text(), re.M)[0]
+NATS_LINE = re.compile(r"^( *NATS_VERSION: )v[\d.]+$", re.M)
 EXECUTABLE = {".devcontainer/post-create.sh", ".claude/hooks/after-edit.sh", ".claude/hooks/before-commit.sh"}
 
 
@@ -87,6 +90,7 @@ PIECES = {
 
 def render(text: str, p: Piece) -> str:
     values = {"piece": p.name, "Name": p.title, "port": str(p.port), "extras": p.extras, "mypy_paths": p.types_paths}
+    values["nats"] = NATS
     return re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], text)
 
 
@@ -224,6 +228,10 @@ def wanted(repo: Path, p: Piece) -> dict[str, str]:
         for f in sorted(FILES.rglob("*"))
         if f.is_file() and "__pycache__" not in f.parts
     }
+    for f in sorted((repo / ".github/workflows").glob("*.yml")):  # the repo's own: only the version is the kit's
+        rel, text = str(f.relative_to(repo)), f.read_text()
+        if rel not in out and NATS_LINE.search(text):
+            out[rel] = NATS_LINE.sub(rf"\g<1>v{NATS}", text)
     out[".vscode/launch.json"] = launch_json(p)
     out[".mcp.json"] = mcp_json(p)
     out["CLAUDE.md"] = claude_md((repo / "CLAUDE.md").read_text() if (repo / "CLAUDE.md").exists() else "")

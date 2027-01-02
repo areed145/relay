@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - tools/sync_devkit.py
+      - tools/release.py
       - tools/devkit/**
       - src/relay/terminal.py
       - src/relay/links.py
