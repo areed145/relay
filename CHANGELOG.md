@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Onshore's lift gas and water lines and the airport's taxiways are things in Lattice (#831), and their map files name them, so that Dossier matches each shape. The airport's taxiways,
+  navaids and lights are under their runway, and each camera under its bag line. *Architecture* says that everything a person can tap in Conn is a thing in Lattice. At a hub that runs
+  one, send its folder to Lattice and to Dossier again.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
