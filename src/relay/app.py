@@ -553,8 +553,8 @@ def create_app(
     @app.get("/api/traffic/history", dependencies=guarded)
     async def traffic_history(project: Project = None) -> dict[str, Any]:
         """Messages per second of each source in each of the last 60 whole minutes, oldest first, ending at ``until``. Only the
-        last ``counted`` of them are known, and the ones before are null: the node hadn't started, or was catching up. ``project`` picks the sources
-        at its sites."""
+        last ``counted`` of them are known, and the ones before are null: the node hadn't started, or was catching up.
+        ``project`` picks the sources at its sites."""
         said = svc.traffic.history()
         if project:
             of = await svc.by_project()
