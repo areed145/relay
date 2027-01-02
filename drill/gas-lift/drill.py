@@ -332,6 +332,7 @@ def drill(s: Stack) -> int:
             "reason": "unit B tripped on high discharge temperature; cooler fans reset",
             "case_id": trip["id"],
             "correlation": tc["correlation"],
+            "checked": ["clear", "cause"],
         },
     )
     r.raise_for_status()
@@ -345,10 +346,26 @@ def drill(s: Stack) -> int:
         "it on the phone and in Teams", lambda: {x["service"] for x in PAGES[pages_before:] if cmd["id"] in json.dumps(x)} == both
     )
     step(f"Paged the control room, on its phone and in Teams: '{pg['title']}', '{pg['message']}' -> {pg['data']['url']}")
-    own = conn_act("approve_command", cmd["id"], "jo")
+    assert cmd["restart"]["because"] and {c["id"] for c in cmd["restart"]["checks"]} == {"clear", "cause"}, cmd
+    step(f"It is a restart, as {cmd['restart']['because']}: whoever says yes says what they checked")
+    own = conn_act("approve_command", cmd["id"], "jo", checked=["clear", "cause"])
     assert own.status_code >= 400 and "own command" in own.text, own.text
     step(f"jo can't approve their own command: Conn passes on Helm's refusal, as a {own.status_code}")
-    conn_act("approve_command", cmd["id"], "sam", note="panel shows high discharge temp, fans reset").raise_for_status()
+    yes = {"note": "panel shows high discharge temp, fans reset", "checked": ["clear", "cause"]}
+    unchecked = conn_act("approve_command", cmd["id"], "sam", note="go ahead")
+    assert unchecked.status_code >= 400 and "clear of it" in unchecked.text, unchecked.text
+    step("sam's yes counts for nothing until they say that everybody is clear of it and that the cause is known")
+    hold = conn_act("hold", unit.entity, "jo", on="thing", for_work=True, reason="resetting the cooler fans")
+    hold.raise_for_status()
+    worked_on = conn_act("approve_command", cmd["id"], "sam", **yes)
+    assert worked_on.status_code >= 400 and s.command(cmd["id"])["state"] == "pending", worked_on.text
+    taken = conn_act("lift_hold", hold.json()["id"], "sam", reason="I see nobody there", override=True)
+    assert taken.status_code < 400 and taken.json()["override_asked"]["by"] == "sam", taken.text
+    assert conn_act("approve_command", cmd["id"], "sam", **yes).status_code >= 400
+    told = until("jo told of it", lambda: next((x for x in PAGES[pages_before:] if "take your hold off" in x["title"]), None))
+    step(f"jo is at work on it, so it can't start, and sam alone can't take jo's hold off. jo is told: '{told['title']}'")
+    conn_act("lift_hold", hold.json()["id"], "jo", reason="done, and out of there").raise_for_status()
+    conn_act("approve_command", cmd["id"], "sam", **yes).raise_for_status()
     done = until(
         "the command to run",
         lambda: (

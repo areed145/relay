@@ -34,6 +34,18 @@ paging:
     field-operator: [{to: field-operator}, {to: field-foreman, after: 15m}]
     field-foreman: [{to: field-foreman}, {to: field-foreman, after: 1h}, {to: field-foreman, after: 1h}]    # last in line, so rung again while a step stays late
   events:
+    - name: field-hold-asked                # somebody wants the hold off that another has on what they work on: they are told, and it stays on
+      match: control.*.hold.override_asked
+      person: data.placed_by
+      to: field-control-room
+      title: "{data[by]} wants to take your hold off"
+      message: "{thing}: {data[reason]}. It stays on until a second person agrees"
+    - name: field-hold-lifted               # and two people took it off
+      match: control.*.hold.overridden
+      person: data.placed_by
+      to: field-control-room
+      title: "{data[by]} took your hold off"
+      message: "{thing} can start now: {data[reason]}"
     - name: field-approvals
       match: control.*.command.requested
       when: {data.state: pending}

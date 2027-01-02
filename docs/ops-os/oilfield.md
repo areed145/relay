@@ -31,7 +31,7 @@ A synthetic shale gas field that goes on for weeks, with something going wrong i
 | **Silence is a signal** (Relay) | A quiet source or site is an event of its own, and its cases say there is no news | Holds |
 | **Cases, triage, steps, handover** (Dispatch) | Accept, decline or merge; steps with time limits; a shift hands over and the next one accepts | Holds |
 | **Advice** (Seer) | Cites the field's own lessons, and the lesson about trips only while something upstream is failing | Holds |
-| **People approve** (Helm) | An agent asks and never approves; a restart can need two people | Holds |
+| **People approve** (Helm) | An agent asks and never approves; a restart [takes two people](https://areed145.github.io/helm/explanation/commands/#starting-equipment-again), who say what they checked, and waits for whoever works on it | Holds |
 | **Who hears** (Dispatch) | A trigger's `areas` say which role has which route, by where things sit in Lattice. A well added to a route is covered, and someone hears when Lattice doesn't answer | Holds, since [#343](https://github.com/areed145/relay/issues/343) |
 | **Rules and roles** (Helm) | A site's own setup in Helm holds its rules, and its roles decide only there | Holds, since [#342](https://github.com/areed145/relay/issues/342) |
 | **Operating mode** (Relay, Sigint) | A well, a pad or the whole site can have one, and an alarm goes by the nearest. One well in workover is quiet while the rest run | Holds, since [#344](https://github.com/areed145/relay/issues/344) |

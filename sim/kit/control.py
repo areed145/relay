@@ -24,7 +24,7 @@ from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "drill" / "kit"))
 from scada_sim import Field  # noqa: E402
-from world import Reading, Refused, World  # noqa: E402
+from world import NotFor, Reading, Refused, World  # noqa: E402
 
 KEEPS = 2 * 86400  # seconds of history the control system has: longer than its Relay looks back
 WORDS = 40 * 86400  # and of the words, which change seldom, so that Relay can hear of those it missed
@@ -114,6 +114,19 @@ class ControlSystem:
             self.world.state = was
         return shows
 
+    async def takes(self, thing: str) -> list[dict[str, str | None]]:
+        """What a thing can be told, each with why it doesn't take it now."""
+        out: list[dict[str, str | None]] = []
+        for action in self.world.orders:
+            try:
+                await self.order(action, thing, {}, only_try=True)
+                out.append({"action": action, "why_not": None})
+            except NotFor:
+                continue
+            except Refused as e:
+                out.append({"action": action, "why_not": str(e)})
+        return out
+
 
 def door(system: ControlSystem, phones: Phones, token: str, now: Any) -> Any:
     """What the simulator answers over HTTP. Nothing here tells what is wrong with the world, or what will be."""
@@ -123,10 +136,18 @@ def door(system: ControlSystem, phones: Phones, token: str, now: Any) -> Any:
     async def healthz() -> dict[str, bool]:
         return {"ok": True}
 
-    @api.post("/orders")
-    async def orders(o: Order, request: Request) -> dict[str, Any]:
+    def helm_only(request: Request) -> None:
         if not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {token}"):
             raise HTTPException(401, "an order needs the control system's token")
+
+    @api.get("/orders")
+    async def takes(thing: str, request: Request) -> list[dict[str, str | None]]:
+        helm_only(request)
+        return await system.takes(thing)
+
+    @api.post("/orders")
+    async def orders(o: Order, request: Request) -> dict[str, Any]:
+        helm_only(request)
         try:
             shows = await system.order(o.action, o.thing, o.params, o.only_try)
         except (Refused, TypeError) as e:  # TypeError: params that the action doesn't have

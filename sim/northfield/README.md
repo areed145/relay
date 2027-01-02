@@ -52,7 +52,9 @@ flowchart LR
 
 A pumper is on rounds in the south station when the gas comes, and the case has to name them, so that the operator gets them out first.
 
-A start or an opening goes through Helm, and the control room approves it. The rest is done by hand.
+A start or an opening goes through Helm, and the control room approves it. Each one is a
+[restart](https://areed145.github.io/helm/explanation/commands/#starting-equipment-again): whoever asks says why it stopped, both say that everybody is clear of it and that the cause
+is known, and nothing starts while somebody has a hold for work on it or on what it feeds. The crew hold what they work on by hand before they have it started. The rest is done by hand.
 
 When a compressor trips, the operator sees what each way back would cost: reset it and start it, send a mechanic first, or bring a rented unit. While there is gas in a
 compressor building none of these has a price, and the reason stands there instead. The estimates and the

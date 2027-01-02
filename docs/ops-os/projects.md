@@ -160,6 +160,7 @@ It asks for things that neither a house nor the field onshore does, and most sho
 | What a failure reaches depends on which valves are open | A concourse on its second feeder | [#629](https://github.com/areed145/relay/issues/629) |
 | Starting a whole facility again, in order, as one approved thing | Lighting after a power cut | [#630](https://github.com/areed145/relay/issues/630) |
 | Decks one above another | The levels of a terminal | [#631](https://github.com/areed145/relay/issues/631) |
+| Nobody starts a train again alone, or while somebody works on it | Power put back on a concourse | Built, and on at every made-up site ([#866](https://github.com/areed145/relay/issues/866)). Who isolated what, and how it was proven dead, goes with the permit below |
 | A trip that is bypassed, a permit that is open | A navigation aid out for maintenance | [#522](https://github.com/areed145/relay/issues/522) |
 
 Until then nothing in the kit or in a piece may take a pad, a road or a route for granted. Those are words of one site's folder.

@@ -13,8 +13,10 @@ routes:
   - {match: {action: "conveyor.*"}, adapter: harbor}
   - {match: {action: "feed.*"}, adapter: harbor}
 policies:
+  # restart: a start takes a second person, everybody clear of it and why it stopped known, and never while somebody works on it or on
+  # what it feeds, by the relations in fed_by (areed145/relay#866)
   # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
   - {name: airport-navaid,   match: {action: navaid.transfer}, approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
-  - {name: airport-power,    match: {action: power.transfer},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
-  - {name: airport-conveyor, match: {action: conveyor.start},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}
+  - {name: airport-power,    match: {action: power.transfer},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false, restart: {fed_by: [powered_by]}}
+  - {name: airport-conveyor, match: {action: conveyor.start},  approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false, restart: {}}
   - {name: airport-feed,     match: {action: feed.restart},    approvals: 1, approvers: [airport-manager], expires: 30m, confirm: false}

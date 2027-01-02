@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- At the made-up sites and in the gas lift drill, a start after a trip or a power cut takes a second person, and both say that everybody is clear of it and that the cause is known (#866). Nothing starts while somebody
+  works on it or on what it feeds. Taking off somebody else's hold takes two people, and its owner is paged. The made-up crews hold what they work on, and say why it stopped, and Conn shows a
+  start button at those sites, since the made-up control system says what each thing can be told. Nothing changes at a site whose
+  policies have no `restart`. Take the new Helm, Conn and Dispatch first, and load the kinds again: onboarding a site does that.
 - A site can list what takes two people to turn off or loosen (#748): alarms in Sigint and Dispatch, rules and processes in Dispatch, policies in Helm. Nothing is listed unless a
   site says so. `tools/onboard.py` sends an alarms file's `second_person`, says what waits for a second person and goes on with the rest, and takes `--why`. The gas lift drill's field
   lists its header alarm. *What takes two people* in *Onboard a site*, and decision 40. Load the kinds again before a site lists anything: onboarding it does that.

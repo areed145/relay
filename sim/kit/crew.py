@@ -39,6 +39,10 @@ their phone asks, and that they are out when they leave.
 Whoever is paged about a case that somebody has already, because a step of it is late, looks at it afresh and does what *they*
 make of it, instead of the one who had it.
 
+Before they put their hands on something that they then ask Helm to start, they say in Conn that they are at work on it, each for
+themselves, so that nobody starts it meanwhile, and that they are done when they are. What Helm says starts again takes what it
+asks for: why it stopped, and that they checked what its policy lists. Whoever approves it says so too.
+
 Everything they do goes through Conn as themselves, so a real person can take any place at any time.
 """
 
@@ -177,6 +181,7 @@ class Crew:
         self.through: dict[str, list[str]] = {}  # what was done about each case, by hand and by command
         self.out: list[dict[str, Any]] = []  # who is out at a place, with the id of what they said in Dispatch
         self.due_out: list[str] = []  # the roles that somebody was to go out for, and hasn't yet
+        self.locks: list[dict[str, Any]] = []  # the holds for work that are on now: whose, on what, and for which case
         self.passed: list[Pass] = []  # who came to a place and left it, in the last two days, for the cameras at a gate
         self.planned = -1  # the last upset that somebody went out for
         self.looked = 0.0
@@ -191,6 +196,7 @@ class Crew:
             "through": self.through,
             "out": self.out,
             "passed": self.passed,
+            "locks": self.locks,
             "planned": self.planned,
         }
         return who | {"due_out": self.due_out, "turns": self.turns, "seed": self.seed}
@@ -198,6 +204,7 @@ class Crew:
     def restore(self, kept: dict[str, Any]) -> None:
         self.seed, self.came = kept.get("seed", self.seed), kept.get("came", {})
         self.through = kept.get("through", {})
+        self.locks = kept.get("locks", [])
         self.out, self.planned = kept.get("out", []), kept.get("planned", -1)
         self.passed = [(at, place, came) for at, place, came in kept.get("passed", [])]
         self.due_out = kept.get("due_out", [])
@@ -222,6 +229,7 @@ class Crew:
         """All is over, so nobody is out any more."""
         for o in list(self.out):
             self._ends(o["visit"], o["who"], now)
+        self._unlocks(now)
         self.jobs = [j for j in self.jobs if j["do"] not in ("go", "safe", "leave")]
         self.met = [m for m in self.met if not m.endswith("/")]  # a reminder that nobody answered is over too
         self.due_out = []
@@ -237,6 +245,48 @@ class Crew:
         for o in (o for o in self.out if o["visit"] == visit):
             self._passes(now, o["at"], False)
         self.out = [o for o in self.out if o["visit"] != visit]
+
+    def _locks(self, step: dict[str, Any], who: str, ref: str, now: float) -> None:
+        """They say that they are at work on it. Where that is refused, they go on without it."""
+        try:
+            entity = self.pieces.entity(step["at"])
+            hold = self.pieces.act("hold", entity, who, on="thing", for_work=True, reason=f"{step['hand']} by hand")
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code >= 500:
+                raise
+            return self._note(now, who, f"couldn't hold {step['at']}: {e.response.text[:200]}", case=ref, refused=True)
+        self.locks = [x for x in self.locks if x["id"] != hold["id"]]  # asking again gives the hold they have
+        self.locks.append({"id": hold["id"], "who": who, "ref": ref, "at": step["at"]})
+        self._note(now, who, f"at work on {step['at']}, so nobody starts it", case=ref)
+
+    def _unlocks(self, now: float, ref: str | None = None, at: str | None = None) -> None:
+        """Whoever held something is done there, for one case and one thing when they are given, and takes their own hold off."""
+        for lock in self.locks:
+            if ref in (None, lock["ref"]) and at in (None, lock["at"]):
+                lock["done"] = True
+        self._lifts(now)
+
+    def _lifts(self, now: float) -> None:
+        """Lift the holds of whoever is done. One that may still be on is tried again at the next turn, whatever was in the way:
+        a hold that nobody takes off would stop every start after this one."""
+        for lock in [x for x in self.locks if x.get("done")]:
+            try:
+                self.pieces.act("lift_hold", lock["id"], lock["who"], reason="Done, and everybody is clear of it")
+                self._note(now, lock["who"], f"done at {lock['at']}", case=lock["ref"])
+            except httpx.HTTPError as e:
+                if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code >= 500 or self._held(lock["id"]):
+                    if not lock.get("tried"):
+                        self._note(now, lock["who"], f"couldn't lift the hold on {lock['at']} yet: {e}", refused=True)
+                    lock["tried"] = True
+                    continue
+            self.locks.remove(lock)
+
+    def _held(self, hold: str) -> bool:
+        """Whether a hold is still on, as far as anybody knows."""
+        try:
+            return any(h["id"] == hold for h in self.pieces.get("helm", "/holds", limit=1000))
+        except httpx.HTTPError:
+            return True
 
     def _passes(self, at: float, place: str, came: bool) -> None:
         self.passed = [*(p for p in self.passed if p[0] > at - 2 * DAY), (at, place, came)]
@@ -293,6 +343,7 @@ class Crew:
         if now >= self.looked + SHIFTS:
             self.looked = now
             self._try({"do": "shift", "who": "everyone", "ref": "", "due": now}, now)
+        self._lifts(now)
         for job in [j for j in self.jobs if j["due"] <= now]:
             if job not in self.jobs:
                 continue  # somebody has just taken it over
@@ -527,7 +578,7 @@ class Crew:
                 return self._again(job, now)  # until Dispatch has told them, and they have come
             who = came
         if not self.made_up(who):
-            return  # a real person goes on by themselves
+            return self._unlocks(now, job["ref"])  # a real person goes on by themselves
         job = job | {"who": who}
         if "together" in step:
             for team in step["together"]:
@@ -564,6 +615,10 @@ class Crew:
             elif not named and case["state"] == "open":  # not there yet
                 return self._again(job, now)
         elif "hand" in step:
+            starts = any(s.get("ask") and s["at"] == step["at"] for s in job["steps"][1:])
+            if starts and not step.get("locked"):
+                self._locks(step, who, job["ref"], now)
+                return self._again(job | {"steps": [step | {"locked": True}, *job["steps"][1:]]}, now, wait)
             try:
                 self.world.hand(step["hand"], step["at"])
                 self.through.setdefault(job["ref"], []).append(self.names(step))
@@ -572,6 +627,7 @@ class Crew:
                 self._note(now, who, f"did by hand: {step['hand']} at {step['at']}", case=job["ref"])
             except Refused as e:
                 self._note(now, who, f"couldn't {step['hand']} at {step['at']}: {e}", case=job["ref"], refused=True)
+            self._unlocks(now, job["ref"], step["at"])
         elif "clear" in step:
             there = self.pieces.get("dispatch", f"/cases/{job['ref']}/visits")["visits"]
             for v in (v for v in there if not self.silent(v["person"])):
@@ -598,8 +654,9 @@ class Crew:
                 who, entity, step["ask"], job["ref"], step["since"]
             )  # it may have got there without an answer
             if made is None:
-                fields = {"action": step["ask"], "case_id": job["ref"], "reason": f"{step['at']} is ready for it"}
-                made = self.pieces.act("request_command", entity, who, **fields)
+                fields = {"action": step["ask"], "case_id": job["ref"], "reason": self._why(job["ref"], step["at"])}
+                restart = step.get("restart") or self._takes_checks(entity, step["ask"], job["ref"])
+                made = self.pieces.act("request_command", entity, who, **fields, **self._checks(restart))
             self._note(now, who, f"asked for {what}", case=job["ref"], command=made["id"])
             step = step | {"command": made["id"], "tries": step.get("tries", 0) + 1}
             self._again(job | {"steps": [step, *job["steps"][1:]]}, now)
@@ -613,16 +670,46 @@ class Crew:
             return True
         why = "; ".join(command.get("reasons") or []) or command["state"]
         self._note(now, who, f"didn't get {what}: {why}", case=job["ref"], refused=True)
+        if command.get("restart") and not step.get("restart"):  # now they know what to check, which isn't a try
+            learned = {k: v for k, v in step.items() if k not in ("command", "since")} | {
+                "restart": command["restart"],
+                "tries": 0,
+            }
+            self._again(job | {"steps": [learned, *job["steps"][1:]]}, now)
+            return False
         if step["tries"] >= TRIES:
             return True
         step = {k: v for k, v in step.items() if k not in ("command", "since")}
         self._again(job | {"steps": [step, *job["steps"][1:]]}, now, self._takes("works"))
         return False
 
+    def _why(self, ref: str, thing: str) -> str:
+        """Why it stopped, as far as they know, and that it may start."""
+        case = self.pieces.case(ref)
+        made = [d["decided"] for d in case.get("decisions") or [] if d.get("decided")]
+        return f"{case['title']}. {'We found: ' + made[0] + '. ' if made else ''}{thing} is ready for it"
+
+    def _takes_checks(self, entity: str, action: str, ref: str) -> dict[str, Any] | None:
+        """What Helm says that a start takes, before it is asked for. Beside the homes the crew may not read that, and then what
+        Helm says to their first request tells them."""
+        try:
+            offers = self.pieces.get("helm", "/actions", target=entity, case_id=ref)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code >= 500:
+                raise
+            return None
+        return next((a.get("restart") for a in offers if a["action"] == action), None)
+
+    @staticmethod
+    def _checks(restart: dict[str, Any] | None) -> dict[str, Any]:
+        """What somebody says they checked, when it starts something again: all that the policy has them check."""
+        return {"checked": [c["id"] for c in restart["checks"]]} if restart else {}
+
     def _approve(self, job: Job, now: float) -> None:
-        if self.pieces.get("helm", f"/commands/{job['ref']}")["state"] != "pending":
+        command = self.pieces.get("helm", f"/commands/{job['ref']}")
+        if command["state"] != "pending":
             return
-        self.pieces.act("approve_command", job["ref"], job["who"], note="Go ahead")
+        self.pieces.act("approve_command", job["ref"], job["who"], note="Go ahead", **self._checks(command.get("restart")))
         self._note(now, job["who"], "approved a command", command=job["ref"])
 
     # shifts ----------------------------------------------------------------------------------------------------------

@@ -18,7 +18,7 @@ from typing import Any
 
 import httpx
 from helm.adapters import AdapterError
-from helm.models import Command
+from helm.models import Command, Offer
 
 
 def _env(text: str) -> str:
@@ -59,6 +59,11 @@ class SimControl:
         body = {"action": cmd.action, "thing": thing, "params": cmd.params, "try": only_try}
         out: dict[str, Any] = await self._call("POST", f"{self.url}/orders", self.token, json=body)
         return out
+
+    async def offers(self, target: str) -> list[Offer]:
+        """What can be asked of a thing, for a button on its page."""
+        said = await self._call("GET", f"{self.url}/orders", self.token, params={"thing": await self._thing(target)})
+        return [Offer(action=x["action"], why_not=x["why_not"]) for x in said]
 
     async def dry_run(self, cmd: Command) -> dict[str, Any]:
         said = await self._order(cmd, only_try=True)

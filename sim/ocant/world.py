@@ -25,7 +25,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
 from cameras import Box, Pass, Scene  # noqa: E402
-from world import STEP, Reading, Refused, World, toward  # noqa: E402
+from world import STEP, NotFor, Reading, Refused, World, toward  # noqa: E402
 
 
 def _rows(name: str) -> list[dict[str, str]]:
@@ -377,7 +377,7 @@ class Ocant(World):
     # what the control system can be told ----------------------------------------------------------------------------------
     def _here(self, among: dict[str, Any], thing: str, what: str) -> Any:
         if thing not in among:
-            raise Refused(f"{thing} has no {what}")
+            raise NotFor(f"{thing} has no {what}")
         return among[thing]
 
     def start_train(self, thing: str) -> dict[str, Reading]:

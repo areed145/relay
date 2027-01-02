@@ -720,11 +720,14 @@ class Stack:
         return out
 
     def request(
-        self, target: str, action: str, by: str, reason: str, case: dict[str, Any] | None = None, **params: Any
-    ) -> dict[str, Any]:
+        self, target: str, action: str, by: str, reason: str, case: dict[str, Any] | None = None,
+        checked: list[str] | None = None, **params: Any,
+    ) -> dict[str, Any]:  # fmt: skip
         body: dict[str, Any] = {"target": target, "action": action, "params": params, "requested_by": by, "reason": reason}
         if case:
             body |= {"case_id": case["id"], "correlation": case["correlation"]}
+        if checked:
+            body["checked"] = checked
         r = self.http.post(f"{self.url('helm')}/commands", json=body, headers=self._as(by))
         r.raise_for_status()
         out: dict[str, Any] = r.json()

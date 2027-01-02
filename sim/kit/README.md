@@ -79,7 +79,7 @@ A site is a folder. Copy `sim/toy`, and change these:
 
 | File | What it says |
 |---|---|
-| `world.py` | The world: `SITE` is a `World` with its readings, one minute's step, what it takes as orders and by hand, what can go wrong, and when all is well |
+| `world.py` | The world: `SITE` is a `World` with its readings, one minute's step, what it takes as orders and by hand (`NotFor` when that kind of thing never takes it, so that no button shows, and `Refused` when it can't now), what can go wrong, and when all is well |
 | `upsets.yaml` | What goes wrong, and the answer key |
 | `crew.yaml` | The made-up people, how slow and how wrong they are, and what they do about a case, by its title |
 | `simulator.yaml` | Where the historian and the pieces are, the ports, and how much history to write |

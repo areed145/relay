@@ -17,3 +17,4 @@ policies:
     approvers: [control-room]
     expires: 15m
     max_per_hour: 2
+    restart: {}      # after a trip: both of them checked that everybody is clear of it and why it stopped (relay#866)
