@@ -108,6 +108,8 @@ What nobody notices:
 
 ## Backups
 
+[Rebuild from a backup](rebuild-from-a-backup.md) backs up every piece of Ops OS on a machine with one command, Relay and NATS included. What follows is for Relay alone.
+
 The streams live in each NATS server's JetStream store (`/data/jetstream`). The registry lives in the Relay store
 and in the kind files, which are in git. How people [chose to be reached](page-people.md#let-people-choose) is only in the
 Relay store, so back it up. A stream drops messages older than its `max_age`,
