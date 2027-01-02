@@ -1,6 +1,6 @@
 # 32. Badge, a piece for who is acting
 
-Accepted January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). The first step is being built, and nothing runs yet. Builds on
+Accepted January 2027. Issue: [#723](https://github.com/areed145/relay/issues/723). The first two steps are built, and the lake runs Badge for its practice sites. Builds on
 [decision 6](0006-who-is-asking.md).
 
 ## Context
@@ -42,6 +42,8 @@ should do next, it belongs to the piece that they do it in.
 | Agents and services: what each is for, the person who answers for it, and its key | **Conn**: the screens, with one page for people and agents |
 
 - **Pocket ID is a part inside Badge, unchanged,** as NATS is in Relay. People still sign in to Pocket ID itself, and Badge never sees a passkey.
+- **A new hub gets Pocket ID with Badge, or uses a sign-in that the site has** ([#871](https://github.com/areed145/relay/issues/871)), as Adam decided on January 2, 2027. The lake goes on using the one it
+  had, at its own address, for Ops OS and for the other sites there. Whether those come under Ops OS later is open.
 - **Work can use Microsoft Entra in place of Pocket ID.** Accounts are then made there, and Badge only reads them. Both send people and groups over SCIM, the
   standard for it.
 - **Badge isn't in the middle of a sign-in or a page.** Pieces go on checking a sign-in with the provider, and each keeps its own copy of the people it
@@ -134,7 +136,7 @@ Both are proposals too.
 3. **One sign-in for every screen,** managed by Badge: [above](#one-sign-in-for-every-screen). It comes after real people, because Badge has to know them before it
    can say who gets in where. Trends doesn't have to wait for it: it can use the Pocket ID there is now ([#729](https://github.com/areed145/relay/issues/729)).
 4. **One page in Conn for people and agents:** add someone, send a passkey invitation, set groups, switch off. It shows who is on call and whether a page reaches
-   them. Agents are on it from the start, with who answers for each and what it is doing. New installs get Pocket ID with Badge.
+   them. Agents are on it from the start, with who answers for each and what it is doing.
 5. **Projects and qualifications.** Helm reads the same people, and a step can need a qualification.
 6. **One key each for agents, services and made-up people,** in place of a token in every settings file. Until then, switching an agent off in Badge stops its new work and
    not its tokens.

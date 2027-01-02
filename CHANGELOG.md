@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
+- At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.
+  In `bundle.yaml` it is `sign_in`. `ops_os.py invite` gives somebody the link for their first passkey. Pages go out with Badge and Pocket ID stopped. `deploy/site/trial_passkeys.py` tries all of it. A hub that has no
+  `sign_in` runs as before. It needs a release with Badge and Pocket ID in it.
 - At the made-up sites and in the gas lift drill, a start after a trip or a power cut takes a second person, and both say that everybody is clear of it and that the cause is known (#866). Nothing starts while somebody
   works on it or on what it feeds. Taking off somebody else's hold takes two people, and its owner is paged. The made-up crews hold what they work on, and say why it stopped, and Conn shows a
   start button at those sites, since the made-up control system says what each thing can be told. Nothing changes at a site whose

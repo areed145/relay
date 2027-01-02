@@ -6,6 +6,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+import passkeys
+
 Bundle = dict[str, Any]
 Given = Callable[..., dict[str, str]]
 # Each piece that only a hub has: its port, and what it does
@@ -46,6 +48,7 @@ def watched(bundle: Bundle) -> dict[str, Any]:
              "dossier": "new documents aren't read"}  # fmt: skip
     return {"every": "15s", "after": "2m", "watch": {
         **{p: x | {"means": means[p]} for p, x in at.items()},
+        **passkeys.watched(bundle),
         "sigint": {"url": "http://sigint:8000", "path": "/readyz", "means": "no alarm can go off until it is back"},
         "dispatch": {"url": "http://dispatch:8100", "page": people, "means": "alarms page nobody until it is back"},
         "nats": {"page": people, "means": "no reading or alarm gets through until it is back"},
@@ -91,7 +94,8 @@ def configs(bundle: Bundle) -> dict[str, dict[str, Any]]:
             "site": site, "viewer": next(iter(bundle["people"])),
             # the terminal console opens with the shared token only, by which Conn can't tell who somebody is
             "http": {"port": 8110, "token": "${CONN_TOKEN}", "console": False,
-                     "callers": [{"name": p, "token": f"${{{sign_in(p)}}}"} for p in bundle["people"]]},
+                     "callers": [] if "sign_in" in bundle else
+                     [{"name": p, "token": f"${{{sign_in(p)}}}"} for p in bundle["people"]]},
             "neighbors": has,
             "panels": ["triage", "on_call", "health", "sites", "sources", "state", "work", "undecided", "cases", "alerts",
                        "commands", "answers"],
@@ -103,7 +107,9 @@ def configs(bundle: Bundle) -> dict[str, dict[str, Any]]:
             "folders": {"documents": "/documents"}, "lattice": {"url": "http://lattice:8095", "token": "${LATTICE_TOKEN}"},
             "http": {"port": 8106, "token": "${DOSSIER_TOKEN}"}, "every": "1h",
         }  # fmt: skip
-    return out
+    who = passkeys.configs(bundle)
+    out["conn"] |= who["conn"]
+    return out | ({"badge": who["badge"]} if "badge" in who else {})
 
 
 def containers(
@@ -116,7 +122,8 @@ def containers(
         "helm": given("HELM_TOKEN", "HELM_SETUP_TOKEN", "DISPATCH_HELM_TOKEN", "SEER_HELM_TOKEN", "LATTICE_TOKEN"),
         "seer": given("SEER_TOKEN", "SEER_DISPATCH_TOKEN", "SEER_HELM_TOKEN", "LATTICE_TOKEN", "RELAY_TOKEN",
                       *(MODEL if "model" in bundle else ())),
-        "conn": given("CONN_TOKEN", *map(sign_in, bundle["people"]), "RELAY_TOKEN", "SIGINT_API_KEY", "DISPATCH_TOKEN",
+        "conn": given("CONN_TOKEN", *([passkeys.secret(bundle)] if "sign_in" in bundle else map(sign_in, bundle["people"])),
+                      "RELAY_TOKEN", "SIGINT_API_KEY", "DISPATCH_TOKEN",
                       "LATTICE_TOKEN", "HELM_TOKEN", "SEER_TOKEN", *(["DOSSIER_TOKEN"] if "documents" in bundle else [])),
         "dossier": given("DOSSIER_TOKEN", "LATTICE_TOKEN") if "documents" in bundle else {},
     }  # fmt: skip
