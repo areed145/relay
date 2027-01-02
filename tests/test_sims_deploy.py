@@ -289,9 +289,9 @@ def test_a_practice_can_be_asked_for_at_the_made_up_sites_with_a_key_that_both_m
     assert theirs[keys.PRACTICE] not in capsys.readouterr().out, "a key was shown"
 
 
-def test_dispatch_goes_by_badge_for_the_made_up_sites_and_no_home() -> None:
+def test_dispatch_goes_by_badge_for_the_made_up_sites_and_the_homes() -> None:
     link = read(SIMS / "lake" / "dispatch.yaml")["badge"]
-    assert set(link["sites"]) == set(SITES)
+    assert set(link["sites"]) == {*SITES, "lake"}  # the homes' roles are in the file of the hub's own Dispatch
     for folder in SITES.values():
         listed = set(read(ROOT / "sim" / folder / "setup" / "badge.yaml")["people"])
         assert listed == set(read(ROOT / "sim" / folder / "crew.yaml")["people"])

@@ -25,7 +25,7 @@ says it is an `exercise`. Helm, Dispatch, Conn and Sigint also have to know `exe
     Move `deploy/sims/sims.env` to the same place on the new machine. The files in `deploy/sims/lake` stay: one for each piece, with the keys that its
     own settings name, and `onboard.env` for step 7. None goes in Git.
 
-3. **Badge,** which has the list of who acts at the made-up sites. It is a container of its own at the hub, and Dispatch goes by its list for these sites only. Give Badge
+3. **Badge,** which has the list of who acts at the made-up sites. It is a container of its own at the hub, and Dispatch goes by its list for these sites. Give Badge
    `deploy/sims/lake/badge.env` as its `deploy/lake.env`, and start it as its own *Run it beside the other pieces* says. Without Badge, take `badge` out of
    `deploy/sims/lake/dispatch.yaml` before step 5: with it there, Dispatch takes neither site's setup.
 4. **Build it,** and don't start it yet: `docker compose -f deploy/sims/compose.yaml build`
@@ -162,9 +162,12 @@ For a hub that ran the simulators before Badge (January 2027). Badge has both cr
 2. Start Badge with `lake/badge.env`, as in step 3 above.
 3. Send both sites' folders with `BADGE_URL` and `ONBOARD_BADGE_TOKEN` set, as in step 7. Draw the field again first, so that its folder has `setup/badge.yaml`:
    the same `--wells` as before.
-4. Run `add.py` again as in step 5, and start Dispatch with the new file. Its `/api/info` then says `badge: {sites: [northfield, harbor, ocant], away: null, off: []}`.
+4. Run `add.py` again as in step 5, and start Dispatch with the new file. Its `/api/info` then says `badge: {sites: [northfield, harbor, ocant, lake], away: null, off: []}`.
 
 To go back, take `badge` out of `deploy/sims/lake/dispatch.yaml` and do step 4 again. Dispatch then goes by the two sites' setups, as it did.
+
+`lake` is the hub's own site, whose people came to Badge from Pocket ID. Leave it out at a hub whose Badge has nobody real. Dispatch doesn't take a list that leaves a role without anybody, so whoever is on call
+stays so until Badge has them.
 
 ### From one file of keys to one for each piece
 

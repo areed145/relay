@@ -32,4 +32,4 @@ http:
     - {name: jack, token: "${CREW_JACK}", exercises: [ocant]}
 lattice: {url: "http://host.docker.internal:8095", namespace: home}   # the oilfield pages by area. Where reading takes a token, the hub's own file has it
 sigint: {url: "http://sigint:8000", token: "${DISPATCH_SIGINT_TOKEN}", timeout: 60}
-badge: {url: "http://host.docker.internal:8112", token: "${DISPATCH_BADGE_TOKEN}", sites: [northfield, harbor, ocant]}   # who the made-up crews are. Never a home
+badge: {url: "http://host.docker.internal:8112", token: "${DISPATCH_BADGE_TOKEN}", sites: [northfield, harbor, ocant, lake]}   # who the made-up crews are and, at the lake, who came from Pocket ID
