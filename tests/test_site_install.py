@@ -468,7 +468,8 @@ def test_an_upgrade_copies_the_stores_first_and_a_rollback_puts_them_back(tmp_pa
     assert released["did"] == ["pull", "room", "docker", "copy", "start 2027.01.02", "tell"]
     assert (tmp_path / "bundle.yaml").read_text() == released["words"].replace("2027.01.01", "2027.01.02")
     kept = json.loads((home / "well-pad/before.json").read_text())
-    assert kept["state"] == "done" and set(kept["stores"]) == {f"ops-os-well-pad_{x}-data" for x in ("relay", "sigint", "dispatch")}
+    assert kept["state"] == "done"
+    assert set(kept["stores"]) == {f"ops-os-well-pad_{x}-data" for x in ("relay", "sigint", "dispatch")}
     with pytest.raises(links.Failed, match="older than"):
         ops_os.upgrade(tmp_path, "2027.01.01", yes=True)
     released["did"].clear()
@@ -527,7 +528,10 @@ def test_what_would_stop_an_upgrade_halfway_stops_it_before_it_begins(tmp_path: 
     with pytest.raises(links.Failed, match="one line that starts with release:"):
         ops_os.upgrade(tmp_path, "latest", yes=True)
     file.write_text(released["words"].replace("2027.01.01", "2027.01.02"))  # by hand, and up wasn't run
-    with pytest.raises(links.Failed, match="runs on 2027.01.01. First"):
+    with pytest.raises(links.Failed, match="runs on 2027.01.01. Write"):
+        ops_os.upgrade(tmp_path, "latest", yes=True)
+    file.write_text(released["words"] + yaml.safe_dump({"images": ALONE["images"]}))
+    with pytest.raises(links.Failed, match="on no release"):
         ops_os.upgrade(tmp_path, "latest", yes=True)
     assert released["did"] == []
 
