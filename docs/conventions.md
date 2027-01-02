@@ -323,7 +323,7 @@ and Lattice's and Relay's. [Consoles](ops-os/consoles.md) shows mockups of all s
 - **Home starts with what needs a look**, worst first, without the banner. Each line there that a tab has the rows of opens that tab
   with a click or tap.
 - **Lists** put what is wrong first and leave out a column that is empty in every row.
-- **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece. Single letters act on the
+- **Keys**: `?` shows every key, `q` quits, `r` refreshes, `/` searches or filters, `0` goes to another piece, `B` to the web page. Single letters act on the
   selected row, and the footer shows only the keys that do something to it.
 - **One project at a time.** `N` picks a project where a piece has several, and a line at the top of each tab says which one is shown. A
   console opens on the node's own (Conn on the one picked last), and the line also says what is open in another that isn't an exercise. `src/<piece>/projects.py` is
@@ -356,6 +356,8 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
   should know ([decision 16](explanation/decisions/0016-a-browser-keeps-the-layout.md)).
 - **Phones.** A console works 48 columns wide: tables drop columns the detail below repeats, the banner stacks, and every
   action has a key in the footer to tap.
+- **Terminal and web.** A piece's address opens its terminal console. **Web page** at the right of its top line, or `B`, goes to `/web`, and the web page's header has **Terminal** for the way back,
+  where the piece serves one (`Top` in `switcher.py`, and `GET /terminal/session` isn't 404).
 - **The switcher.** `0` (and `F9`, which a phone's key bar sends) lists the pieces and goes to one in the same browser tab.
   `src/<piece>/switcher.py` and `links.py` are the same in every piece, copied from Relay like the two files above: a console extends its
   `Switching` instead of Textual's `App`. The links are in `OPS_OS_LINKS`, one variable with the same value for every

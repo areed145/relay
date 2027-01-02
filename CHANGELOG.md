@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Switch between the terminal console and the web page both ways (#895): **Web page** at the top right of the console, or `B`, and **Terminal** in the web page's header. The console's side is in the shared
+  `switcher.py`, so every piece gets it.
 - Sigint, Dispatch, Helm and Badge are behind the one sign-in at the gateway too (#892), and Badge has a name there. Give each a `sign_in` before `DOOR_AT` is set. Programs go on with their own tokens, at the paths outside
   `/api/` too, which a piece's line in the Caddyfile now names.
 - A new site joins with one line on its machine and a person's yes at the hub (#874): `ops_os.py new-site` there gives the line, waits, and takes the yes. The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub

@@ -82,7 +82,7 @@ PIECES = {
         ),
         Piece("dispatch", 8100, sign_in=True),
         Piece("helm", 8102, sign_in=True),
-        Piece("seer", 8104),
+        Piece("seer", 8104, sign_in=True),
         Piece("conn", 8090, demo=False, sign_in=True),
     ]
 }

@@ -29,6 +29,7 @@ highlighted, and stays put when another row is.
 | `tab` | To the detail, to scroll it, and back |
 | `N` | Another project, or all of them, when this node hears [more than one](../how-to/operate.md#more-than-one-project). Delivery and Kinds are the same for every project |
 | `0` | Go to [another piece](#going-to-another-piece) |
+| `B` | The [web page](#the-web-page), as **Web page** at the top right does |
 | `r`, `?`, `q` | Refresh, show the keys, quit |
 
 ## Going to another piece
@@ -64,7 +65,7 @@ lists them with their health. An entry that can't be a link is left out, and the
 
 ## The web page
 
-The web page is at `/web`, with the same lists apart from Home and Last values. It asks for the node's `RELAY_TOKEN` once and
+The web page is at `/web`, with **Terminal** in its header for the way back, with the same lists apart from Home and Last values. It asks for the node's `RELAY_TOKEN` once and
 keeps it in the browser. Its keys: `1` to `7` switch tabs, `/` edits the subject pattern (Enter follows it), space pauses,
 `h` loads stored history, `r` refreshes and `t` switches between light and dark.
 

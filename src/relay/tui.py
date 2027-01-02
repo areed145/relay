@@ -25,11 +25,12 @@ from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.theme import Theme
 from textual.widget import Widget
-from textual.widgets import DataTable, Footer, Header, Input, Static, TabbedContent, TabPane
+from textual.widgets import DataTable, Footer, Input, Static, TabbedContent, TabPane
 
 from . import console as C
 from .console import ACCENT, ACCENT_SOFT, BAD, CANVAS, DIM, GOOD, INK, LINE, PANEL, WARN, Node, Row, Unreachable
 from .projects import Picking
+from .switcher import Top
 
 THEME = Theme(
     name="areed145-dark",
@@ -65,6 +66,7 @@ HELP = f"""[b {ACCENT}]Keys[/]
 [b]tab[/]    to the detail below, and back
 [b]/[/]      filter this tab
 [b]esc[/]    clear the filter
+[b]B[/]      the web page
 [b]r[/]      refresh now
 [b]N[/]      another project, or all of them,
        when there is more than one
@@ -287,7 +289,7 @@ class RelayConsole(Picking[None]):
 
     # -- layout --
     def compose(self) -> ComposeResult:
-        yield Header(icon="")
+        yield Top(icon="")
         with TabbedContent(initial=self.first_tab, id="tabs"):
             with TabPane("1 Home", id="home"):
                 yield Static(classes="choices")
