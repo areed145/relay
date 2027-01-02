@@ -57,6 +57,7 @@ BIGGEST = 8192  # bytes that a new machine may say at once
 DECIDE = timedelta(days=7)  # for a person to answer, once it asked
 KEPT = timedelta(days=90)  # for the list to show how one went
 SEEN_S = 30.0  # the hub's machine asks every few seconds: after this it isn't there
+BUSY_S = 600.0  # or this, while it lets one in and doesn't ask
 
 
 def sign(secret: str, *parts: bytes) -> str:
@@ -130,7 +131,8 @@ class Joins:
         own = self.own
         rows = [self._view(k, x) for k, x in self._all().items()]
         problem = self.door.problem if self.door else None
-        if problem is None and time.monotonic() - self.seen > SEEN_S:
+        waits = BUSY_S if any(r["status"] == "approved" for r in rows) else SEEN_S
+        if problem is None and time.monotonic() - self.seen > waits:
             problem = "nothing on the hub's machine lets sites in: ops_os.py let-in has to run there"
         return {"people": own.people, "problem": problem,
                 "joins": sorted(rows, key=lambda r: str(r["at"]), reverse=True)}  # fmt: skip
@@ -188,6 +190,7 @@ class Joins:
 
     def done(self, key: str, problem: str | None) -> dict[str, Any]:
         one = self._find(key)
+        self.seen = time.monotonic()
         if one["status"] != "approved":
             raise Changed(f"{one['site']} isn't being let in: it is {one['status']}")
         new = one | {"status": "failed" if problem else "joined", "at": utcnow().isoformat(),

@@ -239,3 +239,16 @@ def test_the_names_that_are_taken_are_the_installers() -> None:
     links = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(links)
     assert links.TAKEN == joins.TAKEN and (links.SITE.pattern, links.KEY.pattern) == (joins.SITE.pattern, joins.KEY.pattern)
+
+
+def test_the_hubs_machine_isnt_missed_while_it_lets_one_in(at: Joins) -> None:
+    new = at.invite("barn", by="jo")
+    Machine(at, new["line"]).say(join=WANTS)
+    at.approve(new["id"], by="jo", seen=at.view()["joins"][0]["check"])
+    at.approved()
+    at.seen -= 120  # the pieces there start again meanwhile, and it doesn't ask
+    assert at.view()["problem"] is None
+    at.seen -= 600
+    assert "let-in" in at.view()["problem"]
+    at.done(new["id"], None)
+    assert at.view()["problem"] is None
