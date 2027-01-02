@@ -37,13 +37,17 @@
 }
 
 # A name that people open in a browser. Badge's door signs them in, and the piece gets their own token. A program that brings a token
-# to the API goes straight to the piece, which checks it. "off" is no sign-in.
+# to /api/ goes straight to the piece, so this is only for a piece that refuses a made-up one there and has no API elsewhere. "off" is
+# no sign-in.
 (piece_signed_in) {
 	@{args[0]}_signed_in {
 		host {args[0]}.{args[1]}
 		expression `"{args[3]}" != "off"`
 	}
 	handle @{args[0]}_signed_in {
+		# a page at another name under this address could else show this one in a frame, and have somebody click in it unawares
+		header >X-Frame-Options SAMEORIGIN
+
 		@{args[0]}_login path /login /login/* /logout
 		handle @{args[0]}_login {
 			reverse_proxy {args[3]} {

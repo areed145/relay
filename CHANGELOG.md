@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- One sign-in for the pieces' pages (#884, decision 42): with `DOOR_AT`, people sign in at the gateway with Badge's door, and the piece gets their own token. Relay can check it: with `sign_in`, its HTTP API takes a
+- One sign-in for the pieces' pages (#884, decision 42), Relay's first: with `DOOR_AT`, people sign in at the gateway with Badge's door, and Relay gets their own token. It can check it: with `sign_in`, its HTTP API takes a
   person's token beside `RELAY_TOKEN`, and their groups say what they may change. Without these settings nothing changes. *One sign-in for every name* in *A name for each piece*.
 - Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a
   Lattice that knows `sorts` (areed145/lattice#176).

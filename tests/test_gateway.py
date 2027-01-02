@@ -226,6 +226,7 @@ def test_people_sign_in_at_a_name_and_the_piece_gets_their_token(tmp_path: Path)
         ours = {"origin": "https://relay.harbor.test"}
         r = call("POST", "relay", "/api/things?limit=3", content="hello", cookie="who=bea", extra=ours)
         assert r.status_code == 200 and (r.json()["token"], r.json()["body"]) == ("Bearer relay", "hello")
+        assert r.headers["x-frame-options"] == "SAMEORIGIN"
         assert door.asked[-1] | {"host": ""} == ours | {
             "path": "/check?limit=3", "host": "", "name": "relay.harbor.test", "uri": "/api/things?limit=3", "method": "POST",
         }  # fmt: skip
@@ -234,6 +235,14 @@ def test_people_sign_in_at_a_name_and_the_piece_gets_their_token(tmp_path: Path)
             call("GET", "relay", path)
             assert (door.asked[-1]["path"], door.asked[-1]["host"]) == (path, "relay.harbor.test")
         assert len(relay.asked) == 1
+
+
+@needs_caddy
+def test_a_piece_that_cannot_check_a_sign_in_stays_as_it_was(tmp_path: Path) -> None:
+    dispatch, door = Piece("dispatch"), Door()
+    with gateway(tmp_path, DISPATCH_AT=dispatch.at, DOOR_AT=door.at) as (call, _):
+        assert call("GET", "dispatch", "/cases", token="dispatch").status_code == 200
+        assert door.asked == []
 
 
 @needs_caddy

@@ -66,8 +66,8 @@ To drop callers from elsewhere, put the `abort` in a `handle` that comes first, 
 ## One sign-in for every name
 
 People can sign in once, with a passkey, for the pages of every piece ([decision 42](../explanation/decisions/0042-one-sign-in-at-the-front-door.md)). Badge's door does it at the gateway,
-and the piece gets the person's own token and checks it. It is there for Relay, Sigint, Dispatch, Helm, Seer and Dossier. Conn has the same sign-in itself. Lattice waits until its API
-[asks who is calling](https://github.com/areed145/lattice/issues/179).
+and the piece gets the person's own token and checks it. It is there for Relay so far, and Conn has the same sign-in itself. The other pieces
+[follow](https://github.com/areed145/relay/issues/35), each once it checks a person's token and refuses a made-up one. Until then they stay at their names as they were.
 
 1. At the provider, give the client that Ops OS has there one more callback address for each name: `https://relay.harbor.example.com/login/callback`.
 2. Write `door.yaml`, and start the door beside the gateway with `badge door --config door.yaml`. It listens on `127.0.0.1:8114`, and only the gateway may reach it.
@@ -79,7 +79,7 @@ and the piece gets the person's own token and checks it. It is there for Relay, 
     names: [relay.harbor.example.com]
     ```
 
-3. Give each of these pieces a `sign_in` with the same issuer and client, such as [Relay's](security.md#people-who-sign-in). A piece that has none refuses whoever signed in.
+3. Give Relay a [`sign_in`](security.md#people-who-sign-in) with the same issuer and client. Without it Relay refuses whoever signed in.
 4. Put `DOOR_AT=127.0.0.1:8114` in `gateway.env`, and start the gateway again. In a Caddy of your own, put this line before the piece's:
 
     ```
@@ -88,8 +88,8 @@ and the piece gets the person's own token and checks it. It is there for Relay, 
 
 5. Open `https://relay.harbor.example.com/web`. It asks for the passkey, and then shows the page.
 
-Programs go on as before: a request to `/api/` with a token goes to the piece, and so does one to `/mcp`. Anything else at a name needs the sign-in, `/healthz`, `/docs` and webhooks too, so
-point a watch or a webhook at the piece's own address. To go back, take `DOOR_AT` or the line out.
+Programs go on as before: a request to `/api/` with a token goes to the piece. Anything else at that name needs the sign-in, `/healthz`, `/docs` and webhooks too, so
+point a watch or a webhook at the piece's own address. With `console_sign_in: false`, whoever signed in can also open the terminal console at `/`, which only reads. To go back, take `DOOR_AT` or the line out.
 
 ## Point a caller at it
 

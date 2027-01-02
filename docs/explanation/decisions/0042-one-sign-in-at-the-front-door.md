@@ -18,7 +18,7 @@ sign-in, with the people that Badge has, and each piece at a name of its own, su
 - **Each name has a cookie of its own.** One cookie for the whole address would also go to every other site under it. The price is a pass through the provider at each name,
   which asks for no passkey while it still knows the person.
 - **Programs don't sign in.** A request to `/api/` that brings a token goes straight to the piece. So a piece whose API answers anybody gets no sign-in at the door, and no
-  name on the internet, until it asks who is calling.
+  name on the internet, until it asks who is calling. Relay is the first, and the others follow one at a time.
 - **Pieces on one machine go on calling each other directly.** Alerts, pages and the work between pieces never wait for the door, the gateway or the provider.
 
 ## Consequences
