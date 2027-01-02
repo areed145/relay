@@ -1,7 +1,7 @@
 name: Site install
 
 # The wizard that installs a site, with real containers: a feeder and a test hub, joined, with the link cut once (#734), and a site that
-# works alone, which finds a problem while the hub is gone (#797). And a hub that is destroyed and rebuilt from its backup (#744).
+# works alone, which finds a problem while the hub is gone (#797). And a hub with a site that joins it (#735), and a hub that is destroyed and rebuilt from its backup (#744).
 on:
   pull_request:
     paths:
@@ -89,3 +89,23 @@ jobs:
       - run: >-
           python deploy/site/trial_rebuild.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
           --helm helm:trial
+
+  hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml nkeys
+      - run: docker build -q -t relay:trial .
+      - name: Build the other pieces, at main
+        run: |
+          for p in sigint dispatch lattice helm seer conn; do
+            git clone -q --depth 1 "https://github.com/areed145/$p.git" "$RUNNER_TEMP/$p"
+            docker build -q -t "$p:trial" "$RUNNER_TEMP/$p"
+          done
+      - run: >-
+          python deploy/site/trial_hub.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
+          --helm helm:trial --seer seer:trial --conn conn:trial

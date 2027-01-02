@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import re
 import subprocess
 import sys
@@ -36,6 +37,13 @@ ALONE = BUNDLE | {
     "pager": {"homeassistant": "ha.example:8123"}, "people": {"jo": "mobile_app_jos_phone"},
     "images": {x: f"{x}:x" for x in ("relay", "nats", "sigint", "dispatch", "influxdb")},
 }  # fmt: skip
+
+
+CENTER = {k: v for k, v in ALONE.items() if k not in ("hub", "lattice")} | {
+    "site": "mesa", "size": "hub", "address": "http://ops-hub:8110", "documents": "/srv/documents", "model": 20,
+    "people": {"jo": "mobile_app_jos_phone", "ann-lee": "mobile_app_anns_phone"},
+}  # fmt: skip
+CENTER["images"] = {x: f"{x}:x" for x in ops_os.runs(CENTER)}
 
 
 @pytest.fixture(autouse=True)
@@ -144,7 +152,7 @@ def test_each_container_gets_only_its_own_secrets_and_only_mqtt_is_open(tmp_path
 @pytest.mark.parametrize(
     ("change", "says"),
     [
-        ({"size": "hub"}, "size"),
+        ({"size": "big"}, "size"),
         ({"site": "Shed"}, "site"),
         ({"site": "home"}, "for something else"),
         ({"site": "40"}, "start with a letter"),
@@ -157,7 +165,7 @@ def test_each_container_gets_only_its_own_secrets_and_only_mqtt_is_open(tmp_path
         ({"store": "lots"}, "store"),
         ({"images": {}}, "release"),
         ({"password": "x"}, "password: isn't a setting"),
-        ({"people": {"jo": "x"}}, "people: is only for a site of size alone"),
+        ({"people": {"jo": "x"}}, "people: is only for a site of size alone, or a hub"),
     ],
 )
 def test_a_wrong_bundle_says_what_to_change(change: dict[str, Any], says: str) -> None:
@@ -174,13 +182,6 @@ def test_secrets_are_made_once_and_only_for_their_owner(home: Path) -> None:
     assert ops_os.read_secrets("well-pad") == first
     with pytest.raises(links.Failed, match="quote"):
         ops_os.write_secrets("well-pad", {"HA_TOKEN": "a'b"})
-
-
-def test_a_size_that_isnt_built_yet_changes_nothing(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("builtins.input", lambda _: "3")
-    with pytest.raises(links.Failed, match="Nothing was changed"):
-        ops_os.setup(tmp_path / "shed")
-    assert not home.exists() and not (tmp_path / "shed").exists()
 
 
 def test_a_release_names_the_images_unless_the_bundle_does(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -315,3 +316,110 @@ def test_a_site_that_works_alone_isnt_made_a_feeder_before_its_hub_takes_over(ho
     ops_os.no_way_back(ALONE)
     with pytest.raises(links.Failed, match="Nothing was changed"):
         ops_os.no_way_back(BUNDLE)
+
+
+def test_a_hub_runs_every_piece_and_its_files_are_valid(tmp_path: Path, home: Path) -> None:
+    assert ops_os.faults(CENTER) == []
+    every = {"nats", "relay", "lattice", "influxdb", "sigint", "dispatch", "helm", "seer", "conn", "dossier"}
+    assert set(ops_os.runs(CENTER)) == every
+    assert ops_os.faults(CENTER | {"reads": {}}) == []
+    cfg = Config.model_validate(ops_os.relay_config(CENTER, tmp_path))
+    assert cfg.topology.role == "hub" and cfg.topology.sites == ["mesa"]
+    assert {"ha", "z2m", "scada", "sigint", "lattice", "work", "control", "agents", "records"} <= set(cfg.topology.domains)
+    valid(links.hub("mesa", "5G", ["zigbee2mqtt"], []), tmp_path)
+
+
+def test_a_hub_lets_in_the_sites_it_was_told_about_and_no_other(tmp_path: Path, home: Path) -> None:
+    (home / "mesa").mkdir(parents=True)
+    told = [{"site": "shed", "key": PUBLIC[0], "readings_key": PUBLIC[1], "alone": True},
+            {"site": "pad-7", "key": PUBLIC[2], "readings_key": PUBLIC[3], "alone": False}]  # fmt: skip
+    (home / "mesa/sites.json").write_text(ops_os.json.dumps(told))
+    conf = links.hub("mesa", "5G", [], ops_os.joined_to("mesa"))
+    valid(conf, tmp_path)
+    assert "hewie" not in conf.lower() and "lake" not in conf.lower()
+    assert links.keys(conf, "shed") == (PUBLIC[0], PUBLIC[1]) and links.keys(conf, "pad-7") == (PUBLIC[2], PUBLIC[3])
+    assert Config.model_validate(ops_os.relay_config(CENTER, tmp_path)).topology.sites == ["mesa", "shed", "pad-7"]
+    assert ops_os.dispatch_config(CENTER)["sites"] == {"shed": {}}  # which works its own cases
+
+
+def test_each_piece_of_a_hub_gets_only_its_own_secrets(tmp_path: Path) -> None:
+    files = {p: "x" for p in ops_os.hubs.configs(CENTER)}
+    made = ops_os.compose(CENTER, CENTER["images"], tmp_path, others=files)
+    has = {k: {x for x in s["environment"] if re.search("TOKEN|KEY|PASSWORD", x)} for k, s in made["services"].items()}
+    assert [k for k, v in has.items() if "ANTHROPIC_API_KEY" in v] == ["seer"]
+    assert [k for k, v in has.items() if "CONN_TOKEN_ANN_LEE" in v] == ["conn"]
+    assert "HELM_TOKEN" not in has["seer"] | has["dispatch"]  # with Conn's token they could approve
+    assert not {"HA_TOKEN", "INFLUX_TOKEN", "HELM_SETUP_TOKEN", "DISPATCH_SETUP_TOKEN"} & has["conn"]
+    for p, conf in ops_os.hubs.configs(CENTER).items():
+        named = set(re.findall(r"\$\{(\w+)\}", ops_os.json.dumps(conf)))
+        assert named <= set(made["services"][p]["environment"]), p
+    opened = {p for s in made["services"].values() for p in s.get("ports", []) if not p.startswith("127.0.0.1:")}
+    assert opened == {"7422:7422", "1883:1883", "8095:8095", "8110:8110"}
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"hub": {"site": "lake", "address": "lake"}}, "hub: a hub has none"),
+        ({"lattice": "http://x:1"}, "lattice: a hub has none"),
+        ({"address": "ops-hub"}, "address: has to be where"),
+        ({"documents": "manuals"}, "documents: has to be a folder"),
+        ({"model": "lots"}, "model: has to be the most"),
+        ({"people": {"ann-lee": "x", "ann_lee": "y"}}, "differ only by"),
+    ],
+)
+def test_what_a_hub_has_to_say(change: dict[str, Any], says: str) -> None:
+    assert any(says in x for x in ops_os.faults(CENTER | change))
+
+
+def test_a_hub_isnt_made_anything_else(home: Path) -> None:
+    (home / "well-pad").mkdir(parents=True)
+    (home / "well-pad/conn.yaml").write_text("")
+    with pytest.raises(links.Failed, match="is the hub now"):
+        ops_os.no_way_back(ALONE)
+
+
+def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "bundle.yaml").write_text(yaml.safe_dump(CENTER))
+    (home / "mesa").mkdir(parents=True)
+    (home / "mesa/folder").write_text(str(tmp_path))
+    tries: list[list[str]] = []
+
+    def start(*_: Any) -> None:
+        tries.append([x["site"] for x in ops_os.joined_to("mesa")])
+        print("Starting", flush=True)
+        done.append(tries[-1])
+        if tries[-1] and wrong:
+            raise wrong[0]
+
+    done: list[list[str]] = []
+    wrong: list[BaseException] = [links.Failed("no")]
+    monkeypatch.setattr(ops_os, "start", start)
+    monkeypatch.setattr(ops_os.signal, "signal", lambda *_: None)
+    a = ops_os.argparse.Namespace(site="shed", key=PUBLIC[0], readings_key=PUBLIC[1], domains="ha,z2m", works_alone=False,
+                                  replace=False, yes=True, compose=None, env_file=None)  # fmt: skip
+    with pytest.raises(links.Failed, match="runs without it again: no"):
+        ops_os.add_site(a)
+    assert tries == [["shed"], []] and ops_os.joined_to("mesa") == []
+    wrong[0] = KeyboardInterrupt()  # as when the connection drops
+    with pytest.raises(links.Failed, match="runs without it again: stopped"):
+        ops_os.add_site(a)
+    assert ops_os.joined_to("mesa") == []
+
+
+    class Gone(io.StringIO):  # the terminal goes away while the hub starts
+        def write(self, text: str) -> int:
+            if text == "Starting":
+                raise OSError(5, "Input/output error")
+            return len(text)
+
+    done.clear()
+    with monkeypatch.context() as m, pytest.raises(links.Failed, match="runs without it again"):
+        m.setattr(sys, "stdout", Gone())
+        ops_os.add_site(a)
+    assert done == [[]]  # going back got past its own words
+    wrong.clear()
+    ops_os.add_site(a)
+    tries.clear()
+    ops_os.add_site(a)  # a second time it still sees to it that the hub runs on that
+    assert tries == [["shed"]]

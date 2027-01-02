@@ -54,6 +54,27 @@ def leaf(site: str, address: str, store: str, devices: list[str]) -> str:
         f"${account(site)}_NATS_PASSWORD", "$SITE_NATS_PASSWORD"
     )
     conf, n = re.subn(r"max_file_store: \S+", f"max_file_store: {store}", conf)
+    return with_devices(conf, devices)
+
+
+def hub(site: str, store: str, devices: list[str], joined: list[dict[str, str]]) -> str:
+    """The NATS file of a hub: the shipped one with its own name, and the sites that may link in."""
+    shipped = (NATS / "hub.twolinks.conf").read_text()
+    bare = renamed(shipped, "hewie")
+    for name in ("HEWIE", "HEWIE_READINGS"):
+        bare = bare.replace(block(bare, name), "")
+    bare = re.sub(r"(?m)^ +\{ (stream|service): \{ account: HEWIE.*\n", "", bare)
+    bare = bare.replace("accounts: [HEWIE]", "accounts: [NOBODY]")
+    conf = bare.replace("$LAKE_NATS_PASSWORD", "$SITE_NATS_PASSWORD")
+    conf = re.sub(r"\blake\b", site, conf)
+    conf = re.sub(r"max_file_store: \S+", f"max_file_store: {store}", conf)
+    conf = conf.replace("  SYS {", "  NOBODY {}\n  SYS {")  # an export that names no account is for all of them
+    for x in joined:
+        conf = add_to_nats(conf, x["site"], x["key"], x["readings_key"])
+    return with_devices(conf, devices)
+
+
+def with_devices(conf: str, devices: list[str]) -> str:
     if not devices:
         return re.sub(r"(?ms)^mqtt \{.*?^\}\n", "", conf)
     topics = ", ".join(f'"{t}.>"' for t in devices)
