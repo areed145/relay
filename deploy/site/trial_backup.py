@@ -46,6 +46,7 @@ def paused(name: str) -> bool:
 def main() -> int:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--relay", required=True, help="an image of Relay, which has Python")
+    p.add_argument("--nats", default="nats:2.14.11-alpine", help="an image that a registry has")
     a = p.parse_args()
     top = Path(tempfile.mkdtemp(prefix="ops-os-trial-"))
     site, far, nas = top / "site", top / "far", top / "nas"
@@ -68,6 +69,7 @@ def main() -> int:
                            volumes=["by-hand:/v", "./link.yaml:/etc/link.yaml:ro", f"{top}/way/settings.yaml:/etc/way.yaml:ro"],
                            depends_on=["helm"]),
             "helm": piece("helm", volumes=["helm-data:/v"]),
+            "nats": {"image": a.nats},
         },
         "volumes": {"by-hand": {"external": True, "name": MINE}, "helm-data": {}},
     }  # fmt: skip
@@ -131,7 +133,7 @@ def main() -> int:
         time.sleep(8)
         must(not paused(relay) and not paused(helm), "which is killed with all it started, and they go on")
 
-        got = make()
+        got = make("--all-images")
         must(got.returncode == 0, "a backup is made", got.stdout + got.stderr)
         assert run("docker", "compose", "-f", str(file), "down", "-v", "-t", "1").returncode == 0
         run("docker", "volume", "rm", MINE)
@@ -139,11 +141,18 @@ def main() -> int:
             shutil.rmtree(x)
         (top / "way").unlink()
         [one] = nas.glob("*.backup")
+        digest = json.loads(run("docker", "image", "inspect", a.nats).stdout)[0]["RepoDigests"][0]
+        for x in (a.nats, digest):
+            run("docker", "rmi", "-f", x)
+        must(run("docker", "image", "inspect", digest).returncode, "an image of a registry isn't on the machine any more")
         back = [*TOOL, "restore", str(one), "--key-file", str(away), "--by", "adam", "--yes"]
         got = run(*back, env=env)
         must(got.returncode and "helm of ops-os-trial-small is NOT started" in got.stdout,
              "it is put back, and says that Helm couldn't hold its commands", got.stdout + got.stderr)  # fmt: skip
         states = [run("docker", "inspect", "-f", "{{.State.Running}}", x).stdout.strip() for x in (relay, helm)]
+        nats = run("docker", "inspect", "-f", "{{.State.Running}} {{.Config.Image}}", f"{NAME}-nats-1").stdout.split()
+        must(nats[:1] == ["true"] and nats[1].startswith("ops-os-backup/"), "that image came from the backup, not the registry",
+             str(nats))  # fmt: skip
         must(states == ["true", "false"], "Helm doesn't run, though Relay needs it", str(states))
         must(inside("relay", "print(open('/v/x').read())") == "kept", "the volume that was made by hand is there")
         says = inside("relay", "import os; print(*(os.environ[x] for x in ('PW','PRICE','FROM_FILE')))")
