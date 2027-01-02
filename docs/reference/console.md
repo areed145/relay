@@ -68,6 +68,8 @@ lists them with their health. An entry that can't be a link is left out, and the
   lacks; `/` and the keyboard button open the phone's keyboard. `?fontsize=11` in the address fits more on the screen.
 - **Sign-in.** When the node has a `RELAY_TOKEN`, the page asks for it once and stays signed in for 30 days.
   `http.console_sign_in: false` turns that off (see [Security](../how-to/security.md#tokens)).
+- **Signed in at the gateway.** At Relay's name behind [Badge's door](../how-to/a-name-for-each-piece.md#one-sign-in-for-every-name), with `sign_in` set, the console reads
+  with the person's own sign-in, and asks for nothing more.
 - **Lost connections.** The page reconnects by itself when the node is back or the phone wakes.
 - **Behind a proxy,** pass WebSockets and the `Host` header on.
 

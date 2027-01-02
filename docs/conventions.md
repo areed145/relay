@@ -348,6 +348,7 @@ serves it at `/` with [textual-serve](https://github.com/Textualize/textual-serv
   deployment can turn the sign-in off on a network it trusts; the HTTP API still asks for the token. Where people sign in to the
   piece with a provider, `mount(people=...)` opens the console with that sign-in instead: it runs as that person, and ends when
   their sign-in does. The page then signs in again and carries on in the same tab, so a tab keeps nothing that matters only in memory.
+  With `mount(brought=...)` it does the same for somebody whose token the gateway sends with the request, and asks for nothing more.
 - **Open means read-only.** Without a sign-in, or without a token to sign in with, nobody has said who they are, so the
   console only shows things. `http.console_act` lets such a console act as the person the piece is configured for,
   though never approve a command.

@@ -181,17 +181,23 @@ class Runtime:
 
 
 def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
-    """Serve the terminal console at ``/``, reading this node over its own API. False when it can't be."""
+    """Serve the terminal console at ``/``, over this node's own API: with the person's own sign-in where the gateway sends one.
+    False when it can't be."""
     if not cfg.http.console:
         return False
     try:
-        from .terminal import mount
+        from .terminal import Person, ends, mount
         from .tui import MOVED, TABS
     except ImportError as e:
         log.warning("the terminal console needs the tui extra (%s); serving the web page only", e)
         return False
     host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(cfg.http.host, cfg.http.host)
     url = f"http://{f'[{host}]' if ':' in host else host}:{cfg.http.port}"
+
+    async def brought(token: str) -> Person | None:
+        who = await app.state.door.who(f"Bearer {token}")
+        return Person(who.name, {"RELAY_TOKEN": token}, ends(token)) if who.name else None
+
     mount(
         app,
         piece="relay",
@@ -199,6 +205,7 @@ def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
         env={"RELAY_TOKEN": cfg.http.token} if cfg.http.token else {},
         token=cfg.http.token,
         sign_in=cfg.http.console_sign_in,
+        brought=brought if cfg.sign_in else None,
         tabs=[*TABS, *MOVED],
         limit=cfg.http.consoles,
     )

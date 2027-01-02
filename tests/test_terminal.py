@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import json
 import sys
@@ -18,10 +19,11 @@ import pytest
 import uvicorn
 from conftest import eventually, free_port
 from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
-from relay.terminal import People, Person, SignIn, mount
+from relay.terminal import People, Person, SignIn, ends, mount
 
 TOKEN = "t0ken"
 APP = """
@@ -244,3 +246,49 @@ async def test_a_console_runs_as_the_person_who_signed_in_and_no_longer(tmp_path
         async with connect(url, additional_headers={"Cookie": "person=bob"}) as ws:
             assert "who=bob." in await screen(ws, "who=bob.")
             assert await close_code(ws) == 4401 and time.time() >= ends["bob"]
+
+
+def token(name: str, left: float) -> str:
+    body = base64.urlsafe_b64encode(json.dumps({"name": name, "exp": int(time.time() + left)}).encode()).decode().rstrip("=")
+    return f"e30.{body}.c2lnbmVk"
+
+
+async def test_somebody_the_gateway_sends_gets_a_console_of_their_own(tmp_path: Path) -> None:
+    """With the token that came with them, until it ends. Everybody else signs in as before."""
+    ada, bob = token("ada", 3600), token("bob", 4)
+    people = {ada: "ada", bob: "bob"}
+
+    async def brought(got: str) -> Person | None:
+        if got == TOKEN:
+            return None
+        if got == "away":
+            raise HTTPException(503, "no telling")
+        if got not in people:
+            raise HTTPException(401, "not accepted")
+        command = [sys.executable, str(tmp_path / "tiny.py"), "--mine"] if got == ada else None
+        return Person(people[got], {"WHO": people[got]}, ends(got), command)
+
+    def sends(got: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {got}"}
+
+    async with (
+        serving(tmp_path, brought=brought, env={"WHO": "the piece"}) as at,
+        httpx.AsyncClient(base_url=f"http://{at}") as c,
+    ):
+        url, session = f"ws://{at}/terminal/ws", "/terminal/session"
+        r = await c.get(session, headers=sends(ada))
+        assert (r.status_code, r.json()) == (200, {"ok": True, "name": "ada"})
+        for got, status, code in (("made-up", 401, 4401), ("away", 503, 4503), (TOKEN, 401, 4401)):
+            assert (await c.get(session, headers=sends(got))).status_code == status
+            async with connect(url, additional_headers=sends(got)) as ws:
+                assert await close_code(ws) == code
+        async with connect(url, additional_headers=sends(ada), origin="http://elsewhere.example") as ws:  # type: ignore[arg-type]
+            assert await close_code(ws) == 4403
+        async with connect(url, additional_headers=sends(ada)) as ws:
+            drawn = await screen(ws, "who=ada.")
+            assert "--mine" in drawn
+        async with connect(url, additional_headers=sends(bob)) as ws:
+            assert "--mine" not in await screen(ws, "who=bob.")
+            assert await close_code(ws) == 4401
+        async with connect(url, additional_headers=await cookie(at)) as ws:
+            assert "who=the piece." in await screen(ws, "who=the piece.")

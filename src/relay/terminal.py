@@ -12,9 +12,11 @@ environment given to it, never the server's own secrets.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import hashlib
 import hmac
+import json
 import logging
 import os
 import shlex
@@ -29,7 +31,8 @@ from zoneinfo import ZoneInfo
 
 import textual_serve
 from starlette.applications import Starlette
-from starlette.requests import Request
+from starlette.exceptions import HTTPException
+from starlette.requests import HTTPConnection, Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
@@ -51,7 +54,7 @@ KEPT = "CONSOLE_KEPT"  # what a browser keeps for the console, in the console's 
 KEPT_MOST = 6000  # characters of it in the socket's address, whose line a server takes up to 8 kB of (static/terminal.html)
 
 # Why the server closed the page's socket (static/terminal.html acts on these)
-QUIT, STOPPED, SIGN_IN, ELSEWHERE, FULL = 1000, 4500, 4401, 4403, 4429
+QUIT, STOPPED, SIGN_IN, ELSEWHERE, FULL, AWAY = 1000, 4500, 4401, 4403, 4429, 4503  # AWAY: no telling now, so it tries again
 
 
 class ConsoleProcess(AppService):
@@ -140,6 +143,13 @@ class Person:
     name: str
     env: Mapping[str, str]
     until: float
+    command: Sequence[str] | None = None  # the console they get, when it isn't the one everybody gets
+
+
+def ends(token: str) -> float:
+    """When a person's token ends (Unix time). It reads only that, so check the token first."""
+    body = token.split(".")[1]
+    return float(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["exp"])
 
 
 @dataclass(frozen=True)
@@ -188,6 +198,7 @@ def mount(
     token: str | None = None,
     sign_in: bool = True,
     people: People | None = None,
+    brought: Callable[[str], Awaitable[Person | None]] | None = None,
     tabs: Sequence[str] = (),
     limit: int = 8,
 ) -> None:
@@ -203,6 +214,10 @@ def mount(
     With ``people``, each person signs in with the piece's own sign-in instead, whatever ``token`` and ``sign_in`` say. Their
     console runs with what that sign-in gives it, and ends with it: the page then signs in again and carries on in the same tab.
     The page also looks now and then whether they are still the one signed in, so that signing out elsewhere closes it.
+
+    With ``brought``, somebody whose token came with the request, as Badge's door at the gateway sends it, gets a console of their
+    own with no other sign-in, until the token ends. It says whose a token is: None when it is no person's, and everybody else
+    goes on as before, or an ``HTTPException`` when it isn't accepted or there is no telling.
 
     A browser can keep one line of text for its console, such as how a person arranged a screen, because the console's process
     ends with the page and the piece may have nowhere of its own for it. ``app.open_url("#keep:" + quote(text), new_tab=False)``
@@ -220,12 +235,24 @@ def mount(
         person = await people.who(cookies) if people is not None else None
         return person if person is not None and person.until > time.time() else None
 
+    async def sent(request: HTTPConnection) -> Person | None:
+        """Who the gateway says is here."""
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        return await brought(token) if brought is not None and token else None
+
     async def index(request: Request) -> Response:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     async def session(request: Request) -> Response:
         """GET says whether this browser may open the console, and where people sign in if it may not; POST ``{"token": ...}``
         signs it in."""
+        if request.method == "GET":
+            try:
+                here = await sent(request)
+            except HTTPException as e:
+                return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status_code)
+            if here is not None:
+                return JSONResponse({"ok": True, "name": here.name})
         if people is not None:
             if request.method == "POST":
                 return JSONResponse({"detail": f"people sign in at {people.page}"}, status_code=403)
@@ -252,13 +279,18 @@ def mount(
         await ws.accept()  # first, so that the page can read why it was closed
         if not _same_origin(ws):
             return await ws.close(ELSEWHERE)
-        person = await known(ws.cookies)
-        if not (person if people is not None else signed.ok(ws.cookies)):
+        try:
+            person = await sent(ws)
+        except HTTPException as no:
+            return await ws.close(SIGN_IN if no.status_code == 401 else AWAY)
+        if person is None:
+            person = await known(ws.cookies)
+        if not (person or (people is None and signed.ok(ws.cookies))):
             return await ws.close(SIGN_IN)
         if len(running) >= limit:
             return await ws.close(FULL)
         q = ws.query_params
-        args = [*command]
+        args = [*(person.command or command if person else command)]
         if q.get("again"):
             args.append("--no-splash")
         if (tab := q.get("tab")) in tabs:

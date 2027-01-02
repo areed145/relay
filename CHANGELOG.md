@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The terminal console at Relay's name works as the person who signed in at the gateway (#900), with nothing more to sign in to. It takes a `sign_in`. Elsewhere it opens as before. `mount(brought=...)` in the shared `terminal.py` does it for every piece.
 - Switch between the terminal console and the web page both ways (#895): **Web page** at the top right of the console, or `B`, and **Terminal** in the web page's header. The console's side is in the shared
   `switcher.py`, so every piece gets it.
 - Messages per second of each source over the last hour (#897), as a stacked graph on Home in the terminal console and under the cards on the web page, and at `GET /api/traffic/history`. Home now has

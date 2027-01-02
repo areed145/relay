@@ -91,7 +91,7 @@ and the piece gets the person's own token and checks it. It is there for Relay, 
 5. Open `https://relay.harbor.example.com/web`. It asks for the passkey, and then shows the page.
 
 Programs go on as before: a request to the piece's API with a token goes to the piece. The token has to be in `Authorization: Bearer`, for Sigint too: with `X-API-Key` alone, the name asks for the sign-in. Anything else at that name needs the sign-in, `/healthz`, `/docs` and webhooks too, so
-point a watch or a webhook at the piece's own address. With `console_sign_in: false`, whoever signed in can also open the terminal console at `/`, which only reads. To go back, take `DOOR_AT` or the line out.
+point a watch or a webhook at the piece's own address. The terminal console at `/` works as the person who signed in. To go back, take `DOOR_AT` or the line out.
 
 ## Point a caller at it
 
