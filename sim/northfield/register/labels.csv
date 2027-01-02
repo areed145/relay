@@ -1,0 +1,25 @@
+attribute,label
+burner,burner
+casing_p,casing pressure
+discharge_p,discharge pressure
+discharge_t,discharge temperature
+gas,gas
+NCS-GD.gas,gas in the building
+SCS-GD.gas,gas in the building
+header_p,lift gas pressure
+link,radio link
+of_plan,share of the plan
+open,open or shut in
+plan,planned gas
+rate,gas sold
+rise,plunger rise time
+speed,engine speed
+suction_p,suction pressure
+suction_t,suction temperature
+temp,reboiler temperature
+WX.temp,air temperature
+tubing_p,tubing pressure
+volts,power supply
+well,well on test
+wet,water in the gas
+wht,wellhead temperature

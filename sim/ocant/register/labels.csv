@@ -1,0 +1,15 @@
+attribute,label
+ambient,air temperature
+apart,difference between the meters
+asv,anti-surge valve
+auto,automatic control
+casp,casing pressure
+esdv,shutdown valve
+glir,lift gas rate
+of_plan,share of the plan
+op,controller output
+pv,measured value
+qgas,gas rate
+sp,setpoint
+whp,wellhead pressure
+wht,wellhead temperature
