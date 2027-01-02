@@ -13,6 +13,8 @@ The register is a folder of files:
 - ``details.csv``, when the site has any: ``element, detail, value, unit``: what is known of an element and doesn't change by the
   minute, such as a pipe's wall. The value is JSON, so a word is in quotes and a curve can be a list. In Lattice each is an
   attribute of the element's own name, with its ``value`` and ``unit``.
+- ``labels.csv``, when the site has any: ``attribute, label``: what people call a reading, such as "water in the gas" for ``wet``.
+  One for a whole tag (``WX.temp``) goes before one for its attribute. In Lattice it is the tag's ``label``, which names a chart.
 
 - A column ``id:<scheme>`` in ``elements.csv`` or ``attributes.csv`` has what another system calls each thing or tag, such as
   ``id:floc`` for the maintenance system's name of the place. It is one more identifier, by which Lattice matches the two.
@@ -69,6 +71,17 @@ def details(file: Path) -> dict[str, dict[str, Any]]:
     return out
 
 
+def labels(file: Path, tags: list[dict[str, str]]) -> dict[str, str]:
+    """What people call each tag, by its name; none when the site has no such file."""
+    if not file.exists():
+        return {}
+    with file.open(newline="") as f:
+        said = {row["attribute"]: row["label"] for row in csv.DictReader(f)}
+    if strays := said.keys() - {a["tag"] for a in tags} - {a["attribute"] for a in tags}:
+        raise ValueError(f"{file.name}: {', '.join(sorted(strays))} not in attributes.csv")
+    return {a["tag"]: found for a in tags if (found := said.get(a["tag"]) or said.get(a["attribute"]))}
+
+
 def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     with (folder / "elements.csv").open(newline="") as f:
         elements = list(csv.DictReader(f))
@@ -85,6 +98,7 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
     known = {e["element"] for e in elements}
     at = places(folder / "places.geojson")
     known_of = details(folder / "details.csv")
+    called = labels(folder / "labels.csv", attributes)
     for file, named in (("places.geojson", at.keys()), ("details.csv", known_of.keys())):
         if strays := named - known:
             raise ValueError(f"{file}: {', '.join(sorted(strays))} not in elements.csv")
@@ -119,6 +133,8 @@ def load(site: str, folder: Path, label: str | None = None) -> dict[str, Any]:
             continue
         key = f"tag/{a['tag']}"
         attrs = {k: a[k] for k in ("attribute", "unit") if a.get(k)}
+        if a["tag"] in called:
+            attrs["label"] = called[a["tag"]]
         recs.append(
             {
                 "key": key,

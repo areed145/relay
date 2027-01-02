@@ -1,0 +1,10 @@
+attribute,label
+age,time since the last message
+behind,behind schedule
+ddm,beam alignment
+idle,time without a truck
+jam,jammed
+lightning,distance to lightning
+occupied,time occupied
+standby,on the standby transmitter
+truck,truck wait

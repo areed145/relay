@@ -590,6 +590,18 @@ def test_a_register_says_what_is_known_of_its_things(tmp_path: Path) -> None:
             says(*wrong)
 
 
+def test_a_register_says_what_people_call_a_reading(tmp_path: Path) -> None:
+    reg = _load(DRILL.parent / "tools" / "register.py")
+    (tmp_path / "elements.csv").write_text("element,kind,parent\nA,dryer,\nB,mast,\n")
+    (tmp_path / "attributes.csv").write_text("element,attribute,tag,unit\nA,temp,A.temp,F\nB,temp,B.temp,F\nA,level,A.level,%\n")
+    (tmp_path / "labels.csv").write_text("attribute,label\ntemp,reboiler temperature\nB.temp,air temperature\n")
+    called = {r["name"]: r["attributes"].get("label") for r in reg.load("s", tmp_path)["records"] if r["kind"] == "tag"}
+    assert called == {"s/A.temp": "reboiler temperature", "s/B.temp": "air temperature", "s/A.level": None}
+    (tmp_path / "labels.csv").write_text("attribute,label\nwet,water in the gas\n")
+    with pytest.raises(ValueError, match="labels.csv: wet not in attributes.csv"):
+        reg.load("s", tmp_path)
+
+
 def test_a_register_says_where_its_things_are(tmp_path: Path) -> None:
     reg = _load(DRILL.parent / "tools" / "register.py")
     (tmp_path / "elements.csv").write_text("element,kind,parent\nA,shed,\nB,pump,A\n")
