@@ -384,7 +384,8 @@ def test_a_things_cards_are_of_columns_that_its_tables_have(site: str, database:
                 there = {r[1] for r in c.execute(f"PRAGMA table_info({t['table']})")}
                 for card in t.get("cards", []):
                     one = {card[k] for k in ("text", "label", "at") if k in card}
-                    named = one.union(card.get("where", {}), card.get("note", []))
+                    noted = {c for n in card.get("note", []) for c in re.findall(r"{(.+?)}", n) or [n]}  # every {days} days
+                    named = one.union(card.get("where", {}), noted)
                     assert named <= there, (t["table"], card["title"], named - there)
                     shown.add(card["title"])
     assert shown if site == "airport" else {"Open work orders", "Spare parts", "Down now", "Downtime"} <= shown

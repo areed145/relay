@@ -39,7 +39,7 @@ sources:
         key: [plan]
         names: [equipment]
         cards:
-          - {title: Maintenance plans, rank: know, text: task, label: plan, note: [every_days, last_done], at: next_due}
+          - {title: Maintenance plans, rank: know, text: task, label: plan, note: ["due {next_due}", "every {every_days} days", "last done {last_done}"], at: next_due}
       - table: equipment
         type: equipment
         title: Equipment list
@@ -60,14 +60,14 @@ sources:
         key: [id]
         names: [equipment]
         cards:
-          - {title: Spare parts, rank: know, text: part, note: [in_stock, needed, bin, lead_days]}
+          - {title: Spare parts, rank: know, text: part, note: ["{in_stock} in stock", "{needed} needed", "bin {bin}", "{lead_days} days to get"]}
       - table: permits
         type: permit
         title: Permits
         key: [number]
         names: [equipment]
         cards:
-          - {title: Permits in force, rank: act, where: {state: issued}, text: work, label: kind, note: [number, issued_to, valid_to], at: valid_from}
+          - {title: Permits in force, rank: act, where: {state: issued}, text: work, label: kind, note: [number, "{issued_to}", "until {valid_to}"], at: valid_from}
           - {title: Past permits, text: work, label: kind, note: [number, state], at: valid_from}
       - table: isolations
         type: isolation
@@ -82,8 +82,8 @@ sources:
         key: [number]
         names: [about]
         cards:
-          - {title: Down now, rank: act, where: {ended: ""}, text: what_happened, note: [lost_oil_bbl], at: started}
-          - {title: Downtime, rank: know, text: what_happened, label: reason, note: [lost_oil_bbl, lost_gas_mscf], at: started}
+          - {title: Down now, rank: act, where: {ended: ""}, text: what_happened, note: ["{lost_oil_bbl} bbl of oil lost"], at: started}
+          - {title: Downtime, rank: know, text: what_happened, label: reason, note: ["{lost_oil_bbl} bbl of oil lost", "{lost_gas_mscf} mscf of gas lost"], at: started}
       - table: log_book
         type: log
         title: Log book
