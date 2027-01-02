@@ -65,7 +65,7 @@ def main() -> int:
         (mesa / "bundle.yaml").write_text(yaml.safe_dump({"images": images}))
         where = f"http://{gateway}:8110"
         ntfy = f"http://{gateway}:{phone.port}"
-        answers = ["3", "mesa", "field", "5", "own", "2", ntfy, "jo", "jo-phone", "", where, "", "1", "none"]
+        answers = ["3", "mesa", "field", "5", "own", "2", ntfy, "jo", "jo-phone", "", where, "", "1", "", "none"]
         before = (mesa / "bundle.yaml").read_text()
         got = run(*tool, "setup", str(mesa), said="\n".join([*answers, "no", ""]), env=env)
         must("Nothing was changed" in got.stderr and not home.exists() and (mesa / "bundle.yaml").read_text() == before,

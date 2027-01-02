@@ -161,11 +161,11 @@ sign_in:
   issuer: https://id.example.net
   audience: ["<the client id that Ops OS has there>"]
   roles:
-    admins: [watch, kinds, send]   # a group at the provider, and what it may change here
+    admins: [watch, kinds, send, sites]   # a group at the provider, and what it may change here
 ```
 
 - Everyone who signed in can read all that this Relay carries, for every project, and change how they are reached themselves. So let only people who may see all of it sign in to this client.
-- `watch` lets a group change which pieces are watched, `kinds` register kinds of message, and `send` send a message. A group that isn't listed changes nothing.
+- `watch` lets a group change which pieces are watched, `kinds` register kinds of message, `send` send a message, and `sites` [add a site](add-a-site.md) and let it in. A group that isn't listed changes nothing.
 - A person is only themselves. A request that says it is `by` someone else is refused.
 - `RELAY_TOKEN` can still do everything. The other pieces and the hub's own scripts need it, and it is the way in while the provider is down. Keep it set: without it, only people
   who signed in get in, and the terminal console can read nothing.

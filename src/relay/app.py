@@ -34,7 +34,7 @@ from .envelope import Envelope
 from .reach import Changed, NoAnswer, TooSoon
 from .registry import ValidationFailed
 from .service import RelayService
-from .signin import Caller, Door, Watcher, needs
+from .signin import Adder, Caller, Door, Watcher, needs, only_shared
 from .subjects import SubjectError, check_pattern
 
 log = logging.getLogger("relay.app")
@@ -94,6 +94,22 @@ class ArrivedIn(BaseModel):
 class PieceChangeIn(BaseModel):
     on: bool = Field(True, description="Whether anyone is told when it stops")
     after_s: float | None = Field(None, description="Seconds it may give no good answer: 30 to 86400. Left out: the config's")
+
+
+class InviteIn(BaseModel):
+    site: str = Field(examples=["barn"], description="The new site's name, for good: it is in every message from there")
+
+
+class ApproveIn(BaseModel):
+    check: str = Field(description="The `check` beside what the person saw: 409 if it asks for something else by now")
+
+
+class RefuseIn(BaseModel):
+    reason: str = Field("", description="The new machine shows it")
+
+
+class DoneIn(BaseModel):
+    problem: str | None = Field(None, description="Why the hub didn't take the site. Left out: it did")
 
 
 class Runtime:
@@ -215,7 +231,7 @@ def create_app(
     svc = rt.service
 
     app.state.door = Door(cfg.http.token, cfg.sign_in, transport)
-    guarded = [Depends(needs())]
+    guarded, own_machine = [Depends(needs())], [Depends(only_shared)]
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, Any]:
@@ -431,6 +447,43 @@ def create_app(
         """Back to what the config says."""
         with refusals():
             return await svc.pieces.change(watch, by=who.named(by), version=version)
+
+    # -- new sites --
+    @app.get("/api/joins", dependencies=guarded)
+    async def joins() -> dict[str, Any]:
+        """New sites on their way in, and how the last ones went: `joins`, who may answer (`people`), and what keeps any from
+        joining now (`problem`). 404 at a Relay that takes none."""
+        with refusals():
+            return svc.joins.view()
+
+    @app.post("/api/joins")
+    async def invite(body: InviteIn, who: Adder, by: str | None = None) -> dict[str, Any]:
+        """A code for a new site. `line` is what to run on its machine, and is shown this once."""
+        with refusals():
+            return svc.joins.invite(body.site, by=who.named(by), sure=who.name is not None)
+
+    @app.get("/api/joins/approved", dependencies=own_machine)
+    async def joins_approved() -> list[dict[str, Any]]:
+        """For `ops_os.py let-in` on the hub's machine: the sites to let in now."""
+        with refusals():
+            return svc.joins.approved()
+
+    @app.post("/api/joins/{join}/approve")
+    async def approve_join(join: str, body: ApproveIn, who: Adder, by: str | None = None) -> dict[str, Any]:
+        with refusals():
+            return svc.joins.approve(join, by=who.named(by), sure=who.name is not None, seen=body.check)
+
+    @app.post("/api/joins/{join}/refuse")
+    async def refuse_join(join: str, body: RefuseIn, who: Adder, by: str | None = None) -> dict[str, Any]:
+        """Say no to a site that asks, or call off a code that nobody used."""
+        with refusals():
+            return svc.joins.refuse(join, by=who.named(by), sure=who.name is not None, reason=body.reason)
+
+    @app.post("/api/joins/{join}/done", dependencies=own_machine)
+    async def join_done(join: str, body: DoneIn) -> dict[str, Any]:
+        """For `ops_os.py let-in`: how letting it in went."""
+        with refusals():
+            return svc.joins.done(join, body.problem)
 
     @app.get("/api/reach", dependencies=guarded)
     async def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:

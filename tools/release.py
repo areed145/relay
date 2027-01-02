@@ -84,7 +84,7 @@ def plan(use: dict[str, str]) -> Release:
         pieces[piece] = {"commit": commit}
     name = next_name(dt.datetime.now(dt.UTC).date(), tags)
     others = {"nats": {"version": NATS}, "influxdb": {"version": INFLUXDB}, "pocket-id": {"version": POCKET_ID}}
-    return {"release": name, **others, "pieces": pieces}
+    return {"release": name, "takes": ["joins"], **others, "pieces": pieces}  # what a bundle can have that older ones can't
 
 
 def pin(text: str, commit: str) -> str:

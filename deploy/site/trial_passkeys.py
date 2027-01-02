@@ -123,7 +123,7 @@ def main() -> int:
         (mesa / "bundle.yaml").write_text(yaml.safe_dump({"images": images}))
 
         answers = ["3", "mesa", "field", "5", "own", "2", f"http://{gateway}:{phone.port}", "jo,sam", "jo-phone", "sam-phone", "",
-                   "https://conn.mesa.test", "", "2", "https://id.mesa.test", "none", "yes", ""]  # fmt: skip
+                   "https://conn.mesa.test", "", "2", "https://id.mesa.test", "", "none", "yes", ""]  # fmt: skip
         got = run(*tool, "setup", str(mesa), said="\n".join(answers), env=env)
         must(got.returncode == 0, "the hub runs, with Badge and Pocket ID", got.stdout + got.stderr)
         must("Made an account for jo, sam" in got.stdout, "with an account for each person", got.stdout)
@@ -186,7 +186,7 @@ def main() -> int:
         secret = theirs("POST", f"/admin/clients/{client}/secrets", {})["secret"]
         ids = {n: theirs("POST", "/admin/users", {"username": n, "displayName": n, "email": f"{n}@example.com"})["id"]
                for n in ("jo", "sam")}  # fmt: skip
-        answers[-5:] = ["3", "https://id.before.test", client, "yes", "none", "yes", secret, ""]
+        answers[-6:] = ["3", "https://id.before.test", client, "yes", "", "none", "yes", secret, ""]
         plain["images"] = {k: v for k, v in images.items() if k != "pocket-id"}
         (mesa / "bundle.yaml").write_text(yaml.safe_dump(plain))
         got = run(*tool, "setup", str(mesa), said="\n".join(answers), env=env)

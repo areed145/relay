@@ -83,9 +83,14 @@ bridges:
 | `topology.readings` | none | A hub only: the domains that carry readings. The hub copies them on subjects of their own (`$JS.S.<site>.readings`), which a site can give [a second link](../how-to/security.md#a-second-link-for-readings). Without one it makes no difference. |
 | `registry.mode` | `strict` | Whether unregistered kinds are refused |
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
+| `joins.people` | none | A hub only: who may [add a site](../how-to/add-a-site.md) and let it in, besides who signed in with a group that has `sites`. People, never an agent. Without `joins` it takes none |
+| `joins.address`, `.port` | none, `8097` | How a new machine reaches this one, and the port where it asks. Nothing else answers there |
+| `joins.command` | none | The line to run on a new machine, up to the address and the code |
+| `joins.tell` | none | Words that a machine with a code is told, such as the project. Relay passes them on as they are |
+| `joins.code_lasts` | `24h` | How long a code can be used |
 | `sign_in.issuer` | none | The OpenID Connect provider that [people sign in with](../how-to/security.md#people-who-sign-in), beside `http.token`. Unset: only the token |
 | `sign_in.audience` | needed | The client ids whose tokens count: the one Ops OS has at the provider |
-| `sign_in.roles.<group>` | none | What a group may change: `watch`, `kinds`, `send` |
+| `sign_in.roles.<group>` | none | What a group may change: `watch`, `kinds`, `send`, `sites` ([new sites](../how-to/add-a-site.md)) |
 | `sign_in.name_claim`, `.roles_claim` | `preferred_username`, `groups` | Where the token says who it is, and their groups |
 | `sign_in.timeout` | `5` | Seconds to wait for the provider |
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |

@@ -130,7 +130,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           name="$(jq -r .release release.json)"
-          gh release create "ops-os-$name" release.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ops OS $name" --notes-file notes.md
+          sed "s/@RELEASE@/$name/" relay/deploy/site/join.sh > join.sh
+          gh release create "ops-os-$name" release.json join.sh --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ops OS $name" --notes-file notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: release

@@ -113,5 +113,12 @@ def needs(may: May | None = None) -> Callable[[Request], Awaitable[Who]]:
     return actor
 
 
+async def only_shared(who: Annotated[Who, Depends(needs())]) -> None:
+    """For what a script on the hub's own machine asks: no person answers in its place, whatever their groups."""
+    if who.name is not None:
+        raise HTTPException(403, "that is for the hub's own machine, and not for a person")
+
+
 Caller = Annotated[Who, Depends(needs())]
 Watcher = Annotated[Who, Depends(needs(May.WATCH))]
+Adder = Annotated[Who, Depends(needs(May.SITES))]
