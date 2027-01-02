@@ -1,7 +1,8 @@
 """The HTTP API and the console, served by ``relay serve`` (default port 8096).
 
 The terminal console is served at ``/`` (:mod:`relay.terminal`) and the web page at ``/web``. Every route except those,
-``/healthz`` and ``/hooks/*`` needs ``Authorization: Bearer <RELAY_TOKEN>`` when a token is set.
+``/healthz`` and ``/hooks/*`` needs ``Authorization: Bearer <RELAY_TOKEN>`` when a token is set, or a person's own sign-in when
+``sign_in`` is set (:mod:`relay.signin`).
 Webhooks carry their own tokens, and the terminal console signs a browser in with the same one.
 """
 
@@ -9,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hmac
 import json
 import logging
 import sys
@@ -19,6 +19,7 @@ from datetime import datetime
 from importlib.resources import files
 from typing import Annotated, Any
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
@@ -28,11 +29,12 @@ from .bridges import Bridge, build
 from .bridges.notify import NotifyBridge
 from .bridges.webhook import WebhookBridge
 from .client import RelayError
-from .config import Config
+from .config import Config, May
 from .envelope import Envelope
 from .reach import Changed, NoAnswer, TooSoon
 from .registry import ValidationFailed
 from .service import RelayService
+from .signin import Adder, Caller, Door, Watcher, needs, only_shared
 from .subjects import SubjectError, check_pattern
 
 log = logging.getLogger("relay.app")
@@ -79,13 +81,13 @@ class WaysIn(BaseModel):
 
 
 class ReachTestIn(BaseModel):
-    by: str
+    by: str | None = None
     channel: str
     address: str
 
 
 class ArrivedIn(BaseModel):
-    by: str
+    by: str | None = None
     test: str
 
 
@@ -203,7 +205,10 @@ def _serve_terminal(app: FastAPI, cfg: Config) -> bool:
     return True
 
 
-def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = True) -> FastAPI:
+def create_app(
+    cfg: Config, runtime: Runtime | None = None, *, start: bool = True, transport: httpx.AsyncBaseTransport | None = None
+) -> FastAPI:
+    """``transport`` is how the sign-in provider is asked; tests give their own."""
     rt = runtime or Runtime(cfg)
 
     @asynccontextmanager
@@ -225,15 +230,8 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
     app.state.runtime = rt
     svc = rt.service
 
-    def auth(request: Request) -> None:
-        want = cfg.http.token
-        if not want:
-            return
-        got = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-        if not hmac.compare_digest(got, want):
-            raise HTTPException(401, "a valid bearer token is required")
-
-    guarded = [Depends(auth)]
+    app.state.door = Door(cfg.http.token, cfg.sign_in, transport)
+    guarded, own_machine = [Depends(needs())], [Depends(only_shared)]
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, Any]:
@@ -282,7 +280,7 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(404, f"kind {kind!r} has no schema version {version or 'at all'}")
         return s
 
-    @app.put("/api/kinds/{kind}", dependencies=guarded)
+    @app.put("/api/kinds/{kind}", dependencies=[Depends(needs(May.KINDS))])
     async def register(kind: str, body: KindIn) -> dict[str, Any]:
         try:
             # off the loop: a store that doesn't answer must not stop the messages
@@ -298,7 +296,7 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
             raise HTTPException(422, str(e)) from e
 
     # -- messages --
-    @app.post("/api/publish", dependencies=guarded)
+    @app.post("/api/publish", dependencies=[Depends(needs(May.SEND))])
     async def publish(body: PublishIn) -> dict[str, Any]:
         try:
             env = await svc.publish(
@@ -435,19 +433,20 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         except NoAnswer as e:
             raise HTTPException(503, str(e)) from e
 
-    @app.put("/api/pieces/{watch}", dependencies=guarded)
+    @app.put("/api/pieces/{watch}")
     async def change_piece(
-        watch: str, body: PieceChangeIn, by: str, version: int = Query(ge=0), dry_run: bool = False
+        watch: str, body: PieceChangeIn, who: Watcher, by: str | None = None, version: int = Query(ge=0), dry_run: bool = False
     ) -> dict[str, Any]:
         """Turn a watch off or on, or change how long it waits. ``version`` is the one it changes: 409 if it is an old one."""
+        me = who.named(by)
         with refusals():
-            return await svc.pieces.change(watch, by=by, version=version, on=body.on, after_s=body.after_s, dry_run=dry_run)
+            return await svc.pieces.change(watch, by=me, version=version, on=body.on, after_s=body.after_s, dry_run=dry_run)
 
-    @app.delete("/api/pieces/{watch}", dependencies=guarded)
-    async def restore_piece(watch: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+    @app.delete("/api/pieces/{watch}")
+    async def restore_piece(watch: str, who: Watcher, by: str | None = None, version: int = Query(ge=0)) -> dict[str, Any]:
         """Back to what the config says."""
         with refusals():
-            return await svc.pieces.change(watch, by=by, version=version)
+            return await svc.pieces.change(watch, by=who.named(by), version=version)
 
     # -- new sites --
     @app.get("/api/joins", dependencies=guarded)
@@ -457,30 +456,30 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         with refusals():
             return svc.joins.view()
 
-    @app.post("/api/joins", dependencies=guarded)
-    async def invite(body: InviteIn, by: str) -> dict[str, Any]:
+    @app.post("/api/joins")
+    async def invite(body: InviteIn, who: Adder, by: str | None = None) -> dict[str, Any]:
         """A code for a new site. `line` is what to run on its machine, and is shown this once."""
         with refusals():
-            return svc.joins.invite(body.site, by=by)
+            return svc.joins.invite(body.site, by=who.named(by), sure=who.name is not None)
 
-    @app.get("/api/joins/approved", dependencies=guarded)
+    @app.get("/api/joins/approved", dependencies=own_machine)
     async def joins_approved() -> list[dict[str, Any]]:
         """For `ops_os.py let-in` on the hub's machine: the sites to let in now."""
         with refusals():
             return svc.joins.approved()
 
-    @app.post("/api/joins/{join}/approve", dependencies=guarded)
-    async def approve_join(join: str, body: ApproveIn, by: str) -> dict[str, Any]:
+    @app.post("/api/joins/{join}/approve")
+    async def approve_join(join: str, body: ApproveIn, who: Adder, by: str | None = None) -> dict[str, Any]:
         with refusals():
-            return svc.joins.approve(join, by=by, seen=body.check)
+            return svc.joins.approve(join, by=who.named(by), sure=who.name is not None, seen=body.check)
 
-    @app.post("/api/joins/{join}/refuse", dependencies=guarded)
-    async def refuse_join(join: str, body: RefuseIn, by: str) -> dict[str, Any]:
+    @app.post("/api/joins/{join}/refuse")
+    async def refuse_join(join: str, body: RefuseIn, who: Adder, by: str | None = None) -> dict[str, Any]:
         """Say no to a site that asks, or call off a code that nobody used."""
         with refusals():
-            return svc.joins.refuse(join, by=by, reason=body.reason)
+            return svc.joins.refuse(join, by=who.named(by), sure=who.name is not None, reason=body.reason)
 
-    @app.post("/api/joins/{join}/done", dependencies=guarded)
+    @app.post("/api/joins/{join}/done", dependencies=own_machine)
     async def join_done(join: str, body: DoneIn) -> dict[str, Any]:
         """For `ops_os.py let-in`: how letting it in went."""
         with refusals():
@@ -499,33 +498,35 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         with refusals():
             return await svc.reach().person(person)
 
-    @app.put("/api/reach/{person}", dependencies=guarded)
-    async def set_reach(person: str, body: WaysIn, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+    @app.put("/api/reach/{person}")
+    async def set_reach(
+        person: str, body: WaysIn, who: Caller, by: str | None = None, version: int = Query(ge=0)
+    ) -> dict[str, Any]:
         """A person's own ways, in place of the site's. ``version`` is the one they change: 409 if it is an old one."""
         with refusals():
-            given = [w.model_dump() for w in body.ways]
+            given, me = [w.model_dump() for w in body.ways], who.named(by)
             r = svc.reach()
-            return {"person": person, "version": await r.ask(lambda: r.save(person, given, by=by, version=version))}
+            return {"person": person, "version": await r.ask(lambda: r.save(person, given, by=me, version=version))}
 
-    @app.delete("/api/reach/{person}", dependencies=guarded)
-    async def clear_reach(person: str, by: str, version: int = Query(ge=0)) -> dict[str, Any]:
+    @app.delete("/api/reach/{person}")
+    async def clear_reach(person: str, who: Caller, by: str | None = None, version: int = Query(ge=0)) -> dict[str, Any]:
         """Back to the site's ways."""
         with refusals():
-            r = svc.reach()
-            return {"person": person, "version": await r.ask(lambda: r.clear(person, by=by, version=version))}
+            r, me = svc.reach(), who.named(by)
+            return {"person": person, "version": await r.ask(lambda: r.clear(person, by=me, version=version))}
 
-    @app.post("/api/reach/{person}/test", dependencies=guarded)
-    async def test_reach(person: str, body: ReachTestIn) -> dict[str, Any]:
+    @app.post("/api/reach/{person}/test")
+    async def test_reach(person: str, body: ReachTestIn, who: Caller) -> dict[str, Any]:
         """Send the person a test page one way. ``sent`` is whether the channel took it, null while it hasn't said."""
         with refusals():
-            return await svc.reach().test(person, by=body.by, channel=body.channel, address=body.address)
+            return await svc.reach().test(person, by=who.named(body.by), channel=body.channel, address=body.address)
 
-    @app.post("/api/reach/{person}/arrived", dependencies=guarded)
-    async def arrived(person: str, body: ArrivedIn) -> dict[str, Any]:
+    @app.post("/api/reach/{person}/arrived")
+    async def arrived(person: str, body: ArrivedIn, who: Caller) -> dict[str, Any]:
         """The person says a test page arrived."""
         with refusals():
-            r = svc.reach()
-            return await r.ask(lambda: r.confirm(person, by=body.by, test=body.test))
+            r, me = svc.reach(), who.named(body.by)
+            return await r.ask(lambda: r.confirm(person, by=me, test=body.test))
 
     # -- streams, consumers, dead letters, traffic --
     @app.get("/api/streams", dependencies=guarded)

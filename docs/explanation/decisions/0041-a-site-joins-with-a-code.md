@@ -25,7 +25,7 @@ the wizard left to whoever installs it. Adam asked for a new site to be as simpl
 - It works at a hub that the wizard installed. One set up by hand still takes `add-site` there.
 - The hub's NATS, Relay and Dispatch start again for some seconds at each new site, as they did.
 - Whoever has Relay's token can speak for any person, here as in the rest of its API.
-- The yes is given with a command on the hub's machine, where being there is enough. Relay's own page gets the same once it has a sign-in ([#35](https://github.com/areed145/relay/issues/35)), since it has none now.
+- The yes is given with a command on the hub's machine, where being there is enough. Relay's API takes it from a person who [signed in](0042-one-sign-in-at-the-front-door.md) too, where their group has `sites`, and its own page comes next.
 - Who was let in, and by whom, is kept for 90 days, in Relay's store. Nothing is published, since no other piece acts on it.
 
 ## Alternatives

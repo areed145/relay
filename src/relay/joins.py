@@ -127,8 +127,8 @@ class Joins:
         return {"id": key} | {k: v for k, v in one.items() if k != "secret"} | {
             "check": check(one["site"], asked) if asked else None}  # fmt: skip
 
-    def _may(self, by: str) -> None:
-        if not by or by not in self.own.people:
+    def _may(self, by: str, sure: bool) -> None:
+        if not sure and (not by or by not in self.own.people):
             raise PermissionError(f"{by or 'nobody'} may not add a site here. Who may is joins.people in Relay's config")
 
     # -- for a person ----------------------------------------------------------------------------------------
@@ -144,10 +144,11 @@ class Joins:
         return {"people": own.people, "problem": problem,
                 "joins": sorted(rows, key=lambda r: str(r["at"]), reverse=True)}  # fmt: skip
 
-    def invite(self, site: str, *, by: str) -> dict[str, Any]:
-        """A code for a new site, and the line to run there. The line isn't shown again: for another, ask again."""
+    def invite(self, site: str, *, by: str, sure: bool = False) -> dict[str, Any]:
+        """A code for a new site, and the line to run there. The line isn't shown again: for another, ask again.
+        ``sure``, here and below: they signed in, and ``sign_in.roles`` lets them, so ``joins.people`` isn't asked."""
         own = self.own
-        self._may(by)
+        self._may(by, sure)
         if not SITE.fullmatch(site) or site in TAKEN:
             raise ValueError("a site's name has lowercase letters, digits, - and _, and starts with a letter. "
                              "Some words are taken, such as home and relay")  # fmt: skip
@@ -166,9 +167,9 @@ class Joins:
         log.info("%s asked for a new site, %s", by, site)
         return self._view(key, one) | {"line": f"{own.command} {own.address}:{own.port} {key}-{secret}"}
 
-    def approve(self, key: str, *, by: str, seen: str) -> dict[str, Any]:
+    def approve(self, key: str, *, by: str, seen: str, sure: bool = False) -> dict[str, Any]:
         """A person's yes, to what they saw: ``seen`` is the ``check`` beside it."""
-        self._may(by)
+        self._may(by, sure)
         one = self._find(key)
         if one["status"] not in ("asked", "failed"):
             raise Changed(f"{one['site']} isn't waiting for an answer: it is {one['status']}")
@@ -179,9 +180,9 @@ class Joins:
         one |= {"status": "approved", "at": now, "decided_by": by, "problem": None, "taken": None}
         return self._view(key, self._put(key, one))
 
-    def refuse(self, key: str, *, by: str, reason: str = "") -> dict[str, Any]:
+    def refuse(self, key: str, *, by: str, reason: str = "", sure: bool = False) -> dict[str, Any]:
         """A person's no, or a code called off before anybody used it."""
-        self._may(by)
+        self._may(by, sure)
         one = self._find(key)
         if one["status"] not in ("invited", "asked", "failed"):
             raise Changed(f"it is too late for that: {one['site']} is {one['status']}")

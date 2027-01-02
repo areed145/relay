@@ -10,8 +10,9 @@ What is built is not always installed: see [Where each piece stands](roadmap.md#
 
 **Between pieces**
 
-- **5. Sign-in isn't shared everywhere.** ([#35](https://github.com/areed145/relay/issues/35)) Conn, Helm, Dispatch and Sigint can check who is asking with one
-  sign-in provider. It is on in Conn and Helm at the lake. Seer, Lattice and Relay's own API still take a shared token, NATS uses passwords, and Dispatch
+- **5. Sign-in isn't shared everywhere.** ([#35](https://github.com/areed145/relay/issues/35)) Conn, Helm, Dispatch, Sigint and Relay can check who is asking with one
+  sign-in provider. It is on in Conn and Helm at the lake. [One sign-in at the front door](../explanation/decisions/0042-one-sign-in-at-the-front-door.md) is how every page gets it.
+  Seer, Lattice, Dossier and Badge still take only a shared token, NATS uses passwords, and Dispatch
   pages people by its config.
 - **6. No version rules between pieces.** ([#14](https://github.com/areed145/relay/issues/14)) Relay serves every version of a schema, but nothing says which
   versions each piece accepts, or how long an old one keeps working.

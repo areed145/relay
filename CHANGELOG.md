@@ -15,8 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A new site joins with one line on its machine and a person's yes at the hub (#874): `ops_os.py new-site` there gives the line, waits, and takes the yes. The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub
   how new sites reach it, over the network that is there or over Tailscale, which the line then offers to a machine that can't reach the hub. In `bundle.yaml` it is `joins`. It opens port 8097 there, for asking and nothing
   else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). A hub without `joins` runs as before.
+- One sign-in for the pieces' pages (#884, decision 42), Relay's first: with `DOOR_AT`, people sign in at the gateway with Badge's door, and Relay gets their own token. It can check it: with `sign_in`, its HTTP API takes a
+  person's token beside `RELAY_TOKEN`, and their groups say what they may change. Without these settings nothing changes. *One sign-in for every name* in *A name for each piece*.
 - Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a
-  Lattice that knows `sorts` (areed145/lattice#176).
+  Lattice that knows `sorts` (areed145/lattice#176) and reads a detail with its unit (areed145/lattice#178). A test checks that each line fits a sort (#882).
 - At the lake, Dispatch goes by Badge for the homes too (#752): somebody switched off in Pocket ID gets no more work or pages, and a step can't go to a name that Badge doesn't have. Who is on call doesn't change.
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.

@@ -685,7 +685,7 @@ def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
         raise Failed(f"Release {got['release']} has no image of {', '.join(lacks)}. Name a newer one in bundle.yaml.")
     if "joins" in bundle and "relay" not in own and "joins" not in got.get("takes", []):
         raise Failed(f"Release {got['release']} can't take new sites with a code yet, and its Relay wouldn't start. "
-                     "Take joins out of bundle.yaml, upgrade, and then put it in again.")  # fmt: skip
+                     "Take joins out of bundle.yaml until the site is on a newer one.")  # fmt: skip
     return {x: has[x]["image"] for x in run if x not in own} | own
 
 

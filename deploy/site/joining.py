@@ -335,7 +335,7 @@ class Hub:
                 time.sleep(EVERY)
                 continue
             status, where, mine = got["status"], f"{got['site']} at {got['hub']}", check(got["site"], wants)
-            if got.get("check") != mine:
+            if status != "joined" and got.get("check") != mine:
                 raise Failed("The hub has something else than what this machine asked for. Say no there, and get a new line.")
             if status == "joined":
                 return

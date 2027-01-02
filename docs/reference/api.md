@@ -1,7 +1,8 @@
 # HTTP API
 
 `relay serve` answers on port 8096. The interactive schema is at `/docs` and `/openapi.json`. When a token is set,
-every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`.
+every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`. With [`sign_in`](../how-to/security.md#people-who-sign-in), a person's own token from the provider works too.
+Then `by` can be left out, and has to be them when it is given. What their groups don't let them change is a 403, and a 503 says the provider can't be asked.
 
 | Route | Does |
 |---|---|
@@ -33,10 +34,10 @@ every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `
 | `PUT /api/pieces/<id>?by=&version=&dry_run=` `{on?, after_s?}` | Turn a watch off or on, or have it wait 30 seconds to 24 hours. 409 if `version` is an old one, 403 for an agent, and at a leaf, whose watches are changed at the hub. Answers the watch, with `warnings`. `dry_run` only checks it |
 | `DELETE /api/pieces/<id>?by=&version=` | Back to what the config says |
 | `GET /api/joins` | [New sites](../how-to/add-a-site.md) on their way in, newest first, and how the last ones went: `{people, problem, joins}`. `people` may answer. `problem` is why none can get in now. Each has its `id`, `site`, `status` (`invited`, `asked`, `approved`, `joined`, `refused`, `expired`, `failed`), `at`, `until`, who it is `by` and `decided_by`, what it `asked` for, and the `check` that its machine shows too. 404 at a Relay that takes none |
-| `POST /api/joins?by=` `{site}` | A code for a new site. The answer has the `line` to run there, which is never given again. Another for the same site takes the place of the first. 403 for anybody not in `people`, 409 if the site is there or has asked |
+| `POST /api/joins?by=` `{site}` | A code for a new site. The answer has the `line` to run there, which is never given again. Another for the same site takes the place of the first. 403 for anybody not in `people`, unless they signed in and their group has `sites`, 409 if the site is there or has asked |
 | `POST /api/joins/<id>/approve?by=` `{check}` | A person's yes to what they saw. 409 if it isn't waiting, or asks for something else by now |
 | `POST /api/joins/<id>/refuse?by=` `{reason?}` | A no, or a code called off before it was used. The machine shows the reason |
-| `GET /api/joins/approved`, `POST /api/joins/<id>/done` `{problem?}` | For the hub's own machine: what to let in now, and how that went |
+| `GET /api/joins/approved`, `POST /api/joins/<id>/done` `{problem?}` | For the hub's own machine, with `RELAY_TOKEN` only: what to let in now, and how that went |
 | `GET /api/reach?person=` | Whether each person has a [working way to be reached](../how-to/page-people.md#let-people-choose): `reached` is `confirmed`, `untested`, `failing` or `none`, with their channels, who `set_by`, and the `problem`. Repeat `person` for several; without it, everyone who has a way. Never an address. 404 when this Relay delivers no pages, 503 while its store doesn't answer |
 | `GET /api/reach/<person>` | Their ways, how each last went, the `version`, and the channels they can choose from. A way has the `name` a person knows it by, and a `webpush` channel the `key` a browser subscribes with |
 | `PUT /api/reach/<person>?by=&version=` `{ways: [{channel, address, when?}]}` | Their own ways, in place of the site's. `by` has to be the person. `version` is the one it changes, 0 for the first: 409 if it is an old one. 403 at a site that takes them from the hub |
