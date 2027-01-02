@@ -472,6 +472,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The trial of signing in with passkeys takes no port 443 of the machine, which something else may have (#881).
+- A backup of a project whose Compose file takes a path from the shell that starts it was refused without saying why (#879). It now names the variable, and that it goes in
+  front of the command.
 - A backup saved every old version of an image that a Compose file names without a tag (#885). It saves the one that ran.
 - A backup made with `--all-images` can be put back without internet (#876): an image that a registry has gets a name of its own beside the backup. Before, the rebuild asked the
   registry for it and stopped halfway. A backup that was made before has to be made again for that.

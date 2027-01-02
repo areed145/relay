@@ -54,7 +54,7 @@ def main() -> int:
     site, far, nas = top / "site", top / "far", top / "nas"
     for x in (site, far, nas):
         x.mkdir()
-    env = {"OPS_OS_HOME": str(top / "machine")}
+    env = {"OPS_OS_HOME": str(top / "machine"), "PLACE": str(far)}
     (far / "settings.yaml").write_text("where: far\n")
     (site / "link.yaml").symlink_to("../far/settings.yaml")
     (top / "way").symlink_to(far)
@@ -68,7 +68,8 @@ def main() -> int:
         "name": NAME,
         "services": {
             "relay": piece("relay", env_file=["own.env"], environment={"PW": "${FROM_SHELL}", "PRICE": "5$$"},
-                           volumes=["by-hand:/v", "./link.yaml:/etc/link.yaml:ro", f"{top}/way/settings.yaml:/etc/way.yaml:ro"],
+                           volumes=["by-hand:/v", "./link.yaml:/etc/link.yaml:ro", f"{top}/way/settings.yaml:/etc/way.yaml:ro",
+                                    "${PLACE}/settings.yaml:/etc/place.yaml:ro"],
                            depends_on=["helm"]),
             "helm": piece("helm", volumes=["helm-data:/v"]) | {"image": MANY},
             "nats": {"image": a.nats},
@@ -79,7 +80,7 @@ def main() -> int:
 
     def up(shell: str = "hunter2") -> None:
         file.write_text(json.dumps(conf))
-        got = run("docker", "compose", "-f", str(file), "up", "-d", "-t", "1", env={"FROM_SHELL": shell})
+        got = run("docker", "compose", "-f", str(file), "up", "-d", "-t", "1", env={"FROM_SHELL": shell, "PLACE": str(far)})
         assert got.returncode == 0, got.stderr
 
     def make(*more: str) -> subprocess.CompletedProcess[str]:
@@ -110,6 +111,10 @@ def main() -> int:
         must(got.returncode and "name its volume" in got.stderr, "what is there isn't said to be left out", got.stderr)
         got = make("--leave", "hlem")
         must(got.returncode and "no service, volume or folder hlem" in got.stderr, "nor is a name that is nothing", got.stderr)
+        place = env.pop("PLACE")
+        got = make()
+        must(got.returncode and "PLACE=..." in got.stderr, "a path that only the starting shell knows is named", got.stderr)
+        env["PLACE"] = place
         conf["services"]["relay"]["command"] = ["relay", "serve", "--other"]
         file.write_text(json.dumps(conf))
         got = make()

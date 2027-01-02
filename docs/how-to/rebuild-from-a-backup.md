@@ -1,8 +1,8 @@
 # Rebuild from a backup
 
 One command backs up every piece of Ops OS on a machine, and one puts it all back on an empty machine. A made-up hub with open cases, a shelved alarm, changed alarms and a
-waiting command was back in **1 minute 8 seconds** (January 2027, 36 MB of stores, images already there). A real one takes longer: add the time it takes to copy its stores, and
-to fetch its images. [Decision 38](../explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md) says why it works this way.
+waiting command was back in **1 minute 8 seconds** (January 2027, 36 MB of stores, images already there). A real one takes longer: in a trial
+with 5.7 GB of stores, the pieces stood still for 48 seconds, and it was back in 16 minutes, most of that for its images. [Decision 38](../explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md) says why it works this way.
 
 Both need Docker with Compose, [uv](https://docs.astral.sh/uv/), a checkout of Relay, and an account that may use Docker and read the files that the containers use. At most sites that is root.
 
@@ -30,6 +30,10 @@ It refuses to make a backup that would lack something, and says what to do:
 
 - a service without a container, or a volume that no container uses. `--leave <name>` says that it may be missing.
 - a container that runs with another command, volumes or ports than its files say now. Make it again the way you start it, then back up.
+- a Compose file that takes a path from the shell, such as `env_file: ${CONFIGS}/nats.env`, when that variable isn't set. Put it in front of the command, in the crontab too:
+  `CONFIGS=/root/configs uv run deploy/site/backup.py make ...`.
+
+If you start the pieces with a script of your own, or an updater does, add each with `--also <path>`. Without them the rebuilt machine runs, but you can't start or update it the usual way.
 
 To do it each night, put it in root's `crontab -e`, with the paths of your machine and a way to hear that it failed, such as a topic in ntfy that your phone listens to:
 
