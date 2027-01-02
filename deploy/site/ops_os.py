@@ -460,6 +460,7 @@ def compose(
         more |= hubs.containers(bundle, images, given, others or {}, mark)
         for x in ("sigint", "dispatch"):  # Relay makes the streams that they listen to (areed145/relay#815)
             more[x]["depends_on"] = {"relay": {"condition": "service_healthy"}}
+        more["dispatch"]["ports"] = ["127.0.0.1:8100:8100"]  # people answer in Conn
         more["dispatch"]["environment"] |= given("DISPATCH_HELM_TOKEN", "SEER_DISPATCH_TOKEN")
     extra = given(token_of(bundle)) | {"NTFY_TOKEN": "${NTFY_TOKEN:-}"} if alone(bundle) else {}
     return {
@@ -602,7 +603,7 @@ def find_images(bundle: Bundle) -> dict[str, str]:
 
 def docker(*args: str, check: bool = True, given: dict[str, str] | None = None, **kw: Any) -> subprocess.CompletedProcess[str]:
     # Compose takes a value from the shell before the one in secrets.env, and a person may well have an HA_TOKEN there
-    env = {k: v for k, v in os.environ.items() if k not in SECRETS} | (given or {})
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS and not k.startswith(hubs.sign_in(""))} | (given or {})
     got = subprocess.run(["docker", *args], capture_output=True, text=True, env=env, **kw)
     if check and got.returncode:
         raise Failed(f"docker {shlex.join(args[:6])} didn't work:\n{got.stderr.strip()[-1500:]}")
@@ -721,8 +722,8 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
     if "zigbee2mqtt" in bundle["reads"]:
         lines.append("  Opens      port 1883 to the local network, for Zigbee2MQTT")
     if is_hub(bundle):
-        lines.append("  Opens      to the network: 8110, where people open Conn; 7422, where sites link in; 8095, where they "
-                     "ask Lattice;\n             and 8100, where Dispatch answers")  # fmt: skip
+        lines.append("  Opens      to the network: 8110, where people open Conn; 7422, where sites link in; and 8095, "
+                     "where they\n             ask Lattice")  # fmt: skip
     elif alone(bundle):
         lines.append("  Opens      port 8100 to the local network, where people answer cases while the site is cut off")
     return "\n".join(lines)
@@ -919,7 +920,25 @@ def up(folder: Path) -> None:
     stops += [f"{k} isn't in {at / 'secrets.env'}: {why}" for k, why in missing(bundle, have).items()]
     if stops:
         raise Failed("\n".join(["Not started:", *(f"- {x}" for x in stops)]))
-    images = find_images(bundle)
+    images = start(bundle, folder)
+    print(f"{site} is running.")
+    for n in notes:
+        print(f"- {n}")
+    if is_hub(bundle):
+        who = ", ".join(f"{p} with {hubs.sign_in(p)}" for p in bundle["people"])
+        conn = bundle["address"].rstrip("/")
+        print(f"- People open Conn at {conn}/m/ on a phone and {conn}/web elsewhere. It asks each for a word that is theirs "
+              f"alone: {who}. The words are in {at / 'secrets.env'}")  # fmt: skip
+    else:
+        joined(bundle, read_secrets(site))
+    if alone(bundle):
+        tell(bundle, folder, images["relay"])
+
+
+def start(bundle: Bundle, folder: Path) -> dict[str, str]:
+    """Makes the site's files from its bundle, and has its pieces run on them. One that does already goes on."""
+    site, at = bundle["site"], place(bundle["site"])
+    have, images = read_secrets(site), find_images(bundle)
     for image in images.values():
         if docker("image", "inspect", image, check=False).returncode:
             print(f"Fetching {image}", flush=True)
@@ -948,6 +967,9 @@ def up(folder: Path) -> None:
                                                  sort_keys=False))  # fmt: skip
     if alone(bundle):
         write(at / "dispatch.yaml", dispatch)
+    if is_hub(bundle):
+        write(at / "folder", str(folder.resolve()))  # by which ``add-site`` finds it
+        tried(of_site(site), "/etc/nats/site.conf")
     print("Starting", flush=True)
     started = docker(*of_site(site), "up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "240", check=False)
     if started.returncode:
@@ -955,18 +977,7 @@ def up(folder: Path) -> None:
         raise Failed(
             f"{site} didn't start:\n{started.stderr.strip()[-500:]}\n\n{logs}\nPut it right, and then: {me()} up {folder}"
         )
-    print(f"{site} is running.")
-    for n in notes:
-        print(f"- {n}")
-    if not is_hub(bundle):
-        joined(bundle, read_secrets(site))
-    if alone(bundle):
-        tell(bundle, folder, images["relay"])
-    if is_hub(bundle):
-        who = ", ".join(f"{p} with {hubs.sign_in(p)}" for p in bundle["people"])
-        print(f"- People open Conn at {bundle['address']}/, and sign in once with a word that is theirs alone: {who}. "
-              f"The words are in {at / 'secrets.env'}")  # fmt: skip
-        (place(site) / "folder").write_text(str(folder.resolve()))
+    return images
 
 
 def tell(bundle: Bundle, folder: Path, image: str) -> None:
@@ -1096,6 +1107,16 @@ def mounted(config: dict[str, Any], service: str, inside: str) -> Path:
     raise Failed(f"The hub's {service} doesn't get {inside} from a file on this machine.")
 
 
+def stop_on_signals() -> None:
+    """A connection that drops must not leave it half done."""
+
+    def stop(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, stop)
+
+
 def made_here() -> Path | None:
     """The folder of the hub that the wizard installed on this machine, if it did."""
     found = [Path(f.read_text()) for f in place("x").parent.glob("*/folder")]
@@ -1116,8 +1137,9 @@ def let_in(a: argparse.Namespace, folder: Path) -> None:
         raise Failed(f"{a.site} is the hub itself.")
     one = {"site": a.site, "key": a.key, "readings_key": a.readings_key, "alone": a.works_alone}
     there = next((x for x in was if x["site"] == a.site), None)
-    if there == one:
-        print(f"The hub has {a.site} already. Nothing was changed.")
+    if there == one:  # a try that was cut short may have written it down and no more
+        start(bundle, folder)
+        print(f"The hub has {a.site} already, and runs on that.")
         return
     if there and (there["key"], there["readings_key"]) != (a.key, a.readings_key) and not a.replace:
         raise Failed(f"The hub knows {a.site} by other keys. If it has new ones, say --replace: whoever has the old ones is "
@@ -1128,16 +1150,19 @@ def let_in(a: argparse.Namespace, folder: Path) -> None:
           "NATS, Relay and Dispatch here start again, for some seconds.")  # fmt: skip
     if not a.yes and input("Go on? Type yes: ").strip().lower() != "yes":
         raise Failed("Nothing was changed.")
-    write(file, json.dumps([*(x for x in was if x["site"] != a.site), one], indent=1))
+    stop_on_signals()
     try:
-        up(folder)
+        write(file, json.dumps([*(x for x in was if x["site"] != a.site), one], indent=1))
+        start(bundle, folder)
     except (Failed, OSError, KeyboardInterrupt) as e:
+        for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):  # going back is not cut short
+            signal.signal(sig, signal.SIG_IGN)
         write(file, json.dumps(was, indent=1))
         try:
-            up(folder)
-        except Failed as also:
-            raise Failed(f"The hub didn't take it: {e or 'stopped'}\nIt DOESN'T RUN without it either: {also}") from None
-        raise Failed(f"The hub didn't take it, and runs without it again: {e or 'stopped'}") from None
+            start(bundle, folder)
+        except (Failed, OSError) as also:
+            raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\nIt DOESN'T RUN without it either: {also}") from None
+        raise Failed(f"The hub didn't take it, and runs without it again: {str(e) or 'stopped'}") from None
     print(f"{a.site} can link in now.")
     if a.works_alone:
         print(f"If this hub worked {a.site}'s alarms until now, take its setup away from Sigint and Dispatch here: "
@@ -1202,12 +1227,7 @@ def add_site(a: argparse.Namespace) -> None:
     print("".join(f"  Also loads what was changed before in {f}\n" for f in late), end="")
     if not a.yes and input("Go on? Type yes: ").strip().lower() != "yes":
         raise Failed("Nothing was changed.")
-
-    def stop(*_: object) -> None:
-        raise KeyboardInterrupt
-
-    for sig in (signal.SIGHUP, signal.SIGTERM):  # a connection that drops must not leave it half done
-        signal.signal(sig, stop)
+    stop_on_signals()
     begun: list[str] = []
     try:
         for f in new:
@@ -1218,7 +1238,7 @@ def add_site(a: argparse.Namespace) -> None:
     except (Failed, OSError, KeyboardInterrupt) as e:
         for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):  # going back is not cut short
             signal.signal(sig, signal.SIG_IGN)
-        raise Failed(f"The hub didn't take it: {e or 'stopped'}\n{go_back(base, was, runs, begun)}") from None
+        raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\n{go_back(base, was, runs, begun)}") from None
     print(f"{a.site} can link in now.")
     for f in new:
         if (

@@ -353,7 +353,7 @@ def test_each_piece_of_a_hub_gets_only_its_own_secrets(tmp_path: Path) -> None:
         named = set(re.findall(r"\$\{(\w+)\}", ops_os.json.dumps(conf)))
         assert named <= set(made["services"][p]["environment"]), p
     opened = {p for s in made["services"].values() for p in s.get("ports", []) if not p.startswith("127.0.0.1:")}
-    assert opened == {"7422:7422", "1883:1883", "8095:8095", "8100:8100", "8110:8110"}
+    assert opened == {"7422:7422", "1883:1883", "8095:8095", "8110:8110"}
 
 
 @pytest.mark.parametrize(
@@ -384,14 +384,25 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
     (home / "mesa/folder").write_text(str(tmp_path))
     tries: list[list[str]] = []
 
-    def up(_: Path) -> None:
+    def start(*_: Any) -> None:
         tries.append([x["site"] for x in ops_os.joined_to("mesa")])
-        if tries[-1]:
-            raise links.Failed("no")
+        if tries[-1] and wrong:
+            raise wrong[0]
 
-    monkeypatch.setattr(ops_os, "up", up)
+    wrong: list[BaseException] = [links.Failed("no")]
+    monkeypatch.setattr(ops_os, "start", start)
+    monkeypatch.setattr(ops_os.signal, "signal", lambda *_: None)
     a = ops_os.argparse.Namespace(site="shed", key=PUBLIC[0], readings_key=PUBLIC[1], domains="ha,z2m", works_alone=False,
                                   replace=False, yes=True, compose=None, env_file=None)  # fmt: skip
     with pytest.raises(links.Failed, match="runs without it again: no"):
         ops_os.add_site(a)
     assert tries == [["shed"], []] and ops_os.joined_to("mesa") == []
+    wrong[0] = KeyboardInterrupt()  # as when the connection drops
+    with pytest.raises(links.Failed, match="runs without it again: stopped"):
+        ops_os.add_site(a)
+    assert ops_os.joined_to("mesa") == []
+    wrong.clear()
+    ops_os.add_site(a)
+    tries.clear()
+    ops_os.add_site(a)  # a second time it still sees to it that the hub runs on that
+    assert tries == [["shed"]]

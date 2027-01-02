@@ -89,7 +89,8 @@ def configs(bundle: Bundle) -> dict[str, dict[str, Any]]:
         } | ({"spending": {"monthly": bundle["model"]}} if model else {}),
         "conn": {
             "site": site, "viewer": next(iter(bundle["people"])),
-            "http": {"port": 8110, "token": "${CONN_TOKEN}",
+            # the terminal console opens with the shared token only, by which Conn can't tell who somebody is
+            "http": {"port": 8110, "token": "${CONN_TOKEN}", "console": False,
                      "callers": [{"name": p, "token": f"${{{sign_in(p)}}}"} for p in bundle["people"]]},
             "neighbors": has,
             "panels": ["triage", "on_call", "health", "sites", "sources", "state", "work", "undecided", "cases", "alerts",

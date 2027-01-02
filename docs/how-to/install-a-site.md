@@ -54,14 +54,14 @@ A hub is asked the same four, and three more. It isn't asked for a hub or a Latt
 
 Then it shows what will run, what is missing on the machine, and which secrets it will ask for. Until you type `yes` it has changed nothing.
 
-At the end a site prints one line for the hub. A hub says where Conn is, and which line of `secrets.env` each person signs in with: give everyone their own, and nobody
-else's, since what they do in Conn is in their name.
+At the end a site prints one line for the hub. A hub says where Conn is, and which line of `secrets.env` each person signs in with. Give everyone their own
+and nobody else's, since what they do in Conn is in their name. Keep `CONN_TOKEN` to yourself: whoever has it can act as anyone. Conn's terminal console asks for that one, so it is off.
 
 ## What a hub watches
 
 [Its folder](onboard-a-site.md) has a `site.yaml` too, and `up` sends all of it: Lattice's things, Dispatch's steps and people, Helm's policies, Sigint's alarms and Seer's lessons. Until there is one,
 no alarm goes off. A hub's Helm has no way to change any equipment yet, so no command can run
-([#823](https://github.com/areed145/relay/issues/823)).
+([#823](https://github.com/areed145/relay/issues/823)). Leave `routes` out of its setup until then: Helm refuses one to equipment it has no way to.
 
 The folders of its feeders are sent to the same pieces, with `onboard.py`. A role, a rota or a page rule is in one folder only, such as the hub's, or Dispatch refuses the second.
 
@@ -166,10 +166,10 @@ model: 20                  # dollars a month. Without it, Seer has no model
 | Back it up, and put it on an empty machine | [Rebuild from a backup](rebuild-from-a-backup.md), with `--project ops-os-shed` |
 | Stop it | `docker compose -p ops-os-shed stop`. It starts again with the machine unless it is stopped |
 
-A hub opens 8110 for Conn, 7422 for the links of sites, 8095 for their Lattice, and 8100, to the local network. Anyone who reaches 8095 can read what there is without a token, and change
-nothing. Keep all four off the internet, except Conn's behind a proxy with HTTPS.
+A hub opens 8110 for Conn, 7422 for the links of sites, and 8095 for their Lattice, to the network. Anyone who reaches 8095 can read what there is without a token, and change
+nothing. Keep all three off the internet, except Conn's behind a proxy with HTTPS.
 
-Ports 4222, 8096 and 8000 answer only on the machine itself, and so do Helm's, Seer's and Dossier's. Port 8100 is open to the local network at a site that works alone. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.
+Ports 4222, 8096 and 8000 answer only on the machine itself, and so do Dispatch's, Helm's, Seer's and Dossier's at a hub. Port 8100 is open to the local network at a site that works alone, where people answer while the hub is gone. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.
 
 ## Try it first
 

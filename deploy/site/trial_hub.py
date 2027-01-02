@@ -73,6 +73,7 @@ def main() -> int:
         must(all(x in got.stdout for x in ("Conn", "Helm", "Seer", "Lattice", "7422")), "it says what will run", got.stdout)
         got = run(*tool, "setup", str(mesa), said="\n".join([*answers, "yes", ""]), env=env)
         must(got.returncode == 0, "after a yes the hub runs", got.stdout + got.stderr)
+        got_up = got.stdout
         must("CONN_TOKEN_JO" in got.stdout and secret("CONN_TOKEN_JO") not in got.stdout, "and says how Jo signs in")
         got = run(*tool, "check", str(mesa), env=env)
         well = got.returncode == 0 and "lets in no other site yet" in got.stdout
@@ -80,6 +81,9 @@ def main() -> int:
         rows = conn("/api/panels/health")["rows"]
         print(f"    {json.dumps(rows)[:1500]}")
         must(conn("/api/info")["person"] == "jo", "Jo can sign in to Conn")
+        for page in re.findall(rf"{re.escape(where)}(/\S+)", got_up):
+            urllib.request.urlopen(f"http://127.0.0.1:8110{page}", timeout=30).read()
+        must(len(set(re.findall(rf"{re.escape(where)}/(?:m/|web)", got_up))) == 2, "on the pages that the wizard names", got_up)
 
         # a second site: a feeder, on the wizard's own files
         seeds = [ops_os.link_key.new() for _ in range(2)]
@@ -108,7 +112,7 @@ def main() -> int:
         got = run(*add, "scada", env=env)
         must(got.returncode == 0 and "shed can link in now" in got.stdout, "the hub lets it in", got.stdout + got.stderr)
         got = run(*add, "scada", env=env)
-        must("Nothing was changed" in got.stdout, "a second time it changes nothing", got.stdout + got.stderr)
+        must("has shed already" in got.stdout, "a second time it says so", got.stdout + got.stderr)
         got = run(*tool, "up", str(mesa), env=env)
         must(got.returncode == 0 and '"*.shed.*.*"' in (home / "mesa/nats.conf").read_text(), "and it stays let in after an up")
 
