@@ -1,7 +1,7 @@
 # 28. A site is one install, in one of three sizes
 
 Proposed December 2026, accepted January 2027 with a wizard, a switch for a mesh, and sites that fetch a release themselves. Issue: [#683](https://github.com/areed145/relay/issues/683).
-Releases are built ([#733](https://github.com/areed145/relay/issues/733)). So is the wizard for a feeder ([#734](https://github.com/areed145/relay/issues/734), [how](../../how-to/install-a-site.md)). It installs a site that works alone too ([#797](https://github.com/areed145/relay/issues/797)). The rest isn't built yet.
+Releases are built ([#733](https://github.com/areed145/relay/issues/733)). So is the wizard for a feeder ([#734](https://github.com/areed145/relay/issues/734), [how](../../how-to/install-a-site.md)). It installs a site that works alone ([#797](https://github.com/areed145/relay/issues/797)) and a hub ([#735](https://github.com/areed145/relay/issues/735)) too. `backup` and `restore` are [a tool of their own](../../how-to/rebuild-from-a-backup.md). `upgrade` and `rollback` ([#824](https://github.com/areed145/relay/issues/824)) and the mesh aren't built yet.
 
 ## Context
 
