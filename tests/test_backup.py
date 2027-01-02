@@ -137,6 +137,13 @@ def test_a_folder_that_only_begins_the_same_is_not_under_another() -> None:
     assert not backup.under("/devices/x", *backup.NEVER) and backup.under("/a/b", "/a/")
 
 
+def test_a_variable_that_only_the_starting_shell_has_is_named() -> None:
+    warned = 'level=warning msg="The \\"CONFIGS\\" variable is not set. Defaulting to a blank string."\n'
+    said = backup.unset(warned * 2 + warned.replace("CONFIGS", "AREA"))
+    assert "takes AREA, CONFIGS from the shell" in said and said.endswith("front of this command: AREA=... CONFIGS=...")
+    assert backup.unset("env file /x.env not found") == ""
+
+
 def test_an_image_without_a_tag_is_the_latest_and_no_other() -> None:
     assert backup.with_tag("relay") == "relay:latest"
     assert backup.with_tag("localhost:5000/ops/relay") == "localhost:5000/ops/relay:latest"

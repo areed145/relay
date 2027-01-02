@@ -135,6 +135,14 @@ def containers(project: str) -> list[dict[str, Any]]:
     return [c for c in every if labels(c).get("com.docker.compose.oneoff") != "True"]
 
 
+def unset(warned: str) -> str:
+    """What to do about the variables that Compose warns of: whoever starts the project sets them in a shell or a script."""
+    if not (names := sorted({*re.findall(r'The \\?"(\w+)\\?" variable is not set', warned)})):
+        return ""
+    return (f"\nIts Compose file takes {', '.join(names)} from the shell that starts it, which isn't set here. Put the same in "
+            f"front of this command: {' '.join(f'{x}=...' for x in names)}")  # fmt: skip
+
+
 def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[dict[str, Any], set[str], set[str]]:
     """A project's Compose file with everything filled in, the secrets too, and only the services that are there. And the files
     it was made from, and the services without a container."""
@@ -146,11 +154,18 @@ def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[
     how = ["-p", project, "--project-directory", at["com.docker.compose.project.working_dir"]]
     how += [x for f in files for x in ("-f", f)] + [x for e in envs for x in ("--env-file", e)]
     there = {labels(c)[SERVICE]: c for c in of}
-    lacking = {*docker("compose", *how, "config", "--services").stdout.split()} - {*there}
+    asked = docker("compose", *how, "config", "--services", check=False)
+    hint = unset(asked.stderr)
+    if asked.returncode:
+        raise Failed(f"The Compose file of {project} can't be read:\n{asked.stderr.strip()[-1500:]}{hint}")
+    lacking = {*asked.stdout.split()} - {*there}
     if lacks := sorted(lacking - {*leave}):
         raise Failed(f"{project} has no container now for {', '.join(lacks)}. Start it, or say `--leave {lacks[0]}`.")
     full = ["--profile", "*", "config", "--format", "json"]
-    conf = dict(json.loads(docker("compose", *how, *full).stdout))
+    got = docker("compose", *how, *full, check=False)
+    if got.returncode:
+        raise Failed(f"The Compose file of {project} can't be filled in:\n{got.stderr.strip()[-1500:]}{hint}")
+    conf = dict(json.loads(got.stdout))
     plain = json.loads(docker("compose", *how, *full, "--no-env-resolution").stdout)["services"]
     own = {e["path"] for k, s in plain.items() if k in there for e in s.get("env_file") or [] if Path(e["path"]).exists()}
     if more := [f for f in files if re.search(r"^\s*(include|extends)\s*:", Path(f).read_text(), re.M)]:
@@ -166,8 +181,8 @@ def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[
         s["depends_on"] = {k: v for k, v in after.items() if k in there}
         s["image"] = started_by(there[name])
         if other := as_it_runs(s, there[name], conf):
-            raise Failed(f"{name} of {project} runs with other {' and '.join(other)} than its files say now. Make its container "
-                         "again with `docker compose up -d`, the way you do, then back up.")  # fmt: skip
+            say = hint or " Make its container again with `docker compose up -d`, the way you do, then back up."
+            raise Failed(f"{name} of {project} runs with other {' and '.join(other)} than its files say now.{say}")
     return conf, {*files, *envs, *own}, lacking
 
 
