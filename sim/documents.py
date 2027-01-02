@@ -1,7 +1,7 @@
 """Read the synthetic sites' documents with a real Dossier, Lattice and Sigint, and score it against each site's key.
 
     python sim/documents.py                 # in relay's .venv, with lattice, sigint and dossier beside it, each with a .venv
-    python sim/documents.py airport         # only one site. Ocant takes minutes, because its drawings are pictures
+    python sim/documents.py airport         # only one site.
 
 The pieces start from nothing in a folder of their own, on ports of their own, and stop at the end. Each site's register goes
 to Lattice, its ``sigint/`` to Sigint and its ``documents.yaml`` to Dossier the way ``tools/onboard.py`` sends them.

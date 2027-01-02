@@ -93,7 +93,8 @@ $P relay/sim/kit/stand.py relay/sim/ocant --only 0 --keep    # one, and leave it
 relay/.venv/bin/python relay/sim/documents.py ocant          # its documents, read by Dossier and scored
 ```
 
-The drawings are pictures, so Dossier needs its `scan` extra to read them. That takes minutes.
+The drawings and four of the datasheets are scans. `take.py` had Dossier recognize their text once and put it behind the picture, mistakes and all, so reading
+them needs neither the `scan` extra nor its memory.
 
 ## What it costs
 

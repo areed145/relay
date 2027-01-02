@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
+- Ocant's drawings and scanned datasheets come with their text behind the picture (#860), so a Dossier without the extra `scan` reads them.
 - A hierarchy of flow at the oilfield and the offshore field (#838): where the oil and gas end at the top, and what feeds each thing under it. Conn's Places has it beside the equipment.
   Lattice has to have areed145/lattice#160 before it takes the ontology, and Sigint areed145/sigint#216, or a well counts as a part of the sales meter.
 - A thing's page shows its open work orders, permits, spare parts, downtime and more at the three synthetic sites (#845): their `documents.yaml` says under `cards` which
