@@ -456,9 +456,9 @@ class NotifyBridge(Bridge):
             found = {p for p in people if self.people.get(p) or self.everyone or p in own and self.usable(p, own[p].ways)}
             return {"unknown": [p for p in people if p not in found]}
         page = TypeAdapter(Page).validate_python({**env.data, "asked": True})
-        if not page.to or not page.tag or not page.id:
-            raise ValueError("a neighbor's page names one person, and has a tag and an id")
-        key = (env.source.site, page.id, page.to)
+        if not page.to or not page.tag:
+            raise ValueError("a neighbor's page names one person and has a tag")
+        key = (env.source.site, page.id or env.id, page.to)  # one about a piece that stopped is from no message
         if key not in self._asked:
             self.log.info("page %r to %s: %s couldn't send it", page.title, page.to, env.source.site)
             self._asked[key] = asyncio.create_task(self._stand_in(page))
