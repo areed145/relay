@@ -79,7 +79,7 @@ and the piece gets the person's own token and checks it. It is there for Relay s
     names: [relay.harbor.example.com]
     ```
 
-3. Give Relay a [`sign_in`](security.md#people-who-sign-in) with the same issuer and client. Without it Relay refuses whoever signed in.
+3. Give Relay a [`sign_in`](security.md#people-who-sign-in) with the same issuer and client, beside its `RELAY_TOKEN`. Without `sign_in` it refuses whoever signed in, and without either it lets everybody in.
 4. Put `DOOR_AT=127.0.0.1:8114` in `gateway.env`, and start the gateway again. In a Caddy of your own, put this line before the piece's:
 
     ```
