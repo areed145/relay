@@ -52,7 +52,7 @@ their cause, one case and one page for all 25, the three alarms that the control
 that has them already, the operator accepting it in Conn, Sigint's labels, Seer's brief from
 the field's lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
 the cases closing as the header recovers, an alarm held back by its own well's workover while two others ring, and an alarm on a well added to a route and one with Lattice stopped each ringing
-someone, and the header's alarm, which the field lists, staying on until a second person agrees to turn it off, and coming back by itself. Lines marked `!` are findings, not failures. `--report out.json`
+someone, and the header's alarm, which the field lists, staying on until a second person agrees to turn it off, and coming back by itself. At the end the control room is paged when it waits, and jo when sam ends it. Lines marked `!` are findings, not failures. `--report out.json`
 writes the numbers, and `--keep` leaves the stack running to look at in Conn.
 
 ## What it found

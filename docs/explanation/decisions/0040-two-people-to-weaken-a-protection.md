@@ -17,7 +17,7 @@ a tag that says who, why and until when, and a second person agrees first. At a 
 - **Two people, always.** An agent or a service can ask, and then two people have to agree. Nobody agrees to what they asked for.
 - **Silence ends by itself.** An alarm, a shelving or a rule that is off says who, why and until when wherever it is shown, and comes back at that time. Longer is agreed again. A change that nobody agrees to lapses after a day. What
   two people agree on in a setup, a process or a policy is how the site is from then on.
-- **Who put it there takes it off.** Somebody else can, with a reason, and the message on Relay names the first person.
+- **Who put it there takes it off.** Somebody else can, with a reason, and the message on Relay names the first person, so a page rule can tell them.
 - **The list protects itself.** Taking a name off it, or giving somebody the role that agrees, waits too.
 
 ## Consequences

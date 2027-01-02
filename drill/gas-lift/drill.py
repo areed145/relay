@@ -38,6 +38,7 @@ What it checks, in order:
    it says who did it, why and until when, in Conn, and comes back by itself. Shelving it in Dispatch goes the same way.
 11. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
    Lattice stops: an alarm at a well on the north route rings jo, who is always there.
+12. jo asks for the header's alarm to be off once more: it rings the control room, and when sam ends it sooner, jo is told.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
 """
@@ -45,8 +46,6 @@ It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step pass
 from __future__ import annotations
 
 import json
-import os
-import signal
 import sys
 import time
 from pathlib import Path
@@ -541,8 +540,7 @@ def drill(s: Stack) -> int:
     case, page = goes_low("GL-25")
     assert page["service"] == "south_pumper" and case["area"]["role"] == "south-pumper", (page, case["area"])
     step(f"Its first alarm rang {page['service']}: '{page['title']}'")
-    os.killpg(s.procs["lattice"].pid, signal.SIGTERM)
-    s.procs["lattice"].wait(10)
+    lattice_again = s.kill("lattice")
     case, page = goes_low("GL-03")
     assert page["service"] == "field_operator" and case["area"].get("why") == "Lattice didn't say where it is", page
     step(f"Lattice stopped, so GL-03's alarm rang {page['service']}, who is always there; its case says: {case['area']['why']}")
@@ -551,6 +549,8 @@ def drill(s: Stack) -> int:
     ended(s)
     measured(s)
     kpis(s)
+    lattice_again()
+    two_people_told(s)
     print("The cascade drill works.")
     return 0
 
@@ -609,6 +609,40 @@ def two_people(s: Stack) -> None:
     assert kept["by"] == "jo" and kept["agreed_by"] == ["sam"], kept
     until("it to ring again", lambda: not s.http.get(shelf).json(), 30)
     step("Shelving it in Dispatch waited for sam too, and ended by itself")
+
+
+def two_people_told(s: Stack) -> None:
+    """Who is paged about it. Last, since Sigint's own service says so on Relay, and it takes the place of the drill's runner."""
+    section("Who hears that an alarm waits, or is back on")
+    url = f"{s.url('sigint')}/ops/site-alarms"
+    times = pd.date_range(end=pd.Timestamp.now("UTC").floor("min"), periods=60, freq="1min")
+    key = "glc:limits:header_p"
+
+    def header() -> dict[str, Any]:
+        return next(a for a in s.http.get(url).raise_for_status().json() if a["id"] == key)
+
+    s.sigint_watches(pd.DataFrame({"GLC.header_p": 1180.0}, index=times))
+    n = len(s.pager.pages)
+    until_ = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=1)).isoformat()
+    change = {"on": False, "why": "The gauge is being changed again", "until": until_}
+
+    def asked() -> bool:  # its first look at the alarm also writes down that the last change is over, which is a version more
+        return s.act("change_alarm", key, "jo", version=header()["version"], change=change).status_code < 300
+
+    until("jo's change to be taken", asked, 15)
+    page = until("the control room's page", lambda: s.pager.about("wants to turn off or loosen", n), 20)
+    assert page["service"] == "control_room", page
+    step(f"jo asked, and it rang the control room, who can agree: '{page['title']}'")
+    [w] = s.http.get(f"{s.url('conn')}/api/second-person").json()["waiting"]
+    s.act("agree_change", w["id"], "sam", owner=w["owner"]).raise_for_status()
+    off = header()
+    assert not off["on"]
+    r = s.act("restore_alarm", key, "sam", version=off["version"])
+    assert r.status_code >= 400 and not header()["on"], "it is jo's to end"
+    s.act("restore_alarm", key, "sam", version=off["version"], override=True, why="The gauge is back").raise_for_status()
+    page = until("jo's page", lambda: s.pager.about("that you had off", n), 20)
+    assert header()["on"] and page["service"] == "field_operator", page
+    step(f"sam ended it sooner, which takes a reason, and jo was told: '{page['title']}'")
 
 
 def drill_well(s: Stack, well: str, route: str) -> None:

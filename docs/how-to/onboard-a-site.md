@@ -70,6 +70,29 @@ List an alarm in both, or one person can still shelve it. The pages of [Sigint](
 [Dispatch](https://areed145.github.io/dispatch/explanation/shelving/#a-second-person) and [Helm](https://areed145.github.io/helm/explanation/policies/#a-second-person) have the rest.
 The site needs at least two people who may agree, or nothing that is listed can ever be turned off. The gas lift drill's field does this.
 
+Nobody is paged about an alarm in Sigint that waits, or one that somebody else turned on again, until a page rule in `setup/dispatch.yaml` says who is. These two do, as at the
+drill's field. Dispatch pages about its own changes by itself when its list names a `role`.
+
+```yaml
+paging:
+  events:
+    - name: alarm-change                         # somebody wants an alarm off that takes two people: whoever can agree hears of it
+      match: sigint.*.alarm_change.asked
+      answered_by: [sigint.*.alarm_change.agreed, sigint.*.alarm_change.turned_down, sigint.*.alarm_change.withdrawn, sigint.*.alarm_change.lapsed]
+      ref: data.change_id
+      to: control-room
+      not_to: {person: data.asked_by}
+      title: "{data[asked_by]} wants to turn off or loosen an alarm"
+      message: "{data[why]}. It stays as it is until somebody else agrees, in Conn"
+    - name: alarm-back-on                        # somebody else ended it: whoever had turned it off is told
+      match: sigint.*.alarm.restored
+      when: {data.how: overridden}
+      person: data.weakened_by
+      to: control-room
+      title: "{data[by]} turned an alarm on again that you had off"
+      message: "{data[name]}: {data[why]}"
+```
+
 The list holds for this folder too. A run that loosens something on it, or shortens the list, is kept waiting by the piece that owns it, which goes by the old setup until
 two people agree in Conn. The tool isn't a person, so whoever ran it may be one of them. The run says so, sends the other parts, and exits 0. `--why` tells them the reason.
 Once agreed, a setup stays: it doesn't end by itself as a silenced alarm does. While somebody else's change to the same setup waits, a run is refused until that one is answered.
