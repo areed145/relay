@@ -70,7 +70,7 @@ PIECES = {
     p.name: p
     for p in [
         Piece("lattice", 8095, demo=False, tui=True, mcp=False),
-        Piece("relay", 8096, extras="dev,docs,mcp", terminal=False),  # it has the sources
+        Piece("relay", 8096, extras="dev,docs,mcp", terminal=False, sign_in=True),  # it has the sources
         Piece(
             "sigint",
             8098,

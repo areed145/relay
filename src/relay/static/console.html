@@ -147,12 +147,17 @@
     opts = opts || {};
     opts.headers = Object.assign({}, opts.headers || {}, token() ? { "Authorization": "Bearer " + token() } : {});
     return fetch(path, opts).then(function (r) {
-      if (r.status === 401) { showLogin(); throw new Error("unauthorized"); }
+      if (r.status === 401) { showLogin(r); throw new Error("unauthorized"); }
       if (!r.ok) throw new Error(r.status + " " + r.statusText);
       return r.json();
     });
   }
-  function showLogin() { $("login").hidden = false; }
+  // At a name where people sign in at the gateway, its answer says where. Else this page asks for the token.
+  function showLogin(r) {
+    var at = r && r.headers.get("X-Sign-In");
+    if (at) { location.assign(at + "?next=" + encodeURIComponent(location.pathname + location.search + location.hash)); return; }
+    $("login").hidden = false;
+  }
   function fmtTime(iso) { if (!iso) return ""; var d = new Date(iso); return d.toLocaleTimeString([], { hour12: false }); }
   function fmtNum(n) { return n === undefined || n === null ? "" : Number(n).toLocaleString(); }
 
@@ -242,7 +247,7 @@
     fetch("/api/tail?subject=" + encodeURIComponent(pat), {
       headers: token() ? { "Authorization": "Bearer " + token() } : {}, signal: ctrl.signal
     }).then(function (r) {
-      if (r.status === 401) { showLogin(); return; }
+      if (r.status === 401) { showLogin(r); return; }
       if (!r.ok) { $("livenote").textContent = "bad pattern"; return; }
       var reader = r.body.getReader(), dec = new TextDecoder(), buf = "";
       function pump() {

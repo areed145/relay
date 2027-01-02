@@ -4,6 +4,8 @@
 #   import piece_mcp dispatch <address> 192.0.2.10:8101
 #   import piece dispatch <address> 192.0.2.10:8100
 # It passes on the caller's own token and decides nothing: the piece says who may do what.
+# Where people sign in at the names, this comes before the piece's line, with where `badge door` is:
+#   import piece_signed_in dispatch <address> 192.0.2.10:8100 127.0.0.1:8114
 (piece) {
 	@{args[0]} host {args[0]}.{args[1]}
 	handle @{args[0]} {
@@ -29,6 +31,52 @@
 			header_up Host {upstream_hostport}
 			transport http {
 				keepalive 2s
+			}
+		}
+	}
+}
+
+# A name that people open in a browser. Badge's door signs them in, and the piece gets their own token. A program that brings a token
+# to the API goes straight to the piece, which checks it. "off" is no sign-in.
+(piece_signed_in) {
+	@{args[0]}_signed_in {
+		host {args[0]}.{args[1]}
+		expression `"{args[3]}" != "off"`
+	}
+	handle @{args[0]}_signed_in {
+		@{args[0]}_login path /login /login/* /logout
+		handle @{args[0]}_login {
+			reverse_proxy {args[3]} {
+				transport http {
+					keepalive 2s
+				}
+			}
+		}
+
+		@{args[0]}_own_token {
+			path /api/*
+			header Authorization "Bearer *"
+		}
+		handle @{args[0]}_own_token {
+			reverse_proxy {args[2]} {
+				transport http {
+					keepalive 2s
+				}
+			}
+		}
+
+		handle {
+			forward_auth {args[3]} {
+				uri /check
+				copy_headers Authorization
+				transport http {
+					keepalive 2s
+				}
+			}
+			reverse_proxy {args[2]} {
+				transport http {
+					keepalive 2s
+				}
 			}
 		}
 	}

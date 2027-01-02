@@ -164,6 +164,25 @@ class HttpConfig(Model):
     consoles: int = Field(8, ge=1)  # how many can be open at once: each is a process of its own
 
 
+class May(StrEnum):
+    """What ``sign_in.roles`` can let a group change. Anyone who signed in may read, and change how they are reached."""
+
+    WATCH = "watch"  # which pieces Relay watches, and how long each may be quiet
+    KINDS = "kinds"  # the kinds of message and their schemas
+    SEND = "send"  # send a message in the name of a service
+
+
+class SignInConfig(Model):
+    """The OpenID Connect provider that people sign in with. Badge's door at the gateway passes their token on."""
+
+    issuer: str
+    audience: list[str] = Field(min_length=1)  # the client id that Ops OS has there
+    roles: dict[str, list[May]] = Field(default_factory=dict)  # group -> what it may change. A group not listed changes nothing
+    name_claim: str = "preferred_username"
+    roles_claim: str = "groups"
+    timeout: float = Field(5.0, gt=0)
+
+
 class ComponentLimits(Model):
     stale_after: str = "1h"
     expire_after: str = "6h"
@@ -390,6 +409,7 @@ class Config(Model):
     registry: RegistryConfig = Field(default_factory=RegistryConfig)
     topology: Topology = Field(default_factory=Topology)
     http: HttpConfig = Field(default_factory=HttpConfig)
+    sign_in: SignInConfig | None = None  # people, by their own sign-in, beside whoever has http.token
     state: StateConfig = Field(default_factory=StateConfig)
     liveness: LivenessConfig = Field(default_factory=LivenessConfig)
     space: SpaceConfig = Field(default_factory=SpaceConfig)

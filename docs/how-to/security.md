@@ -145,10 +145,31 @@ To go back to one link, put `leaf.sitekeys.conf` back at the site first, and the
   to anyone who can reach the node. The console only reads, but it shows every message, and a web site opened
   on the same network could reach it by pointing its own name at the node (DNS rebinding). The lake hub runs this way for
   now; the HTTP API there still needs the token.
+- People can also come in with [their own sign-in](#people-who-sign-in). The token goes on working beside it.
 - Each webhook has its own token, so a leaked webhook token can only publish that
   webhook's kind, and those its `cloudevents` names. Relay doesn't start when a webhook's `token_env` isn't set.
 - Secrets come from the environment (`hub.env`, `leaf.env`, or `/etc/relay/relay.env`), never from config files in
   git.
+
+## People who sign in
+
+With `sign_in`, the HTTP API also takes the token a person got when they signed in with the site's OpenID Connect provider, such as Pocket ID at home or
+Microsoft at work. [Badge's door](a-name-for-each-piece.md#one-sign-in-for-every-name) at the gateway signs them in and passes that token on. Relay checks it itself, against the provider's published keys.
+
+```yaml
+sign_in:
+  issuer: https://id.example.net
+  audience: ["<the client id that Ops OS has there>"]
+  roles:
+    admins: [watch, kinds, send]   # a group at the provider, and what it may change here
+```
+
+- Everyone who signed in can read all that this Relay carries, for every project, and change how they are reached themselves. So let only people who may see all of it sign in to this client.
+- `watch` lets a group change which pieces are watched, `kinds` register kinds of message, and `send` send a message. A group that isn't listed changes nothing.
+- A person is only themselves. A request that says it is `by` someone else is refused.
+- `RELAY_TOKEN` can still do everything. The other pieces and the hub's own scripts need it, and it is the way in while the provider is down. Keep it set: without it, only people
+  who signed in get in, and the terminal console can read nothing.
+- Nothing that Relay carries or pages waits for the provider. Take `sign_in` out and start Relay again to have it as before.
 
 ## Plant networks
 
@@ -158,5 +179,5 @@ Helm, with its own approval, not an ordinary subscription.
 
 ## Next
 
-Credentials for people from the shared sign-in (Pocket ID at home, Microsoft at work), through NATS's auth callout, are planned
+Credentials on NATS itself for people from the shared sign-in, through its auth callout, are planned
 ([#35](https://github.com/areed145/relay/issues/35)).

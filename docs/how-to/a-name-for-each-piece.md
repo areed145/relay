@@ -32,6 +32,7 @@ On the gateway's machine, in this repo. It takes ports 80, 443 and 8108.
 |---|---|---|
 | `GATEWAY_ADDRESS` | It doesn't start | The address that the names are under |
 | `GATEWAY_TLS` | Caddy makes its own certificate | `/certs/fullchain.pem /certs/key.pem`, for files you put in `deploy/gateway/certs` |
+| `DOOR_AT` | Nobody signs in at the names | Where [Badge's door](#one-sign-in-for-every-name) runs, such as `127.0.0.1:8114` |
 | `GATEWAY_ALLOW` | Private networks and Tailscale | The networks that may call, with spaces between. Anyone else gets no answer |
 | `DISPATCH_MCP_AT`, `HELM_MCP_AT`, `SIGINT_MCP_AT` | None | Where the piece's [MCP server](#agents) runs |
 | `CONN_AT`, `LATTICE_AT` and so on | `127.0.0.1` and the piece's port | Where each piece runs |
@@ -61,6 +62,34 @@ import pieces.caddy
 
 To drop callers from elsewhere, put the `abort` in a `handle` that comes first, as `deploy/gateway/Caddyfile` does. A plain `abort` is never reached once the block has a
 `handle` that answers everything.
+
+## One sign-in for every name
+
+People can sign in once, with a passkey, for the pages of every piece ([decision 42](../explanation/decisions/0042-one-sign-in-at-the-front-door.md)). Badge's door does it at the gateway,
+and the piece gets the person's own token and checks it. It is there for Relay, Sigint, Dispatch, Helm, Seer and Dossier. Conn has the same sign-in itself. Lattice waits until its API
+[asks who is calling](https://github.com/areed145/lattice/issues/179).
+
+1. At the provider, give the client that Ops OS has there one more callback address for each name: `https://relay.harbor.example.com/login/callback`.
+2. Write `door.yaml`, and start the door beside the gateway with `badge door --config door.yaml`. It listens on `127.0.0.1:8114`, and only the gateway may reach it.
+
+    ```yaml
+    issuer: https://id.example.com
+    client_id: "<the client's id>"
+    client_secret: "${DOOR_SECRET}"
+    names: [relay.harbor.example.com]
+    ```
+
+3. Give each of these pieces a `sign_in` with the same issuer and client, such as [Relay's](security.md#people-who-sign-in). A piece that has none refuses whoever signed in.
+4. Put `DOOR_AT=127.0.0.1:8114` in `gateway.env`, and start the gateway again. In a Caddy of your own, put this line before the piece's:
+
+    ```
+    import piece_signed_in relay harbor.example.com 192.0.2.10:8096 127.0.0.1:8114
+    ```
+
+5. Open `https://relay.harbor.example.com/web`. It asks for the passkey, and then shows the page.
+
+Programs go on as before: a request to `/api/` with a token goes to the piece, and so does one to `/mcp`. Anything else at a name needs the sign-in, `/healthz`, `/docs` and webhooks too, so
+point a watch or a webhook at the piece's own address. To go back, take `DOOR_AT` or the line out.
 
 ## Point a caller at it
 
@@ -122,6 +151,7 @@ A Relay in a container asks at `http://host.docker.internal:8108`, as it does fo
 |---|---|
 | `No piece has this name` | The name isn't one of the eight |
 | 502 | The piece isn't running, or isn't where its `_AT` says |
-| 401 or 403 | The piece itself refused the token |
+| 401 or 403 | The piece itself refused the token. After a sign-in: it has no `sign_in`, or the person's groups have no role there |
+| `nobody signs in at this name` | The name isn't in the door's `names` |
 | No answer at all | The caller isn't in `GATEWAY_ALLOW`, or the name leads elsewhere |
 | A certificate warning | The device doesn't trust the gateway's certificate yet |

@@ -101,9 +101,12 @@ def gateway(tmp: Path, **settings: str) -> Iterator[tuple[Call, int]]:
         until(root.exists)
         with httpx.Client(verify=ssl.create_default_context(cafile=str(root))) as http:
 
-            def call(method: str, name: str, path: str, token: str | None = None, **more: Any) -> httpx.Response:
+            def call(
+                method: str, name: str, path: str, token: str | None = None, cookie: str = "", **more: Any
+            ) -> httpx.Response:
                 host = f"{name}.harbor.test"
-                headers = {"host": host} | ({"authorization": f"Bearer {token}"} if token else {})
+                headers = {"host": host} | ({"authorization": f"Bearer {token}"} if token else {}) | more.pop("extra", {})
+                headers |= {"cookie": cookie} if cookie else {}
                 url = f"https://127.0.0.1:{https}{path}"
                 return http.request(method, url, headers=headers, extensions={"sni_hostname": host}, **more)
 
@@ -178,6 +181,80 @@ def test_who_is_outside_is_dropped(tmp_path: Path) -> None:
         with pytest.raises(httpx.RemoteProtocolError):
             call("GET", "helm", "/", token="helm")
         assert helm.asked == []
+
+
+class Door:
+    """Badge's door: it knows one cookie, and sends anybody else to sign in."""
+
+    def __init__(self) -> None:
+        self.asked: list[dict[str, str | None]] = []
+        door = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def answer(self) -> None:
+                h = self.headers
+                door.asked.append({"path": self.path, "host": h["host"], "name": h["x-forwarded-host"]})
+                door.asked[-1] |= {"uri": h["x-forwarded-uri"], "method": h["x-forwarded-method"], "origin": h["origin"]}
+                check = self.path.partition("?")[0] == "/check"  # Caddy keeps the query of what was asked for
+                known = not check or h["cookie"] == "who=bea"
+                self.send_response(200 if known else 401)
+                if check and known:
+                    self.send_header("authorization", "Bearer relay")
+                self.send_header("content-length", "0")
+                self.end_headers()
+
+            do_GET = do_POST = answer
+
+            def log_message(self, *args: Any) -> None:
+                pass
+
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.http.serve_forever, daemon=True).start()
+        self.at = f"127.0.0.1:{self.http.server_address[1]}"
+
+
+@needs_caddy
+def test_people_sign_in_at_a_name_and_the_piece_gets_their_token(tmp_path: Path) -> None:
+    relay, door = Piece("relay"), Door()
+    with gateway(tmp_path, RELAY_AT=relay.at, DOOR_AT=door.at) as (call, _):
+        for path in ("/web", "/docs", "/openapi.json", "/healthz", "/", "/api/info", "/terminal/ws"):
+            assert call("GET", "relay", path).status_code == 401
+        assert relay.asked == []  # nobody who isn't signed in gets to the piece
+
+        ours = {"origin": "https://relay.harbor.test"}
+        r = call("POST", "relay", "/api/things?limit=3", content="hello", cookie="who=bea", extra=ours)
+        assert r.status_code == 200 and (r.json()["token"], r.json()["body"]) == ("Bearer relay", "hello")
+        assert door.asked[-1] | {"host": ""} == ours | {
+            "path": "/check?limit=3", "host": "", "name": "relay.harbor.test", "uri": "/api/things?limit=3", "method": "POST",
+        }  # fmt: skip
+
+        for path in ("/login?next=/web", "/login/callback?code=c", "/logout"):
+            call("GET", "relay", path)
+            assert (door.asked[-1]["path"], door.asked[-1]["host"]) == (path, "relay.harbor.test")
+        assert len(relay.asked) == 1
+
+
+@needs_caddy
+def test_a_programs_own_token_goes_to_the_piece_and_only_to_its_api(tmp_path: Path) -> None:
+    relay, door = Piece("relay"), Door()
+    with gateway(tmp_path, RELAY_AT=relay.at, DOOR_AT=door.at) as (call, _):
+        assert call("GET", "relay", "/api/info", token="relay").status_code == 200
+        assert call("GET", "relay", "/api/info", token="made-up").json() == {"detail": "relay doesn't know this token"}
+        assert door.asked == []
+        been = len(relay.asked)
+        for path in ("/", "/web", "/docs", "/terminal/ws", "/apis", "/x/../web"):
+            assert call("GET", "relay", path, token="relay").status_code == 401
+        assert len(relay.asked) == been
+
+
+@needs_caddy
+def test_nobody_says_who_they_are_past_the_sign_in(tmp_path: Path) -> None:
+    relay, door = Piece("relay"), Door()
+    with gateway(tmp_path, RELAY_AT=relay.at, DOOR_AT=door.at) as (call, _):
+        r = call("GET", "relay", "/web", token="somebody", cookie="who=bea")
+        assert r.json()["token"] == "Bearer relay"  # the door's word, in place of what the caller sent
 
 
 @needs_caddy

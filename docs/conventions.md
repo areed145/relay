@@ -394,10 +394,10 @@ the owner's API.
     - **Agents and services** each have their own token under `http.callers`, named `agent:<name>` or `service:<name>`. So does a person whom the
       provider doesn't know, by their plain name: the made-up ones of an exercise. Conn has those too, and passes their token on as it does a sign-in.
     - **A verified caller is only itself**, whatever name the request gives. The shared token says nothing about who is
-      asking, so with `sign_in` on it may only read.
+      asking, so with `sign_in` on it may only read. Relay is the exception until it has `http.callers`: its token is what the pieces send with.
 
-    Helm, Dispatch, Sigint and Conn do this today, except that with neither set they all still listen everywhere, and only
-    Sigint says so when it starts. Sigint keeps its callers and sign-in in the file that `SIGINT_ACCESS` names. Seer, Relay, Lattice,
+    Helm, Dispatch, Sigint, Conn and Relay do this today, except that with neither set they all still listen everywhere, and only
+    Sigint says so when it starts. Sigint keeps its callers and sign-in in the file that `SIGINT_ACCESS` names. Seer, Lattice,
     Sigint's MCP server and the terminal consoles are
     [still to come](https://github.com/areed145/relay/issues/35).
 - **Secrets** are never in a config file or the repo. The file names them as `${ENV_VAR}` and the piece reads the

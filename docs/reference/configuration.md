@@ -83,6 +83,11 @@ bridges:
 | `topology.readings` | none | A hub only: the domains that carry readings. The hub copies them on subjects of their own (`$JS.S.<site>.readings`), which a site can give [a second link](../how-to/security.md#a-second-link-for-readings). Without one it makes no difference. |
 | `registry.mode` | `strict` | Whether unregistered kinds are refused |
 | `http.token` | none | Bearer token for the API and console. Unset: open. |
+| `sign_in.issuer` | none | The OpenID Connect provider that [people sign in with](../how-to/security.md#people-who-sign-in), beside `http.token`. Unset: only the token |
+| `sign_in.audience` | needed | The client ids whose tokens count: the one Ops OS has at the provider |
+| `sign_in.roles.<group>` | none | What a group may change: `watch`, `kinds`, `send` |
+| `sign_in.name_claim`, `.roles_claim` | `preferred_username`, `groups` | Where the token says who it is, and their groups |
+| `sign_in.timeout` | `5` | Seconds to wait for the provider |
 | `state.enabled` | `true` | Keep `RELAY_STATE` (last values) and `RELAY_SOURCES` (liveness) |
 | `state.heartbeat` | `30s` | How often online bridges refresh their liveness |
 | `modes.<site>.ref` | none | At a hub: the reading that is the site's [operating mode](../explanation/state.md#operating-modes), as `state.routes` finds it. Put it in the bridge's `reread` too |
