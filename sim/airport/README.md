@@ -14,7 +14,7 @@ $P relay/sim/kit/stand.py relay/sim/airport --weeks 9                           
 $P relay/sim/kit/stand.py relay/sim/airport --seed 5 --start 2026-11-01 --only 1 # a thunderstorm
 ```
 
-Its crew of eight are on Badge's list (`setup/badge.yaml`), and Dispatch goes by it. Badge's repository is private, so a machine without it runs the month
+Its crew of eight are on Badge's list (`setup/badge.yaml`), and Dispatch goes by it. A machine without Badge runs the month
 by Dispatch's setup alone and says so.
 
 ## What it asks that a house doesn't

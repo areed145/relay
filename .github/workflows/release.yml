@@ -1,6 +1,6 @@
 name: Release
 
-# A release of Ops OS: all eight pieces at one commit each, tested together, with an image of each (#733). Run it by hand from main.
+# A release of Ops OS: all nine pieces at one commit each, tested together, with an image of each (#733). Run it by hand from main.
 # Without "publish", and on a pull request that changes how it works, it does everything but push. docs/how-to/make-a-release.md
 on:
   workflow_dispatch:
