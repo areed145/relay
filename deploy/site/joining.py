@@ -85,7 +85,12 @@ def question(was: Bundle, people: list[str], ask: Callable[..., str], choose: Ca
     def agree(what: str) -> bool:
         return ask(f"  This machine isn't on Tailscale yet. {what} Type yes", "no") == "yes"
 
-    here = tailnet.connect(agree) if over else None
+    here = None
+    if over:
+        try:
+            here = tailnet.connect(agree)
+        except Failed as e:  # the other answers stay, and this one needs only the address
+            print(f"  {e}\n  Put this machine on Tailscale before you add a site.")
     at = ask("  This machine's name or address there", here or had.get("address") or socket.gethostname(), HOST.pattern)
     may = [p for p in had.get("people", []) if p in people]
     return {"joins": {"address": at} | ({"tailscale": True} if over else {}) | ({"people": may} if may else {})}
@@ -135,9 +140,16 @@ def say(one: dict[str, Any], problem: str | None, token: Callable[[], str]) -> N
             call(8096, token(), f"/api/joins/{one['id']}/done", {"problem": problem})
             return
         except OSError as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code == 409:
+                return  # somebody else here let it in meanwhile, and said so
             if isinstance(e, urllib.error.HTTPError) and e.code < 500 or time.monotonic() > until:
                 raise
             time.sleep(1)
+
+
+def plain(text: str) -> str:
+    """Nothing that a new machine says may move the cursor or hide a line: a person says yes to what they read."""
+    return "".join(c if c.isprintable() else " " for c in text)
 
 
 def new_site(name: str, by: str, token: Callable[[], str], tool: Path, folder: Path, agree: Callable[[str], bool]) -> None:
@@ -152,16 +164,19 @@ def new_site(name: str, by: str, token: Callable[[], str], tool: Path, folder: P
             except urllib.error.HTTPError as e:
                 if e.code < 500:
                     raise Failed(f"Relay says no: {json.load(e).get('detail', e)}") from None
-                if time.monotonic() > until:
-                    raise
-            except OSError:
-                if time.monotonic() > until:
-                    raise
+                why = str(e)
+            except OSError as e:
+                why = str(e)
+            if time.monotonic() > until:
+                raise Failed(f"Relay doesn't answer on this machine: {why}")
             time.sleep(1)
 
     who = f"by={urllib.parse.quote(by)}"
-    one = next((j for j in relay("")["joins"] if j["site"] == name and j["status"] in ("asked", "failed", "approved")), None)
+    there = {j["status"]: j for j in relay("")["joins"] if j["site"] == name}
+    one = there.get("asked") or there.get("failed") or there.get("approved")
     if one is None:
+        if "invited" in there:
+            print("The line that was given before stops working, and this one takes its place.")
         one = relay(f"?{who}", {"site": name})
         print("Run this on the new machine. It works once, for a day, and lets nobody in until you say yes here:")
         print(f"\n{one['line']}\n")
@@ -177,20 +192,21 @@ def new_site(name: str, by: str, token: Callable[[], str], tool: Path, folder: P
             return
         if one["status"] in ("asked", "failed"):
             a = one["asked"]
+            words = f" ({plain(', '.join(a['reads']))})" if a["reads"] else ""
             if one["status"] == "failed":
                 print(f"\nIt didn't get in: {one['problem']}")
-            print(f"\n{name} wants to join, from the machine {a['machine'] or 'without a name'}.\n"
-                  f"  Sends   {', '.join(a['reads'] or a['domains'])}\n"
+            print(f"\n{name} wants to join, from the machine {plain(a['machine']) or 'without a name'}.\n"
+                  f"  Sends   {plain(', '.join(a['domains']))}{words}\n"
                   f"  Alarms  {'it works alone, and pages its own people' if a['alone'] else 'the hub watches it'}\n"
                   f"  Check   {one['check']}, which the new machine has to show too")  # fmt: skip
             if not agree("Let it in?"):
-                if one["status"] == "asked":
-                    relay(f"/{key}/refuse?{who}", {"reason": ""})
+                relay(f"/{key}/refuse?{who}", {"reason": ""})
                 raise Failed(f"{name} stays out.")
             relay(f"/{key}/approve?{who}", {"check": one["check"]})
-        elif one["status"] == "approved" and told != "approved":
-            print("The hub lets it in now: a few seconds.", flush=True)
-            if said["problem"]:  # no service here does it
+        elif one["status"] == "approved":
+            if told != "approved":
+                print("The hub lets it in now: a few seconds.", flush=True)
+            if said["problem"]:  # no service here does it, which Relay knows after half a minute
                 say(one, add(one, tool, folder), token)
         told = one["status"]
         time.sleep(EVERY)
@@ -203,7 +219,7 @@ def unit(site: str) -> tuple[Path, list[str]]:
     return Path.home() / ".config/systemd/user" / name, ["systemctl", "--user"]
 
 
-def keep_running(site: str, tool: Path, folder: Path, wanted: bool) -> str | None:
+def keep_running(site: str, tool: Path, folder: Path, home: Path, wanted: bool) -> str | None:
     """Has systemd run ``let-in``, or stops that. Gives what a person has to do where there is no systemd."""
     line = [shutil.which("uv") or "uv", "run", str(tool), "let-in", str(folder)]
     file, ctl = unit(site)
@@ -215,7 +231,9 @@ def keep_running(site: str, tool: Path, folder: Path, wanted: bool) -> str | Non
             subprocess.run([*ctl, "disable", "--now", file.name], capture_output=True)
             file.unlink()
         return None
-    given = {k: os.environ[k].replace("%", "%%") for k in ("PATH", "OPS_OS_HOME", "OPS_OS_RELEASES") if k in os.environ}
+    passed = ("PATH", "HOME", "OPS_OS_RELEASES", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG")
+    given = {k: os.environ[k] for k in passed if k in os.environ} | {"OPS_OS_HOME": str(home)}
+    given = {k: v.replace("%", "%%") for k, v in given.items()}
     quoted = " ".join('"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"' for x in line)
     sets = "".join(f'Environment="{k}={v}"\n' for k, v in given.items())
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -247,6 +265,13 @@ WantedBy={"multi-user" if os.geteuid() == 0 else "default"}.target
 def sign(secret: str, *parts: bytes) -> str:
     """As in ``src/relay/joins.py``."""
     return hmac.new(secret.encode(), b"\n".join(parts), hashlib.sha256).hexdigest()
+
+
+def check(site: str, wants: dict[str, Any]) -> str:
+    """As in ``src/relay/joins.py``. Worked out here and not taken from the answer, which is what a person compares it with."""
+    said = [site, wants["key"], wants["readings_key"], "alone" if wants["alone"] else "feeds", ",".join(sorted(wants["domains"]))]
+    got = hashlib.sha256("\n".join(said).encode()).hexdigest()
+    return " ".join(got[i : i + 4] for i in range(0, 16, 4))
 
 
 def reaches(at: str, wait: float = 5) -> bool:
@@ -309,13 +334,15 @@ class Hub:
             except (OSError, ValueError):  # the hub starts again while it lets the site in
                 time.sleep(EVERY)
                 continue
-            status, where = got["status"], f"{got['site']} at {got['hub']}"
+            status, where, mine = got["status"], f"{got['site']} at {got['hub']}", check(got["site"], wants)
+            if got.get("check") != mine:
+                raise Failed("The hub has something else than what this machine asked for. Say no there, and get a new line.")
             if status == "joined":
                 return
             if status == "refused":
                 raise Failed(f"Somebody said no to {where}{': ' + got['problem'] if got.get('problem') else ''}.")
             words = {
-                "asked": f"Now say yes at the hub, where the line came from. It shows {got.get('check')} too.\n"
+                "asked": f"Now say yes at the hub, where the line came from. It shows {mine} too.\n"
                 "You can stop waiting with Ctrl-C: the site links in by itself once it may.",
                 "approved": "Somebody said yes. The hub lets it in now.",
                 "failed": f"The hub didn't take it: {got.get('problem')}\nOnce that is put right, say yes again at the hub.",

@@ -15,6 +15,10 @@ yes_to() {
 }
 
 main() {
+  if ! (: < /dev/tty) 2> /dev/null; then
+    echo 'This asks some questions, so run it at a terminal. Over SSH, use: ssh -t' >&2
+    exit 1
+  fi
   if [ "$(uname -s)" != Linux ]; then
     echo 'This works on Linux. Elsewhere, install the site by hand: https://areed145.github.io/relay/how-to/install-a-site/' >&2
     exit 1
@@ -34,14 +38,15 @@ main() {
     curl -LsSf https://astral.sh/uv/install.sh | sh
   fi
   at="${OPS_OS_FOLDER:-$HOME/ops-os}"
-  rm -rf "$at/relay.new"
-  mkdir -p "$at/relay.new"
-  curl -fsSL "${OPS_OS_SOURCE:-https://github.com/areed145/relay/archive/refs/tags/ops-os-$release.tar.gz}" -o "$at/relay.new.tar.gz"
-  tar -xzf "$at/relay.new.tar.gz" -C "$at/relay.new" --strip-components 1
-  rm -rf "$at/relay" "$at/relay.new.tar.gz"
-  mv "$at/relay.new" "$at/relay"
+  own="$at/.installer"  # nobody works in it, so an older one can go
+  rm -rf "$own.new"
+  mkdir -p "$own.new"
+  curl -fsSL "${OPS_OS_SOURCE:-https://github.com/areed145/relay/archive/refs/tags/ops-os-$release.tar.gz}" -o "$own.tar.gz"
+  tar -xzf "$own.tar.gz" -C "$own.new" --strip-components 1
+  rm -rf "$own" "$own.tar.gz"
+  mv "$own.new" "$own"
   cd "$at"
-  exec uv run relay/deploy/site/ops_os.py join "$@" < /dev/tty
+  exec uv run .installer/deploy/site/ops_os.py join "$@" < /dev/tty
 }
 
 main "$@"  # at the end, so that half a file does nothing

@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import fcntl
 import getpass
 import hashlib
 import io
@@ -40,7 +41,7 @@ import time
 import urllib.error
 import urllib.request
 import zoneinfo
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -605,6 +606,29 @@ def read_secrets(site: str) -> dict[str, str]:
     return {k: v.strip("'") for k, v in pairs if v.strip("'")}
 
 
+HELD: set[str] = set()
+
+
+@contextlib.contextmanager
+def changing(site: str) -> Iterator[None]:
+    """One at a time: ``let-in`` adds a site by itself, maybe while a person runs ``up`` or an upgrade."""
+    at = place(site)
+    if site in HELD or not at.is_dir():  # nothing is installed yet, so nobody else is at it
+        yield
+        return
+    with (at / ".changing").open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"Something else is changing {site} on this machine. This goes on once that is done.", flush=True)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        HELD.add(site)
+        try:
+            yield
+        finally:
+            HELD.discard(site)
+
+
 def write(file: Path, text: str, mode: int = 0o644) -> None:
     """Whole or not at all, and never readable by others for a moment when it shouldn't be."""
     new = file.with_name(f".{file.name}.new")
@@ -659,6 +683,9 @@ def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
     lacks = [x for x in run if x not in own and not has.get(x)]
     if lacks:
         raise Failed(f"Release {got['release']} has no image of {', '.join(lacks)}. Name a newer one in bundle.yaml.")
+    if "joins" in bundle and "relay" not in own and "joins" not in got.get("takes", []):
+        raise Failed(f"Release {got['release']} can't take new sites with a code yet, and its Relay wouldn't start. "
+                     "Take joins out of bundle.yaml, upgrade, and then put it in again.")  # fmt: skip
     return {x: has[x]["image"] for x in run if x not in own} | own
 
 
@@ -1011,6 +1038,18 @@ def keep(bundle: Bundle, have: dict[str, str]) -> None:
 
 def up(folder: Path, then: Callable[[Bundle, dict[str, str]], None] | None = None) -> None:
     """``then`` has the hub let the site in, in place of a line to run there."""
+    with changing(read(folder)["site"]):
+        wrong = bring_up(folder, line=then is None)
+    bundle = read(folder)
+    if then:
+        then(bundle, read_secrets(bundle["site"]))
+    if wrong:
+        raise Failed(f"{bundle['site']} runs, but how people sign in isn't finished:\n{wrong}\n"
+                     f"Put it right, and then: {me()} up {folder}")  # fmt: skip
+
+
+def bring_up(folder: Path, line: bool) -> str:
+    """Gives what keeps people from signing in, if anything does."""
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
     no_way_back(bundle)
@@ -1050,19 +1089,16 @@ def up(folder: Path, then: Callable[[Bundle, dict[str, str]], None] | None = Non
         conn = bundle["address"].rstrip("/")
         print(f"- People open Conn at {conn}/m/ on a phone and {conn}/web elsewhere, and sign in at {passkeys.address(bundle)}")
     else:
-        if not then:
+        if line:
             joined(bundle, read_secrets(site))
         neighborly(bundle, read_secrets(site))
     if alone(bundle):
         tell(bundle, folder, images["relay"])
     if is_hub(bundle):
-        todo = joining.keep_running(site, Path(__file__).resolve(), folder.resolve(), "joins" in bundle)
+        todo = joining.keep_running(site, Path(__file__).resolve(), folder.resolve(), at.parent.resolve(), "joins" in bundle)
         if todo or "joins" in bundle:
             print(f"- {todo or f'New sites can join. For the line to run at one: {me()} new-site {folder} <its name>'}")
-    if then:
-        then(bundle, read_secrets(site))
-    if wrong:
-        raise Failed(f"{site} runs, but how people sign in isn't finished:\n{wrong}\nPut it right, and then: {me()} up {folder}")
+    return wrong
 
 
 def by_badge(bundle: Bundle, folder: Path) -> tuple[list[str], list[str]]:
@@ -1550,6 +1586,9 @@ def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
         print(f"\n{site} is in, and linked to {got['hub']}.")
 
     if (place(site) / "compose.yaml").exists() and (folder / "bundle.yaml").exists():  # the line was run before
+        had = read(folder)
+        if had["site"] != site or had.get("hub") != {"site": got["hub"], "address": tell["address"]}:
+            raise Failed(f"{folder} is a site already, and not {site} of {got['hub']}. Give this one a folder with --folder.")
         return up(folder, let_in)
     told = {"site": site, "hub": {"site": got["hub"], "address": tell["address"]}} | {
         k: tell[k] for k in ("project", "lattice", "release") if k in tell}  # fmt: skip
@@ -1569,6 +1608,8 @@ def new_site(folder: Path, name: str, by: str | None) -> None:
     if (by := by or may[0]) not in may:
         raise Failed(f"{by} may not add a site here. {', '.join(may)} may: joins.people in bundle.yaml.")
     tool, at = Path(__file__).resolve(), folder.resolve()
+    if "RELAY_TOKEN" not in read_secrets(bundle["site"]):
+        raise Failed(f"{bundle['site']} isn't installed for this user. Run this as whoever installed it.")
     joining.new_site(name, by, lambda: read_secrets(bundle["site"])["RELAY_TOKEN"], tool, at, agreed)
 
 
@@ -1746,6 +1787,11 @@ def write_down(file: Path, was: list[Any], new: list[Any], bundle: Bundle, folde
 
 
 def let_in(a: argparse.Namespace, folder: Path) -> None:
+    with changing(read(folder)["site"]):
+        let_in_alone(a, folder)
+
+
+def let_in_alone(a: argparse.Namespace, folder: Path) -> None:
     """Writes the site down, and starts the hub's pieces again on files that have it."""
     bundle = read(folder)
     hub, file = bundle["site"], place(bundle["site"]) / "sites.json"
@@ -1998,9 +2044,11 @@ def main() -> int:
         elif a.step == "add-site":
             add_site(a)
         elif a.step == "upgrade":
-            upgrade(a.folder, a.to, a.yes)
+            with changing(read(a.folder)["site"]):
+                upgrade(a.folder, a.to, a.yes)
         elif a.step == "rollback":
-            rollback(a.folder, a.yes, a.by)
+            with changing(read(a.folder)["site"]):
+                rollback(a.folder, a.yes, a.by)
         else:
             {"setup": setup, "check": check, "up": up}[a.step](a.folder)
     except Failed as e:

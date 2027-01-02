@@ -65,10 +65,15 @@ def sign(secret: str, *parts: bytes) -> str:
 
 
 def check(site: str, asked: dict[str, Any]) -> str:
-    """Eight letters that stand for all that a machine asks for. The hub and the machine show them, so a person can compare."""
+    """Sixteen letters that stand for all that a machine asks for. The hub and the machine show them, so a person can compare."""
     said = [site, asked["key"], asked["readings_key"], "alone" if asked["alone"] else "feeds", ",".join(sorted(asked["domains"]))]
-    got = hashlib.sha256("\n".join(said).encode()).hexdigest()[:8]
-    return f"{got[:4]} {got[4:]}"
+    got = hashlib.sha256("\n".join(said).encode()).hexdigest()
+    return " ".join(got[i : i + 4] for i in range(0, 16, 4))  # 64 bits: nobody finds keys that give the same
+
+
+def _plain(text: object) -> str:
+    """A machine's own words, for somebody's terminal: letters only, and nothing that moves the cursor or hides a line."""
+    return "".join(c if c.isprintable() else " " for c in str(text)[:80])
 
 
 def _same(a: str, b: str) -> bool:
@@ -131,7 +136,9 @@ class Joins:
         own = self.own
         rows = [self._view(k, x) for k, x in self._all().items()]
         problem = self.door.problem if self.door else None
-        waits = BUSY_S if any(r["status"] == "approved" for r in rows) else SEEN_S
+        now = utcnow()
+        busy = [r for r in rows if r["status"] == "approved" and r.get("taken")]
+        waits = BUSY_S if any((now - datetime.fromisoformat(r["taken"])).total_seconds() < BUSY_S for r in busy) else SEEN_S
         if problem is None and time.monotonic() - self.seen > waits:
             problem = "nothing on the hub's machine lets sites in: ops_os.py let-in has to run there"
         return {"people": own.people, "problem": problem,
@@ -169,7 +176,8 @@ class Joins:
             raise Changed("what it asks for changed since you looked: look again before you answer")
         log.info("%s lets %s in", by, one["site"])
         now = utcnow().isoformat()
-        return self._view(key, self._put(key, one | {"status": "approved", "at": now, "decided_by": by, "problem": None}))
+        one |= {"status": "approved", "at": now, "decided_by": by, "problem": None, "taken": None}
+        return self._view(key, self._put(key, one))
 
     def refuse(self, key: str, *, by: str, reason: str = "") -> dict[str, Any]:
         """A person's no, or a code called off before anybody used it."""
@@ -186,7 +194,8 @@ class Joins:
         """Those to let in now. Asking says that somebody is there to do it."""
         _ = self.own
         self.seen = time.monotonic()
-        return [self._view(k, x) for k, x in self._all().items() if x["status"] == "approved"]
+        now = utcnow().isoformat()
+        return [self._view(k, self._put(k, x | {"taken": now})) for k, x in self._all().items() if x["status"] == "approved"]
 
     def done(self, key: str, problem: str | None) -> dict[str, Any]:
         one = self._find(key)
@@ -244,9 +253,9 @@ class Joins:
             raise ValueError("domains")
         if lacks := sorted(set(domains) - set(self.cfg.topology.domains)):
             raise Refused(f"The hub doesn't carry {', '.join(lacks)[:200]}, which this site would send")
-        words = [str(x)[:80] for x in said.get("reads") or []][:10]
+        words = [_plain(x) for x in (said.get("reads") or [])[:10]]
         return {"key": keys[0], "readings_key": keys[1], "domains": sorted(set(domains)), "alone": said["alone"],
-                "reads": words, "machine": str(said.get("machine") or "")[:80]}  # fmt: skip
+                "reads": words, "machine": _plain(said.get("machine") or "")}  # fmt: skip
 
 
 class _Server(uvicorn.Server):

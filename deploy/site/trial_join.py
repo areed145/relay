@@ -163,7 +163,7 @@ def main() -> int:
 
     def heard(m: Machine, site: str) -> None:
         """A device there says something, and the hub has it."""
-        say = f"""import sys, re; sys.path.insert(0, "/root/ops-os/relay/deploy/site"); import trial
+        say = f"""import sys, re; sys.path.insert(0, "/root/ops-os/.installer/deploy/site"); import trial
 word = re.search(r"DEVICES_PASSWORD='(.+)'", open("/root/.ops-os/{site}/secrets.env").read())[1]
 trial.report(word, 7)"""
         got = m.run("env", "LD_LIBRARY_PATH=/opt/python", "python", "-c", say)
@@ -202,8 +202,8 @@ trial.report(word, 7)"""
         wrong = barn.types(line[:-4] + "AAAA", source)
         must(wrong.sees("doesn't know this code"), "a wrong code gets nowhere", wrong.out)
         t = barn.installs(line, source)
-        must(t.sees("It shows ([0-9a-f]{4} [0-9a-f]{4})", 180), "barn is installed, and asks to join", t.out)
-        seen = re.findall("It shows ([0-9a-f]{4} [0-9a-f]{4})", t.out)[-1]
+        must(t.sees("It shows ((?:[0-9a-f]{4} ){3}[0-9a-f]{4})", 180), "barn is installed, and asks to join", t.out)
+        seen = re.findall("It shows ((?:[0-9a-f]{4} ){3}[0-9a-f]{4})", t.out)[-1]
         asks = row("barn")
         must(asks["status"] == "asked" and asks["check"] == seen, "the hub shows the same check", json.dumps(asks))
         must(asks["asked"]["domains"] == ["z2m"] and asks["asked"]["machine"] == "barn-pc", "and what it would send")
@@ -252,7 +252,7 @@ trial.report(word, 7)"""
             keeper.terminate()
         if not os.environ.get("KEEP"):
             os.environ.update(env)
-            joining.keep_running("mesa", TOOL, mesa, wanted=False)
+            joining.keep_running("mesa", TOOL, mesa, home, wanted=False)
             run("docker", "rm", "-fv", *names)
             run(*at_hub, "down", "-v", "--timeout", "3")
             shutil.rmtree(top, ignore_errors=True)

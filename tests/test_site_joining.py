@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import stat
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -154,6 +155,14 @@ def test_a_no_is_heard_with_its_reason(hub: Joins) -> None:
         barn.ask_to_join(WANTS)
 
 
+def test_a_check_that_isnt_its_own_stops_the_new_machine(hub: Joins) -> None:
+    """Somebody who has the code too, and asked first with keys of their own, can answer with the check that the hub shows."""
+    barn = joining.Hub(*hub.invite("barn", by="jo")["line"].split()[-2:])
+    barn.say = lambda **_: {"status": "asked", "site": "barn", "hub": "mesa", "check": "4f2a 91c0 7d3e 55b1"}
+    with pytest.raises(joining.Failed, match="something else than what this machine asked"):
+        barn.ask_to_join(WANTS)
+
+
 def test_an_answer_that_isnt_the_hubs_is_refused(monkeypatch: pytest.MonkeyPatch, hub: Joins) -> None:
     line = hub.invite("barn", by="jo")["line"].split()
     monkeypatch.setattr(Joins, "hear", lambda *_: (b'{"status": "joined"}', "0" * 64))
@@ -207,13 +216,48 @@ def test_a_person_at_the_hub_says_yes_and_sees_the_check(jo: Any, monkeypatch: p
 
     def yes(what: str) -> bool:
         assert at.view()["joins"][0]["check"] in capsys.readouterr().out
-        at.seen -= 700  # nothing else here lets sites in, so this does
+        at.seen -= 60  # nothing else here lets sites in, so this does
         return True
 
     added: list[Any] = []
     monkeypatch.setattr(joining, "add", lambda one, *_: added.append(one["id"]))
     run(yes)
     assert added == [key] and at.view()["joins"][0]["status"] == "joined" and "barn is in" in capsys.readouterr().out
+
+
+def test_nothing_that_a_new_machine_says_reaches_the_terminal_as_more_than_words(jo: Any, capsys: Any) -> None:
+    at, run = jo
+    new = at.invite("barn", by="jo")
+    said = WANTS | {"machine": "pc\x1b]52;c;eA==\x07\r\n", "reads": ["Zigbee\n  Check   dead beef\x1b[8m"]}
+    assert Machine(at, new["line"]).say(join=said)
+    with pytest.raises(joining.Failed):
+        run(lambda what: False)
+    out = capsys.readouterr().out
+    assert not {"\x1b", "\x07", "\r"} & set(out) and "\n  Check   dead" not in out and "Sends   ha, z2m (Zigbee" in out
+
+
+def test_a_no_after_it_failed_ends_it_too(jo: Any) -> None:
+    at, run = jo
+    key = asked(at)
+    at.approve(key, by="jo", seen=at.view()["joins"][0]["check"])
+    at.done(key, "no room")
+    with pytest.raises(joining.Failed, match="barn stays out"):
+        run(lambda what: False)
+    assert at.view()["joins"][0]["status"] == "refused" and at.invite("barn", by="jo")["line"]
+
+
+def test_without_a_service_it_lets_in_by_itself_even_after_a_yes_just_before(jo: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    at, run = jo
+    key, looks = asked(at), list[int]()
+
+    def later(_: float) -> None:
+        looks.append(1)
+        at.seen -= 3  # as time goes by, with nobody asking what was approved
+
+    monkeypatch.setattr(joining.time, "sleep", later)
+    monkeypatch.setattr(joining, "add", lambda *_: None)
+    run(lambda what: True)
+    assert at.view()["joins"][0] | {"id": key, "status": "joined"} == at.view()["joins"][0] and 5 < len(looks) < 15
 
 
 def test_a_no_at_the_hub_keeps_it_out(jo: Any) -> None:
@@ -243,9 +287,9 @@ def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatc
     file, ran = tmp_path / "x/ops-os-mesa-let-in.service", list[list[str]]()
     monkeypatch.setattr(joining, "unit", lambda site: (file, ["systemctl", "--user"]))
     monkeypatch.setattr(joining.shutil, "which", lambda x: None)
-    todo = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), True)
+    todo = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), Path("/home/a b/100%"), True)
     assert "let-in /s/mesa" in todo and not file.exists()
-    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), False) is None
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), Path("/home/a b/100%"), False) is None
 
     def run(line: list[str], **_: Any) -> Any:
         ran.append(line)
@@ -254,12 +298,13 @@ def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(joining.shutil, "which", lambda x: f"/bin/{x}")
     monkeypatch.setattr(joining.Path, "is_dir", lambda self: True)
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setenv("OPS_OS_HOME", "/home/a b/100%")
-    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), True) is None
+    monkeypatch.setenv("DOCKER_HOST", "unix:///run/user/7/docker.sock")
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/home/a b/100%"), True) is None
     unit = file.read_text()
     assert 'ExecStart="/bin/uv" "run" "/o/ops_os.py" "let-in" "/s/the mesa"' in unit and "/home/a b/100%%" in unit
+    assert "DOCKER_HOST=unix:///run/user/7/docker.sock" in unit
     assert ["systemctl", "--user", "restart", file.name] in ran and not stat.S_IMODE(file.stat().st_mode) & stat.S_IWOTH
-    joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), False)
+    joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/home/a b/100%"), False)
     assert not file.exists() and "disable" in ran[-1]
 
 
@@ -278,3 +323,38 @@ def test_the_line_gets_the_installer_of_the_hubs_release() -> None:
     flow = yaml.safe_load((folder.parents[1] / ".github/workflows/release.yml").read_text())
     assert "join.sh" in str(flow) and "release='@RELEASE@'" in (folder / "join.sh").read_text()
     assert subprocess.run(["sh", "-n", str(folder / "join.sh")]).returncode == 0
+
+
+def test_a_release_without_it_says_so_before_anything_changes() -> None:
+    had = {"release": "2027.01.01", "nats": {"image": "n"}, "influxdb": {"image": "i"}}
+    had["pieces"] = {x: {"image": x} for x in ops_os.runs(TAKES)}
+    bundle = {k: v for k, v in TAKES.items() if k != "images"}
+    with pytest.raises(joining.Failed, match="can't take new sites"):
+        ops_os.images_of(had, bundle)
+    assert ops_os.images_of(had | {"takes": ["joins"]}, bundle) and ops_os.images_of(had, CENTER | {"images": {}})
+
+
+def test_two_dont_change_a_site_at_once(home: Path, capsys: Any) -> None:  # noqa: F811
+    (home / "mesa").mkdir(parents=True)
+    with ops_os.changing("mesa"), ops_os.changing("mesa"):  # the same one may go on
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import ops_os\nwith ops_os.changing('mesa'): print('in')"
+        run = [sys.executable, "-c", code, str(Path(ops_os.__file__).parent)]
+        other = subprocess.Popen(run, stdout=subprocess.PIPE, text=True)
+        assert other.stdout and "Something else is changing mesa" in other.stdout.readline()
+    assert other.stdout.read() == "in\n" and other.wait(10) == 0
+
+
+def test_the_line_needs_a_terminal_and_takes_nobodys_folder(tmp_path: Path) -> None:
+    (tmp_path / "ops-os/relay/sites").mkdir(parents=True)
+    script = Path(joining.__file__).parent / "join.sh"
+    got = subprocess.run(["setsid", "sh", str(script), "hub", "code"], env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+                         capture_output=True, text=True)  # fmt: skip
+    assert got.returncode == 1 and "at a terminal" in got.stderr and (tmp_path / "ops-os/relay/sites").is_dir()
+    assert "$at/relay" not in script.read_text()
+
+
+def test_a_no_to_tailscale_keeps_the_other_answers(monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    monkeypatch.setattr(joining.tailnet.shutil, "which", lambda _: None)
+    said = iter(["no", "100.64.0.1"])
+    got = joining.question({}, ["jo"], lambda *_: next(said), lambda *_: "2")
+    assert got == {"joins": {"address": "100.64.0.1", "tailscale": True}} and "before you add a site" in capsys.readouterr().out

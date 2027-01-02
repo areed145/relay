@@ -2,7 +2,7 @@
 
 A new site joins a hub with one line on its machine and a yes from you at the hub. The line has a code that works once, and nobody copies keys.
 
-It needs a hub that [the wizard installed](install-a-site.md), at a release after 2027.01.05. At a hub that was set up by hand, [add the site there](install-a-site.md#at-the-hub). Why it works this way is in
+It needs a hub that [the wizard installed](install-a-site.md), at a release that has this: the wizard says so if yours doesn't. At a hub that was set up by hand, [add the site there](install-a-site.md#at-the-hub). Why it works this way is in
 [decision 41](../explanation/decisions/0041-a-site-joins-with-a-code.md).
 
 ## Once, at the hub
@@ -56,7 +56,7 @@ line to keep running.
 
     It puts [uv](https://docs.astral.sh/uv/) and Docker there if they are missing, and asks before each. Then the wizard asks [what the site is for and what it reads](install-a-site.md#at-the-site), and installs it. It doesn't ask
     about the hub, which has told it.
-3. The machine shows a check, such as `4f2a 91c0`. The hub says that barn wants to join, what it would send, and the same check. Compare them, and type `yes`. Anything else keeps it out.
+3. The machine shows a check, such as `4f2a 91c0 7d3e 55b1`. The hub says that barn wants to join, what it would send, and the same check. Compare them, and type `yes`. Anything else keeps it out.
 
 The hub starts NATS, Relay and Dispatch again for some seconds, and the site links in. Its messages come from then on.
 
@@ -66,7 +66,7 @@ What is known about its things, and which alarms it has, comes from [the site's 
 
 Tailscale is for a machine that has no other way to the hub. A machine that reaches the hub already isn't asked about it, even with `tailscale: true`.
 
-The machine asks before it installs Tailscale, then shows Tailscale's own link to sign in with. Ops OS keeps no key to your tailnet. Without anybody at the machine, give it a key that works once:
+The machine asks before it installs Tailscale, then shows Tailscale's own link to sign in with. Ops OS keeps no key to your tailnet. To sign in with a key from Tailscale in place of that page, use one that works once:
 
 ```bash
 curl … | TS_AUTHKEY=tskey-auth-… sh -s -- --tailscale 100.64.0.1:8097 <code>
@@ -87,6 +87,6 @@ If your tailnet has rules, they have to let the new machine reach ports 7422, 80
 | `check` at the hub: nothing on the hub's machine lets sites in | `let-in` isn't running. `up` says how to start it. `new-site` does without it |
 | The hub: it didn't get in, with a reason | The hub went on without the site. Put the reason right, and say yes again |
 
-The same line on the same machine goes on where it stopped. A site that asked waits up to seven days for an answer.
+The same line on the same machine goes on where it stopped. What it fetched is in `~/ops-os/.installer`, and the site's folder is beside that. A site that asked waits up to seven days for an answer.
 
 **To take out a site that is in,** there is no command yet. At the hub, take it out of `~/.ops-os/<hub>/sites.json` and run `up`, which shuts its keys out.

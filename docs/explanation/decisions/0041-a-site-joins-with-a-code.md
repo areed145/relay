@@ -11,7 +11,7 @@ the wizard left to whoever installs it. Adam asked for a new site to be as simpl
 
 - **Relay owns joining.** Whether a site may link in is about how messages get there. Badge says who acts, and a site isn't somebody.
 - **One line, with a code that works once.** The line installs the site and asks the hub. The first machine to use the code is the only one that can: a second is refused. It lasts a day.
-- **A code lets nobody in.** It only lets a machine ask. A person that the hub's setup names then says yes at the hub, beside a check that both screens show. An agent can't be named there.
+- **A code lets nobody in.** It only lets a machine ask. A person that the hub's setup names then says yes at the hub, beside a check that both screens show. Each machine works the check out by itself, from the site's name, keys and alarms, and not from what the other one says. An agent can't be named there.
 - **The code isn't sent.** The machine signs what it asks with it, and the hub signs its answer. So the line works over plain HTTP, and whoever listens on the network can't join or answer in the hub's place.
 - **The site makes its own keys,** as before, and sends only their public halves.
 - **Asking has a port of its own,** 8097, which answers nothing else. Relay's API stays on the hub's own machine.
