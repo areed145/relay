@@ -361,6 +361,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The made-up sites bring no map backgrounds to the hub's Conn any more (#832). The hub's own list says what lies under the map, for every project at once with
+  `projects: ["*"]`, so the map has the same ones after a switch.
 - `GET /api/state` at a busy hub takes a fifth of the time (#782): Relay asks NATS for 64 values together, and with `project=` only for those at that
   project's sites.
 - A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with
