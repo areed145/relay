@@ -137,6 +137,12 @@ def test_a_folder_that_only_begins_the_same_is_not_under_another() -> None:
     assert not backup.under("/devices/x", *backup.NEVER) and backup.under("/a/b", "/a/")
 
 
+def test_an_image_without_a_tag_is_the_latest_and_no_other() -> None:
+    assert backup.with_tag("relay") == "relay:latest"
+    assert backup.with_tag("localhost:5000/ops/relay") == "localhost:5000/ops/relay:latest"
+    assert backup.with_tag("localhost:5000/ops/relay:3") == "localhost:5000/ops/relay:3"
+
+
 def test_an_image_of_a_registry_gets_a_name_of_its_own_in_a_backup() -> None:
     digest = "0123456789ab" + "c" * 52
     assert backup.own_name(f"nats@sha256:{digest}") == "ops-os-backup/nats:0123456789ab"

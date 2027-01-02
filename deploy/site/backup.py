@@ -206,7 +206,12 @@ def started_by(c: dict[str, Any]) -> str:
         return str(digest)
     if docker("image", "inspect", "-f", "{{.Id}}", name, check=False).stdout.strip() != image["Id"] or name.startswith("sha256:"):
         raise Failed(f"{c['Name'].strip('/')} runs an image that has no name any more. Make its container again, then back up.")
-    return name
+    return with_tag(name)
+
+
+def with_tag(name: str) -> str:
+    """Without a tag, Docker runs ``latest``, and would save every version that this machine has."""
+    return name if ":" in name.rpartition("/")[2] else f"{name}:latest"
 
 
 def own_name(image: str) -> str:
