@@ -223,7 +223,8 @@ def unit(site: str) -> tuple[Path, list[str]]:
 
 def keep_running(site: str, tool: Path, folder: Path, home: Path, wanted: bool) -> str | None:
     """Has systemd run ``let-in``, or stops that. Gives what a person has to do where there is no systemd."""
-    line = [shutil.which("uv") or "uv", "run", str(tool), "let-in", str(folder)]
+    uv = os.environ.get("UV") or shutil.which("uv")  # whoever has none runs this with a Python that has what it needs
+    line = [*([uv, "run"] if uv else [sys.executable]), str(tool), "let-in", str(folder)]
     file, ctl = unit(site)
     if shutil.which("systemctl") is None or not Path("/run/systemd/system").is_dir():
         todo = f"New sites get in only while this runs here, so have it start with the machine: {shlex.join(line)}"

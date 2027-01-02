@@ -286,6 +286,7 @@ def test_only_who_may_can_add_a_site_at_the_hub(tmp_path: Path) -> None:
 
 def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     file, ran = tmp_path / "x/ops-os-mesa-let-in.service", list[list[str]]()
+    monkeypatch.delenv("UV", raising=False)
     monkeypatch.setattr(joining, "unit", lambda site: (file, ["systemctl", "--user"]))
     monkeypatch.setattr(joining.shutil, "which", lambda x: None)
     todo = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), Path("/home/a b/100%"), True)
@@ -321,6 +322,9 @@ def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatc
     said = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True)
     assert said and "until jo signs out" in said and said.endswith("sudo loginctl enable-linger jo")
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(joining.shutil, "which", lambda x: None if x == "uv" else f"/bin/{x}")
+    joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True)  # no uv to start it with
+    assert f'ExecStart="{sys.executable}" "/o/ops_os.py" "let-in"' in file.read_text()
     joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/home/a b/100%"), False)
     assert not file.exists() and "disable" in ran[-1]
 

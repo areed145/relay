@@ -199,8 +199,12 @@ trial.report(word, 7)"""
         else:
             must(not a.installers, "systemd runs let-in", got.stdout)
             keeper = subprocess.Popen([*tool, "let-in", str(mesa)], env=os.environ | env)
-        can = lambda: "New sites can join" in (got := run(*tool, "check", str(mesa), env=env)).stdout and not got.returncode  # noqa: E731
-        until("check says so", can, 60)  # the service has just started
+        end = time.monotonic() + 60  # the service has just started
+        while "New sites can join" not in (got := run(*tool, "check", str(mesa), env=env)).stdout or got.returncode:
+            if time.monotonic() > end:
+                must(False, "check says so", got.stdout + got.stderr)
+            time.sleep(1)
+        must(True, "check says so")
         listens = run("curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", f"http://{gateway}:8097/api/joins")
         must(listens.stdout == "404", "the port for new machines has nothing else on it", listens.stdout)
 
