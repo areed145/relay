@@ -50,11 +50,13 @@ def faults(said: Bundle) -> list[str]:
         return []
     if not isinstance(own, dict):
         return ["joins: has to be a list of settings, such as address: ops-hub"]
-    out = [f"joins.{k}: isn't a setting" for k in own if k not in ("address", "tailscale", "people")]
+    out = [f"joins.{k}: isn't a setting" for k in own if k not in ("address", "tailscale", "tag", "people")]
     if not HOST.fullmatch(str(own.get("address", ""))):
         out.append("joins.address: has to be how a new machine reaches this one: a name or an address, without a port")
     if not isinstance(own.get("tailscale", False), bool):
         out.append("joins.tailscale: has to be true or false")
+    if "tag" in own and not (own.get("tailscale") is True and tailnet.TAG.fullmatch(str(own["tag"]))):
+        out.append("joins.tag: is for tailscale: true, and has to be one of the tailnet's tags, such as tag:ops-site")
     may, known = own.get("people", []), said.get("people")
     good = isinstance(may, list) and isinstance(known, dict) and all(p in known for p in may)
     if not good or ("people" in own and not may):
@@ -67,8 +69,9 @@ def config(bundle: Bundle, releases: str) -> dict[str, Any]:
     own, release = bundle["joins"], bundle.get("release")
     at = f"{releases}/download/ops-os-{release}/join.sh" if release else f"{releases}/latest/download/join.sh"
     tell = {"project": bundle["project"], "address": own["address"], "lattice": f"http://{own['address']}:8095"}
+    over = f" --tailscale{' --tag ' + own['tag'] if 'tag' in own else ''}" if own.get("tailscale") else ""
     return {"people": own.get("people") or [next(iter(bundle["people"]))], "address": own["address"], "port": PORT,
-            "command": f"curl -fsSL {at} | sh -s --{' --tailscale' if own.get('tailscale') else ''}",
+            "command": f"curl -fsSL {at} | sh -s --{over}",
             "tell": tell | ({"release": str(release)} if release else {})}  # fmt: skip
 
 
@@ -95,7 +98,8 @@ def question(was: Bundle, people: list[str], ask: Callable[..., str], choose: Ca
             print(f"  {e}\n  Put this machine on Tailscale before you add a site.")
     at = ask("  This machine's name or address there", here or had.get("address") or socket.gethostname(), HOST.pattern)
     may = [p for p in had.get("people", []) if p in people]
-    return {"joins": {"address": at} | ({"tailscale": True} if over else {}) | ({"people": may} if may else {})}
+    tag = {"tag": had["tag"]} if over and "tag" in had else {}
+    return {"joins": {"address": at} | ({"tailscale": True} if over else {}) | tag | ({"people": may} if may else {})}
 
 
 # At the hub: the one thing that runs outside the containers
@@ -291,20 +295,27 @@ def reaches(at: str, wait: float = 5) -> bool:
         return False
 
 
-def connect(at: str, over_tailscale: bool, agree: Callable[[str], bool]) -> None:
+def connect(at: str, over_tailscale: bool, tag: str | None, agree: Callable[[str], bool]) -> None:
     """Makes sure that the hub can be reached. A machine that reaches it already is asked nothing."""
     if reaches(at):
+        if said := tailnet.untagged(tag):
+            print(said)
         return
     if not over_tailscale:
         raise Failed(f"The hub doesn't answer at {at}. This machine has to be on its network, or on a VPN to it.")
     print(f"This machine doesn't reach the hub at {at} yet.")
-    tailnet.connect(agree)
+    host = at.rpartition(":")[0]
+    tailnet.connect(agree, tag, host)
     until = time.monotonic() + 45
     while not reaches(at):
         if time.monotonic() > until:
             raise Failed(f"This machine is on Tailscale, but the hub doesn't answer at {at}. Is it the same tailnet, and do its "
-                         "rules let this machine reach ports 7422, 8095 and 8097 there?")  # fmt: skip
+                         "rules let this machine reach ports 7422, 8095 and 8097 there?"
+                         + (" If it was on Tailscale before, have it take routes: sudo tailscale set --accept-routes"
+                            if tailnet.routed(host) else ""))  # fmt: skip
         time.sleep(1)
+    if said := tailnet.untagged(tag):
+        print(said)
 
 
 class Hub:
