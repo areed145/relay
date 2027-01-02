@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import math
 import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
@@ -64,8 +63,9 @@ class Traffic:
     rejected: Counter[tuple[str, str]] = field(default_factory=Counter)
     last_seen: dict[tuple[str, str], str] = field(default_factory=dict)
     recent: deque[float] = field(default_factory=lambda: deque(maxlen=10_000))
-    started: float = field(default_factory=time.time)
-    minutes: deque[tuple[int, Counter[str]]] = field(default_factory=lambda: deque(maxlen=HISTORY_MIN + 1))  # by source
+    started: float = field(default_factory=time.monotonic)
+    minutes: deque[tuple[int, Counter[str]]] = field(default_factory=lambda: deque(maxlen=HISTORY_MIN + 1))
+    # ^ each minute since the start, whatever happens to the clock on the wall, with how many came from each source
 
     def see(self, env: Envelope, ok: bool) -> None:
         key = (str(env.source), env.kind)
@@ -74,16 +74,18 @@ class Traffic:
             self.rejected[key] += 1
         self.last_seen[key] = env.time.isoformat()
         self.recent.append(time.monotonic())
-        minute = int(time.time() // 60)
-        if not self.minutes or minute > self.minutes[-1][0]:  # a clock set back goes on in the minute it was in
+        minute = int((time.monotonic() - self.started) // 60)
+        if not self.minutes or minute > self.minutes[-1][0]:
             self.minutes.append((minute, Counter()))
         self.minutes[-1][1][str(env.source)] += 1
 
     def history(self) -> dict[str, Any]:
-        """Each source's messages per second in each whole minute of the last hour, the busiest source first. A minute this node
-        didn't see all of, because it hadn't started, is null. Kept in memory only, so it starts again with the node."""
-        end = int(time.time() // 60)
-        begin, whole = end - HISTORY_MIN, math.ceil(self.started / 60)
+        """Each source's messages per second in each whole minute of the last hour, the busiest source first. Null is what
+        it doesn't know: before the node started, and its first minute, when it reads what came while it was away. Kept in
+        memory only, so it starts again with the node."""
+        ran = time.monotonic() - self.started
+        end, whole = int(ran // 60), 1
+        begin = end - HISTORY_MIN
         seen = {m: by for m, by in self.minutes if max(begin, whole) <= m < end}
         total: Counter[str] = Counter()
         for by in seen.values():
@@ -91,7 +93,7 @@ class Traffic:
         none: Counter[str] = Counter()
         return {
             "step_s": 60,
-            "until": datetime.fromtimestamp(end * 60, UTC).isoformat(),
+            "until": datetime.fromtimestamp(round(time.time() - ran % 60), UTC).isoformat(),
             "minutes": HISTORY_MIN,
             "counted": min(max(end - whole, 0), HISTORY_MIN),
             "sources": [

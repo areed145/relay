@@ -172,7 +172,8 @@ async def test_sources_and_values_are_of_the_project_of_their_site(nats_server: 
             assert [r["source"] for r in sent] == ["scada@northfield"]
             assert len((await http.get("/api/traffic")).json()["publishers"]) == 2
             svc.traffic.started -= 300  # as if it had run a while, and these came in the last whole minute
-            svc.traffic.minutes[-1] = (int(time.time() // 60) - 1, svc.traffic.minutes[-1][1])
+            now_in = int((time.monotonic() - svc.traffic.started) // 60)
+            svc.traffic.minutes[-1] = (now_in - 1, svc.traffic.minutes[-1][1])
             by_minute = (await http.get("/api/traffic/history?project=field")).json()["sources"]
             assert [(r["source"], r["per_s"][-1]) for r in by_minute] == [("scada@northfield", 0.017)]
             assert len((await http.get("/api/traffic/history")).json()["sources"]) == 2

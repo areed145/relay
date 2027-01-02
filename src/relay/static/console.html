@@ -247,17 +247,21 @@
       var kept = []; for (var i = 0; i < LANES; i++) kept.push(top.indexOf(rates.places[i]) < 0 ? "" : rates.places[i]);
       var fresh = top.filter(function (s) { return kept.indexOf(s) < 0; });
       rates.places = kept.map(function (s) { return s || fresh.shift() || ""; });
+      if (rates.said && rates.at !== null) {  // the minute being read has moved to the left
+        rates.at -= Math.round((Date.parse(h.until) - Date.parse(rates.said.until)) / 1000 / h.step_s);
+        if (rates.at < h.minutes - h.counted) rates.at = null;
+      }
       rates.said = h;
       drawRates();
     });
   }
   function drawRates() {
-    var h = rates.said, box = $("rates"), n = h.minutes, first = n - h.counted, again = document.activeElement === box.querySelector(".plot");
-    box.hidden = false; box.textContent = ""; rates.at = null;
+    var h = rates.said, box = $("rates"), n = h.minutes, first = n - h.counted, was = rates.at, again = document.activeElement === box.querySelector(".plot");
+    box.hidden = false; box.textContent = "";
     var head = el("div", { "class": "ends" });
     head.appendChild(el("div", { "class": "label" }, "Messages per second by source"));
     var when = el("div", { "class": "note" }); head.appendChild(when); box.appendChild(head);
-    if (h.counted < 2) { when.textContent = "Relay just started: the graph begins in a minute or two"; return; }
+    if (h.counted < 2) { when.textContent = "Relay just started: the graph begins in two or three minutes"; return; }
     var of = {}, rest = []; h.sources.forEach(function (s) { of[s.source] = s.per_s; if (rates.places.indexOf(s.source) < 0) rest.push(s.per_s); });
     var layers = rates.places.map(function (s, i) { return { name: s, color: i, per: of[s] }; }).filter(function (l) { return l.name; });
     if (rest.length) layers.push({ name: rest.length + " more", color: LANES, per: rest[0].map(function (_, i) { return rest.reduce(function (a, v) { return a + (v[i] || 0); }, 0); }) });
@@ -307,8 +311,8 @@
       var by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       if (by) { e.preventDefault(); read(Math.min(n - 1, Math.max(first, (rates.at === null ? n - 1 : rates.at) + by))); }
     });
-    read(null);
     if (again) plot.focus({ preventScroll: true });
+    read(was);
   }
 
   // -- live --

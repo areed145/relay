@@ -25,7 +25,7 @@ last whole minute's. It is at the top of the web page too, where pointing at a m
 ![Home, with messages per second by source](../assets/screens/terminal-home.png)
 
 Relay counts a message when it reads it, so what a site sends after an outage shows when it arrives. It keeps the counts in memory only: the
-graph starts again when Relay does, a minute or two after.
+graph starts again when Relay does, two or three minutes after.
 
 ### Keys
 

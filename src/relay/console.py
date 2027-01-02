@@ -565,7 +565,7 @@ def rates_view(width: int, history: Row, places: list[str], rows: int = 8) -> Re
     title = heading("Messages per second by source, last hour")
     n, counted = history["minutes"], history["counted"]
     if not counted:
-        return Group(title, dim("nothing counted yet: Relay just started, and the first whole minute is on its way"))
+        return Group(title, dim("nothing counted yet: Relay just started, and the graph begins in a minute or two"))
     by = {s["source"]: s["per_s"] for s in history["sources"]}
     blank: list[float | None] = [None] * (n - counted) + [0.0] * counted
     rest = [v for s, v in by.items() if s not in places]

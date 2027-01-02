@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -12,13 +13,18 @@ from relay import console as C
 from relay.envelope import Envelope, Source
 from relay.service import HISTORY_MIN, Traffic
 
-MINUTE = 30_000_000  # a whole minute, counted from 1970
-
 
 class Clock:
+    """How long the machine has run, and the time of day on it."""
+
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.now = MINUTE * 60.0
-        monkeypatch.setattr(time, "time", lambda: self.now)
+        self.ran, self.day = 1000.0, 1_800_000_000.0
+        monkeypatch.setattr(time, "monotonic", lambda: self.ran)
+        monkeypatch.setattr(time, "time", lambda: self.day)
+
+    def on(self, seconds: float) -> None:
+        self.ran += seconds
+        self.day += seconds
 
 
 @pytest.fixture
@@ -32,40 +38,55 @@ def sent(traffic: Traffic, service: str, n: int) -> None:
 
 
 def test_each_source_has_its_rate_in_each_whole_minute(clock: Clock) -> None:
-    traffic = Traffic(started=clock.now)
+    traffic = Traffic(started=clock.ran)
+    clock.on(60)
     sent(traffic, "ha", 60)
     sent(traffic, "sigint", 30)
-    clock.now += 120  # a minute without a message
+    clock.on(120)  # a minute without a message
     sent(traffic, "sigint", 120)
-    clock.now += 60
+    clock.on(75)
     sent(traffic, "ha", 600)  # this minute isn't over
     said = traffic.history()
     assert said["counted"] == 3 and said["minutes"] == HISTORY_MIN
+    assert datetime.fromisoformat(said["until"]).timestamp() == clock.day - 15
     rates = {s["source"]: s["per_s"] for s in said["sources"]}
     assert list(rates) == ["sigint@lake", "ha@lake"]  # the busiest first
     assert rates["sigint@lake"] == [None] * (HISTORY_MIN - 3) + [0.5, 0, 2]
     assert rates["ha@lake"][-3:] == [1, 0, 0]
 
 
-def test_the_minute_the_node_started_in_is_not_counted(clock: Clock) -> None:
-    clock.now += 20
-    traffic = Traffic(started=clock.now)
-    sent(traffic, "ha", 60)
-    clock.now += 60
+def test_the_first_minute_is_left_out_since_it_has_what_came_while_the_node_was_away(clock: Clock) -> None:
+    traffic = Traffic(started=clock.ran)
+    sent(traffic, "ha", 6000)
+    assert traffic.history()["counted"] == 0
+    clock.on(60)
     assert traffic.history()["counted"] == 0 and traffic.history()["sources"] == []
     sent(traffic, "ha", 60)
-    clock.now += 60
+    clock.on(60)
     assert traffic.history()["sources"][0]["per_s"][-2:] == [None, 1]
 
 
+@pytest.mark.parametrize("hours", [-1, 24 * 365])
+def test_a_clock_that_is_set_changes_only_the_times(clock: Clock, hours: int) -> None:
+    traffic = Traffic(started=clock.ran)
+    for _ in range(5):
+        sent(traffic, "ha", 60)
+        clock.on(60)
+    before = traffic.history()
+    clock.day += hours * 3600
+    after = traffic.history()
+    assert after["sources"] == before["sources"] and after["counted"] == before["counted"] == 4
+    assert datetime.fromisoformat(after["until"]).timestamp() == clock.day
+
+
 def test_an_hour_later_a_source_is_forgotten(clock: Clock) -> None:
-    traffic = Traffic(started=clock.now)
+    traffic = Traffic(started=clock.ran)
     for _ in range(HISTORY_MIN + 5):
         sent(traffic, "ha", 6)
-        clock.now += 60
+        clock.on(60)
     assert traffic.history()["sources"][0]["per_s"] == [0.1] * HISTORY_MIN
     assert len(traffic.minutes) <= HISTORY_MIN + 1
-    clock.now += HISTORY_MIN * 60
+    clock.on(HISTORY_MIN * 60)
     assert traffic.history()["sources"] == [] and traffic.history()["counted"] == HISTORY_MIN
 
 

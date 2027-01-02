@@ -24,7 +24,7 @@ Then `by` can be left out, and has to be them when it is given. What their group
 | `GET /api/consumers` | Durable consumers, by how far behind they are |
 | `GET /api/deadletters?limit=` | Dead letters, newest first |
 | `GET /api/traffic?project=` | Message counts and rejects per source and kind, of the sources at a project's sites. The rate is the whole node's |
-| `GET /api/traffic/history?project=` | Messages per second (`per_s`) of each source in each of the last 60 whole minutes, oldest first and ending at `until`, the busiest source first. Only the last `counted` of the `minutes` are known: the ones before are null, because this node hadn't started. Counted when this node read them, and kept in memory only |
+| `GET /api/traffic/history?project=` | Messages per second (`per_s`) of each source in each of the last 60 whole minutes, oldest first and ending at `until`, the busiest source first. Only the last `counted` of the `minutes` are known: the ones before are null, because this node hadn't started, or was in its first minute and catching up. Counted when this node read them, and kept in memory only |
 | `GET /api/state?site=&project=` | Every entity's [live components](../explanation/state.md), with quality, age and, if the source says it, when the value last `changed`, and any that expired (`stale`) |
 | `GET /api/state/<entity>?site=` | One entity, by Lattice id or by its source's own name (`sensor.freezer_temperature`); 404 if none |
 | `GET /api/sources?site=&project=` | Each source's liveness: `online` or `offline`, since when, last heartbeat and why |
