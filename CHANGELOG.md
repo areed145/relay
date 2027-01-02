@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Messages per second of each source over the last hour (#897), as a stacked graph on Home in the terminal console and under the cards on the web page, and at `GET /api/traffic/history`. Home now has
+  the node at a glance above the sites and sources it hears. The counts are in memory only, so the graph starts again with Relay.
 - A new site joins with one line on its machine and a person's yes at the hub (#874): `ops_os.py new-site` there gives the line, waits, and takes the yes. The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub
   how new sites reach it, over the network that is there or over Tailscale, which the line then offers to a machine that can't reach the hub. In `bundle.yaml` it is `joins`. It opens port 8097 there, for asking and nothing
   else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). A hub without `joins` runs as before.

@@ -550,6 +550,17 @@ def create_app(
             sent = [p for p in sent if of.of_site(p["source"].rpartition("@")[2]) == project]
         return {"rate_per_s": round(svc.traffic.rate(), 3), "publishers": sent}
 
+    @app.get("/api/traffic/history", dependencies=guarded)
+    async def traffic_history(project: Project = None) -> dict[str, Any]:
+        """Messages per second of each source in each of the last 60 whole minutes, oldest first, ending at ``until``. Only the
+        last ``counted`` of them are known, and the ones before are null: the node hadn't started. ``project`` picks the sources
+        at its sites."""
+        said = svc.traffic.history()
+        if project:
+            of = await svc.by_project()
+            said["sources"] = [s for s in said["sources"] if of.of_site(s["source"].rpartition("@")[2]) == project]
+        return said
+
     # -- webhooks --
     @app.post("/hooks/{name}")
     async def hook(name: str, request: Request, token: str | None = None) -> dict[str, Any]:

@@ -8,13 +8,26 @@ nothing.
 
 | Tab | Key | Shows |
 |---|---|---|
-| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers failing or behind), the sites and sources this node hears, the node at a glance, and who publishes most |
+| Home | `1` | What needs a look (quiet sites, offline sources, dead letters, consumers failing or behind), the node at a glance, [messages per second](#messages-per-second), the sites and sources this node hears, and who publishes most |
 | Messages | `2` | Live messages, newest first, on top of the newest 200 stored |
 | Last values | `3` | What each entity is now: its components, their quality and age |
 | Delivery | `4` | What carries the messages, with what fails first: missing streams, consumers that had messages sent again because they failed on them or that gave up on some, consumers and site links more than 100 messages behind, and the last day's dead letters (messages a consumer or the guard couldn't handle, with the reason and the body). Then the consumers and streams that are fine, and older dead letters. `/dead` shows only the dead letters |
 | Kinds | `5` | The schema registry, with how many messages of each kind came since the node started, from whom, and how many the guard rejected. Rejected ones are first |
 
 A click or tap on a line under **Needs a look** opens the tab that has its rows. A column with nothing in it isn't shown.
+
+### Messages per second
+
+Home has a graph of the last hour, minute by minute: each source's messages per second, stacked, so the top is all of them together. The six
+busiest sources have a color each, which they keep while they are shown, and the others are one gray layer. The number beside each name is the
+last whole minute's. It is at the top of the web page too, where pointing at a minute, or the left and right keys, gives that minute's numbers.
+
+![Home, with messages per second by source](../assets/screens/terminal-home.png)
+
+Relay counts a message when it reads it, so what a site sends after an outage shows when it arrives. It keeps the counts in memory only: the
+graph starts again when Relay does, a minute or two after.
+
+### Keys
 
 The highlighted row is shown in full below its table. The list follows the newest message while the top row is
 highlighted, and stays put when another row is.

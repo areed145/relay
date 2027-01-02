@@ -47,6 +47,8 @@ API: dict[str, Any] = {
     "/api/projects": [{"name": "home", "sites": ["lake", "hewie"], "exercise": False, "own": True, "open": 2, "urgent": 1}],
     "/api/traffic": {"rate_per_s": 0.4, "publishers": [
         {"source": "lake-ha@lake", "kind": "ha.state.changed", "count": 40, "rejected": 1, "last": iso()}]},
+    "/api/traffic/history": {"step_s": 60, "until": iso(), "minutes": 60, "counted": 60, "sources": [
+        {"source": "lake-ha@lake", "per_s": [0.4] * 60}]},
     "/api/sites": [{"site": "hewie", "status": "quiet", "since": iso(3), "last_seen": iso(3), "interval_s": 20.0, "grace": 2,
                     "reason": "no heartbeat for 180s"}],
     "/api/sources": [SOURCE],
@@ -100,7 +102,8 @@ async def test_home_says_what_needs_a_person() -> None:
         await eventually(lambda: app.home is not None and "5 things to look at" in shown(app, "#status"))
         home = shown(app, "#home-view")
         for words in ("site hewie is quiet", "lake-ha@lake is offline: refused", "RELAY_HA doesn't exist", "1 dead letter in",
-                      "dispatch is 500 messages behind", "up 2 h", "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
+                      "dispatch is 500 messages behind", "up 2 h", "Messages per second by source",
+                      "Who this node hears", "no heartbeat for 180s"):  # fmt: skip
             assert words in home, words
 
         def painted() -> list[str]:

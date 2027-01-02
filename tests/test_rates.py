@@ -1,0 +1,120 @@
+"""Messages per second by source over the last hour: the counts, and the terminal console's graph of them."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import pytest
+from rich.console import Console
+
+from relay import console as C
+from relay.envelope import Envelope, Source
+from relay.service import HISTORY_MIN, Traffic
+
+MINUTE = 30_000_000  # a whole minute, counted from 1970
+
+
+class Clock:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = MINUTE * 60.0
+        monkeypatch.setattr(time, "time", lambda: self.now)
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    return Clock(monkeypatch)
+
+
+def sent(traffic: Traffic, service: str, n: int) -> None:
+    for _ in range(n):
+        traffic.see(Envelope(source=Source(service=service, site="lake"), kind="demo.reading.taken", data={}), ok=True)
+
+
+def test_each_source_has_its_rate_in_each_whole_minute(clock: Clock) -> None:
+    traffic = Traffic(started=clock.now)
+    sent(traffic, "ha", 60)
+    sent(traffic, "sigint", 30)
+    clock.now += 120  # a minute without a message
+    sent(traffic, "sigint", 120)
+    clock.now += 60
+    sent(traffic, "ha", 600)  # this minute isn't over
+    said = traffic.history()
+    assert said["counted"] == 3 and said["minutes"] == HISTORY_MIN
+    rates = {s["source"]: s["per_s"] for s in said["sources"]}
+    assert list(rates) == ["sigint@lake", "ha@lake"]  # the busiest first
+    assert rates["sigint@lake"] == [None] * (HISTORY_MIN - 3) + [0.5, 0, 2]
+    assert rates["ha@lake"][-3:] == [1, 0, 0]
+
+
+def test_the_minute_the_node_started_in_is_not_counted(clock: Clock) -> None:
+    clock.now += 20
+    traffic = Traffic(started=clock.now)
+    sent(traffic, "ha", 60)
+    clock.now += 60
+    assert traffic.history()["counted"] == 0 and traffic.history()["sources"] == []
+    sent(traffic, "ha", 60)
+    clock.now += 60
+    assert traffic.history()["sources"][0]["per_s"][-2:] == [None, 1]
+
+
+def test_an_hour_later_a_source_is_forgotten(clock: Clock) -> None:
+    traffic = Traffic(started=clock.now)
+    for _ in range(HISTORY_MIN + 5):
+        sent(traffic, "ha", 6)
+        clock.now += 60
+    assert traffic.history()["sources"][0]["per_s"] == [0.1] * HISTORY_MIN
+    assert len(traffic.minutes) <= HISTORY_MIN + 1
+    clock.now += HISTORY_MIN * 60
+    assert traffic.history()["sources"] == [] and traffic.history()["counted"] == HISTORY_MIN
+
+
+# -- the graph ---------------------------------------------------------------------------------------------------
+def history(counted: int = 60, **rates: float) -> dict[str, Any]:
+    return {
+        "step_s": 60, "until": "2027-01-02T19:00:00+00:00", "minutes": 60, "counted": counted,
+        "sources": [{"source": s, "per_s": [None] * (60 - counted) + [v] * counted} for s, v in rates.items()],
+    }  # fmt: skip
+
+
+def drawn(said: dict[str, Any], width: int = 67) -> list[str]:
+    con = Console(width=width)
+    with con.capture() as got:
+        con.print(C.rates_view(width, said, C.lanes(said["sources"], [])))
+    return got.get().splitlines()
+
+
+def test_the_graph_is_as_high_as_all_of_them_together() -> None:
+    lines = drawn(history(ha=1.0, sigint=0.5))
+    assert lines[1].startswith("  1.5 ") and lines[8].startswith("    0 ")
+    assert all(len(line[6:].rstrip()) == 60 for line in lines[1:9])  # full to the top: 1.5 a second in all
+    assert lines[10].split() == ["■", "ha", "1.0", "■", "sigint", "0.50"]
+
+
+@pytest.mark.parametrize("width", [40, 67, 100, 150])
+def test_the_graph_fits_its_width_and_leaves_out_what_was_not_counted(width: int) -> None:
+    lines = drawn(history(30, **{f"s{i}@lake": 1.0 for i in range(9)}), width)
+    assert max(map(len, lines)) <= width
+    bottom = lines[8][6:]
+    assert not bottom[: (width - 7) // 2 - 1].strip() and bottom[(width - 7) // 2 + 1 :].strip()
+    assert "3 more 3.0" in " ".join(lines)
+
+
+def test_the_graph_says_why_it_is_empty() -> None:
+    assert "just started" in " ".join(drawn(history(0)))
+    assert "no messages in that time" in " ".join(drawn(history(60)))
+
+
+def test_a_source_keeps_its_color_while_it_is_shown() -> None:
+    def rows(names: str) -> list[dict[str, Any]]:
+        return [{"source": n} for n in names]
+
+    first = C.lanes(rows("abcdefgh"), [])
+    assert first == list("abcdef")
+    assert C.lanes(rows("gfedcba"), first) == ["g", "b", "c", "d", "e", "f"]  # only the one that left gives up its place
+    assert C.lanes(rows("c"), first) == ["", "", "c", "", "", ""]
+
+
+def test_a_graph_goes_up_to_a_round_number() -> None:
+    assert [C.ceiling(x) for x in (0, 0.03, 1, 7, 24, 101)] == [1, pytest.approx(0.03), 1, 8, 30, 150]
+    assert [C.per_second(x) for x in (0, 0.003, 0.25, 2.34, 1234)] == ["0", "<0.01", "0.25", "2.3", "1,234"]
