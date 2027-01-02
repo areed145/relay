@@ -9,7 +9,7 @@ is in [decision 28](../explanation/decisions/0028-a-site-is-one-install.md).
 | `alone`, a site that **works alone** | Also Sigint, Dispatch, and InfluxDB unless the site has one | It goes on finding problems, opening cases and paging its people. The hub has all of it once the link is back |
 | `hub`, where **the others come together** | Also Lattice, Helm, Seer and Conn, and Dossier if it has documents to read | It is the other end. Feeders keep their messages for it, and sites that work alone go on |
 
-Start with the hub, since the others ask for its address.
+Start with the hub, since the others ask for its address. Once it is there, [a line from Conn](add-a-site.md) can install the others and join them.
 
 ## Before you start
 
@@ -46,13 +46,14 @@ It is also asked for [neighbors](#neighbors), which is `none` unless there are s
 
 It reads from Home Assistant or a control system at least, since only their readings are kept for Sigint.
 
-A hub is asked the same four, and four more. It isn't asked for a hub or a Lattice, since it is its own, and may read from nothing, if all its data comes from other sites:
+A hub is asked the same four, and five more. It isn't asked for a hub or a Lattice, since it is its own, and may read from nothing, if all its data comes from other sites:
 
 | It asks | For |
 |---|---|
 | Where phones and browsers reach Conn | The links in pages. It can be a proxy's address, such as `https://conn.example.net` |
 | A folder with documents | Dossier, which reads them and changes nothing. Without one it isn't installed |
 | How people sign in to Conn | A word each, a passkey, or [a sign-in that the site has already](#how-people-sign-in) |
+| How new sites reach this machine | [Adding a site from Conn](add-a-site.md): over the network that is there, or over Tailscale |
 | What Seer's model may cost in a month | Answers from a model of Anthropic's, with your own API key. Say `none` for a Seer that only keeps lessons, and tells nobody outside about the site |
 
 Then it shows what will run, what is missing on the machine, and which secrets it will ask for. Until you type `yes` it has changed nothing.
@@ -116,7 +117,7 @@ The folders of its feeders are sent to the same pieces, with `onboard.py`. A rol
 
 ## At the hub
 
-Run that line in Relay's repo there. It has the public halves of the site's two keys, which are no secret:
+A site that was installed with [the line from Conn](add-a-site.md) needs none of this. For any other, run that line in Relay's repo there. It has the public halves of the site's two keys, which are no secret:
 
 ```bash
 uv run deploy/site/ops_os.py add-site shed --key U... --readings-key U... --domains ha,z2m

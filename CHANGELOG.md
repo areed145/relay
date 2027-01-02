@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A new site joins with one line on its machine and a person's yes in Conn (#874). The line has a code that works once, and lets nobody in by itself: both screens show the same check first. The wizard asks a hub
+  how new sites reach it, over the network that is there or over Tailscale, which the line then offers to a machine that can't reach the hub. In `bundle.yaml` it is `joins`. It opens port 8097 there, for asking and nothing
+  else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). Conn needs areed145/conn#381. A hub without `joins` runs as before.
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.
   In `bundle.yaml` it is `sign_in`. `ops_os.py invite` gives somebody the link for their first passkey. Pages go out with Badge and Pocket ID stopped. `deploy/site/trial_passkeys.py` tries all of it. A hub that has no

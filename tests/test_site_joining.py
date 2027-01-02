@@ -1,0 +1,216 @@
+"""The installer's part of a new site with a code (#874): the hub's bundle, the service there, and the new machine.
+``deploy/site/trial_join.py`` does it all with containers."""
+
+from __future__ import annotations
+
+import stat
+import subprocess
+import threading
+from pathlib import Path
+from typing import Any
+
+import pytest
+import uvicorn
+import yaml
+from conftest import free_port, wait_port
+from test_joins import WANTS, cfg
+from test_site_install import ALONE, CENTER, PUBLIC, home  # noqa: F401
+
+import joining  # type: ignore[import-not-found]  # isort: skip  # test_site_install puts it on the path
+import ops_os  # type: ignore[import-not-found]  # isort: skip
+import tailnet  # type: ignore[import-not-found]  # isort: skip
+from relay.config import Config
+from relay.joins import Door, Joins
+from relay.store import MemoryStore
+
+TAKES = CENTER | {"joins": {"address": "mesa-hub"}}
+
+
+@pytest.mark.parametrize(
+    ("own", "says"),
+    [
+        ({"address": "http://mesa"}, "without a port"),
+        ({}, "joins.address"),
+        ({"address": "mesa", "tailscale": "yes"}, "joins.tailscale"),
+        ({"address": "mesa", "people": ["eve"]}, "joins.people"),
+        ({"address": "mesa", "people": []}, "joins.people"),
+        ({"address": "mesa", "key": "x"}, "joins.key"),
+        (None, "joins:"),
+    ],
+)
+def test_what_a_hub_has_to_say_about_new_sites(own: Any, says: str) -> None:
+    assert any(says in x for x in ops_os.faults(CENTER | {"joins": own}))
+
+
+def test_only_a_hub_that_says_so_takes_new_sites(tmp_path: Path) -> None:
+    assert ops_os.faults(TAKES) == [] and ops_os.faults(ALONE | {"joins": TAKES["joins"]})
+    files = dict.fromkeys(ops_os.hubs.configs(CENTER), "x")
+    without, takes = (ops_os.compose(b, b["images"], tmp_path, others=files)["services"] for b in (CENTER, TAKES))
+    assert without["relay"]["ports"] == ["127.0.0.1:8096:8096"]  # its API stays on the machine, either way
+    assert takes["relay"]["ports"] == ["127.0.0.1:8096:8096", "8097:8097"]
+    assert "joins" not in ops_os.relay_config(CENTER, tmp_path)
+
+
+def test_relay_takes_what_the_bundle_says(tmp_path: Path) -> None:
+    own = {"address": "100.64.0.1", "tailscale": True, "people": ["ann-lee"]}
+    said = Config.model_validate(ops_os.relay_config(CENTER | {"release": "2027.01.09", "joins": own}, tmp_path)).joins
+    assert said and said.people == ["ann-lee"] and said.tell["release"] == "2027.01.09"
+    assert "/ops-os-2027.01.09/join.sh" in said.command and said.command.endswith("| sh -s -- --tailscale")
+    first = Config.model_validate(ops_os.relay_config(TAKES, tmp_path)).joins
+    assert first and first.people == ["jo"] and "--tailscale" not in first.command and "release" not in first.tell
+
+
+def test_the_wizard_starts_from_what_was_said_before(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tailnet, "address", lambda: "100.64.0.9")
+
+    def asked(was: dict[str, Any], number: str | None) -> Any:
+        return joining.question(was, ["jo"], lambda q, default="", like="": default, lambda q, o, before="": number or before)
+
+    assert asked({}, None) == {} and asked(TAKES, "3") == {}
+    assert asked(TAKES, None) == {"joins": {"address": "mesa-hub"}}
+    had = {"joins": {"address": "old", "tailscale": True, "people": ["jo", "gone"]}}
+    assert asked(had, None) == {"joins": {"address": "100.64.0.9", "tailscale": True, "people": ["jo"]}}
+
+
+def test_tailscale_is_only_for_a_machine_that_cant_reach_the_hub(monkeypatch: pytest.MonkeyPatch) -> None:
+    def never(*_: Any) -> str:
+        raise AssertionError("it was asked about Tailscale")
+
+    monkeypatch.setattr(tailnet, "connect", never)
+    monkeypatch.setattr(joining, "reaches", lambda at: True)
+    joining.connect("hub:8097", True, never)
+    monkeypatch.setattr(joining, "reaches", lambda at: False)
+    with pytest.raises(joining.Failed, match="on its network, or on a VPN"):
+        joining.connect("hub:8097", False, never)
+
+
+def test_a_no_to_tailscale_changes_nothing_and_its_key_isnt_on_the_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = tmp_path / "ran"
+    fake = tmp_path / "bin/tailscale"
+    fake.parent.mkdir()
+    fake.write_text(f"""#!/bin/sh
+if [ "$1" = ip ]; then [ -f {ran} ] && echo 100.64.0.7; exit 0; fi
+echo "$@" > {ran}; for a in "$@"; do case $a in file:*) cat "${{a#file:}}" > {ran}.key;; esac; done
+""")
+    fake.chmod(0o755)
+    (fake.parent / "sudo").write_text('#!/bin/sh\nexec "$@"\n')
+    (fake.parent / "sudo").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}:/usr/bin:/bin")
+    monkeypatch.setenv("TS_AUTHKEY", "tskey-once")
+    monkeypatch.setenv("TS_LOGIN_SERVER", "http://ours")
+    with pytest.raises(joining.Failed, match="Nothing was changed"):
+        tailnet.connect(lambda what: False)
+    assert not ran.exists()
+    assert tailnet.connect(lambda what: True) == "100.64.0.7"
+    assert "--login-server http://ours" in ran.read_text() and "tskey-once" not in ran.read_text()
+    assert Path(f"{ran}.key").read_text() == "tskey-once"
+
+
+@pytest.fixture
+def hub() -> Any:
+    """A Relay's door, with what it says to a person."""
+    port = free_port()
+    at = Joins(cfg(port=port, address="127.0.0.1"), MemoryStore())
+    srv = uvicorn.Server(uvicorn.Config(Door(at).app, host="127.0.0.1", port=port, log_level="error"))
+    ran = threading.Thread(target=srv.run, daemon=True)
+    ran.start()
+    wait_port(port)
+    yield at
+    srv.should_exit = True
+    ran.join(5)
+
+
+def test_a_new_machine_and_relay_speak_the_same(hub: Joins, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    monkeypatch.setattr(joining, "EVERY", 0.02)
+    new = hub.invite("barn", by="jo")
+    line = new["line"].split()
+    barn = joining.Hub(*line[-2:])
+    assert barn.say()["site"] == "barn"
+
+    def jo() -> None:
+        while not (row := hub.view()["joins"][0])["check"]:
+            pass
+        hub.approve(new["id"], by="jo", seen=row["check"])
+        hub.done(new["id"], None)
+
+    yes = threading.Thread(target=jo)
+    yes.start()
+    barn.ask_to_join(WANTS)
+    yes.join(5)
+    with pytest.raises(joining.Failed, match="Another machine has used this code"):
+        joining.Hub(*line[-2:]).say(join=WANTS | {"key": PUBLIC[0]})
+    with pytest.raises(joining.Failed, match="doesn't know this code"):
+        joining.Hub(line[-2], line[-1][:-2] + ("AA" if line[-1][-2:] != "AA" else "BB")).say()
+    with pytest.raises(joining.Failed, match="isn't a whole code"):
+        joining.Hub(line[-2], line[-1][:-1])
+
+
+def test_a_no_is_heard_with_its_reason(hub: Joins) -> None:
+    new = hub.invite("barn", by="jo")
+    barn = joining.Hub(*new["line"].split()[-2:])
+    barn.say(join=WANTS)
+    hub.refuse(new["id"], by="jo", reason="not ours")
+    with pytest.raises(joining.Failed, match="said no to barn at mesa: not ours"):
+        barn.ask_to_join(WANTS)
+
+
+def test_an_answer_that_isnt_the_hubs_is_refused(monkeypatch: pytest.MonkeyPatch, hub: Joins) -> None:
+    line = hub.invite("barn", by="jo")["line"].split()
+    monkeypatch.setattr(Joins, "hear", lambda *_: (b'{"status": "joined"}', "0" * 64))
+    with pytest.raises(joining.Failed, match="isn't the hub"):
+        joining.Hub(*line[-2:]).say()
+
+
+def test_the_hubs_machine_lets_in_what_was_approved_and_says_how_it_went(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    one = {"id": "k7mq2p", "site": "barn", "decided_by": "jo", "asked": WANTS | {"alone": True}}
+    lines: list[list[str]] = []
+
+    def run(line: list[str], **_: Any) -> Any:
+        lines.append(line)
+        return subprocess.CompletedProcess(line, len(lines) - 1, "", "no room\n")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert joining.add(one, Path("ops_os.py"), tmp_path) is None and joining.add(one, Path("ops_os.py"), tmp_path) == "no room"
+    at = lines[0].index("add-site")
+    assert lines[0][at : at + 2] == ["add-site", "barn"] and {"--works-alone", "--yes", str(tmp_path)} <= set(lines[0])
+
+
+def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    file, ran = tmp_path / "x/ops-os-mesa-let-in.service", list[list[str]]()
+    monkeypatch.setattr(joining, "unit", lambda site: (file, ["systemctl", "--user"]))
+    monkeypatch.setattr(joining.shutil, "which", lambda x: None)
+    todo = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), True)
+    assert "let-in /s/mesa" in todo and not file.exists()
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/mesa"), False) is None
+
+    def run(line: list[str], **_: Any) -> Any:
+        ran.append(line)
+        return subprocess.CompletedProcess(line, 0, "", "")
+
+    monkeypatch.setattr(joining.shutil, "which", lambda x: f"/bin/{x}")
+    monkeypatch.setattr(joining.Path, "is_dir", lambda self: True)
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("OPS_OS_HOME", "/home/a b/100%")
+    assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), True) is None
+    unit = file.read_text()
+    assert 'ExecStart="/bin/uv" "run" "/o/ops_os.py" "let-in" "/s/the mesa"' in unit and "/home/a b/100%%" in unit
+    assert ["systemctl", "--user", "restart", file.name] in ran and not stat.S_IMODE(file.stat().st_mode) & stat.S_IWOTH
+    joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), False)
+    assert not file.exists() and "disable" in ran[-1]
+
+
+def test_what_a_hub_told_isnt_asked_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+    answers = iter(["1", "2", "zigbee2mqtt", "", "", ""])
+    monkeypatch.setattr("builtins.input", lambda q="": (asked.append(q), next(answers))[1])
+    told = {"site": "barn", "project": "farm", "lattice": "http://mesa:8095", "hub": {"site": "mesa", "address": "mesa-hub"}}
+    got = ops_os.questions(tmp_path / "barn", {}, told)
+    assert {k: got[k] for k in told} == told and got["size"] == "relay"
+    assert not any("hub" in q.lower() and "address" in q.lower() for q in asked)
+
+
+def test_the_line_gets_the_installer_of_the_hubs_release() -> None:
+    folder = Path(joining.__file__).parent
+    flow = yaml.safe_load((folder.parents[1] / ".github/workflows/release.yml").read_text())
+    assert "join.sh" in str(flow) and "release='@RELEASE@'" in (folder / "join.sh").read_text()
+    assert subprocess.run(["sh", "-n", str(folder / "join.sh")]).returncode == 0

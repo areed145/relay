@@ -73,7 +73,14 @@ CREATE TABLE IF NOT EXISTS relay_piece_states (
   body TEXT NOT NULL
 )
 """
-TABLES = (SCHEMA_SQL, REACH_SQL, TRIES_SQL, PIECES_SQL, PIECE_STATES_SQL)
+# A new site on its way in (joins.py). ``body`` has its code's secret for as long as that can be used.
+JOINS_SQL = """
+CREATE TABLE IF NOT EXISTS relay_joins (
+  id   TEXT PRIMARY KEY,
+  body TEXT NOT NULL
+)
+"""
+TABLES = (SCHEMA_SQL, REACH_SQL, TRIES_SQL, PIECES_SQL, PIECE_STATES_SQL, JOINS_SQL)
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +147,9 @@ class Store(Protocol):
     def set_piece_change(self, row: PieceRow) -> None: ...
     def piece_states(self) -> dict[str, dict[str, Any]]: ...
     def put_piece_state(self, key: str, body: dict[str, Any]) -> None: ...
+    def joins(self) -> dict[str, dict[str, Any]]: ...
+    def put_join(self, key: str, body: dict[str, Any]) -> None: ...
+    def drop_join(self, key: str) -> None: ...
     def close(self) -> None: ...
 
 
@@ -242,6 +252,20 @@ class _Reach(ABC):
             "INSERT INTO relay_piece_states (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body",
             (key, json.dumps(body)),
         )
+
+    # -- new sites ----------------------------------------------------------------------------------------------
+    def joins(self) -> dict[str, dict[str, Any]]:
+        rows = self._all("SELECT id, body FROM relay_joins ORDER BY id")
+        return {r[0]: body for r in rows if (body := _object(r[1]))}
+
+    def put_join(self, key: str, body: dict[str, Any]) -> None:
+        self._all(
+            "INSERT INTO relay_joins (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body",
+            (key, json.dumps(body)),
+        )
+
+    def drop_join(self, key: str) -> None:
+        self._all("DELETE FROM relay_joins WHERE id = ?", (key,))
 
 
 class SqliteStore(_Reach):

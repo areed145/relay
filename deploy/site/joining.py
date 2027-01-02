@@ -1,0 +1,268 @@
+"""A new site joins with one line (#874): what a hub's bundle says about it, the hub's part, and the new machine's.
+
+The code and the yes are Relay's (``src/relay/joins.py``). Here is what runs on the two machines, outside the containers:
+
+- ``let_in_loop``, at the hub: asks its Relay what a person approved, and runs ``add-site`` for that and nothing else. It is a
+  service of systemd's, so neither Relay nor Conn has to control Docker.
+- ``Hub``, at the new machine: says what this site wants, signed with the code, and hears how that went.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import tailnet
+from links import Failed
+
+Bundle = dict[str, Any]
+PORT = 8097
+HOST = re.compile(r"[A-Za-z0-9._-]+")
+CODE = re.compile(r"([A-Z2-9]{6})-([A-Z2-9]{28})")
+EVERY = 3.0  # seconds between two looks, at both machines
+
+
+# The hub's bundle: joins: {address: 100.64.0.1, tailscale: true, people: [jo]}
+
+
+def faults(said: Bundle) -> list[str]:
+    own = said.get("joins")
+    if "joins" not in said:
+        return []
+    if not isinstance(own, dict):
+        return ["joins: has to be a list of settings, such as address: ops-hub"]
+    out = [f"joins.{k}: isn't a setting" for k in own if k not in ("address", "tailscale", "people")]
+    if not HOST.fullmatch(str(own.get("address", ""))):
+        out.append("joins.address: has to be how a new machine reaches this one: a name or an address, without a port")
+    if not isinstance(own.get("tailscale", False), bool):
+        out.append("joins.tailscale: has to be true or false")
+    may, known = own.get("people", []), said.get("people")
+    good = isinstance(may, list) and isinstance(known, dict) and all(p in known for p in may)
+    if not good or ("people" in own and not may):
+        out.append("joins.people: has to name some of the people of this site")
+    return out
+
+
+def config(bundle: Bundle, releases: str) -> dict[str, Any]:
+    """What Relay is told. It passes ``tell`` on to a new machine as it is."""
+    own, release = bundle["joins"], bundle.get("release")
+    at = f"{releases}/download/ops-os-{release}/join.sh" if release else f"{releases}/latest/download/join.sh"
+    tell = {"project": bundle["project"], "address": own["address"], "lattice": f"http://{own['address']}:8095"}
+    return {"people": own.get("people") or [next(iter(bundle["people"]))], "address": own["address"], "port": PORT,
+            "command": f"curl -fsSL {at} | sh -s --{' --tailscale' if own.get('tailscale') else ''}",
+            "tell": tell | ({"release": str(release)} if release else {})}  # fmt: skip
+
+
+def question(was: Bundle, people: list[str], ask: Callable[..., str], choose: Callable[..., str]) -> Bundle:
+    had = was.get("joins", {})
+    before = ("2" if had.get("tailscale") else "1") if had else "3"
+    said = choose("New sites can join from Conn: one line to run there, and a yes from you. How do they reach this machine?", [
+        "Over a network or a VPN that is there already",
+        "Over Tailscale. A new machine that isn't on it yet is offered it",
+        "No new sites from Conn",
+    ], before).strip()  # fmt: skip
+    if said not in ("1", "2"):
+        return {}
+    over = said == "2"
+
+    def agree(what: str) -> bool:
+        return ask(f"  This machine isn't on Tailscale yet. {what} Type yes", "no") == "yes"
+
+    here = tailnet.connect(agree) if over else None
+    at = ask("  This machine's name or address there", here or had.get("address") or socket.gethostname(), HOST.pattern)
+    may = [p for p in had.get("people", []) if p in people]
+    return {"joins": {"address": at} | ({"tailscale": True} if over else {}) | ({"people": may} if may else {})}
+
+
+# At the hub: the one thing that runs outside the containers
+
+
+def call(port: int, token: str, path: str, body: Any = None) -> Any:
+    ask = urllib.request.Request(f"http://127.0.0.1:{port}{path}", json.dumps(body).encode() if body is not None else None,
+                                 {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})  # fmt: skip
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ask, timeout=10) as r:
+        return json.load(r)
+
+
+def add(one: dict[str, Any], tool: Path, folder: Path) -> str | None:
+    """Has ``add-site`` let it in, and says why that didn't work."""
+    wants = one["asked"]
+    line = [sys.executable, str(tool), "add-site", one["site"], "--key", wants["key"], "--readings-key", wants["readings_key"],
+            "--domains", ",".join(wants["domains"]), *(["--works-alone"] if wants["alone"] else []), "--folder", str(folder),
+            "--yes"]  # fmt: skip
+    got = subprocess.run(line, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    print((got.stdout + got.stderr).strip(), flush=True)
+    return (got.stderr.strip() or "add-site stopped") if got.returncode else None
+
+
+def let_in_loop(token: Callable[[], str], tool: Path, folder: Path) -> None:
+    told = ""
+    while True:
+        try:
+            for one in call(8096, token(), "/api/joins/approved"):
+                print(f"{one['decided_by']} lets {one['site']} in", flush=True)
+                problem = add(one, tool, folder)
+                say(one, problem, token)
+            told = ""
+        except (OSError, ValueError, KeyError) as e:  # Relay is away or starts again
+            if str(e) != told:
+                print(f"Can't ask Relay: {e}", flush=True)
+            told = str(e)
+        time.sleep(EVERY)
+
+
+def say(one: dict[str, Any], problem: str | None, token: Callable[[], str]) -> None:
+    until = time.monotonic() + 180  # Relay has just started again
+    while True:
+        try:
+            call(8096, token(), f"/api/joins/{one['id']}/done", {"problem": problem})
+            return
+        except OSError as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code < 500 or time.monotonic() > until:
+                raise
+            time.sleep(1)
+
+
+def unit(site: str) -> tuple[Path, list[str]]:
+    name = f"ops-os-{site}-let-in.service"
+    if os.geteuid() == 0:
+        return Path("/etc/systemd/system") / name, ["systemctl"]
+    return Path.home() / ".config/systemd/user" / name, ["systemctl", "--user"]
+
+
+def keep_running(site: str, tool: Path, folder: Path, wanted: bool) -> str | None:
+    """Has systemd run ``let-in``, or stops that. Gives what a person has to do where there is no systemd."""
+    line = [shutil.which("uv") or "uv", "run", str(tool), "let-in", str(folder)]
+    file, ctl = unit(site)
+    if shutil.which("systemctl") is None or not Path("/run/systemd/system").is_dir():
+        todo = f"New sites get in only while this runs here, so have it start with the machine: {shlex.join(line)}"
+        return todo if wanted else None
+    if not wanted:
+        if file.exists():
+            subprocess.run([*ctl, "disable", "--now", file.name], capture_output=True)
+            file.unlink()
+        return None
+    given = {k: os.environ[k].replace("%", "%%") for k in ("PATH", "OPS_OS_HOME", "OPS_OS_RELEASES") if k in os.environ}
+    quoted = " ".join('"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"' for x in line)
+    sets = "".join(f'Environment="{k}={v}"\n' for k, v in given.items())
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"""# Made by ops_os.py. Lets a new site in to {site} after a person's yes in Conn, and does nothing else.
+[Unit]
+Description=Ops OS: lets new sites in to {site}
+After=docker.service network-online.target
+
+[Service]
+ExecStart={quoted}
+{sets}Restart=always
+RestartSec=5
+
+[Install]
+WantedBy={"multi-user" if os.geteuid() == 0 else "default"}.target
+""")
+    lasts = [] if os.geteuid() == 0 else [["loginctl", "enable-linger"]]  # or it ends when this person signs out
+    for step in ([*ctl, "daemon-reload"], [*ctl, "enable", file.name], [*ctl, "restart", file.name], *lasts):
+        got = subprocess.run(step, capture_output=True, text=True)
+        if got.returncode:
+            return (f"systemd didn't take {file.name} ({got.stderr.strip()[-300:]}), so new sites get in only while this runs: "
+                    f"{shlex.join(line)}")  # fmt: skip
+    return None
+
+
+# At the new machine
+
+
+def sign(secret: str, *parts: bytes) -> str:
+    """As in ``src/relay/joins.py``."""
+    return hmac.new(secret.encode(), b"\n".join(parts), hashlib.sha256).hexdigest()
+
+
+def reaches(at: str, wait: float = 5) -> bool:
+    host, _, port = at.rpartition(":")
+    try:
+        with socket.create_connection((host, int(port)), wait):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
+def connect(at: str, over_tailscale: bool, agree: Callable[[str], bool]) -> None:
+    """Makes sure that the hub can be reached. A machine that reaches it already is asked nothing."""
+    if reaches(at):
+        return
+    if not over_tailscale:
+        raise Failed(f"The hub doesn't answer at {at}. This machine has to be on its network, or on a VPN to it.")
+    print(f"This machine doesn't reach the hub at {at} yet.")
+    tailnet.connect(agree)
+    until = time.monotonic() + 45
+    while not reaches(at):
+        if time.monotonic() > until:
+            raise Failed(f"This machine is on Tailscale, but the hub doesn't answer at {at}. Is it the same tailnet, and do its "
+                         "rules let this machine reach ports 7422, 8095 and 8097 there?")  # fmt: skip
+        time.sleep(1)
+
+
+class Hub:
+    def __init__(self, at: str, code: str) -> None:
+        found = CODE.fullmatch(code)
+        if not found:
+            raise Failed("That isn't a whole code. Copy the line again, all of it.")
+        self.at, self.id, self.secret = at, found[1], found[2]
+
+    def say(self, **said: Any) -> dict[str, Any]:
+        """One question, and the hub's answer. Whoever is in between can't read the code, or answer in the hub's place."""
+        body = json.dumps(said | {"nonce": secrets.token_hex(16)}).encode()  # so an old answer isn't taken for this one's
+        mine = sign(self.secret, b"ask", self.id.encode(), body)
+        ask = urllib.request.Request(f"http://{self.at}/join/{self.id}", body, {"Relay-Signature": mine})
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ask, timeout=15) as r:
+                answer, theirs = r.read(65536), r.headers.get("Relay-Signature", "")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise Failed("The hub doesn't know this code. It ran out or was called off. Get a new line in Conn.") from None
+            raise
+        if not hmac.compare_digest(sign(self.secret, b"answer", mine.encode(), answer), theirs):
+            raise Failed("Something that isn't the hub answered. Nothing was sent that it could use.")
+        got: dict[str, Any] = json.loads(answer)
+        if "status" not in got:
+            raise Failed(f"The hub says no: {got.get('problem')}")
+        return got
+
+    def ask_to_join(self, wants: dict[str, Any]) -> None:
+        """Asks, and waits for a person's answer."""
+        told = ""
+        while True:
+            try:
+                got = self.say(join=wants)
+            except (OSError, ValueError):  # the hub starts again while it lets the site in
+                time.sleep(EVERY)
+                continue
+            status, where = got["status"], f"{got['site']} at {got['hub']}"
+            if status == "joined":
+                return
+            if status == "refused":
+                raise Failed(f"Somebody said no to {where}{': ' + got['problem'] if got.get('problem') else ''}.")
+            words = {
+                "asked": f"Now open Conn and let {got['site']} in. It shows {got.get('check')} beside it, as here.\n"
+                "You can stop waiting with Ctrl-C: the site links in by itself once it may.",
+                "approved": "Somebody said yes. The hub lets it in now.",
+                "failed": f"The hub didn't take it: {got.get('problem')}\nOnce that is put right, say yes again in Conn.",
+            }
+            if status != told:
+                print(f"\n{words.get(status, status)}", flush=True)
+            told = status
+            time.sleep(EVERY)

@@ -112,6 +112,7 @@ nav:
       - Write a bridge: how-to/write-a-bridge.md
       - Onboard a site: how-to/onboard-a-site.md
       - Install a site: how-to/install-a-site.md
+      - Add a site from Conn: how-to/add-a-site.md
       - Let a site work alone: how-to/a-site-that-works-alone.md
       - Rebuild from a backup: how-to/rebuild-from-a-backup.md
       - A name for each piece: how-to/a-name-for-each-piece.md
@@ -178,6 +179,7 @@ nav:
           - 38. A backup is one moment of every piece: explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md
           - 39. A piece offers cards, as data: explanation/decisions/0039-a-piece-offers-cards.md
           - 40. Two people to weaken a protection: explanation/decisions/0040-two-people-to-weaken-a-protection.md
+          - "41. A site joins with a code and a person's yes": explanation/decisions/0041-a-site-joins-with-a-code.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

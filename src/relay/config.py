@@ -379,6 +379,30 @@ class BridgeConfig(BaseModel):
         return self.enabled and self.type == "notify" and (not routes or any(r.get("page") for r in routes))
 
 
+class JoinsConfig(Model):
+    """A hub only: new sites can join with a code and a person's yes (``joins.py``)."""
+
+    people: list[str] = Field(min_length=1)  # who may ask for a site, and let it in
+    address: str  # how a new machine reaches this one, without a port
+    port: int = Field(8097, ge=1, le=65535)
+    command: str  # the line to run on a new machine, up to the address and the code
+    tell: dict[str, str] = Field(default_factory=dict)  # what a machine with a code is told, for whatever runs there
+    code_lasts: str = "24h"
+
+    @field_validator("code_lasts")
+    @classmethod
+    def _dur(cls, v: str) -> str:
+        _positive(v)
+        return v
+
+    @field_validator("people")
+    @classmethod
+    def _only_people(cls, v: list[str]) -> list[str]:
+        if bad := [p for p in v if ":" in p or not p.strip()]:
+            raise ValueError(f"joins.people has {', '.join(bad) or 'a name that is empty'}: only a person can let a site in")
+        return v
+
+
 class Config(Model):
     deployment: str = "relay"
     site: str = "local"
@@ -395,6 +419,7 @@ class Config(Model):
     space: SpaceConfig = Field(default_factory=SpaceConfig)
     modes: dict[str, ModeSource] = Field(default_factory=dict)  # a hub's: each site's operating mode
     pieces: PiecesConfig = Field(default_factory=PiecesConfig)
+    joins: JoinsConfig | None = None  # a hub's: how new sites get in
     bridges: list[BridgeConfig] = Field(default_factory=list)
 
     @field_validator("site", "service")
@@ -434,6 +459,8 @@ class Config(Model):
                 raise ValueError("topology.readings is for a hub, which copies every site's messages: a leaf has none to copy")
             if missing := set(t.readings) - set(t.domains):
                 raise ValueError(f"topology.readings names domains not in topology.domains: {sorted(missing)}")
+        if self.joins and t.role is not Role.HUB:
+            raise ValueError("joins is for a hub: a site joins there")
         if unknown := set(self.liveness.sites) - set(t.sites):
             raise ValueError(f"liveness.sites names sites not in topology.sites: {sorted(unknown)}")
         if unknown := set(self.modes) - set(t.sites):

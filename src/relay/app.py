@@ -94,6 +94,22 @@ class PieceChangeIn(BaseModel):
     after_s: float | None = Field(None, description="Seconds it may give no good answer: 30 to 86400. Left out: the config's")
 
 
+class InviteIn(BaseModel):
+    site: str = Field(examples=["barn"], description="The new site's name, for good: it is in every message from there")
+
+
+class ApproveIn(BaseModel):
+    check: str = Field(description="The `check` beside what the person saw: 409 if it asks for something else by now")
+
+
+class RefuseIn(BaseModel):
+    reason: str = Field("", description="The new machine shows it")
+
+
+class DoneIn(BaseModel):
+    problem: str | None = Field(None, description="Why the hub didn't take the site. Left out: it did")
+
+
 class Runtime:
     """What a running node holds: the service, its bridges and their tasks."""
 
@@ -432,6 +448,43 @@ def create_app(cfg: Config, runtime: Runtime | None = None, *, start: bool = Tru
         """Back to what the config says."""
         with refusals():
             return await svc.pieces.change(watch, by=by, version=version)
+
+    # -- new sites --
+    @app.get("/api/joins", dependencies=guarded)
+    async def joins() -> dict[str, Any]:
+        """New sites on their way in, and how the last ones went: `joins`, who may answer (`people`), and what keeps any from
+        joining now (`problem`). 404 at a Relay that takes none."""
+        with refusals():
+            return svc.joins.view()
+
+    @app.post("/api/joins", dependencies=guarded)
+    async def invite(body: InviteIn, by: str) -> dict[str, Any]:
+        """A code for a new site. `line` is what to run on its machine, and is shown this once."""
+        with refusals():
+            return svc.joins.invite(body.site, by=by)
+
+    @app.get("/api/joins/approved", dependencies=guarded)
+    async def joins_approved() -> list[dict[str, Any]]:
+        """For `ops_os.py let-in` on the hub's machine: the sites to let in now."""
+        with refusals():
+            return svc.joins.approved()
+
+    @app.post("/api/joins/{join}/approve", dependencies=guarded)
+    async def approve_join(join: str, body: ApproveIn, by: str) -> dict[str, Any]:
+        with refusals():
+            return svc.joins.approve(join, by=by, seen=body.check)
+
+    @app.post("/api/joins/{join}/refuse", dependencies=guarded)
+    async def refuse_join(join: str, body: RefuseIn, by: str) -> dict[str, Any]:
+        """Say no to a site that asks, or call off a code that nobody used."""
+        with refusals():
+            return svc.joins.refuse(join, by=by, reason=body.reason)
+
+    @app.post("/api/joins/{join}/done", dependencies=guarded)
+    async def join_done(join: str, body: DoneIn) -> dict[str, Any]:
+        """For `ops_os.py let-in`: how letting it in went."""
+        with refusals():
+            return svc.joins.done(join, body.problem)
 
     @app.get("/api/reach", dependencies=guarded)
     async def reached(person: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:

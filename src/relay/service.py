@@ -25,6 +25,7 @@ from .by_project import ByProject
 from .client import Reject, Relay, RelayError, _decode, shown
 from .config import Config, Role, parse_duration
 from .envelope import Envelope, Source, made_at
+from .joins import Door, Joins
 from .modes import ModeKeeper
 from .pieces import PieceKeeper
 from .reach import READ, Teller
@@ -95,6 +96,7 @@ class RelayService:
         self.keeper = StateKeeper(self.relay, cfg, self.state, self.modes if cfg.modes else None)
         self.space = SpaceWatch(self.relay, cfg.space)
         self.pieces = PieceKeeper(self.relay, cfg, self.registry.store, lambda: self.reach().pager)
+        self.joins = Joins(cfg, self.registry.store)
         self.site_keeper = SiteKeeper(self.relay, cfg, self.state, self.space, self.pieces)
         self._guard_tasks: list[asyncio.Task[None]] = []
         self.teller = Teller(self.registry.store)
@@ -117,6 +119,8 @@ class RelayService:
                 await self.modes.start()
         if self.cfg.liveness.enabled and streams:
             await self.site_keeper.start()
+        if self.cfg.joins and streams:
+            await Door(self.joins).start(self.cfg.http.host, self.cfg.joins.port)
         if self.cfg.topology.role is Role.HUB and streams:
             await self.relay.serve(READ, self._tell_reach)
 
@@ -139,6 +143,8 @@ class RelayService:
     async def stop(self) -> None:
         for t in self._guard_tasks + self.keeper.tasks + self.modes.tasks + self.site_keeper.tasks:
             t.cancel()
+        if self.joins.door:
+            await self.joins.door.stop()
         await self.pieces.stop()
         self.teller.close()
         await self.relay.close()
