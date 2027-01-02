@@ -87,6 +87,7 @@ It ends with what you need for this: how old the backup is, the commands that we
   itself: a command that was waiting still needs its approval.
 - **Cases are as old as the backup.** For an hour, Dispatch pages nobody about what began before the old machine stopped, since they may have answered it. Close what is done before
   then. What began later pages at once.
+- **Look for sites that are still quiet.** One that hasn't found the new machine has a case "went quiet", which also waits the hour. Until it is back, its alarms reach nobody.
 - **What people did after the backup is gone**: cases they closed, alarms they shelved or changed, approvals. Go through it with whoever was on duty.
 - **Other sites send again what the hub missed**, for as long as they keep their messages.
 - **The machine itself**: its timers, its proxy and certificates, and the nightly backup.

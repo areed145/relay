@@ -9,6 +9,7 @@ Steps for a job you already know you want to do. To learn Relay from the start, 
 - [Operate Relay](operate.md): what to watch, and backups.
 - [Write a bridge](write-a-bridge.md): carry messages from a new protocol or broker.
 - [Install a site](install-a-site.md): a wizard that sets up a site that sends its data to a hub, and joins the two.
+- [Add a site](add-a-site.md): one line on the new machine, with a code that works once, and your yes at the hub.
 - [Onboard a site](onboard-a-site.md): send a site's folder to every piece, over their APIs.
 - [Let a site work alone](a-site-that-works-alone.md): alarms, cases and pages at a site that is cut off from the hub.
 - [Rebuild from a backup](rebuild-from-a-backup.md): back up every piece at once, and put them all back on an empty machine.

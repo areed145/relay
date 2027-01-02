@@ -7,6 +7,8 @@
     uv run deploy/site/ops_os.py setup sites/shed      # asks what the site is for, shows what it will do, and does it after a yes
     uv run deploy/site/ops_os.py check sites/shed      # what is wrong. Changes nothing
     uv run deploy/site/ops_os.py up sites/shed         # start it, or bring it in line with bundle.yaml
+    uv run deploy/site/ops_os.py new-site sites/mesa barn  # at the hub: the line for a new site, and your yes once it asks
+    uv run deploy/site/ops_os.py join <hub> <code>     # at a new site: what that line runs
     uv run deploy/site/ops_os.py add-site shed ...     # at the hub: let a site link in. ``setup`` prints the whole line
     uv run deploy/site/ops_os.py add-neighbor shed ... # at a neighbor: send a page for that site when it can't. The same
 
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import fcntl
 import getpass
 import hashlib
 import io
@@ -38,7 +41,7 @@ import time
 import urllib.error
 import urllib.request
 import zoneinfo
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -47,6 +50,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hub as hubs  # noqa: E402
+import joining  # noqa: E402
 import links  # noqa: E402
 import passkeys  # noqa: E402
 from links import Failed  # noqa: E402
@@ -57,7 +61,7 @@ RELEASES = os.environ.get("OPS_OS_RELEASES") or "https://github.com/areed145/rel
 GB = 10**9
 ADDRESS = re.compile(r"[A-Za-z0-9._-]+(:\d{1,5})?")
 ALONE = {"historian", "pager", "people", "timezone", "neighbors"}  # what only a site that works its own alarms has
-HUB = {"address", "documents", "model", "sign_in"}  # and what only a hub has
+HUB = {"address", "documents", "model", "sign_in", "joins"}  # and what only a hub has
 KNOWN = {"site", "size", "project", "hub", "reads", "lattice", "store", "release", "images"} | ALONE | HUB
 Bundle = dict[str, Any]
 NAMES = {"pocket-id": "Pocket ID"}
@@ -304,7 +308,7 @@ def faults_hub(said: Bundle) -> list[str]:
     people = said.get("people")
     if isinstance(people, dict) and len({hubs.sign_in(str(p)) for p in people}) < len(people):
         out.append("people: two names differ only by - and _")
-    return out + passkeys.faults(said)
+    return out + passkeys.faults(said) + joining.faults(said)
 
 
 def alone(bundle: Bundle) -> bool:
@@ -452,6 +456,7 @@ def relay_config(bundle: Bundle, folder: Path) -> dict[str, Any]:
     }  # fmt: skip
     if is_hub(bundle):
         out["pieces"] = hubs.watched(bundle)
+        out |= {"joins": joining.config(bundle, RELEASES)} if "joins" in bundle else {}
     if "scada" in domains(bundle):  # naming one route takes the place of the default
         out["state"] = {"routes": [{"match": "scada.*.tag.changed", "ref": "tag", "value": "value",
                                     "attributes": "attributes", "changed": "changed"},
@@ -537,7 +542,7 @@ def compose(
                                      *(x for x in needed(bundle) if x not in {*hubs.MODEL, *passkeys.given_by_a_person(bundle)}))
                 | lattice | extra
                 | {"RELAY_CONFIG": "/etc/relay/relay.yaml"},
-                "ports": ["127.0.0.1:8096:8096"],
+                "ports": ["127.0.0.1:8096:8096", *([f"{joining.PORT}:{joining.PORT}"] if "joins" in bundle else [])],
                 "volumes": ["./relay.yaml:/etc/relay/relay.yaml:ro", "relay-data:/var/lib/relay",
                             *([f"{kinds.resolve()}:/etc/relay/site/kinds:ro"] if kinds.is_dir() else [])],
                 "depends_on": ["nats"],
@@ -601,6 +606,29 @@ def read_secrets(site: str) -> dict[str, str]:
     return {k: v.strip("'") for k, v in pairs if v.strip("'")}
 
 
+HELD: set[str] = set()
+
+
+@contextlib.contextmanager
+def changing(site: str) -> Iterator[None]:
+    """One at a time: ``let-in`` adds a site by itself, maybe while a person runs ``up`` or an upgrade."""
+    at = place(site)
+    if site in HELD or not at.is_dir():  # nothing is installed yet, so nobody else is at it
+        yield
+        return
+    with (at / ".changing").open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"Something else is changing {site} on this machine. This goes on once that is done.", flush=True)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        HELD.add(site)
+        try:
+            yield
+        finally:
+            HELD.discard(site)
+
+
 def write(file: Path, text: str, mode: int = 0o644) -> None:
     """Whole or not at all, and never readable by others for a moment when it shouldn't be."""
     new = file.with_name(f".{file.name}.new")
@@ -655,6 +683,9 @@ def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
     lacks = [x for x in run if x not in own and not has.get(x)]
     if lacks:
         raise Failed(f"Release {got['release']} has no image of {', '.join(lacks)}. Name a newer one in bundle.yaml.")
+    if "joins" in bundle and "relay" not in own and "joins" not in got.get("takes", []):
+        raise Failed(f"Release {got['release']} can't take new sites with a code yet, and its Relay wouldn't start. "
+                     "Take joins out of bundle.yaml until the site is on a newer one.")  # fmt: skip
     return {x: has[x]["image"] for x in run if x not in own} | own
 
 
@@ -701,6 +732,7 @@ def machine(bundle: Bundle) -> tuple[list[str], list[str]]:
         ports |= {hubs.PIECES[p][0]: p.capitalize() for p in hubs.of(bundle)} if is_hub(bundle) else {}
         ports |= {passkeys.PIECES[p][0]: NAMES.get(p, p.capitalize()) for p in passkeys.of(bundle)}
         ports |= {7422: "NATS"} if is_hub(bundle) or lets_in(bundle["site"]) else {}
+        ports |= {joining.PORT: "Relay"} if "joins" in bundle else {}
         has = int(docker("info", "--format", "{{.MemTotal}}").stdout.strip() or 0)
         if is_hub(bundle) and 0 < has < 7.5 * GB:
             notes.append(f"The machine has {has / GB:.0f} GB of memory. A hub needs about 6: 8 GB is the least to have")
@@ -795,6 +827,9 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
         if "sign_in" in bundle:
             port = "1411, where people sign in" if passkeys.own(bundle) else "8112, where your sign-in tells Badge who there is"
             lines.append(f"             And {port}")
+        if "joins" in bundle:
+            lines += [f"             And {joining.PORT}, where a new machine asks to join with a code",
+                      "  Service    lets a new site in after your yes. It runs on this machine, outside Docker"]  # fmt: skip
     elif alone(bundle):
         lines.append("  Opens      port 8100 to the local network, where people answer cases while the site is cut off")
     return "\n".join(lines)
@@ -815,17 +850,22 @@ def ask(question: str, default: str = "", like: str = r".+") -> str:
         print("  That doesn't look right. Try again, or stop with Ctrl-C: nothing has been changed.")
 
 
-def questions(folder: Path, was: Bundle) -> Bundle:
-    size = ask_size()
+def questions(folder: Path, was: Bundle, told: Bundle | None = None) -> Bundle:
+    """``told`` is what a hub said that this site joins, which nobody has to answer then."""
+    size = ask_size(hub=told is None)
     hub, name = was.get("hub", {}), links.NAME.pattern
     guess = folder.resolve().name.lower()
-    site = ask("\nThis site's name", was.get("site") or (guess if links.SITE.fullmatch(guess) else ""), links.SITE.pattern)
+    guess = was.get("site") or (guess if links.SITE.fullmatch(guess) else "")
+    site = told["site"] if told else ask("\nThis site's name", guess, links.SITE.pattern)
     out: Bundle = {"site": site, "size": size}
-    if size != "hub":
+    if told:
+        out["hub"] = told["hub"]
+    elif size != "hub":
         its_name = ask("The hub's name", hub.get("site", ""), name)
         at = ask("Its address, as this machine reaches it", hub.get("address", ""), ADDRESS.pattern)
         out["hub"] = {"site": its_name, "address": at}
-    out["project"] = ask("The project this site is part of (its namespace in Lattice)", was.get("project", "home"), name)
+    out["project"] = told["project"] if told else ask(
+        "The project this site is part of (its namespace in Lattice)", was.get("project", "home"), name)  # fmt: skip
     names = list(READS)
     before = ",".join(str(names.index(r) + 1) for r in was.get("reads", {}) if r in names)
     picked: list[str] = []
@@ -842,7 +882,7 @@ def questions(folder: Path, was: Bundle) -> Bundle:
         print(f"\n{READS[r].what.split(',')[0]}")
         out["reads"][r] = {a.key: ask(f"  {a.question}", had.get(a.key, a.default), a.like) for a in READS[r].asks}
     or_none = size == "relay"
-    lattice = "none" if size == "hub" else ask(
+    lattice = told["lattice"] if told else "none" if size == "hub" else ask(
         "\nThe address of the hub's Lattice, which names what readings are about" + (", or none" if or_none else ""),
         was.get("lattice", "none" if or_none else ""),
         r"none|https?://\S+" if or_none else r"https?://\S+",
@@ -852,7 +892,7 @@ def questions(folder: Path, was: Bundle) -> Bundle:
     if size != "relay":
         out |= questions_alone(was, out["reads"])
     if size == "hub":
-        out |= questions_hub(was)
+        out |= questions_hub(was, list(out["people"]))
     elif size == "alone":
         out |= questions_neighbors(was)
     free = shutil.disk_usage(Path.home()).free // GB
@@ -898,7 +938,7 @@ def questions_neighbors(was: Bundle) -> Bundle:
     return {} if said == "none" else {"neighbors": dict(x.split("=") for x in re.split(r" *, *", said))}
 
 
-def questions_hub(was: Bundle) -> Bundle:
+def questions_hub(was: Bundle, people: list[str]) -> Bundle:
     out: Bundle = {"address": ask("\nWhere will phones and browsers reach Conn? This machine's name or address, or a proxy's",
                                   was.get("address", f"http://{socket.gethostname()}:8110"), r"https?://[^\s/]+/?")}  # fmt: skip
     documents = ask("A folder on this machine with documents to read, such as manuals and drawings, or none",
@@ -906,25 +946,26 @@ def questions_hub(was: Bundle) -> Bundle:
     if documents != "none":
         out["documents"] = documents
     out |= passkeys.question(was | out, ask, choose)
+    out |= joining.question(was, people, ask, choose)
     model = ask("Seer can answer questions with a model of Anthropic's, which costs money and is told about the site. "
                 "The most it may cost in a month, in dollars, or none",
                 str(was.get("model", "none")), r"none|[1-9]\d*")  # fmt: skip
     return out if model == "none" else out | {"model": int(model)}
 
 
-def ask_size() -> str:
-    sizes = ["relay", "alone", "hub"]
+def ask_size(hub: bool = True) -> str:
+    sizes = ["relay", "alone", "hub"] if hub else ["relay", "alone"]
     while True:
         said = choose("What is this site for?", [
             "It sends its data to a hub, which watches it. Its problems can wait while the link is down",
             "It works alone when it is cut off: its own alarms, cases and pages",
             "It is the hub, where the other sites come together",
-        ])  # fmt: skip
-        if said.strip() in ("1", "2", "3"):
+        ][:len(sizes)])  # fmt: skip
+        if said.strip() in ("1", "2", "3")[: len(sizes)]:
             return sizes[int(said) - 1]
 
 
-def setup(folder: Path) -> None:
+def setup(folder: Path, told: Bundle | None = None, then: Callable[[Bundle, dict[str, str]], None] | None = None) -> None:
     file = folder / "bundle.yaml"
     try:
         was = yaml.safe_load(file.read_text()) if file.exists() else {}
@@ -934,10 +975,11 @@ def setup(folder: Path) -> None:
     for part in ("hub", "reads", "images", "pager", "people", "neighbors"):
         if not isinstance(was.get(part, {}), dict):
             raise Failed(f"{part} in {file} isn't a list of settings. Put it right, or take it out to be asked again.")
-    bundle = questions(folder, was)
+    bundle = questions(folder, was, told)
     if was and was.get("site") not in (None, bundle["site"]):
         raise Failed(f"{file} is about {was['site']}. Give {bundle['site']} a folder of its own. Nothing was changed.")
     bundle |= {k: was[k] for k in ("release", "images") if k in was}
+    bundle |= {"release": told["release"]} if told and "release" in told and "release" not in bundle else {}
     if "release" not in bundle and set(bundle.get("images", {})) != set(runs(bundle)):
         bundle["release"] = fetch("latest")["release"]
     wrong = faults(bundle)
@@ -967,7 +1009,7 @@ def setup(folder: Path) -> None:
         while not have.get(name):
             have[name] = getpass.getpass(f"{why[0].upper()}{why[1:]}. It isn't shown: ").strip()
     keep(bundle, have)
-    up(folder)
+    up(folder, then)
 
 
 def no_way_back(bundle: Bundle) -> None:
@@ -994,7 +1036,20 @@ def keep(bundle: Bundle, have: dict[str, str]) -> None:
         write_secrets(bundle["site"], have | new)
 
 
-def up(folder: Path) -> None:
+def up(folder: Path, then: Callable[[Bundle, dict[str, str]], None] | None = None) -> None:
+    """``then`` has the hub let the site in, in place of a line to run there."""
+    with changing(read(folder)["site"]):
+        wrong = bring_up(folder, line=then is None)
+    bundle = read(folder)
+    if then:
+        then(bundle, read_secrets(bundle["site"]))
+    if wrong:
+        raise Failed(f"{bundle['site']} runs, but how people sign in isn't finished:\n{wrong}\n"
+                     f"Put it right, and then: {me()} up {folder}")  # fmt: skip
+
+
+def bring_up(folder: Path, line: bool) -> str:
+    """Gives what keeps people from signing in, if anything does."""
     bundle = read(folder)
     site, at = bundle["site"], place(bundle["site"])
     no_way_back(bundle)
@@ -1034,12 +1089,16 @@ def up(folder: Path) -> None:
         conn = bundle["address"].rstrip("/")
         print(f"- People open Conn at {conn}/m/ on a phone and {conn}/web elsewhere, and sign in at {passkeys.address(bundle)}")
     else:
-        joined(bundle, read_secrets(site))
+        if line:
+            joined(bundle, read_secrets(site))
         neighborly(bundle, read_secrets(site))
     if alone(bundle):
         tell(bundle, folder, images["relay"])
-    if wrong:
-        raise Failed(f"{site} runs, but how people sign in isn't finished:\n{wrong}\nPut it right, and then: {me()} up {folder}")
+    if is_hub(bundle):
+        todo = joining.keep_running(site, Path(__file__).resolve(), folder.resolve(), at.parent.resolve(), "joins" in bundle)
+        if todo or "joins" in bundle:
+            print(f"- {todo or f'New sites can join. For the line to run at one: {me()} new-site {folder} <its name>'}")
+    return wrong
 
 
 def by_badge(bundle: Bundle, folder: Path) -> tuple[list[str], list[str]]:
@@ -1469,14 +1528,18 @@ def neighborly(bundle: Bundle, have: dict[str, str]) -> None:
                   f"--people {','.join(bundle['people'])}\n")  # fmt: skip
 
 
+def for_the_hub(bundle: Bundle, have: dict[str, str]) -> str:
+    halves = [link_key.public(have[k]) for k in (link_key.NAME, link_key.READINGS)]
+    return (f"uv run deploy/site/ops_os.py add-site {bundle['site']} --key {halves[0]} --readings-key {halves[1]} "
+            f"--domains {','.join(domains(bundle))}{' --works-alone' if alone(bundle) else ''}")  # fmt: skip
+
+
 def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
     """Says whether the hub has it, and what to run there: until it is linked, and when the hub has to hear of a change."""
     until = time.monotonic() + wait
     while (n := linked(bundle["site"])) < 2 and time.monotonic() < until:
         time.sleep(1)
-    halves = [link_key.public(have[k]) for k in (link_key.NAME, link_key.READINGS)]
-    line = (f"uv run deploy/site/ops_os.py add-site {bundle['site']} --key {halves[0]} --readings-key {halves[1]} "
-            f"--domains {','.join(domains(bundle))}{' --works-alone' if alone(bundle) else ''}")  # fmt: skip
+    line = for_the_hub(bundle, have)
     kept = place(bundle["site"]) / "at-the-hub"
     known = kept.exists() and kept.read_text() == line
     write(kept, line)
@@ -1489,6 +1552,74 @@ def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
     print(f"\n{why}. Run this there, in Relay's repo. Nothing in it is secret:\n\n  {line}\n")
     if n < 2:
         print("Until then its messages are kept here.")
+
+
+def agreed(what: str) -> bool:
+    return input(f"{what}\nGo on? Type yes: ").strip().lower() == "yes"
+
+
+def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
+    """At a new machine: gets it on the network if it has to, installs the site, and asks the hub to let it in."""
+    hub = joining.Hub(at if ":" in at else f"{at}:{joining.PORT}", code)
+    joining.connect(hub.at, over_tailscale, agreed)
+    try:
+        got = hub.say()
+    except (OSError, ValueError) as e:
+        raise Failed(f"The hub at {hub.at} can't be asked: {e}") from None
+    if got["status"] == "refused":
+        raise Failed("Somebody said no to this site. Get a new line at the hub to try again.")
+    site, tell = got["site"], got["tell"]
+    folder = folder or Path(site)
+    print(f"This machine becomes {site}, a site of {got['hub']}.")
+
+    def let_in(bundle: Bundle, have: dict[str, str]) -> None:
+        write(place(site) / "at-the-hub", for_the_hub(bundle, have))
+        keys = [link_key.public(have[k]) for k in (link_key.NAME, link_key.READINGS)]
+        hub.ask_to_join({"key": keys[0], "readings_key": keys[1], "domains": list(domains(bundle)), "alone": alone(bundle),
+                         "reads": [READS[r].what.split(",")[0] for r in bundle["reads"]],
+                         "machine": socket.gethostname()})  # fmt: skip
+        until = time.monotonic() + 60
+        while linked(site) < 2 and time.monotonic() < until:
+            time.sleep(1)
+        if linked(site) < 2:
+            raise Failed(f"{got['hub']} let {site} in, but it isn't linked yet. See what is wrong: {me()} check {folder}")
+        print(f"\n{site} is in, and linked to {got['hub']}.")
+
+    if (place(site) / "compose.yaml").exists() and (folder / "bundle.yaml").exists():  # the line was run before
+        had = read(folder)
+        if had["site"] != site or had.get("hub") != {"site": got["hub"], "address": tell["address"]}:
+            raise Failed(f"{folder} is a site already, and not {site} of {got['hub']}. Give this one a folder with --folder.")
+        return up(folder, let_in)
+    told = {"site": site, "hub": {"site": got["hub"], "address": tell["address"]}} | {
+        k: tell[k] for k in ("project", "lattice", "release") if k in tell}  # fmt: skip
+    setup(folder, told, let_in)
+
+
+def let_in_forever(folder: Path) -> None:
+    site = read(folder)["site"]
+    joining.let_in_loop(lambda: read_secrets(site).get("RELAY_TOKEN", ""), Path(__file__).resolve(), folder)
+
+
+def new_site(folder: Path, name: str, by: str | None) -> None:
+    bundle = read(folder)
+    if "joins" not in bundle:
+        raise Failed(f"{bundle['site']} takes no new sites yet. Run {me()} setup {folder}, and say how they reach it.")
+    may = bundle["joins"].get("people") or list(bundle["people"])[:1]
+    if (by := by or may[0]) not in may:
+        raise Failed(f"{by} may not add a site here. {', '.join(may)} may: joins.people in bundle.yaml.")
+    tool, at = Path(__file__).resolve(), folder.resolve()
+    if "RELAY_TOKEN" not in read_secrets(bundle["site"]):
+        raise Failed(f"{bundle['site']} isn't installed for this user. Run this as whoever installed it.")
+    joining.new_site(name, by, lambda: read_secrets(bundle["site"])["RELAY_TOKEN"], tool, at, agreed)
+
+
+def takes_sites(bundle: Bundle, have: dict[str, str]) -> str | None:
+    """Why no new site can join now, as Relay says it."""
+    try:
+        said = joining.call(8096, have["RELAY_TOKEN"], "/api/joins")["problem"]
+        return str(said) if said else None
+    except (OSError, ValueError, KeyError) as e:
+        return f"Relay can't say whether new sites can join: {e}"
 
 
 READS_BACK = """
@@ -1540,6 +1671,10 @@ def check(folder: Path) -> None:
             stops.append(f"Sigint can't read the site's readings: {why}")
         if "sign_in" in bundle and "conn" in up_now and (why := finds(bundle)):
             stops.append(f"Nobody can sign in: {why}")
+        if "joins" in bundle:
+            why = takes_sites(bundle, have)
+            stops += [f"No new site can join: {why}"] if why else []
+            notes += [] if why else ["New sites can join"]
         if may := [x["site"] for x in lets_in(site)]:
             notes.append(f"It sends a page for {', '.join(may)} when they can't")
         notes += [stands_in(bundle, x) or x + SENDS for x in near(bundle)]
@@ -1652,6 +1787,11 @@ def write_down(file: Path, was: list[Any], new: list[Any], bundle: Bundle, folde
 
 
 def let_in(a: argparse.Namespace, folder: Path) -> None:
+    with changing(read(folder)["site"]):
+        let_in_alone(a, folder)
+
+
+def let_in_alone(a: argparse.Namespace, folder: Path) -> None:
     """Writes the site down, and starts the hub's pieces again on files that have it."""
     bundle = read(folder)
     hub, file = bundle["site"], place(bundle["site"]) / "sites.json"
@@ -1691,7 +1831,7 @@ def add_site(a: argparse.Namespace) -> None:
             raise Failed(f"{k} isn't the public half of a key: that starts with U and has 56 letters and digits.")
     if not links.SITE.fullmatch(a.site) or a.site in links.TAKEN:
         raise Failed(f"{a.site} can't be a site's name.")
-    if not a.compose and (folder := made_here()):
+    if not a.compose and (folder := a.folder or made_here()):
         return let_in(a, folder)
     a.compose = a.compose or [links.NATS.parent / "docker-compose.hub.yml"]
     base = ["compose", *(x for f in a.compose for x in ("-f", str(f))), "--env-file", str(a.env_file)]
@@ -1867,6 +2007,7 @@ def main() -> int:
     s.add_argument(
         "--env-file", type=Path, default=links.NATS.parent / "hub.env", help="the hub's env file (default: deploy/hub.env)"
     )
+    s.add_argument("--folder", type=Path, help="this hub's folder, if the machine has several that the wizard installed")
     s.add_argument("--replace", action="store_true", help="the site has new keys")
     s.add_argument("--yes", action="store_true", help="don't ask")
     n = sub.add_parser("add-neighbor", help="at a site that works alone: send a page for another site when that can't")
@@ -1877,18 +2018,37 @@ def main() -> int:
     n.add_argument("--replace", action="store_true", help="the other site has a new key")
     n.add_argument("--remove", action="store_true", help="stop doing that, and shut its key out")
     n.add_argument("--yes", action="store_true", help="don't ask")
+    x = sub.add_parser("new-site", help="at a hub: the line to run at a new site, and your yes once it asks to join")
+    x.add_argument("folder", type=Path, help="the hub's folder")
+    x.add_argument("name", help="what the new site is called, such as barn")
+    x.add_argument("--by", help="who says yes (default: the first who may)")
+    j = sub.add_parser("join", help="at a new site: install it, and have the hub let it in. The hub gives the line")
+    j.add_argument("hub", help="the hub's address")
+    j.add_argument("code", help="from the hub. It works once")
+    j.add_argument("--tailscale", action="store_true", help="offer Tailscale if this machine doesn't reach the hub yet")
+    j.add_argument("--folder", type=Path, help="the site's folder (default: its name, here)")
+    w = sub.add_parser("let-in", help="at a hub: let in the sites that a person approves, for as long as this runs")
+    w.add_argument("folder", type=Path)
     a = p.parse_args()
     try:
-        if a.step == "add-neighbor":
+        if a.step == "join":
+            join(a.hub, a.code, a.tailscale, a.folder)
+        elif a.step == "new-site":
+            new_site(a.folder, a.name, a.by)
+        elif a.step == "let-in":
+            let_in_forever(a.folder)
+        elif a.step == "add-neighbor":
             add_neighbor(a)
         elif a.step == "invite":
             invite(a.folder, a.person)
         elif a.step == "add-site":
             add_site(a)
         elif a.step == "upgrade":
-            upgrade(a.folder, a.to, a.yes)
+            with changing(read(a.folder)["site"]):
+                upgrade(a.folder, a.to, a.yes)
         elif a.step == "rollback":
-            rollback(a.folder, a.yes, a.by)
+            with changing(read(a.folder)["site"]):
+                rollback(a.folder, a.yes, a.by)
         else:
             {"setup": setup, "check": check, "up": up}[a.step](a.folder)
     except Failed as e:

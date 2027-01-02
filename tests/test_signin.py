@@ -58,12 +58,12 @@ def provider() -> Provider:
 def client(provider: Provider, tmp_path: Path) -> Iterator[Client]:
     made: list[TestClient] = []
 
-    def make(sign_in: dict[str, Any] | None = SIGN_IN, token: str | None = "shared") -> TestClient:
+    def make(sign_in: dict[str, Any] | None = SIGN_IN, token: str | None = "shared", **more: Any) -> TestClient:
         cfg = Config.model_validate({
             "site": "local", "store": f"sqlite:///{tmp_path}/relay.db", "http": {"token": token}, "sign_in": sign_in,
             "pieces": {"watch": {"dispatch": {"url": "http://dispatch:8100"}}},
             "bridges": [{"name": "phones", "type": "notify", "people": {"bea": [{"push": "site-bea"}]},
-                         "channels": {"push": {"type": "ntfy", "url": "https://ntfy.example"}}}]})
+                         "channels": {"push": {"type": "ntfy", "url": "https://ntfy.example"}}}]} | more)
         made.append(TestClient(create_app(cfg, start=False, transport=httpx.MockTransport(provider))))
         return made[-1]
 
@@ -137,3 +137,21 @@ def test_a_role_it_does_not_know_is_refused() -> None:
     with pytest.raises(ValidationError):
         SignInConfig.model_validate(SIGN_IN | {"roles": {"house": ["everything"]}})
     assert SignInConfig.model_validate(SIGN_IN).roles["house"] == [May.WATCH, May.KINDS, May.SEND]
+
+
+def test_adding_a_site_takes_a_group_with_sites_and_isnt_the_services(client: Client) -> None:
+    roles = {"roles": {"house": ["sites"]}}
+    hub = {"site": "mesa", "topology": {"role": "hub", "sites": ["mesa"], "domains": {"ha": {}}},
+           "joins": {"people": ["jo"], "address": "mesa.lan", "command": "run"}}  # fmt: skip
+    c = client(sign_in=SIGN_IN | roles, **hub)
+    for url, body in (("", {"site": "barn"}), ("/x/approve", {"check": "x"}), ("/x/refuse", {})):
+        r = c.post(f"/api/joins{url}", json=body, headers=signed(**GUEST))
+        assert r.status_code == 403 and "'sites'" in r.json()["detail"], r.text
+    r = c.post("/api/joins", json={"site": "barn"}, headers=signed())  # bea isn't in joins.people, and needn't be
+    assert r.status_code == 200 and r.json()["by"] == "bea" and r.json()["line"].startswith("run mesa.lan:8097 "), r.text
+    assert c.post("/api/joins?by=jo", json={"site": "mill"}, headers=signed()).status_code == 403
+    assert c.post("/api/joins?by=bea", json={"site": "mill"}, headers=SHARED).status_code == 403  # nobody vouches for that name
+    assert c.post(f"/api/joins/{r.json()['id']}/refuse", json={}, headers=signed()).json()["decided_by"] == "bea"
+    assert c.get("/api/joins/approved", headers=signed()).status_code == 403
+    assert c.post("/api/joins/x/done", json={}, headers=signed()).status_code == 403
+    assert c.get("/api/joins/approved", headers=SHARED).json() == []

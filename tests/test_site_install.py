@@ -401,7 +401,7 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
     monkeypatch.setattr(ops_os, "start", start)
     monkeypatch.setattr(ops_os.signal, "signal", lambda *_: None)
     a = ops_os.argparse.Namespace(site="shed", key=PUBLIC[0], readings_key=PUBLIC[1], domains="ha,z2m", works_alone=False,
-                                  replace=False, yes=True, compose=None, env_file=None)  # fmt: skip
+                                  replace=False, yes=True, compose=None, env_file=None, folder=None)  # fmt: skip
     with pytest.raises(links.Failed, match="runs without it again: no"):
         ops_os.add_site(a)
     assert tries == [["shed"], []] and ops_os.joined_to("mesa") == []

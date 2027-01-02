@@ -55,6 +55,7 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Bridges | Translation between protocols, without interpretation |
 | The rules for requests, and a site's [gateway](../how-to/a-name-for-each-piece.md) | Where a call goes is the same whatever it says. The pieces still call each other directly ([decision 27](decisions/0027-events-on-nats-requests-over-http.md)) |
 | The console, HTTP API and MCP server | Seeing what is being delivered, and to whom |
+| [Joining](../how-to/add-a-site.md): a code for a new site, and who said yes | Whether a site may link in is the same question whatever it sends ([decision 41](decisions/0041-a-site-joins-with-a-code.md)) |
 | The watch on the pieces | A message nobody is there to send or hear isn't delivered. Who hears of it is Dispatch's to say, except when Dispatch can't ([decision 15](decisions/0015-who-says-a-piece-stopped.md)) |
 
 ## Outside Relay
@@ -65,7 +66,7 @@ A shorter test: *if the answer would be the same whatever the message said, it's
 | Deciding a reading is abnormal | Sigint |
 | Turning an event into a task, with an owner and a due date | Dispatch |
 | Who may ask a piece for what, and the accounts people sign in with | Each piece, and the sign-in provider |
-| The network itself: Tailscale, Cloudflare, DNS | The site |
+| The network itself: Tailscale, Cloudflare, DNS | The site. Its installer can offer Tailscale; Relay knows nothing of it |
 | Sending a command to equipment | Helm, which uses Relay as its transport |
 | Business logic in routes or transforms | The producer or consumer |
 
