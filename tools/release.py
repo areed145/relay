@@ -31,6 +31,7 @@ PIECES = ("lattice", "relay", "sigint", "dispatch", "helm", "seer", "dossier", "
 OWNER = "areed145"
 NATS = "2.14.11"  # what a site gets. sync_devkit.py writes it to where every repo's tests, drills and dev container get NATS
 INFLUXDB = "2.7.12"  # the place for readings at a site that works alone. deploy/site/trial.py runs it, and no drill does
+POCKET_ID = "3.5.0"  # signs people in at a hub that has nothing for it. deploy/site/trial_passkeys.py runs it, and no drill does
 TAG = "ops-os-"  # a release's tag in this repo is this and its name
 CLIENT = re.compile(rf"(relay-bus(?:\[[\w,]+\])? @ git\+https://github\.com/{OWNER}/relay)(?:\.git)?(?:@[\w./-]+)?(?=[\"'\s;])")
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -82,7 +83,8 @@ def plan(use: dict[str, str]) -> Release:
             raise Failed(f"{piece} has no main branch")
         pieces[piece] = {"commit": commit}
     name = next_name(dt.datetime.now(dt.UTC).date(), tags)
-    return {"release": name, "nats": {"version": NATS}, "influxdb": {"version": INFLUXDB}, "pieces": pieces}
+    others = {"nats": {"version": NATS}, "influxdb": {"version": INFLUXDB}, "pocket-id": {"version": POCKET_ID}}
+    return {"release": name, **others, "pieces": pieces}
 
 
 def pin(text: str, commit: str) -> str:
@@ -225,9 +227,10 @@ def publish(release: Release) -> None:
         print(f"pushed {one['image']}", flush=True)
     nats = f"nats:{release['nats']['version']}-alpine"
     release["nats"]["image"] = digest(nats)  # the one that ``try`` pulled: the tag may have moved since
-    influxdb = f"influxdb:{release['influxdb']['version']}"
-    run("docker", "pull", "-q", influxdb)
-    release["influxdb"]["image"] = digest(influxdb)
+    for other, name in (("influxdb", "influxdb:{}"), ("pocket-id", "pocketid/pocket-id:v{}")):
+        name = name.format(release[other]["version"])
+        run("docker", "pull", "-q", name)
+        release[other]["image"] = digest(name)
 
 
 def push(name: str, wait: float = 15) -> None:

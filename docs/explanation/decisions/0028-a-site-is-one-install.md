@@ -81,6 +81,7 @@ It asks what the site is for, and writes `bundle.yaml`. A person can read and ch
 | `alone`: must equipment be commanded from here while cut off? | The site's own Helm |
 | `alone`: does someone here need the one screen while cut off? | The site's own Conn |
 | `alone`: which neighbors must it keep sharing with if the hub is gone? | [A direct link to each](#as-a-mesh) |
+| `hub`: how do people sign in? | Nothing for a word each. Badge for passkeys, with a Pocket ID of its own or the site's |
 | `hub`: documents to read, a model for answers? | Dossier, and Seer's provider |
 | `hub`: dashboards of its own? | Trends, which is Grafana with the site's view files ([#729](https://github.com/areed145/relay/issues/729)) |
 

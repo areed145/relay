@@ -659,3 +659,97 @@ async def test_a_link_to_a_neighbor_carries_a_page_it_should_send_and_nothing_el
         for p in running:
             p.terminate()
             p.wait()
+
+
+PASSKEYS = {k: v for k, v in CENTER.items() if k != "images"} | {
+    "address": "https://conn.example.net", "sign_in": {"pocket_id": "https://id.example.net"}, "release": "2027.01.05",
+}  # fmt: skip
+THEIRS = PASSKEYS | {"sign_in": {"issuer": "https://id.example.net", "client": "abc"}}
+
+
+def made_for(bundle: dict[str, Any], folder: Path) -> dict[str, Any]:
+    files = {p: "x" for p in ops_os.hubs.configs(bundle)}
+    return dict(ops_os.compose(bundle, {x: x for x in ops_os.runs(bundle)}, folder, others=files)["services"])
+
+
+@pytest.mark.parametrize("bundle", [PASSKEYS, THEIRS])
+def test_badge_comes_with_a_sign_in_and_words_go(bundle: dict[str, Any], tmp_path: Path) -> None:
+    assert ops_os.faults(bundle) == []
+    own = bundle is PASSKEYS
+    assert set(ops_os.runs(bundle)) - set(ops_os.runs(CENTER)) == {"badge", *(["pocket-id"] if own else [])}
+    services, conf = made_for(bundle, tmp_path), ops_os.hubs.configs(bundle)
+    has = {k: {x for x in s["environment"] if re.search("TOKEN|KEY|PASSWORD|SECRET", x)} for k, s in services.items()}
+    secret = ops_os.passkeys.secret(bundle)
+    assert [k for k, v in has.items() if secret in v] == ["conn"]
+    assert [k for k, v in has.items() if "BADGE_TOKEN" in v] == ["badge"]  # it does everything there
+    assert sorted(k for k, v in has.items() if "DISPATCH_BADGE_TOKEN" in v) == ["badge", "dispatch"]
+    assert not any("CONN_TOKEN_JO" in v for v in has.values()) and conf["conn"]["http"]["callers"] == []
+    assert conf["conn"]["sign_in"]["client_id"] == ("conn" if own else "abc")
+    for p in ("badge", "conn"):
+        assert set(re.findall(r"\$\{(\w+)\}", ops_os.json.dumps(conf[p]))) <= set(services[p]["environment"])
+    opened = {p for s in services.values() for p in s.get("ports", []) if not p.startswith("127.0.0.1:")}
+    assert opened - {"7422:7422", "1883:1883", "8095:8095", "8110:8110"} == (set() if own else {"8112:8112"})
+    assert (secret in ops_os.needed(bundle)) is not own  # a person gives the one that their sign-in made
+    assert (secret in ops_os.made(bundle)) is own
+
+
+def test_each_sign_in_starts_over(home: Path, tmp_path: Path) -> None:
+    """Badge knows people by what their sign-in calls them, so what one got done says nothing about another."""
+    another = THEIRS | {"sign_in": {"issuer": "https://login.example.com", "client": "abc"}}
+    (home / "mesa").mkdir(parents=True)
+    for one in (PASSKEYS, THEIRS, another):
+        assert "badge" not in ops_os.dispatch_config(one)
+        for name in (ops_os.LISTED, ops_os.OPENED):
+            (home / "mesa" / name).write_text(ops_os.passkeys.which(one))
+        assert ops_os.dispatch_config(one)["badge"]["sites"] == ["mesa"]
+    assert "badge" not in ops_os.dispatch_config(PASSKEYS) and "badge" not in ops_os.dispatch_config(CENTER)
+    stores = {made_for(x, tmp_path)["badge"]["environment"]["BADGE_STORE"] for x in (PASSKEYS, THEIRS, another)}
+    assert stores == {ops_os.hubs.configs(x)["badge"]["store"] for x in (PASSKEYS, THEIRS, another)} and len(stores) == 3
+    assert len({ops_os.passkeys.people(x) for x in (PASSKEYS, THEIRS, another)}) == 3  # the one before can't send any more
+    assert len({ops_os.passkeys.secret(x) for x in (PASSKEYS, THEIRS, another)}) == 3
+
+
+def test_a_new_pocket_id_opens_once_it_has_accounts(home: Path, tmp_path: Path) -> None:
+    assert made_for(PASSKEYS, tmp_path)["pocket-id"]["ports"] == ["127.0.0.1:1411:1411"]
+    (home / "mesa").mkdir(parents=True)
+    (home / "mesa" / ops_os.OPENED).write_text("own")
+    assert made_for(PASSKEYS, tmp_path)["pocket-id"]["ports"] == ["1411:1411"]
+
+
+def test_alarms_dont_wait_for_the_sign_in(home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def breaks(*_: Any) -> list[str]:
+        raise links.Failed("Badge doesn't answer")
+
+    did: list[str] = []
+    for name, does in {
+        "read": lambda _: PASSKEYS, "no_way_back": lambda _: None, "settled": lambda *_, **__: None, "missing": lambda *_: {},
+        "machine": lambda _: ([], []), "start": lambda *_, **__: {"relay": "r"}, "finds": lambda _: "", "by_badge": breaks,
+        "finished": lambda _: did.append("finished"), "tell": lambda *_: did.append("told"),
+    }.items():  # fmt: skip
+        monkeypatch.setattr(ops_os, name, does)
+    with pytest.raises(links.Failed, match="how people sign in isn't finished:\nBadge doesn't answer"):
+        ops_os.up(tmp_path)
+    assert did == ["finished", "told"]
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"sign_in": {"pocket_id": "http://id.example.net"}}, "sign_in.pocket_id: has to be an address"),
+        ({"sign_in": {"pocket_id": "https://conn.example.net/"}}, "another address than Conn's"),
+        ({"people": {"jo_": "jo-phone"}}, "Pocket ID can't take jo_"),
+        ({"address": "http://ops-hub:8110"}, "address: has to start with https://"),
+        ({"sign_in": {"issuer": "https://id.example.net"}}, "sign_in: has to be pocket_id"),
+        ({"sign_in": "yes"}, "sign_in: has to be pocket_id"),
+        ({"sign_in": None}, "sign_in: has to be pocket_id"),
+    ],
+)
+def test_what_a_sign_in_has_to_say(change: dict[str, Any], says: str) -> None:
+    assert any(says in x for x in ops_os.faults(PASSKEYS | change))
+
+
+def test_a_release_before_pocket_id_says_what_it_lacks() -> None:
+    got = {"release": "2027.01.01", "nats": {"image": "n"}, "influxdb": {"image": "i"},
+           "pieces": {x: {"image": x} for x in ops_os.runs(CENTER) if x not in ("nats", "influxdb")}}  # fmt: skip
+    with pytest.raises(links.Failed, match="no image of badge, pocket-id"):
+        ops_os.images_of(got, PASSKEYS)

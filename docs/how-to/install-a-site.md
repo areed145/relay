@@ -46,18 +46,65 @@ It is also asked for [neighbors](#neighbors), which is `none` unless there are s
 
 It reads from Home Assistant or a control system at least, since only their readings are kept for Sigint.
 
-A hub is asked the same four, and three more. It isn't asked for a hub or a Lattice, since it is its own, and may read from nothing, if all its data comes from other sites:
+A hub is asked the same four, and four more. It isn't asked for a hub or a Lattice, since it is its own, and may read from nothing, if all its data comes from other sites:
 
 | It asks | For |
 |---|---|
 | Where phones and browsers reach Conn | The links in pages. It can be a proxy's address, such as `https://conn.example.net` |
 | A folder with documents | Dossier, which reads them and changes nothing. Without one it isn't installed |
+| How people sign in to Conn | A word each, a passkey, or [a sign-in that the site has already](#how-people-sign-in) |
 | What Seer's model may cost in a month | Answers from a model of Anthropic's, with your own API key. Say `none` for a Seer that only keeps lessons, and tells nobody outside about the site |
 
 Then it shows what will run, what is missing on the machine, and which secrets it will ask for. Until you type `yes` it has changed nothing.
 
 At the end a site prints one line for the hub. A hub says where Conn is, and which line of `secrets.env` each person signs in with. Give everyone their own
 and nobody else's, since what they do in Conn is in their name. Keep `CONN_TOKEN` to yourself: whoever has it can act as anyone. Conn's terminal console asks for that one, so it is off.
+
+## How people sign in
+
+| You choose | You need | What it does |
+|---|---|---|
+| A word each | Nothing | Makes one for each person, in `secrets.env` |
+| A passkey, such as Face ID or a fingerprint | Two addresses with HTTPS, one for Conn and one for the sign-in | Installs [Pocket ID](https://pocket-id.org) with Badge, makes an account for each person, and connects the two with Conn |
+| A sign-in that the site has already, such as a Pocket ID | Conn's address with HTTPS, and an account there that can add a client | Uses it, and changes nothing there |
+
+With either of the last two the hub also runs [Badge](https://github.com/areed145/badge), which keeps the list of who acts. Dispatch goes by it: somebody switched off there gets no new work and no pages.
+
+**Passkeys with Badge's Pocket ID:**
+
+1. Choose the address for good. A passkey belongs to it, so with another one everybody has to start over. Use one under the same domain as Conn's, such as `id.example.net` beside `conn.example.net`.
+2. Have your proxy or tunnel send it to port 1411 of this machine, and Conn's to port 8110. Until then `up` and `check` say that nobody can sign in.
+3. Make each person the link for their first passkey, and give it to them and nobody else. Whoever opens it first is in as them. It works once, within the hour:
+
+    ```bash
+    uv run deploy/site/ops_os.py invite sites/mesa jo
+    ```
+
+The first person in the list can also manage accounts there. Somebody who lost their passkey gets a new link the same way. For a new person, add them to `people` and run `up`. When somebody leaves, turn their account
+off at the sign-in's own page: taking them out of `people` only stops their pages. Don't delete an account whose name is still used: a new one is somebody else to Badge, which never gives a name to a second person. If Pocket ID's volume is ever lost, put both volumes back from a backup.
+
+**With a sign-in that is there:**
+
+1. Add a client for Conn there. It comes back to `https://<Conn's address>/login/callback`, and it should let in only the people of this site: whoever it lets in can answer in Conn. Their usernames have to be the names in `people`, and they can't be free to change them, since people are known by them.
+2. Give the wizard its address, the client's id and, when it asks, its secret.
+3. Have it send its people to Badge, over SCIM: to `http://<this machine>:8112/scim/v2`, with the token in `secrets.env` whose name `up` says, `BADGE_PEOPLE_TOKEN_` and a few letters that stand for this sign-in. Pocket ID has that on the client's **SCIM** tab. Then run `up`. This goes over plain HTTP, so use a network you trust.
+
+Until the third step Dispatch goes by the site's setup alone, as it does without Badge. Badge can't take people from Microsoft Entra yet, so leave that step out there.
+
+**When something is down:**
+
+| Down | Still works | Doesn't |
+|---|---|---|
+| Badge | Signing in, pages and work | Changes to people wait |
+| The sign-in, or the internet on the way to it | Pages, and Conn for whoever is signed in, for up to an hour | Signing in |
+
+Nobody is locked out for good. On this machine, Dispatch's page at `http://localhost:8100` takes `DISPATCH_TOKEN`. To go back to a word each, take `sign_in` out of `bundle.yaml` and run `up`. The accounts and passkeys
+stay, for when you put it back.
+
+A problem with Badge or the sign-in never keeps `up` from sending the site's alarms. It says at the end what is left to do. With another sign-in Badge starts a new list, and Dispatch goes by the site's setup until
+that one has everybody.
+
+Conn vouches for who signed in when it passes an answer on to Dispatch or Helm, as it does with words. To have them check the sign-in themselves, see [Conn's page](https://areed145.github.io/conn/how-to/sign-in/).
 
 ## What a hub watches
 
@@ -178,6 +225,7 @@ size: hub
 address: http://ops-hub:8110
 documents: /srv/documents  # only if there are any
 model: 20                  # dollars a month. Without it, Seer has no model
+sign_in: {pocket_id: https://id.example.net}    # or {issuer: https://id.example.net, client: <id>}. Without it, a word each
 ```
 
 `images: {relay: ...}` runs another image of a piece in place of the release's. `check` then says that this set wasn't tested.
@@ -199,7 +247,8 @@ model: 20                  # dollars a month. Without it, Seer has no model
 | Stop it | `docker compose -p ops-os-shed stop`. It starts again with the machine unless it is stopped |
 
 A hub opens 8110 for Conn, 7422 for the links of sites, and 8095 for their Lattice, to the network. Anyone who reaches 8095 can read what there is without a token, and change
-nothing. Keep all three off the internet, except Conn's behind a proxy with HTTPS.
+nothing. Keep all three off the internet, except Conn's behind a proxy with HTTPS. With a Pocket ID of its own it also opens 1411, for your proxy. With another sign-in it opens 8112, where only
+`BADGE_PEOPLE_TOKEN`, or the one named after its sign-in, may send people.
 
 Ports 4222, 8096 and 8000 answer only on the machine itself, and so do Dispatch's, Helm's, Seer's and Dossier's at a hub. Port 8100 is open to the local network at a site that works alone, where people answer while the hub is gone. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.
 
@@ -247,4 +296,6 @@ afterwards. It needs the images of Sigint, Dispatch and Lattice as well.
 `deploy/site/trial_upgrade.py` takes such a site to a made-up new release and back, and then to one with a piece that doesn't start. It needs the images of Relay, Sigint and Dispatch.
 
 `deploy/site/trial_hub.py` installs a hub with the wizard, has a second site link in, and follows a problem there to a phone and to somebody who accepts it in Conn. It needs every piece's image
-but Dossier's.
+but Dossier's and Badge's.
+
+`deploy/site/trial_passkeys.py` installs a hub with Badge and Pocket ID, signs two people in through HTTPS, stops each of the two, and then has the hub use another Pocket ID. It needs every image but Dossier's.

@@ -122,13 +122,17 @@ jobs:
       - run: docker build -q -t relay:trial .
       - name: Build the other pieces, at main
         run: |
-          for p in sigint dispatch lattice helm seer conn; do
+          for p in sigint dispatch lattice helm seer conn badge; do
             git clone -q --depth 1 "https://github.com/areed145/$p.git" "$RUNNER_TEMP/$p"
             docker build -q -t "$p:trial" "$RUNNER_TEMP/$p"
           done
       - run: >-
           python deploy/site/trial_hub.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
           --helm helm:trial --seer seer:trial --conn conn:trial
+      - name: A hub with passkeys, and with a sign-in that was there before
+        run: >-
+          python deploy/site/trial_passkeys.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial
+          --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial --badge badge:trial
       - name: Take a hub to a new release and back
         run: >-
           python deploy/site/trial_upgrade.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial

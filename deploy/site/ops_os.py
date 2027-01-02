@@ -48,6 +48,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hub as hubs  # noqa: E402
 import links  # noqa: E402
+import passkeys  # noqa: E402
 from links import Failed  # noqa: E402
 
 link_key = __import__("link_key")  # in deploy/nats, which ``links`` puts on the path
@@ -56,9 +57,10 @@ RELEASES = os.environ.get("OPS_OS_RELEASES") or "https://github.com/areed145/rel
 GB = 10**9
 ADDRESS = re.compile(r"[A-Za-z0-9._-]+(:\d{1,5})?")
 ALONE = {"historian", "pager", "people", "timezone", "neighbors"}  # what only a site that works its own alarms has
-HUB = {"address", "documents", "model"}  # and what only a hub has
+HUB = {"address", "documents", "model", "sign_in"}  # and what only a hub has
 KNOWN = {"site", "size", "project", "hub", "reads", "lattice", "store", "release", "images"} | ALONE | HUB
 Bundle = dict[str, Any]
+NAMES = {"pocket-id": "Pocket ID"}
 
 
 # What a site can read from: the questions, and what each turns on
@@ -157,7 +159,7 @@ THEIRS = {"HISTORIAN_TOKEN": "a token of the site's InfluxDB that may read and w
 SECRETS = {"RELAY_NATS_PASSWORD", "SITE_NATS_PASSWORD", "DEVICES_PASSWORD", "RELAY_TOKEN", "LATTICE_TOKEN",
            "INFLUX_TOKEN", "INFLUX_PASSWORD", "HISTORIAN_TOKEN",
            "DISPATCH_TOKEN", "DISPATCH_SETUP_TOKEN", "SIGINT_API_KEY", "NTFY_TOKEN",
-           "SYS_NATS_PASSWORD", "DOSSIER_TOKEN", *hubs.TOKENS, *hubs.MODEL,
+           "SYS_NATS_PASSWORD", "DOSSIER_TOKEN", *hubs.TOKENS, *hubs.MODEL, *passkeys.TOKENS, *passkeys.OWN,
            link_key.NAME, link_key.READINGS,
            *(k for r in READS.values() for k in r.secrets)}  # fmt: skip
 
@@ -302,7 +304,7 @@ def faults_hub(said: Bundle) -> list[str]:
     people = said.get("people")
     if isinstance(people, dict) and len({hubs.sign_in(str(p)) for p in people}) < len(people):
         out.append("people: two names differ only by - and _")
-    return out
+    return out + passkeys.faults(said)
 
 
 def alone(bundle: Bundle) -> bool:
@@ -320,6 +322,16 @@ def joined_to(site: str) -> list[dict[str, Any]]:
     return list(json.loads(file.read_text())) if file.exists() else []
 
 
+def marked(bundle: Bundle, name: str) -> bool:
+    """Whether ``by_badge`` got that far with the sign-in that the site has now."""
+    file = place(bundle["site"]) / name
+    return "sign_in" in bundle and file.exists() and file.read_text() == passkeys.which(bundle)
+
+
+LISTED = "badge-has-everybody"  # so that Dispatch can go by its list
+OPENED = "pocket-id-has-accounts"  # so that nobody else can take it over, and the network may reach it
+
+
 def lets_in(site: str) -> list[dict[str, str]]:
     """The neighbors that may ask this site to send a page, as ``add-neighbor`` was told."""
     file = place(site) / "neighbors.json"
@@ -330,7 +342,8 @@ def runs(bundle: Bundle) -> list[str]:
     """What the site has a container of."""
     more = ["sigint", "dispatch", *(["influxdb"] if bundle.get("historian") == "own" else [])]
     size = bundle.get("size")
-    return ["relay", "nats", *(more if size in ("alone", "hub") else []), *(hubs.of(bundle) if size == "hub" else [])]
+    return ["relay", "nats", *(more if size in ("alone", "hub") else []), *(hubs.of(bundle) if size == "hub" else []),
+            *(passkeys.of(bundle) if size == "hub" and not passkeys.faults(bundle) else [])]
 
 
 def domains(bundle: Bundle) -> dict[str, dict[str, str]]:
@@ -356,6 +369,7 @@ def needed(bundle: Bundle) -> dict[str, str]:
     out = {k: why for r in bundle["reads"] for k, why in READS[r].secrets.items()}
     if alone(bundle):
         out |= (HA_TOKEN if "homeassistant" in bundle["pager"] else {}) | (THEIRS if bundle["historian"] != "own" else {})
+    out |= passkeys.given_by_a_person(bundle)
     return out | (hubs.MODEL if "model" in bundle else {})
 
 
@@ -374,7 +388,8 @@ def made(bundle: Bundle) -> dict[str, Callable[[], str]]:
         if bundle["historian"] == "own":
             out |= dict.fromkeys(["INFLUX_TOKEN", "INFLUX_PASSWORD"], word)
     if is_hub(bundle):
-        more = ["SYS_NATS_PASSWORD", *hubs.TOKENS, *map(hubs.sign_in, bundle["people"])]
+        words = [] if "sign_in" in bundle else map(hubs.sign_in, bundle["people"])
+        more = ["SYS_NATS_PASSWORD", *hubs.TOKENS, *words, *passkeys.made(bundle)]
         return out | dict.fromkeys([*more, *(["DOSSIER_TOKEN"] if "documents" in bundle else [])], word)
     out |= dict.fromkeys(map(links.seed, near(bundle)), link_key.new)
     return out | {link_key.NAME: link_key.new, link_key.READINGS: link_key.new}
@@ -473,7 +488,8 @@ def dispatch_around(bundle: Bundle) -> dict[str, Any]:
     if not is_hub(bundle):
         return {"hub": {"site": bundle["hub"]["site"], "roles": ["on-call"]}}
     own: dict[str, Any] = {x["site"]: {} for x in joined_to(bundle["site"]) if x["alone"]}
-    return {"helm": {"url": "http://helm:8102", "token": "${DISPATCH_HELM_TOKEN}"}} | ({"sites": own} if own else {})
+    who = passkeys.configs(bundle, marked(bundle, LISTED))["dispatch"]
+    return {"helm": {"url": "http://helm:8102", "token": "${DISPATCH_HELM_TOKEN}"}} | ({"sites": own} if own else {}) | who
 
 
 def mark(*texts: str) -> dict[str, str]:
@@ -494,10 +510,12 @@ def compose(
     more = compose_alone(bundle, images, given, lattice, dispatch) if alone(bundle) else {}
     if is_hub(bundle):
         more |= hubs.containers(bundle, images, given, others or {}, mark)
+        more |= passkeys.containers(bundle, images, given, others or {}, mark, marked(bundle, OPENED))
         for x in ("sigint", "dispatch"):  # Relay makes the streams that they listen to (areed145/relay#815)
             more[x]["depends_on"] = {"relay": {"condition": "service_healthy"}}
         more["dispatch"]["ports"] = ["127.0.0.1:8100:8100"]  # people answer in Conn
-        more["dispatch"]["environment"] |= given("DISPATCH_HELM_TOKEN", "SEER_DISPATCH_TOKEN")
+        more["dispatch"]["environment"] |= given("DISPATCH_HELM_TOKEN", "SEER_DISPATCH_TOKEN",
+                                                 *(["DISPATCH_BADGE_TOKEN"] if "sign_in" in bundle else []))
     extra = given(token_of(bundle)) | {"NTFY_TOKEN": "${NTFY_TOKEN:-}"} if alone(bundle) else {}
     return {
         "name": f"ops-os-{bundle['site']}",
@@ -515,7 +533,8 @@ def compose(
             "relay": {
                 "image": images["relay"],
                 "labels": mark(relay, *(f.read_text() for f in sorted(kinds.glob("**/*")) if f.is_file())),
-                "environment": given("RELAY_NATS_PASSWORD", "RELAY_TOKEN", *(x for x in needed(bundle) if x not in hubs.MODEL))
+                "environment": given("RELAY_NATS_PASSWORD", "RELAY_TOKEN",
+                                     *(x for x in needed(bundle) if x not in {*hubs.MODEL, *passkeys.given_by_a_person(bundle)}))
                 | lattice | extra
                 | {"RELAY_CONFIG": "/etc/relay/relay.yaml"},
                 "ports": ["127.0.0.1:8096:8096"],
@@ -632,7 +651,7 @@ def find_images(bundle: Bundle) -> dict[str, str]:
 def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
     """The same, for a release that is there already."""
     own, run = dict(bundle.get("images", {})), runs(bundle)
-    has = {"nats": got["nats"], "influxdb": got.get("influxdb"), **got["pieces"]}
+    has = {"nats": got["nats"], "influxdb": got.get("influxdb"), "pocket-id": got.get("pocket-id"), **got["pieces"]}
     lacks = [x for x in run if x not in own and not has.get(x)]
     if lacks:
         raise Failed(f"Release {got['release']} has no image of {', '.join(lacks)}. Name a newer one in bundle.yaml.")
@@ -644,7 +663,7 @@ def images_of(got: dict[str, Any], bundle: Bundle) -> dict[str, str]:
 
 def docker(*args: str, check: bool = True, given: dict[str, str] | None = None, **kw: Any) -> subprocess.CompletedProcess[str]:
     # Compose takes a value from the shell before the one in secrets.env, and a person may well have an HA_TOKEN there
-    theirs = (hubs.sign_in(""), "NEIGHBOR_")
+    theirs = (hubs.sign_in(""), "NEIGHBOR_", passkeys.THEIRS, passkeys.PEOPLE)
     env = {k: v for k, v in os.environ.items() if k not in SECRETS and not k.startswith(theirs)} | (given or {})
     got = subprocess.run(["docker", *args], capture_output=True, text=True, env=env, **kw)
     if check and got.returncode:
@@ -680,6 +699,7 @@ def machine(bundle: Bundle) -> tuple[list[str], list[str]]:
     if alone(bundle):
         ports |= {8000: "Sigint", 8100: "Dispatch"}
         ports |= {hubs.PIECES[p][0]: p.capitalize() for p in hubs.of(bundle)} if is_hub(bundle) else {}
+        ports |= {passkeys.PIECES[p][0]: NAMES.get(p, p.capitalize()) for p in passkeys.of(bundle)}
         ports |= {7422: "NATS"} if is_hub(bundle) or lets_in(bundle["site"]) else {}
         has = int(docker("info", "--format", "{{.MemTotal}}").stdout.strip() or 0)
         if is_hub(bundle) and 0 < has < 7.5 * GB:
@@ -744,7 +764,11 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
             does_what = {p: what for p, (_, what) in hubs.PIECES.items() if p in hubs.of(bundle)}
             if "model" in bundle:
                 does_what["seer"] = f"answers questions with a model, for at most ${bundle['model']} a month, and keeps lessons"
-            more = [f"    {p.capitalize():<8} {what}" for p, what in does_what.items()] + more
+            does_what |= {p: what for p, (_, what) in passkeys.PIECES.items() if p in passkeys.of(bundle)}
+            more = [f"    {NAMES.get(p, p.capitalize()):<9} {what}" for p, what in does_what.items()] + more
+            if "sign_in" in bundle:
+                stays = "" if passkeys.own(bundle) else ", which stays as it is"
+                more.append(f"  Sign-in    at {passkeys.address(bundle)}{stays}")
     else:
         does = f"{site} sends its data to {hub['site']}."
         more = [f"  Doesn't run here: no alarm goes off and nobody is paged from {site} while its link to {hub['site']} is down"]
@@ -768,6 +792,9 @@ def plan(bundle: Bundle, folder: Path, images: dict[str, str]) -> str:
     if is_hub(bundle):
         lines.append("  Opens      to the network: 8110, where people open Conn; 7422, where sites link in; and 8095, "
                      "where they\n             ask Lattice")  # fmt: skip
+        if "sign_in" in bundle:
+            port = "1411, where people sign in" if passkeys.own(bundle) else "8112, where your sign-in tells Badge who there is"
+            lines.append(f"             And {port}")
     elif alone(bundle):
         lines.append("  Opens      port 8100 to the local network, where people answer cases while the site is cut off")
     return "\n".join(lines)
@@ -878,6 +905,7 @@ def questions_hub(was: Bundle) -> Bundle:
                     was.get("documents", "none"), r"none|/\S*")  # fmt: skip
     if documents != "none":
         out["documents"] = documents
+    out |= passkeys.question(was | out, ask, choose)
     model = ask("Seer can answer questions with a model of Anthropic's, which costs money and is told about the site. "
                 "The most it may cost in a month, in dollars, or none",
                 str(was.get("model", "none")), r"none|[1-9]\d*")  # fmt: skip
@@ -976,21 +1004,85 @@ def up(folder: Path) -> None:
     stops += [f"{k} isn't in {at / 'secrets.env'}: {why}" for k, why in missing(bundle, have).items()]
     if stops:
         raise Failed("\n".join(["Not started:", *(f"- {x}" for x in stops)]))
+    if marked(bundle, OPENED) and docker("volume", "inspect", f"ops-os-{site}_pocket-id-data", check=False).returncode:
+        (at / OPENED).unlink()  # a new one comes, without accounts
     images = start(bundle, folder, in_turn=state(at) == "upgrade")
+    who, wrong = [], ""
+    if "sign_in" in bundle:
+        try:
+            who, done = by_badge(bundle, folder)
+        except Failed as e:  # said at the end: alarms don't wait for it
+            wrong, done = str(e), []
+        for name in done:
+            write(at / name, passkeys.which(bundle))
+        if done:
+            start(bundle, folder)
+        if why := finds(bundle):
+            who.append(f"Nobody can sign in yet: {why}")
     finished(at)
     print(f"{site} is running.")
     for n in notes:
         print(f"- {n}")
-    if is_hub(bundle):
+    for x in who:
+        print(f"- {x}")
+    if is_hub(bundle) and "sign_in" not in bundle:
         who = ", ".join(f"{p} with {hubs.sign_in(p)}" for p in bundle["people"])
         conn = bundle["address"].rstrip("/")
         print(f"- People open Conn at {conn}/m/ on a phone and {conn}/web elsewhere. It asks each for a word that is theirs "
               f"alone: {who}. The words are in {at / 'secrets.env'}")  # fmt: skip
+    elif is_hub(bundle):
+        conn = bundle["address"].rstrip("/")
+        print(f"- People open Conn at {conn}/m/ on a phone and {conn}/web elsewhere, and sign in at {passkeys.address(bundle)}")
     else:
         joined(bundle, read_secrets(site))
         neighborly(bundle, read_secrets(site))
     if alone(bundle):
         tell(bundle, folder, images["relay"])
+    if wrong:
+        raise Failed(f"{site} runs, but how people sign in isn't finished:\n{wrong}\nPut it right, and then: {me()} up {folder}")
+
+
+def by_badge(bundle: Bundle, folder: Path) -> tuple[list[str], list[str]]:
+    """Has Badge know the site's people. Says what is left to do, and which marks the site gets for what is done now."""
+    site, at = bundle["site"], place(bundle["site"])
+    have, out, own, had = read_secrets(site), [], passkeys.own(bundle), marked(bundle, LISTED)
+    got = []
+    if own:
+        out = passkeys.prepare(bundle, have)
+        out.append(f"The link for somebody's first passkey: {me()} invite {folder} {next(iter(bundle['people']))}")
+        got = [] if marked(bundle, OPENED) else [OPENED]
+    lacks = passkeys.arrived(bundle, have, 30 if own and not had else 0)
+    if not lacks and not had:
+        got.append(LISTED)
+    if lacks and had:
+        out.append(f"{', '.join(lacks)} is switched off in Badge, or not in it, and gets no work and no pages")
+    elif lacks and own:
+        out.append(f"Badge doesn't have {', '.join(lacks)}, so Dispatch goes by this site's setup alone. Is their account off at "
+                   f"{passkeys.address(bundle)}? Put that right, and then: {me()} up {folder}")  # fmt: skip
+    elif lacks:
+        out.append(f"Badge doesn't know {', '.join(lacks)} yet, so Dispatch goes by this site's setup alone. Have your sign-in "
+                   f"send its people to http://<this machine>:8112/scim/v2, with {passkeys.people(bundle)} from "
+                   f"{at / 'secrets.env'}, and then: {me()} up {folder}")  # fmt: skip
+    return out, got
+
+
+FINDS = """
+import json, sys, urllib.request
+try:
+    at = json.load(urllib.request.urlopen(sys.argv[1].rstrip("/") + "/.well-known/openid-configuration", timeout=10))
+    assert at["issuer"].rstrip("/") == sys.argv[1].rstrip("/"), "it says that it is " + at["issuer"]
+except Exception as e:
+    print(e)
+"""
+
+
+def finds(bundle: Bundle) -> str:
+    """Why Conn can't ask the sign-in, by the address that browsers use too. Nothing if it can."""
+    at = passkeys.address(bundle)
+    got = docker(*of_site(bundle["site"]), "exec", "-T", "conn", "python", "-c", FINDS, at, check=False)
+    why = (got.stdout.strip() or got.stderr.strip()[-300:]) if got.returncode or got.stdout.strip() else ""
+    leads = ". It has to lead to port 1411 of this machine, with HTTPS in front" if passkeys.own(bundle) else ""
+    return f"Conn can't reach {at} ({why}){leads}" if why else ""
 
 
 def start(bundle: Bundle, folder: Path, in_turn: bool = False, first: Callable[[], None] | None = None) -> dict[str, str]:
@@ -1074,7 +1166,8 @@ def pull(images: dict[str, str]) -> None:
 # From one release to the next, and back
 
 # The order in which pieces go to a new release: who the others listen to first
-IN_TURN = ("nats", "influxdb", "relay", "lattice", "dispatch", "sigint", "helm", "seer", "dossier", "conn")
+IN_TURN = ("nats", "influxdb", "relay", "lattice", "dispatch", "sigint", "helm", "seer", "dossier", "pocket-id",
+           "badge", "conn")  # fmt: skip
 GOES_ON = ("nats", "influxdb", "conn")  # messages and readings aren't taken back, and Conn has no store
 COPY = "find /to -mindepth 1 -delete && cp -a /from/. /to/"
 WHOLE = ".ops-os-whole"  # a file that a copy gets once all of it is there
@@ -1445,6 +1538,8 @@ def check(folder: Path) -> None:
         down = [x for x in runs(bundle) if x not in up_now]
         if alone(bundle) and "sigint" in up_now and (why := reads_back(bundle)):
             stops.append(f"Sigint can't read the site's readings: {why}")
+        if "sign_in" in bundle and "conn" in up_now and (why := finds(bundle)):
+            stops.append(f"Nobody can sign in: {why}")
         if may := [x["site"] for x in lets_in(site)]:
             notes.append(f"It sends a page for {', '.join(may)} when they can't")
         notes += [stands_in(bundle, x) or x + SENDS for x in near(bundle)]
@@ -1459,6 +1554,15 @@ def check(folder: Path) -> None:
     if stops:
         raise Failed(f"{len(stops)} to put right.")
     print("Nothing stops this site from running.")
+
+
+def invite(folder: Path, person: str) -> None:
+    bundle = read(folder)
+    if not passkeys.own(bundle):
+        raise Failed("Only a hub with a Pocket ID of its own can do that. Elsewhere, whoever runs the sign-in does.")
+    link = passkeys.invite(bundle, read_secrets(bundle["site"]), person)
+    print(f"{link}\n\nGive it to {person} and nobody else: whoever opens it first is in as {person}. It works once, within the "
+          "hour. They add a passkey on the page that opens.")  # fmt: skip
 
 
 # At the hub
@@ -1748,6 +1852,9 @@ def main() -> int:
     b.add_argument("--by", help="at a hub: the person in whose name Helm holds every command afterwards")
     for x in (u, b):
         x.add_argument("--yes", action="store_true", help="don't ask")
+    i = sub.add_parser("invite", help="at a hub with a Pocket ID of its own: a link for somebody's first passkey, or a lost one")
+    i.add_argument("folder", type=Path)
+    i.add_argument("person")
     s = sub.add_parser("add-site", help="at the hub: let a site link in")
     s.add_argument("site")
     s.add_argument("--key", required=True, help="the public half of the key of its link")
@@ -1774,6 +1881,8 @@ def main() -> int:
     try:
         if a.step == "add-neighbor":
             add_neighbor(a)
+        elif a.step == "invite":
+            invite(a.folder, a.person)
         elif a.step == "add-site":
             add_site(a)
         elif a.step == "upgrade":
