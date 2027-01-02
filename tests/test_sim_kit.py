@@ -253,7 +253,10 @@ def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
     assert api.get("/orders", params={"thing": "W-1"}).status_code == 401
     takes = {x: api.get("/orders", params={"thing": x}, headers=key).json() for x in ("W-1", "W-2", "PWR")}  # a button for each
     assert takes["W-1"] == [{"action": "pump.start", "why_not": "W-1's overload hasn't been reset"}]
-    assert takes["W-2"] == [{"action": "pump.start", "why_not": None}] and not takes["PWR"]
+    assert takes["W-2"] == [{"action": "pump.start", "why_not": "W-2 is already as this would have it"}] and not takes["PWR"]
+    w.hand("reset", "W-1")
+    assert api.get("/orders", params={"thing": "W-1"}, headers=key).json() == [{"action": "pump.start", "why_not": None}]
+    assert not w.readings()["W-1.running"]  # asking what it takes started nothing
 
 
 # -- the crew -------------------------------------------------------------------------------------------------------------

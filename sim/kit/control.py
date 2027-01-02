@@ -115,12 +115,18 @@ class ControlSystem:
         return shows
 
     async def takes(self, thing: str) -> list[dict[str, str | None]]:
-        """What a thing can be told, each with why it doesn't take it now."""
+        """What a thing can be told, each with why it doesn't take it now. One that would change nothing, such as a start of what
+        runs, says so. Given all the same, it still goes through."""
         out: list[dict[str, str | None]] = []
         for action in self.world.orders:
             try:
-                await self.order(action, thing, {}, only_try=True)
-                out.append({"action": action, "why_not": None})
+                was = copy.deepcopy(self.world.state)
+                try:
+                    self.world.order(action, thing)
+                    same = self.world.state == was
+                finally:
+                    self.world.state = was
+                out.append({"action": action, "why_not": f"{thing} is already as this would have it" if same else None})
             except NotFor:
                 continue
             except Refused as e:

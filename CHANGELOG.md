@@ -456,6 +456,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A made-up site no longer offers to start what is already running: it says so (#869).
 - The homes' `network` in Lattice says `contains: false` (#854), so what is connected to a switch no longer counts as a part of it. The scheduled loads don't send
   the ontology: run `entity-service` once by hand.
 - A made-up camera still has its pictures of the last two days after its simulator restarts (#847), and has those of the minutes that it was off for. An open case said that it had
