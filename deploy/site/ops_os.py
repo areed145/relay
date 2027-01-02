@@ -1563,10 +1563,10 @@ def agreed(what: str) -> bool:
     return input(f"{what}\nGo on? Type yes: ").strip().lower() == "yes"
 
 
-def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
+def join(at: str, code: str, over_tailscale: bool, tag: str | None, folder: Path | None) -> None:
     """At a new machine: gets it on the network if it has to, installs the site, and asks the hub to let it in."""
     hub = joining.Hub(at if ":" in at else f"{at}:{joining.PORT}", code)
-    joining.connect(hub.at, over_tailscale, agreed)
+    joining.connect(hub.at, over_tailscale, tag, agreed)
     try:
         got = hub.say()
     except (OSError, ValueError) as e:
@@ -2322,6 +2322,7 @@ def main() -> int:
     j.add_argument("hub", help="the hub's address")
     j.add_argument("code", help="from the hub. It works once")
     j.add_argument("--tailscale", action="store_true", help="offer Tailscale if this machine doesn't reach the hub yet")
+    j.add_argument("--tag", help="what this machine is on that tailnet, such as tag:ops-site, in place of a person's own")
     j.add_argument("--folder", type=Path, help="the site's folder (default: its name, here)")
     f = sub.add_parser("hub-files", help="at a hub set up by hand: make NATS's and Relay's files again from the checkout")
     f.add_argument("folder", type=Path, help="the folder that has its hub.yaml")
@@ -2330,7 +2331,7 @@ def main() -> int:
     a = p.parse_args()
     try:
         if a.step == "join":
-            join(a.hub, a.code, a.tailscale, a.folder)
+            join(a.hub, a.code, a.tailscale, a.tag, a.folder)
         elif a.step == "new-site":
             new_site(a.folder, a.name, a.by)
         elif a.step == "let-in":

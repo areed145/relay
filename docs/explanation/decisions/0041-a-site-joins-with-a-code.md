@@ -17,7 +17,7 @@ the wizard left to whoever installs it. Adam asked for a new site to be as simpl
 - **Asking has a port of its own,** 8097, which answers nothing else. Relay's API stays on the hub's own machine.
 - **Something outside the containers lets the site in.** NATS and Relay have to start again on new files. A service on the hub's machine asks Relay every three seconds what a person approved, and runs the `add-site` that a person ran until
   now. So Relay can't control Docker, and a fault in it can't do more than add a site that somebody approved.
-- **Tailscale is a choice, and outside Relay.** The installer offers it where the hub's setup says so, and only to a machine that can't reach the hub. The person signs in on Tailscale's own page, and Ops OS keeps no key to anybody's tailnet. Any other
+- **Tailscale is a choice, and outside Relay.** The installer offers it where the hub's setup says so, and only to a machine that can't reach the hub. The person signs in on Tailscale's own page, and Ops OS keeps no key to anybody's tailnet. With a tag in the hub's setup, the machine is a site there and not one of that person's, so the tailnet's own rules can hold it to three ports at the hub. Any other
   network works the same, a Headscale too.
 
 ## Consequences

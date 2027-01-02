@@ -31,6 +31,7 @@ joins: {address: 100.64.0.1, tailscale: true, people: [jo]}
 |---|---|
 | `address` | How a new machine reaches this one, without a port |
 | `tailscale` | Whether the line offers Tailscale to a machine that can't reach the hub. Without it, never |
+| `tag` | With `tailscale`: what a new machine is on the tailnet, such as `tag:ops-site`, in place of one of your own machines ([why](#with-tailscale)) |
 | `people` | Who may add a site and let it in: some of the site's `people`. Without it, the first of them |
 
 New machines have to reach three ports here: 8097 to ask, 7422 for the link, and 8095 for Lattice. Keep all three off the internet.
@@ -108,7 +109,25 @@ curl … | TS_AUTHKEY=tskey-auth-… sh -s -- --tailscale 100.64.0.1:8097 <code>
 
 For a [Headscale](https://headscale.net) of your own, set `TS_LOGIN_SERVER` to its address at the hub and at the new machine.
 
-If your tailnet has rules, they have to let the new machine reach ports 7422, 8095 and 8097 at the hub.
+**Give new sites a tag.** Without one, the machine that you sign in is yours on the tailnet, and may reach whatever your phone and laptop may, which is often everything. With `tag: tag:ops-site` in `joins` it is a site, and may reach only
+what the tailnet's rules give a site. Put these in the policy first, under *Access controls*, or the new machine is refused:
+
+```json
+"hosts": { "ops-hub": "100.64.0.1/32" },
+"tagOwners": { "tag:ops-site": ["autogroup:admin"] },
+"acls": [
+  // a new site: asks to join (8097), links in (7422), and asks Lattice what things are (8095)
+  { "action": "accept", "src": ["tag:ops-site"], "dst": ["ops-hub:7422", "ops-hub:8095", "ops-hub:8097"] }
+]
+```
+
+Add the lines to those that are there. `ops-hub` is the hub's address, as in `joins`. Another rule that is there may give more: one from `*`, as in the policy that a tailnet starts with, lets a site reach everything still. Give that one the source `autogroup:member` in place of `*`, and your own
+devices keep what they have. Somebody in
+`tagOwners` has to sign the machine in, or make the key for it with that tag. With Headscale, the key needs the tag.
+
+A machine that was on Tailscale before stays what it was there. The line says so when it hasn't the tag.
+
+**A hub that the tailnet reaches through a router,** by its address at home such as `192.168.4.46`, works too: the new machine then takes the tailnet's routes. Don't do that for a site whose own network has the same addresses.
 
 ## When it doesn't work
 

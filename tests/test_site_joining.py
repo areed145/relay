@@ -82,10 +82,45 @@ def test_tailscale_is_only_for_a_machine_that_cant_reach_the_hub(monkeypatch: py
 
     monkeypatch.setattr(tailnet, "connect", never)
     monkeypatch.setattr(joining, "reaches", lambda at: True)
-    joining.connect("hub:8097", True, never)
+    joining.connect("hub:8097", True, None, never)
     monkeypatch.setattr(joining, "reaches", lambda at: False)
     with pytest.raises(joining.Failed, match="on its network, or on a VPN"):
-        joining.connect("hub:8097", False, never)
+        joining.connect("hub:8097", False, None, never)
+
+
+def test_a_site_is_its_tag_and_takes_the_way_to_a_hub_behind_a_router(monkeypatch: pytest.MonkeyPatch) -> None:
+    lines, on = list[list[str]](), iter([None, "100.64.0.7"] * 3)
+    monkeypatch.setattr(tailnet, "address", lambda: next(on))
+    monkeypatch.setattr(tailnet.shutil, "which", lambda _: "/bin/tailscale")
+    monkeypatch.setattr(subprocess, "run", lambda line, **_: lines.append(line) or subprocess.CompletedProcess(line, 0))
+    for hub, tag in (("100.64.0.1", None), ("192.168.4.46", "tag:ops-site"), ("mesa-hub", "tag:ops-site")):
+        assert tailnet.connect(lambda what: True, tag, hub) == "100.64.0.7"
+    assert ["--accept-routes" in x for x in lines] == [False, True, False]
+    assert ["--advertise-tags=tag:ops-site" in x for x in lines] == [False, True, True]
+    monkeypatch.setenv("TS_LOGIN_SERVER", "http://ours")
+    monkeypatch.setenv("TS_AUTHKEY", "once")  # Headscale refuses a tag that is asked for with a key
+    on = iter([None, "100.64.0.7"])
+    asked = list[str]()
+    tailnet.connect(lambda what: not asked.append(what), "tag:ops-site", "192.168.4.46")
+    assert not any("--advertise-tags" in x for x in lines[-1]) and "routes" in asked[0]
+    own = {"address": "192.168.4.46", "tailscale": True, "tag": "tag:ops-site"}
+    assert ops_os.faults(CENTER | {"joins": own}) == []
+    said = joining.config(CENTER | {"joins": own}, "https://x")["command"]
+    assert said.endswith("| sh -s -- --tailscale --tag tag:ops-site")
+    for wrong in (own | {"tag": "ops-site"}, own | {"tag": "tag:x; rm"}, own | {"tailscale": False}):
+        assert any("joins.tag" in x for x in ops_os.faults(CENTER | {"joins": wrong}))
+
+
+@pytest.mark.parametrize(
+    ("status", "says"), [('{"Self": {"Tags": ["tag:ops-site"]}}', False), ('{"Self": {}}', True), ("", True)]
+)
+def test_a_machine_that_isnt_its_tag_is_told(status: str, says: bool, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    monkeypatch.setattr(tailnet, "address", lambda: "100.64.0.7")
+    monkeypatch.setattr(joining, "reaches", lambda at: True)
+    monkeypatch.setattr(subprocess, "run", lambda line, **_: subprocess.CompletedProcess(line, 0, status, ""))
+    joining.connect("hub:8097", True, "tag:ops-site", lambda what: False)
+    assert ("isn't tag:ops-site on Tailscale" in capsys.readouterr().out) is says
+    assert tailnet.untagged(None) == ""
 
 
 def test_a_no_to_tailscale_changes_nothing_and_its_key_isnt_on_the_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

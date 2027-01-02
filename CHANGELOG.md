@@ -23,6 +23,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   else, and runs `ops_os.py let-in` on the hub's machine. [How](docs/how-to/add-a-site.md). A hub without `joins` runs as before.
 - A hub that runs from a checkout of Relay, such as the lake, can let sites in with a code too (#887). Its sites are listed in a folder beside the checkout, and `ops_os.py up` with that folder has NATS and Relay run on the checkout's files
   with the sites added. The folder's `compose` makes them again at each update. Without a site and `joins` they are the checkout's own, to the letter, and a hub without such a folder isn't touched. [How](docs/how-to/add-a-site.md#at-a-hub-that-was-set-up-by-hand).
+- A site that joins over Tailscale can be a site there, and not a machine of whoever signs it in (#889): `tag` in `joins` names one of the tailnet's tags, and [the guide](docs/how-to/add-a-site.md#with-tailscale) has the rules that hold it to three
+  ports at the hub. A hub that the tailnet reaches through a router is found too.
 - One sign-in for the pieces' pages (#884, decision 42), Relay's first: with `DOOR_AT`, people sign in at the gateway with Badge's door, and Relay gets their own token. It can check it: with `sign_in`, its HTTP API takes a
   person's token beside `RELAY_TOKEN`, and their groups say what they may change. Without these settings nothing changes. *One sign-in for every name* in *A name for each piece*.
 - Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a

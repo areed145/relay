@@ -292,17 +292,22 @@ def links_key() -> str:
     return str(key.public(key.new()))
 
 
-def key_for_tailnet(name: str) -> str:
-    got = run("docker", "exec", f"{NET}-headscale", "headscale", "preauthkeys", "create", "--user", "1", "-o", "json")
+def key_for_tailnet(name: str, *tag: str) -> str:
+    got = run("docker", "exec", f"{NET}-headscale", "headscale", "preauthkeys", "create", "--user", "1", "-o", "json", *tag)
     must(got.returncode == 0, f"a key that works once, for {name}", got.stderr)
     return str(json.loads(got.stdout)["key"])
 
 
 def tailnet(image: str, top: Path, gateway: str, names: list[str]) -> str:
-    """A tailnet of its own, with this machine on it. Gives its address there."""
+    """A tailnet of its own, with this machine on it, and the rules of docs/how-to/add-a-site.md. Gives its address there."""
     (top / "headscale").mkdir()
+    (top / "headscale/policy.json").write_text(json.dumps({
+        "hosts": {"ops-hub": "100.64.0.1/32"}, "tagOwners": {"tag:ops-site": ["jo@"]}, "acls": [
+            {"action": "accept", "src": ["jo@"], "dst": ["*:*"]},
+            {"action": "accept", "src": ["tag:ops-site"], "dst": [f"ops-hub:{p}" for p in (7422, 8095, 8097)]}]}))  # fmt: skip
     (top / "headscale/config.yaml").write_text(yaml.safe_dump({
         "server_url": f"http://{gateway}:8085", "listen_addr": "0.0.0.0:8085", "noise": {"private_key_path": "/tmp/noise.key"},
+        "policy": {"mode": "file", "path": "/etc/headscale/policy.json"},
         "prefixes": {"v4": "100.64.0.0/10"}, "database": {"type": "sqlite", "sqlite": {"path": "/tmp/db.sqlite"}},
         "derp": {"server": {"enabled": True, "region_id": 999, "region_code": "here", "region_name": "here",
                             "stun_listen_addr": "0.0.0.0:3478", "private_key_path": "/tmp/derp.key",
@@ -326,21 +331,25 @@ def tailnet(image: str, top: Path, gateway: str, names: list[str]) -> str:
 def over_tailscale(new: Any, at_hub_runs: Any, heard: Any, at: str, source: str) -> None:
     gateway = re.search(r"//([\d.]+):", source)[1]  # type: ignore[index]
     jo = at_hub_runs("mill")
-    line = said_line(jo).replace("sh -s --", "sh -s -- --tailscale")
+    line = said_line(jo).replace("sh -s --", "sh -s -- --tailscale --tag tag:ops-site")
     mill = new("mill", "--device", "/dev/net/tun")
     mill.run("ip", "route", "add", "unreachable", "100.64.0.0/10")  # or it would get there through this machine's bridge
     must(not mill.run("ping", "-c1", "-W2", at).returncode == 0, "mill doesn't reach the hub")
     run("docker", "exec", "-d", mill.name, "tailscaled", "--state=mem:")
-    t = mill.types(line, source, f"TS_LOGIN_SERVER=http://{gateway}:8085", f"TS_AUTHKEY={key_for_tailnet('mill')}")
+    key = key_for_tailnet("mill", "--tags", "tag:ops-site")
+    t = mill.types(line, source, f"TS_LOGIN_SERVER=http://{gateway}:8085", f"TS_AUTHKEY={key}")
     t.asked("Tailscale is here.*[\\s\\S]*Type yes", "yes")
     t.asked(r"What is this site for\?[\s\S]*Number", "1")
     t.asked(r"What does it read from\?[\s\S]*Number", "2")
     t.asked("Its base topic", "")
     t.asked(r"Install it\? Type yes", "yes")
+    must("isn't tag:ops-site" not in t.out, "mill is there as a site", t.out)
     must(t.sees("It shows", 180), "once it is on the tailnet, mill asks to join", t.out)
     jo.asked("mill wants to join[\\s\\S]*Type yes", "yes")
     must(t.sees("mill is in, and linked to mesa", 180), "and links in over it", t.out)
     heard(mill, "mill")
+    gets = [p for p in (22, 7422, 8095, 8097, 8110, 1883) if mill.run("nc", "-z", "-w", "3", at, str(p)).returncode == 0]
+    must(gets == [7422, 8095, 8097], "on the tailnet it reaches three ports at the hub, and no other", str(gets))
 
 
 class Bare(Machine):
