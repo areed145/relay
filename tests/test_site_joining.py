@@ -316,7 +316,8 @@ def test_the_service_runs_only_where_systemd_does(monkeypatch: pytest.MonkeyPatc
     assert joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True) is None
     assert not [x for x in ran[before:] if x[0] == "loginctl"]
     (tmp_path / "jo").unlink()
-    monkeypatch.setattr(subprocess, "run", lambda line, **_: subprocess.CompletedProcess(line, int(line[0] == "loginctl"), "", ""))
+    no = {"loginctl": 1}
+    monkeypatch.setattr(subprocess, "run", lambda line, **_: subprocess.CompletedProcess(line, no.get(line[0], 0), "", ""))
     said = joining.keep_running("mesa", Path("/o/ops_os.py"), Path("/s/the mesa"), Path("/x"), True)
     assert said and "until jo signs out" in said and said.endswith("sudo loginctl enable-linger jo")
     monkeypatch.setattr(subprocess, "run", run)
