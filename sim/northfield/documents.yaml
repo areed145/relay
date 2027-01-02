@@ -38,9 +38,9 @@ sources:
     type: folder
     at: northfield-maps
     documents:
-      - {match: lift-lines.geojson, type: pipelines, reader: {type: map, label: name, names: [from, to]}}
-      - {match: water-lines.zip, type: pipelines, reader: {type: map, label: NAME, names: [FROM_, TO_]}}
-      - {match: leases.zip, type: leases, reader: {type: map, label: LEASE, system: "EPSG:2278"}}   # the file doesn't say its system
+      - {match: lift-lines.geojson, type: pipelines, reader: {type: map, thing: name, names: [from, to]}}
+      - {match: water-lines.zip, type: pipelines, reader: {type: map, thing: NAME, names: [FROM_, TO_]}}
+      - {match: leases.zip, type: leases, reader: {type: map, thing: LEASE, system: "EPSG:2278"}}   # the file doesn't say its system
 connections:          # which relation a line on the drawing is, from what it joins
   - {start: station, end: well, relation: lift_gas_from, backward: true}
   - {start: well, end: tank, relation: water_to}

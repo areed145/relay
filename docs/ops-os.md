@@ -107,9 +107,15 @@ Conn shows where things are with what they last said: it reads each hierarchy fr
 /api/ns/<ns>/hierarchies/<name>/tree`) and the last values from Relay (`GET /api/state`), and joins them by Lattice id. Lattice still has no
 readings, Relay still doesn't know what is in which room, and Conn keeps neither.
 
+**Everything that a person can see and tap in Conn is a thing in Lattice,** with a kind and a place in a hierarchy. So it has one page, its
+cases, alarms, holds and documents hang on it, and it is the same thing on the map, in a list and on a drawing. A site's register therefore
+has its pipelines, leases and taxiways as well as its machines, and a map file names them, so that Dossier matches each shape. What a
+document names and Lattice doesn't have is still only Dossier's, and Conn draws such a shape as no thing in Lattice. It is to be offered for
+adding, which a person then does ([#830](https://github.com/areed145/relay/issues/830)).
+
 Conn draws a map of each site: where things are from Lattice (`GET /api/ns/<ns>/map`, GeoJSON in longitude and latitude), the open cases with their next step from Dispatch, what is
-alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold from Helm. Dossier will read map files,
-GeoJSON and shapefiles, and serve what in them isn't a thing, such as roads ([#586](https://github.com/areed145/relay/issues/586)). A background from a map service shows that
+alarming from Sigint's alerts on Relay, and what waits for a yes or is on hold from Helm. Dossier reads map files,
+GeoJSON and shapefiles, and serves what in them matches nothing, such as a road that nobody has added ([#586](https://github.com/areed145/relay/issues/586)). A background from a map service shows that
 service which area is looked at, so Conn asks one only for the projects its config names, and for none by default.
 
 What is coming in the next hours is on one page of Conn's ([decision 30](explanation/decisions/0030-relay-carries-what-is-expected.md)): what a source outside expects from

@@ -37,7 +37,7 @@ sources:
     type: folder
     at: harbor-maps
     documents:
-      - {match: taxiways.geojson, type: taxiways, reader: {type: map, label: name, names: [runway]}}
+      - {match: taxiways.geojson, type: taxiways, reader: {type: map, thing: name, names: [runway]}}
 connections:          # which relation a line on the drawing is, from what it joins
   - {start: supply, end: concourse, relation: powered_by, backward: true}
   - {start: concourse, end: bag_line, relation: loaded_by}

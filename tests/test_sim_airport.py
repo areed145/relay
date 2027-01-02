@@ -236,7 +236,7 @@ def test_what_the_register_says_of_the_gates_and_the_tank_is_so() -> None:
 def test_everything_at_the_airport_has_a_place_on_its_map() -> None:
     _, source = onboard.Site(AIRPORT).register() or ({}, {})
     things = [r for r in source["records"] if "element" in r["identifiers"]]
-    shapes = {"concourse": "Polygon", "ramp": "Polygon", "runway": "LineString"}
+    shapes = {"concourse": "Polygon", "ramp": "Polygon", "runway": "LineString", "taxiway": "LineString"}
     assert all(r["attributes"]["geometry"]["type"] == shapes.get(r["kind"], "Point") for r in things)
 
 
