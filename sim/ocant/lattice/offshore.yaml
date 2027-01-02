@@ -27,7 +27,7 @@ kinds:
   weather:    {label: Weather station, color: "#9aa0a6"}
   production: {label: Production, description: "What the field makes, against its plan", color: "#b08bd0"}
   camera:     {label: Camera, description: A case about what it sees can show a still from it}
-  tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
+  tag:        {label: Reading, class: reading, description: One measured series, color: "#3fb6a8"}
 relations:
   part_of:       {label: Part of, from: [tag, area, system, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production, camera],
                   to: [site, area, system, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production]}

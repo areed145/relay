@@ -8,7 +8,7 @@ kinds:
   tank:   {label: Tank}
   pump:   {label: Pump}
   well:   {label: Well}
-  tag:    {label: Reading}
+  tag:    {label: Reading, class: reading}
 relations:
   part_of:    {label: Part of, from: [tag, supply, tank, pump, well], to: [supply, tank, pump, well, site]}
   powered_by: {label: Powered by, from: [pump, well], to: [supply], impact: upstream}
