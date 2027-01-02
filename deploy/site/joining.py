@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import os
+import pwd
 import re
 import secrets
 import shlex
@@ -36,6 +37,7 @@ Bundle = dict[str, Any]
 PORT = 8097
 HOST = re.compile(r"[A-Za-z0-9._-]+")
 CODE = re.compile(r"([A-Z2-9]{6})-([A-Z2-9]{28})")
+LINGERS = Path("/var/lib/systemd/linger")  # who has a service go on after they sign out
 EVERY = 3.0  # seconds between two looks, at both machines
 
 
@@ -250,12 +252,17 @@ RestartSec=5
 [Install]
 WantedBy={"multi-user" if os.geteuid() == 0 else "default"}.target
 """)
-    lasts = [] if os.geteuid() == 0 else [["loginctl", "enable-linger"]]  # or it ends when this person signs out
-    for step in ([*ctl, "daemon-reload"], [*ctl, "enable", file.name], [*ctl, "restart", file.name], *lasts):
+    for step in ([*ctl, "daemon-reload"], [*ctl, "enable", file.name], [*ctl, "restart", file.name]):
         got = subprocess.run(step, capture_output=True, text=True)
         if got.returncode:
             return (f"systemd didn't take {file.name} ({got.stderr.strip()[-300:]}), so new sites get in only while this runs: "
                     f"{shlex.join(line)}")  # fmt: skip
+    me = pwd.getpwuid(os.geteuid()).pw_name
+    if os.geteuid() == 0 or (LINGERS / me).exists():
+        return None
+    # by name: a shell that isn't a session of systemd's, such as in a script, has none to find this person by
+    if subprocess.run(["loginctl", "enable-linger", me], capture_output=True).returncode:
+        return f"New sites can join, until {me} signs out here. So that it goes on then, run: sudo loginctl enable-linger {me}"
     return None
 
 
