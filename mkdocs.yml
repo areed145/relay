@@ -177,6 +177,7 @@ nav:
           - 37. A camera's picture stays with whoever has the camera: explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera.md
           - 38. A backup is one moment of every piece: explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md
           - 39. A piece offers cards, as data: explanation/decisions/0039-a-piece-offers-cards.md
+          - 40. Two people to weaken a protection: explanation/decisions/0040-two-people-to-weaken-a-protection.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

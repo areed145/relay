@@ -47,9 +47,31 @@ tower, a second house behind a hub, a well pad that works alone, and an operatio
 | `dispatch` | The [setup Dispatch takes](https://areed145.github.io/dispatch/how-to/set-up-a-site/) |
 | `badge` | Who acts at a made-up site: its `people`, `agents` and `services` ([decision 32](../explanation/decisions/0032-badge-says-who-is-acting.md)). Only with `exercise: true`; real people come from your sign-in. Where `BADGE_URL` isn't set, this part is left out with a line that says so |
 | `helm` | The [setup Helm takes](https://areed145.github.io/helm/how-to/set-up-a-site/) |
-| `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)) |
+| `sigint` | The same two files that `SIGINT_LATTICE_ASSETS` and `SIGINT_ALARMS` name. The assets file's `lattice` and the records' `targets` belong to the node, so they aren't sent. `historian` names the one the site's readings are in, when that isn't the node's ([below](#a-historian-of-its-own)). `second_person` in the alarms file lists the alarms that [one person can't turn off](#what-takes-two-people) |
 | `dossier` | The [setup Dossier takes](../explanation/decisions/0024-the-eighth-piece-dossier.md): which documents and tables to read, and how things are written in them. Where `DOSSIER_URL` isn't set, this part is left out with a line that says so |
 | `seer` | `lessons`, each with a `title` of its own, a `body`, `tags`, and the `entities` it is about as Lattice references |
+
+## What takes two people
+
+A site can list what one person can't turn off or loosen alone ([decision 40](../explanation/decisions/0040-two-people-to-weaken-a-protection.md)). Nothing is listed until
+its folder says so, so leave it out at a house or a site that one person often looks after.
+
+| In | What it lists |
+|---|---|
+| `sigint/alarms.yaml` | The alarms that take two people to turn off or loosen, as Sigint names them, and the `longest` that one may be off |
+| `setup/dispatch.yaml` | The alarms that take two people to shelve or put off, and the `rules` and `processes` that page somebody |
+| `setup/helm.yaml` | The `policies` that take two people to loosen |
+
+```yaml
+second_person: {alarms: [header-low], longest: 12h}     # in both Sigint's file and Dispatch's
+```
+
+List an alarm in both, or one person can still shelve it. The pages of [Sigint](https://areed145.github.io/sigint/explanation/ops-os/),
+[Dispatch](https://areed145.github.io/dispatch/explanation/shelving/#a-second-person) and [Helm](https://areed145.github.io/helm/explanation/policies/#a-second-person) have the rest.
+The site needs at least two people who may agree, or nothing that is listed can ever be turned off. The gas lift drill's field does this.
+
+The list holds for this folder too. A run that loosens something on it, or shortens the list, is kept waiting by the piece that owns it, which goes by the old setup until
+somebody else agrees in Conn. The run says so, sends the other parts, and exits 0. `--why` tells that person the reason.
 
 ## A site that isn't real
 
@@ -123,6 +145,8 @@ In a workspace, `tools/ops-os.sh onboard sites/hewie` does the same.
 
 `--only dispatch,sigint` sends those parts and leaves the others, for a folder whose parts go to two places: the site's own pieces, and the hub's.
 
+`--why "the new pump"` is the reason that a second person reads, where a change [takes two](#what-takes-two-people).
+
 It exits 1 and says what stopped it. A `warning:` is something that works but
 won't do what you may expect, such as a step for a role that pages nobody, or a limit whose sensor Lattice doesn't have.
 
@@ -139,7 +163,7 @@ Lattice refuses a register with fewer than half the records it had, since that i
 really gone, add `--shrink`.
 
 To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch, Helm and Badge, `/ops/setups/<site>` at
-Sigint. Its entities, events, cases and audit log are history, and they stay.
+Sigint. Where the site lists [what takes two people](#what-takes-two-people), say `?why=`, and it goes once somebody else agrees. Its entities, events, cases and audit log are history, and they stay.
 
 !!! warning "Two sites in one namespace"
 

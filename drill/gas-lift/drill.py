@@ -34,7 +34,9 @@ What it checks, in order:
    each value once and at its own time. Nothing asked the control system to change anything.
 9. GL-14 is in workover and loses pressure with two others: they ring, and its alarm is held back until the workover ends.
    The three have one priority, and Conn lists the well that makes the most first.
-10. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
+10. The field lists the header's alarm as one that takes two people to turn off. jo asks, and it stays on until sam agrees. Then
+   it says who did it, why and until when, in Conn, and comes back by itself. Shelving it in Dispatch goes the same way.
+11. A well is added to the south route in the register: its first alarm rings lee, and nobody touched Dispatch. Then
    Lattice stops: an alarm at a well on the north route rings jo, who is always there.
 
 It ends with the flood's numbers and the alarm KPIs. Exit 0 when every step passed; lines marked ``!`` are findings.
@@ -521,7 +523,9 @@ def drill(s: Stack) -> int:
     assert listed[-1] == ("GL-14 casing pressure is low", 45.0), listed  # the newest of them
     step("Conn lists them by what they lose: " + ", ".join(f"{t.split()[0]} {x:.0f} bbl/d" for t, x in listed))
 
-    # -- 10. whose route it is on ----------------------------------------------------------------------------------------
+    two_people(s)
+
+    # -- 11. whose route it is on ----------------------------------------------------------------------------------------
     section("A well added to a route, and Lattice down")
     drill_well(s, "GL-25", route="SOUTH")
     assert "gl-25" in {a["asset"] for a in sg.sync() if a["result"] == "added"}
@@ -549,6 +553,57 @@ def drill(s: Stack) -> int:
     kpis(s)
     print("The cascade drill works.")
     return 0
+
+
+def two_people(s: Stack) -> None:
+    """relay#748: the header's alarm is on the field's list, so one person can't silence it, whichever way they try."""
+    section("An important alarm takes two people to turn off")
+    alarms = f"{s.url('sigint')}/ops/site-alarms"
+    mine = next(a for a in s.http.get(alarms).raise_for_status().json() if a["second_person"])
+    assert mine["id"] == "glc:limits:header_p" and mine["on"], mine
+
+    def header() -> dict[str, Any]:
+        return next(a for a in s.http.get(alarms).json() if a["id"] == mine["id"])
+
+    def soon(seconds: float) -> str:
+        return (pd.Timestamp.now(tz="UTC") + pd.Timedelta(seconds=seconds)).isoformat()
+
+    def waiting() -> list[dict[str, Any]]:
+        got = s.http.get(f"{s.url('conn')}/api/second-person").raise_for_status().json()
+        assert not got["errors"], got
+        return list(got["waiting"])
+
+    def agreed(by: str, w: dict[str, Any]) -> bool:
+        return s.act("agree_change", w["id"], by, owner=w["owner"]).status_code < 400
+
+    off = {"on": False}
+    assert s.act("change_alarm", mine["id"], "jo", version=mine["version"], change=off).status_code >= 400, "it takes a why"
+    direct = s.http.put(f"{alarms}/{mine['id']}", params={"version": mine["version"], "by": "jo"}, json=off | {"why": "Gauge"})
+    assert direct.status_code == 202 and direct.json()["asked"], direct.text  # around Conn, on Sigint's own API
+    change = off | {"why": "The gauge is being changed", "until": soon(14)}
+    s.act("change_alarm", mine["id"], "jo", version=mine["version"], change=change).raise_for_status()
+    [w] = waiting()
+    assert w["by"] == "jo" and w["owner"] == "sigint" and header()["on"], (w, header())
+    assert not agreed("jo", w) and not agreed("agent:seer", w) and header()["on"]
+    step(f"jo asked: '{w['title']}'. It is still on, and neither jo nor an agent can agree")
+    assert agreed("sam", w)
+    tag = header()["weakened"]
+    assert not header()["on"] and (tag["by"], tag["agreed_by"], tag["why"]) == ("jo", ["sam"], change["why"]), header()
+    shown = s.http.get(f"{s.url('conn')}/api/second-person", params={"entity": mine["entity"]}).json()["weakened"]
+    assert [x["weakened"] for x in shown] == [tag], shown
+    step("sam agreed in Conn, and it is off. It says so at the header: by jo, agreed by sam, why and until when")
+    until("the alarm to come back", lambda: header()["on"] and not header()["weakened"], 30)
+    step("At its end it came back by itself")
+
+    shelf = f"{s.url('dispatch')}/shelved"
+    s.act("shelve_alarm", "header-low", "jo", until=soon(10), reason="The gauge is being changed").raise_for_status()
+    [w] = waiting()
+    assert w["owner"] == "dispatch" and not s.http.get(shelf).json() and not agreed("jo", w), w
+    assert agreed("sam", w)
+    [kept] = s.http.get(shelf).json()
+    assert kept["by"] == "jo" and kept["agreed_by"] == ["sam"], kept
+    until("it to ring again", lambda: not s.http.get(shelf).json(), 30)
+    step("Shelving it in Dispatch waited for sam too, and ended by itself")
 
 
 def drill_well(s: Stack, well: str, route: str) -> None:

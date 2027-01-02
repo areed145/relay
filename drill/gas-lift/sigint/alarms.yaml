@@ -5,6 +5,7 @@
 # The control system has its own alarm for a trip and for a well's low casing. A record that lists both ways to see one alarm
 # makes them one: whichever comes second joins the first one's case.
 targets: {low: 80, normal: 15, high: 5}
+second_person: {alarms: [header-low], longest: 12h}   # one person can't turn it off (relay#748)
 records:
   - id: compressor-trip
     match: {monitor: ["limits:trip", "limits:speed"], asset: "glc-?"}   # the control system's alarm, or the readings

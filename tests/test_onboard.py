@@ -29,6 +29,8 @@ class Pieces:
         self.lessons: list[dict[str, Any]] = []
         self.refuse: dict[str, tuple[int, str]] = {}
         self.warn: list[str] = []
+        self.asks: dict[str, str] = {}  # the pieces where a setup waits for a second person, and the title each gives it
+        self.whys: dict[str, str | None] = {}
         self.unwell = False
         self.records = 0  # how many Lattice has from the register
         self.headers: dict[str, httpx.Headers] = {}
@@ -57,6 +59,11 @@ class Pieces:
             self.forced = body["force"]
         if "/setups/" in path:
             changed = self.sent.get(piece) != body
+            if not dry:
+                self.whys[piece] = r.url.params.get("why")
+            if not dry and piece in self.asks:
+                waiting = {"id": "ch-1"} | ({"title": self.asks[piece]} if self.asks[piece] else {})
+                return httpx.Response(202, json={"asked": True, "waiting": waiting})
             if not dry:
                 self.sent[piece] = body
             if piece == "sigint":
@@ -133,6 +140,45 @@ def test_sigint_hears_which_historian_the_site_is_in(folder: Path) -> None:
     _edit(folder / "site.yaml", sigint=parts | {"historian": "exercise"})
     _at(folder, p).run()
     assert p.sent["sigint"]["historian"] == "exercise"
+
+
+def test_sigint_hears_which_alarms_take_two_people(folder: Path) -> None:
+    p = Pieces()
+    _at(folder, p).run()
+    assert "second_person" not in p.sent["sigint"]  # nothing is listed unless the site says so
+    two = {"alarms": ["storm"], "longest": "12h"}
+    _edit(folder / "sigint" / "alarms.yaml", second_person=two)
+    _at(folder, p).run()
+    assert p.sent["sigint"]["second_person"] == two
+
+
+def test_a_setup_that_waits_for_a_second_person_is_said_and_the_rest_goes_on(folder: Path) -> None:
+    p = Pieces()
+    p.asks = {"dispatch": "Shelve less", "sigint": ""}
+    done = _at(folder, p).run()
+    assert {"dispatch", "sigint"}.isdisjoint(p.sent) and "helm" in p.sent and p.lessons
+    assert [line.split(":")[0] for line in done.lines if "waits for a second person" in line] == ["Dispatch", "Sigint"]
+    waits = [w for w in done.warnings if "takes two people" in w]
+    assert len(waits) == 2 and "Shelve less. Agree to it in Conn" in waits[0]
+    assert set(p.whys.values()) == {"harbor's files changed"}  # whoever has to agree reads it
+
+
+def test_the_command_says_why_and_that_something_waits(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    p = Pieces()
+    p.asks = {"helm": "A looser limit"}
+    made = onboard.Onboarding.__init__
+
+    def init(self: Onboarding, *a: Any, **k: Any) -> None:
+        made(self, *a, **k | {"transport": httpx.MockTransport(p)})
+
+    monkeypatch.setattr(onboard.Onboarding, "__init__", init)
+    for piece, url in URLS.items():
+        monkeypatch.setenv(f"{piece.upper()}_URL", url)
+    assert onboard.main([str(folder), "--why", "the new pump"]) == 0
+    assert p.whys["helm"] == "the new pump"
+    assert "harbor is onboarded, apart from what waits." in capsys.readouterr().out
 
 
 def test_dispatch_and_helm_hear_which_project_the_site_is_part_of(folder: Path) -> None:

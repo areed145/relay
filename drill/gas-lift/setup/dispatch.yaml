@@ -32,6 +32,9 @@ paging:
       message: "For {title}"
       mark: "{data[action]} was not approved in time ({time})"
 
+# The same alarm isn't shelved by one person either (relay#748). Whoever may set the site up agrees.
+second_person: {alarms: [header-low], longest: 12h}
+
 processes:
   # An alarm is triaged by whoever has its route, or the on-call operator (paged), Seer gathers what is known about the entity, and whoever
   # accepted it responds. It closes when Sigint clears the alarm.

@@ -87,7 +87,7 @@ def _one(found: list[Any], asset: str) -> Any:
 
 
 def _setups(s: Stack, piece: str) -> dict[str, Any]:
-    return {x["site"]: x for x in s.http.get(f"{s.url(piece)}/api/setups").json()}
+    return {x["site"]: x for x in s.http.get(f"{s.url(piece)}{'/ops' if piece == 'sigint' else '/api'}/setups").json()}
 
 
 def drill(s: Stack) -> int:
@@ -263,12 +263,22 @@ def drill(s: Stack) -> int:
     until("the well's case to close", lambda: s.case(cases[well.id]["id"])["state"] == "closed", 20)
     step("GL-16's pressure comes back, and its case closes")
     before = {p: _setups(s, p) for p in ("dispatch", "helm")}
-    for piece, path, headers in (
-        ("sigint", "/ops", {"X-API-Key": TOKEN}),
-        ("dispatch", "/api", {}),
-        ("helm", "/api", {"Authorization": f"Bearer {ONBOARD}"}),
-    ):  # as the onboarding tool's caller, which may
-        httpx.delete(f"{s.url(piece)}{path}/setups/northfield", headers=headers, timeout=30).raise_for_status()
+    for piece, path, two, headers in (  # with the onboarding tool's tokens, which may
+        ("sigint", "/ops", "/ops", {"X-API-Key": TOKEN}),
+        ("dispatch", "/api", "", {}),
+        ("helm", "/api", None, {"Authorization": f"Bearer {ONBOARD}"}),
+    ):
+        why = {"why": "The test is over"} | ({"by": "jo"} if two is not None else {})  # Helm takes only the tool's own name
+        r = httpx.delete(f"{s.url(piece)}{path}/setups/northfield", params=why, headers=headers, timeout=30).raise_for_status()
+        if two is None:  # the oilfield lists nothing in Helm
+            continue
+        assert r.status_code == 202 and "northfield" in _setups(s, piece), (piece, r.text)
+        [waits] = httpx.get(f"{s.url(piece)}{two}/waiting-changes", headers=headers).raise_for_status().json()
+        agree = f"{s.url(piece)}{two}/waiting-changes/{waits['id']}/agree"
+        assert httpx.post(agree, json={"by": "jo"}, headers=headers, timeout=30).status_code >= 400
+        httpx.post(agree, json={"by": "sam"}, headers=headers, timeout=30).raise_for_status()
+        assert "northfield" not in _setups(s, piece)
+    step("It lists an alarm that takes two people, so Sigint and Dispatch kept it until sam wanted it gone too, and not only jo")
     for piece, had in before.items():
         assert _setups(s, piece) == {k: v for k, v in had.items() if k != "northfield"}, piece
     n = len(pager.pages)
