@@ -208,6 +208,12 @@ def started_by(c: dict[str, Any]) -> str:
     return name
 
 
+def own_name(image: str) -> str:
+    """The name that a registry's image has in a backup. One saved by its digest has no name at all where it is loaded."""
+    repo, _, digest = image.partition("@sha256:")
+    return f"ops-os-backup/{re.sub('[^a-z0-9]+', '-', repo.lower()).strip('-')}:{digest[:12]}"
+
+
 def holds_something(c: dict[str, Any], volume: str) -> bool:
     return bool(docker(*ONCE, "-v", f"{volume}:/v:ro", "--entrypoint", "ls", c["Image"], "-A", "/v").stdout.strip())
 
@@ -413,7 +419,7 @@ def make(a: argparse.Namespace) -> Path:
         "run": {p: [labels(c)[SERVICE] for c in going if labels(c)[PROJECT] == p] for p in projects},
         "pieces": {x: [[labels(c)[PROJECT], labels(c)[SERVICE]] for c in here.containers if runs(c, x)]
                    for x in ("helm", "dispatch")},
-        "tool": tool,
+        "tool": tool, "saved_as": {x: own_name(x) for x, far in here.images.items() if far and a.all_images},
     }  # fmt: skip
     head = {"made": began.isoformat(timespec="seconds"), "machine": socket.gethostname(), "projects": projects,
             "release": release_of(projects), "images": sorted(here.images)}  # fmt: skip
@@ -446,7 +452,14 @@ def make(a: argparse.Namespace) -> Path:
             into.close()
         local = [] if a.no_images else [x for x, far in here.images.items() if not far or a.all_images]
         if local:
-            docker("save", "-o", str(to / f".{stem}.images"), *local)
+            saved_as: dict[str, str] = {} if a.no_images else manifest["saved_as"]
+            try:
+                for image, own in saved_as.items():
+                    docker("tag", image, own)
+                docker("save", "-o", str(to / f".{stem}.images"), *(saved_as.get(x, x) for x in local))
+            finally:
+                if saved_as:
+                    docker("rmi", *saved_as.values(), check=False)
             (to / f".{stem}.images").replace(to / f"{stem}.images.tar")
         done = to / f"{stem}.backup"
         half = to / f".{stem}.copy"
@@ -570,6 +583,13 @@ class Rebuild:
         if images.exists():
             docker("load", "-i", str(images))
         tool, confs = self.manifest["tool"], self.manifest["compose"]
+        here = {x: name for x, name in self.manifest.get("saved_as", {}).items()
+                if docker("image", "inspect", x, check=False).returncode
+                and not docker("image", "inspect", name, check=False).returncode}  # fmt: skip
+        tool = here.get(tool, tool)
+        for conf in confs.values():
+            for s in conf["services"].values():
+                s["image"] = here.get(s["image"], s["image"])
         (home() / "rebuilt").mkdir(parents=True, exist_ok=True)  # before the next line makes its folder as root
         with opened(self.file, self.person) as (got, _):
             untar(tool, ["-v", "/:/host"], "/host", got.part(), "--keep-old-files")

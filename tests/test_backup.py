@@ -135,3 +135,9 @@ def test_a_link_is_followed_step_by_step(tmp_path: Path) -> None:
 def test_a_folder_that_only_begins_the_same_is_not_under_another() -> None:
     assert backup.under("/dev/x", *backup.NEVER) and backup.under("/dev", *backup.NEVER)
     assert not backup.under("/devices/x", *backup.NEVER) and backup.under("/a/b", "/a/")
+
+
+def test_an_image_of_a_registry_gets_a_name_of_its_own_in_a_backup() -> None:
+    digest = "0123456789ab" + "c" * 52
+    assert backup.own_name(f"nats@sha256:{digest}") == "ops-os-backup/nats:0123456789ab"
+    assert backup.own_name(f"ghcr.io:443/Ops/relay@sha256:{digest}") == "ops-os-backup/ghcr-io-443-ops-relay:0123456789ab"
