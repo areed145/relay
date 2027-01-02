@@ -1,7 +1,7 @@
 name: Site install
 
 # The wizard that installs a site, with real containers: a feeder and a test hub, joined, with the link cut once (#734), and a site that
-# works alone, which finds a problem while the hub is gone (#797). It goes to a new release and back (#824), and pages for a neighbor (#88). And a hub with a site that joins it (#735), sites that join with a code (#874), and a hub that is destroyed and rebuilt from its backup (#744).
+# works alone, which finds a problem while the hub is gone (#797). It goes to a new release and back (#824), and pages for a neighbor (#88). And a hub with a site that joins it (#735), sites that join with a code (#874), from a machine with nothing on it too (#888), and a hub that is destroyed and rebuilt from its backup (#744).
 on:
   pull_request:
     paths:
@@ -141,3 +141,27 @@ jobs:
         run: >-
           python deploy/site/trial_upgrade.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial --lattice lattice:trial
           --helm helm:trial --seer seer:trial --conn conn:trial
+
+  installers:
+    runs-on: ubuntu-latest  # a real machine, with systemd
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml nkeys
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: docker build -q -t relay:trial .
+      - name: Build the other pieces, at main
+        run: |
+          for p in sigint dispatch lattice helm seer conn; do
+            git clone -q --depth 1 "https://github.com/areed145/$p.git" "$RUNNER_TEMP/$p"
+            docker build -q -t "$p:trial" "$RUNNER_TEMP/$p"
+          done
+      - name: Add a site to a hub under systemd, from a machine with no Docker, uv or Tailscale
+        run: |
+          sudo loginctl enable-linger "$(id -un)"  # as for somebody who is signed in there
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          python deploy/site/trial_join.py --relay relay:trial --sigint sigint:trial --dispatch dispatch:trial \
+            --lattice lattice:trial --helm helm:trial --seer seer:trial --conn conn:trial --installers

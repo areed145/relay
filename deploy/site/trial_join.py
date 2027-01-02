@@ -5,8 +5,11 @@
 
 It is for a throwaway machine, like ``trial_hub.py``. Each new machine is a container with a Docker of its own, where the
 line runs at a terminal. At the hub a person runs ``new-site``, which gives it and takes the yes. With ``--tailscale``
-one more can't reach the hub until it is on a tailnet, which a Headscale here keeps, so no account is needed. What this
-doesn't try is the installers of Docker, uv and Tailscale.
+one more can't reach the hub until it is on a tailnet, which a Headscale here keeps, so no account is needed.
+
+With ``--installers`` it tries what those machines have already (#888): one that has only systemd and a person who isn't
+root gets Docker, uv and Tailscale from their own installers, and systemd here runs ``let-in``. It needs the internet, and
+systemd and uv on this machine. What nothing tries is signing in on Tailscale's own page.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from trial_alone import ROOT, Phone
 PIECES = ("relay", "sigint", "dispatch", "lattice", "helm", "seer", "conn")
 MACHINE = "ops-os-machine:trial"
 NET = "ops-os-trial-join"
+BARE = f"{NET}-bare"
 
 
 class Terminal:
@@ -72,6 +76,8 @@ class Terminal:
 
 class Machine:
     """A new machine, with its own Docker and nothing of Ops OS."""
+
+    python = ("env", "LD_LIBRARY_PATH=/opt/python", "python")
 
     def __init__(self, name: str, images: dict[str, str], *more: str) -> None:
         self.name = f"{NET}-{name}"
@@ -117,6 +123,7 @@ def main() -> int:
     p.add_argument("--nats", default="nats:2.14.11-alpine")
     p.add_argument("--influxdb", default="influxdb:2.7.12")
     p.add_argument("--tailscale", action="store_true", help="also try a machine that has to get on a tailnet first")
+    p.add_argument("--installers", action="store_true", help="try the installers, and let-in under systemd, in place of the rest")
     p.add_argument("--machine", help="an image made before from machine.Dockerfile, where that can't be built")
     p.add_argument("--headscale", default="headscale/headscale:stable")
     a = p.parse_args()
@@ -161,25 +168,26 @@ def main() -> int:
         names.append(f"{NET}-{name}")
         return Machine(name, images, *more)
 
-    def heard(m: Machine, site: str) -> None:
+    def heard(m: Machine, site: str, there: str = "/root") -> None:
         """A device there says something, and the hub has it."""
-        say = f"""import sys, re; sys.path.insert(0, "/root/ops-os/.installer/deploy/site"); import trial
-word = re.search(r"DEVICES_PASSWORD='(.+)'", open("/root/.ops-os/{site}/secrets.env").read())[1]
+        say = f"""import sys, re; sys.path.insert(0, "{there}/ops-os/.installer/deploy/site"); import trial
+word = re.search(r"DEVICES_PASSWORD='(.+)'", open("{there}/.ops-os/{site}/secrets.env").read())[1]
 trial.report(word, 7)"""
-        got = m.run("env", "LD_LIBRARY_PATH=/opt/python", "python", "-c", say)
+        got = m.run(*m.python, "-c", say)
         must(got.returncode == 0, f"a device at {site} says something", got.stderr)
         until("  and the hub has it", lambda: isinstance(x := relay(f"/api/messages?subject=z2m.{site}.*.*"), list) and x, 60)
 
     try:
+        kind = "bare" if a.installers else "machine"
         make = (
             ["tag", a.machine, MACHINE]
             if a.machine
-            else ["build", "-q", "-t", MACHINE, "-f", f"{TOOL.parent}/machine.Dockerfile"]
+            else ["build", "-q", "-t", BARE if a.installers else MACHINE, "-f", f"{TOOL.parent}/{kind}.Dockerfile"]
         )
         got = run("docker", *make, *([] if a.machine else [str(web)]))
         must(got.returncode == 0, "the new machines' image", got.stderr)
         at = gateway
-        if a.tailscale:
+        if a.tailscale or a.installers:
             at = tailnet(a.headscale, top, gateway, names)
         (mesa / "bundle.yaml").write_text(yaml.safe_dump({"images": images}))
         answers = ["3", "mesa", "field", "5", "own", "2", f"http://{gateway}:{phone.port}", "jo", "jo-phone", "",
@@ -189,12 +197,19 @@ trial.report(word, 7)"""
         if "systemd" not in got.stdout and "only while this runs" not in got.stdout:
             print("    systemd runs let-in here")
         else:
+            must(not a.installers, "systemd runs let-in", got.stdout)
             keeper = subprocess.Popen([*tool, "let-in", str(mesa)], env=os.environ | env)
         got = run(*tool, "check", str(mesa), env=env)
         must("New sites can join" in got.stdout and not got.returncode, "check says so", got.stdout + got.stderr)
         listens = run("curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", f"http://{gateway}:8097/api/joins")
         must(listens.stdout == "404", "the port for new machines has nothing else on it", listens.stdout)
 
+        if a.installers:
+            names.append(f"{NET}-barn")
+            tries_installers(images, at_hub_runs, heard, at, source)
+            runs_by_systemd(mesa, [*tool, "up", str(mesa)], env)
+            print("everything passed")
+            return 0
         jo = at_hub_runs("barn")
         line = said_line(jo)
         print(f"    {re.sub('-[A-Z2-9]{28}$', '-…', line)}")
@@ -319,6 +334,87 @@ def over_tailscale(new: Any, at_hub_runs: Any, heard: Any, at: str, source: str)
     jo.asked("mill wants to join[\\s\\S]*Type yes", "yes")
     must(t.sees("mill is in, and linked to mesa", 180), "and links in over it", t.out)
     heard(mill, "mill")
+
+
+class Bare(Machine):
+    """A machine as it comes: systemd, and Pat, who may use sudo. No Docker, and no uv."""
+
+    python = ("/home/pat/.local/bin/uv", "run", "--no-project", "--with", "pyyaml", "--with", "nkeys", "python")
+
+    def __init__(self, name: str) -> None:
+        self.name = f"{NET}-{name}"
+        got = run("docker", "run", "-d", "--privileged", "--cgroupns", "private", "--name", self.name, "--hostname", f"{name}-pc",
+                  "--tmpfs", "/run", "-v", "/var/lib/docker", "-v", "/var/lib/containerd", BARE)  # fmt: skip
+        must(got.returncode == 0, f"a new machine for {name}, with nothing on it", got.stderr)
+        until("  that has started", lambda: run("docker", "exec", self.name, "systemctl", "is-system-running").stdout.strip()
+              in ("running", "degraded"))  # fmt: skip
+        lacks = self.run("sh", "-c", "command -v docker uv tailscale")
+        must(lacks.returncode != 0 and not lacks.stdout, "  and no Docker, uv or Tailscale", lacks.stdout)
+
+    def run(self, *args: str, said: str | None = None) -> subprocess.CompletedProcess[str]:
+        return run("docker", "exec", *(["-i"] if said else []), "-u", "pat", "-w", "/home/pat", self.name, *args, said=said)
+
+    def types(self, line: str, *env: str) -> Terminal:
+        """Each is like a new sign-in: a group that Pat was put in since counts."""
+        sets = [x for e in env for x in ("-e", e)]
+        return Terminal("docker", "exec", "-it", *sets, "-u", "pat", "-w", "/home/pat", self.name, "sh", "-c", line)
+
+
+def tries_installers(images: dict[str, str], at_hub_runs: Any, heard: Any, at: str, source: str) -> None:
+    gateway = re.search(r"//([\d.]+):", source)[1]  # type: ignore[index]
+    jo = at_hub_runs("barn")
+    line = said_line(jo).replace("sh -s --", "sh -s -- --tailscale")
+    barn = Bare("barn")
+    must(run("docker", "exec", barn.name, "ip", "route", "add", "unreachable", "100.64.0.0/10").returncode == 0,
+         "  which doesn't reach the hub")  # fmt: skip
+    t = barn.types(line, source)
+    t.asked("Docker isn't here[\\s\\S]*Type yes", "yes")
+    ends = t.sees("This user may not use Docker[\\s\\S]*run the same line once more", 400)
+    must(ends, "Docker's own installer puts it there", t.out)
+    said = re.findall(r"Run: (sudo usermod [^\r\n]*)", t.out)[-1]
+    got = barn.run("sh", "-c", said)
+    must(got.returncode == 0, f"and Pat runs what it says: {said}", got.stderr)
+    own = {k: images[k] for k in ("relay", "nats")}  # in place of a release, which would have them
+    save = subprocess.Popen(["docker", "save", *own.values()], stdout=subprocess.PIPE)
+    load = ["docker", "exec", "-i", barn.name, "docker", "load", "-q"]
+    subprocess.run(load, stdin=save.stdout, check=True, capture_output=True)
+    put = "mkdir -p ~/ops-os/barn && cat > ~/ops-os/barn/bundle.yaml"
+    barn.run("sh", "-c", put, said=yaml.safe_dump({"images": own}))
+
+    t = barn.types(line, source, f"TS_LOGIN_SERVER=http://{gateway}:8085", f"TS_AUTHKEY={key_for_tailnet('barn')}")
+    t.asked("uv isn't here[\\s\\S]*Type yes", "yes")
+    must(t.sees("Installs Tailscale with its own installer", 180), "uv's own installer puts it there, and the wizard runs", t.out)
+    t.asked("Type yes", "yes")
+    t.asked(r"What is this site for\?[\s\S]*Number", "1", 400)
+    must(barn.run("tailscale", "ip", "-4").stdout.startswith("100."), "Tailscale's own installer puts it there, and it signs in")
+    t.asked(r"What does it read from\?[\s\S]*Number", "2")
+    t.asked("Its base topic", "")
+    t.asked(r"Install it\? Type yes", "yes")
+    must(t.sees("It shows", 180), "barn is installed, and asks to join", t.out)
+    jo.asked("barn wants to join[\\s\\S]*Type yes", "yes")
+    must(t.sees("barn is in, and linked to mesa", 180), "the hub lets it in, and it links", t.out)
+    must(jo.sees("barn is in") and "Lets barn link in" not in jo.out, "  which the service under systemd did", jo.out)
+    heard(barn, "barn", "/home/pat")
+
+
+def runs_by_systemd(mesa: Path, up: list[str], env: dict[str, str]) -> None:
+    file, ctl = joining.unit("mesa")
+
+    def now(what: str) -> str:
+        return run(*ctl, "show", file.name, "-P", what).stdout.strip()
+
+    must(run(*ctl, "is-enabled", file.name).stdout.strip() == "enabled", "it starts with the machine")
+    was = now("MainPID")
+    run(*ctl, "kill", "-s", "KILL", file.name)
+    until("  and again after it is killed", lambda: now("ActiveState") == "active" and now("MainPID") not in ("0", was))
+    bundle = yaml.safe_load((mesa / "bundle.yaml").read_text())
+    del bundle["joins"]
+    (mesa / "bundle.yaml").write_text(yaml.safe_dump(bundle))
+    got = run(*up, env=env)
+    must(got.returncode == 0, "the hub takes no new sites any more", got.stdout + got.stderr)
+    must(not file.exists() and now("ActiveState") != "active", "  and the service is gone", now("ActiveState"))
+    said = run("curl", "-s", "--noproxy", "*", "-m", "3", "http://127.0.0.1:8097/")
+    must(said.returncode != 0, "  and so is its port")
 
 
 if __name__ == "__main__":
