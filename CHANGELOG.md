@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a
+  Lattice that knows `sorts` (areed145/lattice#176).
 - At the lake, Dispatch goes by Badge for the homes too (#752): somebody switched off in Pocket ID gets no more work or pages, and a step can't go to a name that Badge doesn't have. Who is on call doesn't change.
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.

@@ -19,7 +19,15 @@ kinds:
   separator:  {label: Vessel, description: "A separator, a scrubber or a drum", color: "#6aa9c9"}
   pump:       {label: Pump, color: "#3f8fb6"}
   header:     {label: Lift gas header, description: The pipe that the lift gas is shared out from, color: "#5bb6c3"}
-  line:       {label: Pipeline, description: On the sea floor or over a bridge, color: "#c97b9b"}
+  line:
+    label: Pipeline
+    description: On the sea floor or over a bridge
+    color: "#c97b9b"
+    sorts:     # a map's colors, the same as the onshore field's. Red and amber are for what is wrong
+      - {label: Production line, color: "#b07a45", where: {service: [production flowline, production trunkline, oil export]}}
+      - {label: Gas line, color: "#2fae66", where: {service: [gas, gas export]}}
+      - {label: Lift gas line, color: "#b36be8", where: {service: [gas lift]}}
+      - {label: Flare line, color: "#d9699f", where: {service: [flare]}}
   meter:      {label: Meter, color: "#7c8bc3"}
   valve:      {label: Valve, color: "#9b8f7c"}
   loop:       {label: Control loop, description: "A controller, with its setpoint and its output", color: "#8f9bb3"}
