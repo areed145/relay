@@ -185,7 +185,7 @@ def main() -> int:
         must(got.returncode == 0, "the hub's Lattice knows the pump", got.stdout + got.stderr)
         (site / "bundle.yaml").write_text(yaml.safe_dump(bundle | {"images": images}))
         keys = (secret("HUB_LINK_SEED"), secret("HUB_READINGS_SEED"))
-        answers = ["2", *[""] * 8, "own", "2", f"http://{gateway}:{phone.port}", "jo", "jo-phone", "", "yes", ""]
+        answers = ["2", *[""] * 8, "own", "2", f"http://{gateway}:{phone.port}", "jo", "jo-phone", "", "", "yes", ""]
         got = run(*tool, "setup", str(site), said="\n".join(answers), env=env)
         must(got.returncode == 0, "the wizard makes it a site that works alone", got.stdout + got.stderr)
         must("1 added" in got.stdout or "assets from Lattice: 1" in got.stdout, "with its alarm and its people", got.stdout)
