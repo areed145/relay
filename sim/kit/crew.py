@@ -181,7 +181,7 @@ class Crew:
         self.through: dict[str, list[str]] = {}  # what was done about each case, by hand and by command
         self.out: list[dict[str, Any]] = []  # who is out at a place, with the id of what they said in Dispatch
         self.due_out: list[str] = []  # the roles that somebody was to go out for, and hasn't yet
-        self.locks: list[dict[str, str]] = []  # the holds for work that are on now: whose, on what, and for which case
+        self.locks: list[dict[str, Any]] = []  # the holds for work that are on now: whose, on what, and for which case
         self.passed: list[Pass] = []  # who came to a place and left it, in the last two days, for the cameras at a gate
         self.planned = -1  # the last upset that somebody went out for
         self.looked = 0.0
@@ -247,7 +247,7 @@ class Crew:
         self.out = [o for o in self.out if o["visit"] != visit]
 
     def _locks(self, step: dict[str, Any], who: str, ref: str, now: float) -> None:
-        """They say that they are at work on it. Where that is refused, as by an older Helm, they go on as they did before."""
+        """They say that they are at work on it. Where that is refused, they go on without it."""
         try:
             entity = self.pieces.entity(step["at"])
             hold = self.pieces.act("hold", entity, who, on="thing", for_work=True, reason=f"{step['hand']} by hand")
@@ -259,16 +259,33 @@ class Crew:
         self._note(now, who, f"at work on {step['at']}, so nobody starts it", case=ref)
 
     def _unlocks(self, now: float, ref: str | None = None, at: str | None = None) -> None:
-        """Whoever held something takes their own hold off, for one case and one thing when they are given."""
-        for lock in [x for x in self.locks if ref in (None, x["ref"]) and at in (None, x["at"])]:
+        """Whoever held something is done there, for one case and one thing when they are given, and takes their own hold off."""
+        for lock in self.locks:
+            if ref in (None, lock["ref"]) and at in (None, lock["at"]):
+                lock["done"] = True
+        self._lifts(now)
+
+    def _lifts(self, now: float) -> None:
+        """Lift the holds of whoever is done. One that may still be on is tried again at the next turn, whatever was in the way:
+        a hold that nobody takes off would stop every start after this one."""
+        for lock in [x for x in self.locks if x.get("done")]:
             try:
                 self.pieces.act("lift_hold", lock["id"], lock["who"], reason="Done, and everybody is clear of it")
                 self._note(now, lock["who"], f"done at {lock['at']}", case=lock["ref"])
-            except httpx.HTTPStatusError as e:  # two people may have taken it off already
-                if e.response.status_code >= 500:
-                    raise
-                self._note(now, lock["who"], f"couldn't lift {lock['id']}: {e.response.text[:200]}", refused=True)
+            except httpx.HTTPError as e:
+                if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code >= 500 or self._held(lock["id"]):
+                    if not lock.get("tried"):
+                        self._note(now, lock["who"], f"couldn't lift the hold on {lock['at']} yet: {e}", refused=True)
+                    lock["tried"] = True
+                    continue
             self.locks.remove(lock)
+
+    def _held(self, hold: str) -> bool:
+        """Whether a hold is still on, as far as anybody knows."""
+        try:
+            return any(h["id"] == hold for h in self.pieces.get("helm", "/holds", limit=1000))
+        except httpx.HTTPError:
+            return True
 
     def _passes(self, at: float, place: str, came: bool) -> None:
         self.passed = [*(p for p in self.passed if p[0] > at - 2 * DAY), (at, place, came)]
@@ -325,6 +342,7 @@ class Crew:
         if now >= self.looked + SHIFTS:
             self.looked = now
             self._try({"do": "shift", "who": "everyone", "ref": "", "due": now}, now)
+        self._lifts(now)
         for job in [j for j in self.jobs if j["due"] <= now]:
             if job not in self.jobs:
                 continue  # somebody has just taken it over

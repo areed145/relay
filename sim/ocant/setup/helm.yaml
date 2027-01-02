@@ -18,6 +18,7 @@ policies:
   # restart: a start takes a second person, everybody clear of it and why it stopped known, and never while somebody works on it or on
   # what it feeds, by the relations in fed_by (areed145/relay#866)
   # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
-  - {name: offshore-train-start, match: {action: train.start}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false, restart: {fed_by: [compressed_by]}}
+  # stopped_by: a train starts by any of its compressors, which turn on one shaft
+  - {name: offshore-train-start, match: {action: train.start}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false, restart: {fed_by: [compressed_by, stopped_by]}}
   - {name: offshore-trains, match: {action: "train.*"}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false}
   - {name: offshore-jackets, match: {action: jacket.open}, approvals: 1, approvers: [offshore-manager, offshore-shore], expires: 30m, confirm: false, restart: {fed_by: [kept_open_by]}}

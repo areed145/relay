@@ -390,7 +390,33 @@ def test_what_the_crews_start_again_takes_two_people_who_checked(site: str) -> N
     assert {"control.*.hold.override_asked", "control.*.hold.overridden"} <= rules  # whoever is at work on it is told
 
 
-def test_an_older_helm_that_holds_nothing_stops_nobody(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("why", "on"), [("slow", True), (409, True), (409, False), (503, True)])
+def test_a_hold_that_may_still_be_on_is_lifted_later_and_the_work_isnt_done_twice(
+    monkeypatch: pytest.MonkeyPatch, why: Any, on: bool
+) -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    does, reads, said = fake.act, fake.get, [0]
+
+    def act(action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        if action == "lift_hold" and not said[0]:
+            said[0] += 1
+            if why == "slow":
+                raise httpx.ReadTimeout("too slow")
+            return refusing(why)(action, target, viewer)
+        return does(action, target, viewer, **fields)
+
+    monkeypatch.setattr(fake, "act", act)
+    monkeypatch.setattr(fake, "get", lambda p, path, **k: [{"id": "hold1"}] * on if path == "/holds" else reads(p, path, **k))
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 90)
+    assert said == [1] and not c.locks and c.through["c1"].count("reset W-1") == 1
+    assert fake.held == [("ana", "hold lt-W-1"), ("ana", "lift_hold hold1")][: 1 + on]  # off already: once is enough
+    assert fake.did[-1][1] == "request_command"
+
+
+def test_a_helm_that_refuses_to_hold_stops_nobody(monkeypatch: pytest.MonkeyPatch) -> None:
     w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
     w.go_wrong("overload", "W-1")
     does = fake.act
