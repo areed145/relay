@@ -463,6 +463,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A backup saved every old version of an image that a Compose file names without a tag (#885). It saves the one that ran.
 - A backup made with `--all-images` can be put back without internet (#876): an image that a registry has gets a name of its own beside the backup. Before, the rebuild asked the
   registry for it and stopped halfway. A backup that was made before has to be made again for that.
 - A made-up site no longer offers to start what is already running: it says so (#869).

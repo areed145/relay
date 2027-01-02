@@ -2,8 +2,9 @@
 
     python deploy/site/trial_backup.py --relay relay:trial
 
-``trial_rebuild.py`` rebuilds a real hub. This one has what goes wrong: settings that came from a shell, links, a volume made by
-hand, a piece that is missing, a copy that hangs, a tool that is killed, and a Helm that can't hold its commands.
+``trial_rebuild.py`` rebuilds a real hub. This one has what goes wrong: settings that came from a shell, links, a volume made
+by hand, an image without a tag, a piece that is missing, a copy that hangs, a tool that is killed, and a Helm that can't
+hold its commands.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
@@ -27,7 +29,7 @@ import sealed  # noqa: E402
 from trial import must, run  # noqa: E402
 
 TOOL = [sys.executable, str(HERE / "backup.py")]
-NAME, MINE = "ops-os-trial-small", "ops-os-trial-made-by-hand"
+NAME, MINE, MANY = "ops-os-trial-small", "ops-os-trial-made-by-hand", "ops-os-trial-many"
 WAIT = "import sys, time; time.sleep(1e6 if 'serve' in sys.argv else sys.exit('I don\\'t know that'))"
 HANG = f"""
 import sys, time
@@ -68,7 +70,7 @@ def main() -> int:
             "relay": piece("relay", env_file=["own.env"], environment={"PW": "${FROM_SHELL}", "PRICE": "5$$"},
                            volumes=["by-hand:/v", "./link.yaml:/etc/link.yaml:ro", f"{top}/way/settings.yaml:/etc/way.yaml:ro"],
                            depends_on=["helm"]),
-            "helm": piece("helm", volumes=["helm-data:/v"]),
+            "helm": piece("helm", volumes=["helm-data:/v"]) | {"image": MANY},
             "nats": {"image": a.nats},
         },
         "volumes": {"by-hand": {"external": True, "name": MINE}, "helm-data": {}},
@@ -89,6 +91,9 @@ def main() -> int:
     relay, helm = f"{NAME}-relay-1", f"{NAME}-helm-1"
     try:
         run("docker", "volume", "create", MINE)
+        run("docker", "pull", "-q", a.nats)
+        run("docker", "tag", a.relay, MANY)
+        run("docker", "tag", a.nats, f"{MANY}:older")
         up()
         inside("relay", "open('/v/x','w').write('kept')")
         key = run(*TOOL, "key", env=env).stdout
@@ -141,6 +146,11 @@ def main() -> int:
             shutil.rmtree(x)
         (top / "way").unlink()
         [one] = nas.glob("*.backup")
+        with tarfile.open(one.with_suffix(".images.tar")) as t:
+            saved = json.load(t.extractfile("manifest.json") or sys.exit("no list of images"))
+        tags = sorted(x for s in saved for x in s["RepoTags"] or [] if x.startswith(MANY))
+        must(tags == [f"{MANY}:latest"], "with the image that ran, and no other version of it", str(tags))
+        run("docker", "rmi", f"{MANY}:latest", f"{MANY}:older")
         digest = json.loads(run("docker", "image", "inspect", a.nats).stdout)[0]["RepoDigests"][0]
         for x in (a.nats, digest):
             run("docker", "rmi", "-f", x)
@@ -165,6 +175,7 @@ def main() -> int:
     finally:
         run("docker", "compose", "-p", NAME, "down", "-v", "-t", "1")
         run("docker", "volume", "rm", "-f", MINE)
+        run("docker", "rmi", f"{MANY}:latest", f"{MANY}:older")
         run("docker", "run", "--rm", "-v", f"{top}:/t", "--entrypoint", "sh", a.relay, "-c", "rm -rf /t/*")
         shutil.rmtree(top, ignore_errors=True)
     return 0
