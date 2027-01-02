@@ -42,6 +42,8 @@ A site that works alone is asked four more:
 | Who, and their phones | The people that the site's setup puts on call |
 | The time zone | When shifts change, and the times in pages |
 
+It is also asked for [neighbors](#neighbors), which is `none` unless there are some.
+
 It reads from Home Assistant or a control system at least, since only their readings are kept for Sigint.
 
 A hub is asked the same four, and three more. It isn't asked for a hub or a Lattice, since it is its own, and may read from nothing, if all its data comes from other sites:
@@ -105,6 +107,30 @@ If the hub already worked them, [turn it over](a-site-that-works-alone.md#4-turn
 
 **To go back,** the hub has to take over first: [the steps](a-site-that-works-alone.md#go-back). Until they are done and its `dispatch.yaml` is taken away, `setup` and `up` refuse the smaller size.
 
+## Neighbors
+
+A site that works alone pages its own people. If its internet is down, or its Home Assistant is, a page may reach nobody. A **neighbor** is another site that works alone and can send
+that page. Nothing of this needs the hub.
+
+1. Name it in `setup`, as `barn=barn-nuc`, or in `bundle.yaml`, and run `up`. The address is how this machine reaches it without the internet, such as over a radio link or a cable
+   between the two.
+2. `up` prints one line for the neighbor. Run it there, in Relay's repo. The key in it is no secret:
+
+    ```bash
+    uv run deploy/site/ops_os.py add-neighbor shed --key U... --people jo
+    ```
+
+3. `check` at the site says that the neighbor sends its pages when it can't.
+
+- **The neighbor is asked only when none of a person's own ways took the page,** so no phone rings twice. It sends the page by the ways it has for that person there. So both sites have to know them by the
+  same name, and the line says whom the neighbor doesn't know.
+- **If neither can send it,** the site goes on trying, and asks again each time.
+- **Nothing else crosses.** The link carries that request and its answer: no readings, alarms or commands, and the neighbor doesn't work the site's cases. It opens port 7422 at the
+  neighbor, to the network. Keep that off the internet.
+- **For both ways,** do the same from the other site.
+- **To stop it,** run `add-neighbor shed --remove` at the neighbor, and take it out of `neighbors` at the site.
+- **For a new key,** take the `NEIGHBOR_..._SEED` line out of `secrets.env`, run `up`, and run the line that it prints, with `--replace`.
+
 ## What is where
 
 | | In it |
@@ -114,6 +140,7 @@ If the hub already worked them, [turn it over](a-site-that-works-alone.md#4-turn
 | `sites/shed/site.yaml` and what it names | What is watched and who does what, at a site that works alone |
 | `~/.ops-os/shed/secrets.env` | The site's secrets, which only its owner can read. They are nowhere else, and there is no copy |
 | `~/.ops-os/shed/at-the-hub` | The line for the hub, as it was printed last. `check` names it, since only you know whether it was run |
+| `~/.ops-os/shed/neighbors.json` | The sites that this one pages for. `add-neighbor` writes it |
 | `~/.ops-os/shed/`, the rest | The files that Docker runs on, made from the bundle. A change there is lost the next time |
 
 ```yaml
@@ -138,6 +165,7 @@ historian: own             # or {url: "http://influx:8086", org: home, bucket: r
 pager: {ntfy: "https://ntfy.sh"}       # or {homeassistant: "homeassistant.local:8123"}
 people: {jo: a-topic-nobody-can-guess} # with Home Assistant: the phone's service, such as mobile_app_jos_phone
 timezone: America/Chicago
+neighbors: {barn: barn-nuc}            # only if another site should page for this one when it can't
 ```
 
 A hub has these in place of `hub` and `lattice`:

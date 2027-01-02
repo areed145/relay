@@ -365,6 +365,7 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 | Badge | `identity.<site>.actor.*` (added, changed, left, switched off or on) and `identity.<site>.site.*`, with the site and project it is about | Built ([#750](https://github.com/areed145/relay/issues/750)) for made-up people at practice sites. Dispatch asks Badge over HTTP (`GET /api/actors`) and keeps a copy, so nothing waits on Badge. Real people come next ([#752](https://github.com/areed145/relay/issues/752)) |
 | Relay | `relay.<site>.source.online`, `relay.<site>.source.offline` (live), and last values in `GET /api/state` and `GET /api/sources` | Built ([#44](https://github.com/areed145/relay/issues/44), [#45](https://github.com/areed145/relay/issues/45), [#87](https://github.com/areed145/relay/issues/87)) |
 | Relay | `rpc.relay.<hub>.reach.read` (a request, never stored): a site that delivers its own pages asks the hub how people chose to be reached | Built ([#354](https://github.com/areed145/relay/issues/354)) |
+| Relay | `rpc.relay.<neighbor>.page.send` (a request, never stored): a site that works alone asks a neighbor to send a page that none of its own ways took | Built ([#88](https://github.com/areed145/relay/issues/88)) |
 | Relay | `relay.<site>.site.heartbeat` from every node (live), with the project the site is part of (`namespace`, `exercise`), which the hub sorts its lists by; `relay.<hub>.site.quiet` and `.back` from the hub, stored there, when a site's heartbeats stop and return | Built ([#110](https://github.com/areed145/relay/issues/110)). A Dispatch trigger opens a case, Sigint marks the site's open alerts stale, Conn marks its open cases, and Helm's `site_reachable` interlock refuses commands to it. |
 | Relay | `relay.<hub>.space.low` and `.ok` from the hub, stored there, when a site is running out of room for messages and has room again | Built ([#235](https://github.com/areed145/relay/issues/235)). A Dispatch trigger opens a case, and Conn shows Relay's `/healthz`. |
 | Relay | `relay.<hub>.piece.stopped` and `.back` from the hub, stored there, when a piece of Ops OS stops working and works again | Built ([#37](https://github.com/areed145/relay/issues/37)). A Dispatch trigger opens a case. For Dispatch, NATS and the hub itself Relay pages without one, and Conn lists every watch and changes it through Relay's `/api/pieces`. |
@@ -376,8 +377,9 @@ Subjects are `<domain>.<site>.<kind>.<event>` ([Subjects](explanation/subjects.m
 ## Sites
 
 Every site runs the whole loop and keeps running when cut off: the lake NUC and the other house at home, a node per
-field site and an operations center at work. Sites link to a hub and to each other, so losing the hub or one link
-doesn't stop the rest, and any site can take over as hub ([#88](https://github.com/areed145/relay/issues/88)). Each site stays authoritative for its own
+field site and an operations center at work. Sites link to a hub, and can link to
+neighbors, so losing the hub or one link doesn't stop the rest: a neighbor sends a page that a site can't ([#88](https://github.com/areed145/relay/issues/88)). Another
+site becomes the hub when a person [restores its backup there](how-to/rebuild-from-a-backup.md). Each site stays authoritative for its own
 subjects and chooses which cross; under limited bandwidth, alerts, commands and pages go before readings. A site with
 its own Dispatch works its own cases, link or no link, and pages its own people. The hub keeps copies and passes answers on
 ([decision 17](explanation/decisions/0017-a-site-owns-its-cases.md), [#89](https://github.com/areed145/relay/issues/89)). Plant networks send data up and out through a DMZ; anything that writes

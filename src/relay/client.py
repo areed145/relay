@@ -602,8 +602,11 @@ class Relay:
             raise RemoteError(msg.headers["Relay-Error"])
         return Envelope.decode(msg.data)
 
-    async def serve(self, kind: str, handler: Responder, *, site: str | None = None, queue: str | None = None) -> Subscription:
-        """Answer requests for ``kind``. The handler's return value is the reply's ``data``."""
+    async def serve(
+        self, kind: str, handler: Responder, *, site: str | None = None, queue: str | None = None, at_once: bool = False
+    ) -> Subscription:
+        """Answer requests for ``kind``. The handler's return value is the reply's ``data``. They are answered in turn, or side by
+        side with ``at_once``, for a handler that may be slow."""
         subject = Kind.parse(kind).subject(site or self.source.site).rpc
 
         async def cb(msg: Msg) -> None:
@@ -624,7 +627,14 @@ class Relay:
             except Exception as e:
                 await self.nc.publish(msg.reply, b"", headers={"Relay-Error": f"{type(e).__name__}: {e}"[:500]})
 
-        sub = await self.nc.subscribe(subject, queue=queue or f"{self.source.service}", cb=cb)
+        answering: set[asyncio.Task[None]] = set()
+
+        async def aside(msg: Msg) -> None:
+            task = asyncio.create_task(cb(msg))
+            answering.add(task)
+            task.add_done_callback(answering.discard)
+
+        sub = await self.nc.subscribe(subject, queue=queue or f"{self.source.service}", cb=aside if at_once else cb)
         await self.nc.flush()
         return sub
 

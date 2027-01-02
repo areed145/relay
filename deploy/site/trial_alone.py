@@ -48,11 +48,15 @@ class Phone:
 
     def __init__(self) -> None:
         pages = self.pages = []  # type: list[dict[str, Any]]
+        self.works = True
+        phone = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802 - the stdlib's name
-                pages.append(json.loads(self.rfile.read(int(self.headers["content-length"]))))
-                self.send_response(200)
+                said = json.loads(self.rfile.read(int(self.headers["content-length"])))
+                if phone.works:
+                    pages.append(said)
+                self.send_response(200 if phone.works else 503)
                 self.end_headers()
                 self.wfile.write(b"{}")
 

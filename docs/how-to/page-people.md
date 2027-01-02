@@ -64,6 +64,10 @@ letter.
 Give each person who has to be reached at any hour two channels that don't fail together: not both in one cloud, nor both
 on one server.
 
+**At a site with a neighbor,** `neighbors: [barn]` on the bridge asks that site's pager to send a page when none of a person's ways took it, and `stand_in: true` at the neighbor does what it is
+asked. The neighbor uses its own ways for the same name. Unlike with `when: failed`, a page that the neighbor took isn't tried again. [The wizard](install-a-site.md#neighbors) sets both, and the link
+they need.
+
 ## Let people choose
 
 `people` is where a site starts. In Conn, under **How to reach me**, a person can put their own ways in place of it, send
