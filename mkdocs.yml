@@ -178,6 +178,7 @@ nav:
           - 38. A backup is one moment of every piece: explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md
           - 39. A piece offers cards, as data: explanation/decisions/0039-a-piece-offers-cards.md
           - 40. Two people to weaken a protection: explanation/decisions/0040-two-people-to-weaken-a-protection.md
+          - 42. One sign-in at the front door: explanation/decisions/0042-one-sign-in-at-the-front-door.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

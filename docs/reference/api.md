@@ -1,7 +1,8 @@
 # HTTP API
 
 `relay serve` answers on port 8096. The interactive schema is at `/docs` and `/openapi.json`. When a token is set,
-every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`.
+every route except `/healthz`, `/`, `/web`, `/terminal/*` and `/hooks/*` needs `Authorization: Bearer <RELAY_TOKEN>`. With [`sign_in`](../how-to/security.md#people-who-sign-in), a person's own token from the provider works too.
+Then `by` can be left out, and has to be them when it is given. What their groups don't let them change is a 403, and a 503 says the provider can't be asked.
 
 | Route | Does |
 |---|---|

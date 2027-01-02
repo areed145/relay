@@ -348,6 +348,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | made up | Said of a person, an agent or a service that exists only in an exercise. They can act only at its site, and nobody real has their name. | Badge | `Actor.made_up` | `data.made_up` | fake, dummy, test user |
 | switched off | Said of somebody who gets no new work and no pages until a person switches them on again. Their open steps go back to a queue. | Badge | `Actor.off_at` | `identity.<site>.actor.switched_off` | disabled, suspended, deleted |
 | answers for | Which person an agent or a service belongs to. Switched off with them. | Badge | `Helper.answered_by` | `data.answered_by` | owner (that is of an alarm), manager |
+| door | Where people sign in for the pieces' pages: the gateway asks it about each request. It signs people in and decides nothing else. | Badge | `DoorConfig` | `DOOR_AT` | login page, portal, SSO |
 
 ## Conn: one screen
 

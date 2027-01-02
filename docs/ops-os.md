@@ -178,6 +178,9 @@ the person's own approval is enough ([Helm's decision 1](https://areed145.github
 While a command waits, Helm says what it is checked for and why whoever looks couldn't approve it, and Conn shows that beside the
 equipment's latest readings from Sigint and the title of its case from Dispatch.
 
+Where a site's gateway has Badge's door, people sign in there once for the pieces' own pages, Relay's first. The gateway asks the door about each request and passes the person's own token on, and
+the piece checks it with the provider ([decision 42](explanation/decisions/0042-one-sign-in-at-the-front-door.md)).
+
 Where people sign in, Conn asks Helm and Dispatch with the person's own sign-in, and they check it with the provider. Somebody made up for an
 exercise has a token of their own at Conn and at those two instead, and Dispatch and Helm refuse them anything outside exercises.
 Seer asks each with a token of its own. See [Who is asking](explanation/decisions/0006-who-is-asking.md).

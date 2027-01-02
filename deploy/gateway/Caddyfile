@@ -19,6 +19,8 @@ import pieces.caddy
 
 	import piece conn {$GATEWAY_ADDRESS} {$CONN_AT:127.0.0.1:8090}
 	import piece lattice {$GATEWAY_ADDRESS} {$LATTICE_AT:127.0.0.1:8095}
+	# A piece gets the sign-in once it checks a person's token, asks every caller of its API for one, and has all of it under /api/
+	import piece_signed_in relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096} {$DOOR_AT:off}
 	import piece relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096}
 	import piece_mcp sigint {$GATEWAY_ADDRESS} {$SIGINT_MCP_AT:off}
 	import piece sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098}
