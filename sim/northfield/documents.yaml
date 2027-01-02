@@ -1,5 +1,5 @@
-# What the field has read: its P&ID, its procedures, its permits, a scanned datasheet, its maintenance system's work orders, and
-# its maps. What they say is made up (documents/, gis/).
+# What the field has read: its P&ID, its procedures, its permits, a scanned datasheet, its maintenance system's work orders, spare parts
+# and downtime, and its maps. What they say is made up (documents/, gis/).
 names:
   scheme: element
   prefix: northfield/
@@ -25,7 +25,29 @@ sources:
     type: database
     at: northfield-cmms
     tables:
-      - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
+      - table: work_orders
+        type: work order
+        title: Work orders
+        key: [number]
+        names: [equipment]
+        cards:                 # what a thing's page shows of them: what somebody has to do first
+          - {title: Open work orders, rank: act, where: {status: open}, text: title, note: [number, priority, found], at: raised}
+          - {title: Past work orders, text: title, note: [number, found], at: finished}
+      - table: spares
+        type: spare part
+        title: Spare parts
+        key: [number]
+        names: [fits]
+        cards:
+          - {title: Spare parts, rank: know, text: part, note: [in_store, needed, shelf, remark]}
+      - table: downtime
+        type: downtime
+        title: Downtime
+        key: [number]
+        names: [about]
+        cards:
+          - {title: Down now, rank: act, where: {ended: ""}, text: what_happened, note: [lost_gas_mscf], at: started}
+          - {title: Downtime, rank: know, text: what_happened, label: reason, note: [ended, lost_gas_mscf], at: started}
       - table: equipment
         type: equipment
         title: Equipment list

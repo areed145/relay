@@ -20,3 +20,23 @@ INSERT INTO equipment VALUES
   ('NCS-B', 'Lift gas compressor', 'Llano Compression', 'LC-3400', 'LC34-2208', '1340 hp', '2019-02-20', '4420'),
   ('TWR-S', 'Radio tower', 'Caprock Tower', '80 ft guyed', 'CT-5519', NULL, '2018-08-02', '4470'),
   ('PUMP HOUSE', 'Building', NULL, NULL, NULL, NULL, '2017-01-15', '4410');
+CREATE TABLE spares (
+  number TEXT PRIMARY KEY, fits TEXT, part TEXT, in_store INTEGER, needed INTEGER, shelf TEXT, remark TEXT
+);
+INSERT INTO spares VALUES
+  ('SP-2101', 'SWD-P', 'Strainer basket, 3 mm mesh', 2, 1, 'A-03', NULL),
+  ('SP-2102', 'SWD-P', 'Mechanical seal kit', 0, 1, 'A-04', 'On order, due 2027-01-15'),
+  ('SP-2201', 'NCS-A', 'Valve kit, second stage', 3, 2, 'B-01', 'Fits NCS-B too'),
+  ('SP-2202', 'NCS-B', 'Coupling element', 1, 1, 'B-02', NULL),
+  ('SP-2203', 'NCS-B', 'Discharge temperature probe', 4, 1, 'B-06', NULL),
+  ('SP-2301', 'W-101', 'Choke trim, 24/64', 2, 1, 'C-02', 'Fits every lift well'),
+  ('SP-2302', 'W-104', 'Heat trace breaker, 20 A', 1, 2, 'C-09', NULL),
+  ('SP-2401', 'TWR-S', 'Battery, 12 V 100 Ah', 0, 4, 'D-01', 'On order, due in January');
+CREATE TABLE downtime (
+  number TEXT PRIMARY KEY, about TEXT, started TEXT, ended TEXT, reason TEXT, lost_gas_mscf INTEGER, what_happened TEXT
+);
+INSERT INTO downtime VALUES
+  ('DT-0311', 'SWD-P', '2026-09-14 02:10', '2026-09-14 09:40', 'blocked strainer', 1900, 'The disposal pump tripped on low suction. Four wells shut in until the strainer was clean'),
+  ('DT-0318', 'NCS-B', '2026-10-08 16:25', '2026-10-11 11:00', 'vibration', 5200, 'Compressor B off for its coupling. NCS-A carried the lift gas it could'),
+  ('DT-0324', 'W-104', '2026-10-29 05:30', '2026-10-30 14:00', 'frozen flowline', 640, 'The flowline froze after its heat trace failed'),
+  ('DT-0327', 'W-101', '2026-11-18 08:00', '2026-11-18 15:30', 'planned', 210, 'Shut in to change the choke trim');

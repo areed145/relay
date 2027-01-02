@@ -10,6 +10,7 @@ import csv
 import json
 import re
 import shutil
+import sqlite3
 import sys
 from collections import Counter
 from pathlib import Path
@@ -371,6 +372,22 @@ def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp
 
 
 AIRPORT_MAP = (FIELD.parent / "airport", "taxiways", "taxiway")
+
+
+@pytest.mark.parametrize(("site", "database"), [("northfield", "cmms"), ("airport", "facilities"), ("ocant", "records")])
+def test_a_things_cards_are_of_columns_that_its_tables_have(site: str, database: str) -> None:
+    folder, shown = FIELD.parent / site, set()
+    with sqlite3.connect(":memory:") as c:
+        c.executescript((folder / "documents" / f"{database}.sql").read_text())
+        for source in yaml.safe_load((folder / "documents.yaml").read_text())["sources"]:
+            for t in source.get("tables", []):
+                there = {r[1] for r in c.execute(f"PRAGMA table_info({t['table']})")}
+                for card in t.get("cards", []):
+                    one = {card[k] for k in ("text", "label", "at") if k in card}
+                    named = one.union(card.get("where", {}), card.get("note", []))
+                    assert named <= there, (t["table"], card["title"], named - there)
+                    shown.add(card["title"])
+    assert shown if site == "airport" else {"Open work orders", "Spare parts", "Down now", "Downtime"} <= shown
 
 
 @pytest.mark.parametrize(("site", "file", "kind"), [(FIELD, "lift-lines", "line"), AIRPORT_MAP])
