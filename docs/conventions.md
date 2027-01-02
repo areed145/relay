@@ -146,6 +146,8 @@ How the pieces connect is [decision 27](explanation/decisions/0027-events-on-nat
   Lattice), `sites`, `exercise`, `own` (the node's), and `open` and `urgent`, how many things there want a person. A list whose rows
   belong to a project takes `project=`, and applies it before its `limit`
   ([decision 23](explanation/decisions/0023-one-project-at-a-time.md)).
+- **Cards.** `GET /api/cards?entity=<id>` has what a piece can show about one thing, in [one shape](reference/cards.md) for every piece, so that Conn and any other screen
+  show it without knowing what it is ([decision 39](explanation/decisions/0039-a-piece-offers-cards.md)).
 - **Fields** are `snake_case` in JSON. Times and ids follow [Ids and time](#ids-and-time).
 - **Errors** use FastAPI's shape, `{"detail": "..."}`, with a message a person can act on ("kind 'x.y' is not
   registered", not "KeyError"). Status codes:

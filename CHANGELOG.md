@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - One command backs up every piece of Ops OS on a machine, encrypted, and one puts them all back on an empty machine (#744): `deploy/site/backup.py`, with *Rebuild from a backup*
   and decision 38. A rebuilt hub runs no command until a person lifts the hold, and pages nobody about what they have answered. Needs a Helm with `hold-all` and a Dispatch with `rebuilt`.
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.

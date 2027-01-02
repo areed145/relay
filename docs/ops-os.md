@@ -115,7 +115,9 @@ service which area is looked at, so Conn asks one only for the projects its conf
 What is coming in the next hours is on one page of Conn's ([decision 30](explanation/decisions/0030-relay-carries-what-is-expected.md)): what a source outside expects from
 Relay's last values, and the next change of shift, what is shelved or put off, the check-ins and the person's reminders from Dispatch.
 
-Conn's entity view assembles one entity from all of them, the way an object view does in Foundry. Every verb, for a
+Conn's page for one thing puts together what every piece has on it, the way an object view does in Foundry. Each piece offers that as cards in one shape
+(`GET /api/cards?entity=<id>`, [cards](reference/cards.md)), which Conn puts in order without knowing what is on them
+([decision 39](explanation/decisions/0039-a-piece-offers-cards.md)). Lattice and Dispatch have some; the rest of the page is still written in Conn. Every verb, for a
 person or an agent, is typed: named parameters, who may, the checks that must pass, its side effects and a log entry
 on its owner. Agents use the same verbs under their own identity and a scope no wider than the person they work for.
 
