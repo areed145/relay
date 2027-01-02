@@ -346,7 +346,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | Term | Meaning | Owner | Class or schema | Subjects | Don't say |
 |---|---|---|---|---|---|
 | panel | One box on a screen that answers one question from one owner. In Conn a panel type is a plug-in; Lattice's and Sigint's terminal consoles use the same word for theirs. | Conn, Lattice, Sigint | `Panel` | | tile, card |
-| card | What one piece has to show about one thing, as plain rows in [one shape](../reference/cards.md) that any screen can draw. Its `rank` is how soon a person needs it: *act*, *know* or *reference*. | The piece that offers it | `Card` | | panel, widget, tile |
+| card | What one piece has to show about one thing, as plain rows in [one shape](../reference/cards.md) that any screen can draw. Its `rank` is how soon a person needs it: *act*, *know* or *reference*. | All | `Card` | | panel, widget, tile |
 | widget | A page of another service, such as one chart of a Grafana, that Conn shows in a frame. Conn never reads it, and a panel's rows never come from one. | Conn | `Widget` | | panel, embed, tile |
 | camera | Something that gives pictures of a place, and is a thing in Lattice. What is in its picture is the relation `sees`; without one it shows where it is. Conn shows it on a case only when its config lists it. | Lattice (the thing), Conn (the list) | `Camera` | | webcam, feed, video source |
 | still | One picture from a camera, from *now* or from *then*, when the case's alarm went off. Whoever has the camera keeps it, and no piece does. | Whoever has the camera | | | snapshot, frame, image |
