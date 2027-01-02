@@ -19,17 +19,23 @@ import pieces.caddy
 
 	import piece conn {$GATEWAY_ADDRESS} {$CONN_AT:127.0.0.1:8090}
 	import piece lattice {$GATEWAY_ADDRESS} {$LATTICE_AT:127.0.0.1:8095}
-	# A piece gets the sign-in once it checks a person's token, asks every caller of its API for one, and has all of it under /api/
+	# A piece gets the sign-in once it checks a person's token and asks every caller of its API for one. Last come the paths of its API
+	# that aren't under /api/, for programs
 	import piece_signed_in relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096} {$DOOR_AT:off}
 	import piece relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096}
 	import piece_mcp sigint {$GATEWAY_ADDRESS} {$SIGINT_MCP_AT:off}
+	import piece_signed_in sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098} {$DOOR_AT:off} /ops /ops/* /air /air/* /alarms /alarms/* /batches /batches/* /detect /detect/* /detectors /detectors/* /discover /discover/* /entities /entities/* /equipment /equipment/* /forecast /forecast/* /loops /loops/* /metadata /metadata/* /monitors /monitors/* /production /production/* /profile /profile/* /running /running/* /templates /templates/*
 	import piece sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098}
 	import piece_mcp dispatch {$GATEWAY_ADDRESS} {$DISPATCH_MCP_AT:off}
+	import piece_signed_in dispatch {$GATEWAY_ADDRESS} {$DISPATCH_AT:127.0.0.1:8100} {$DOOR_AT:off} /cases /cases/* /tasks /tasks/* /handovers /handovers/* /notes /notes/* /queues /queues/* /shelved /shelved/* /visits /visits/* /waiting-changes /waiting-changes/* /work /work/* /routines /routines/* /retrospectives /retrospectives/* /decisions /decisions/* /deferrals /deferrals/*
 	import piece dispatch {$GATEWAY_ADDRESS} {$DISPATCH_AT:127.0.0.1:8100}
 	import piece_mcp helm {$GATEWAY_ADDRESS} {$HELM_MCP_AT:off}
+	import piece_signed_in helm {$GATEWAY_ADDRESS} {$HELM_AT:127.0.0.1:8102} {$DOOR_AT:off} /commands /commands/* /holds /holds/* /actions /actions/* /audit /audit/* /waiting-changes /waiting-changes/*
 	import piece helm {$GATEWAY_ADDRESS} {$HELM_AT:127.0.0.1:8102}
 	import piece seer {$GATEWAY_ADDRESS} {$SEER_AT:127.0.0.1:8104}
 	import piece dossier {$GATEWAY_ADDRESS} {$DOSSIER_AT:127.0.0.1:8106}
+	import piece_signed_in badge {$GATEWAY_ADDRESS} {$BADGE_AT:127.0.0.1:8112} {$DOOR_AT:off} /scim/v2/*
+	import piece badge {$GATEWAY_ADDRESS} {$BADGE_AT:127.0.0.1:8112}
 
 	handle {
 		respond "No piece has this name." 404

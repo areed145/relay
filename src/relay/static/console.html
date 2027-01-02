@@ -58,6 +58,19 @@
   .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
   .num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .note { font-size: 12px; color: var(--muted); }
+  #rates { --s0: #0063dc; --s1: #00936f; --s2: #7c5cd6; --s3: #d97706; --s4: #e05a8a; --s5: #a16207; --s6: #8d8883; padding: 12px 16px; margin-bottom: 16px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #rates { --s0: #36e8ff; --s1: #4fc28e; --s2: #b392f0; --s3: #fb923c; --s4: #f17aa6; --s5: #fbbf24; --s6: #6b6f78; } }
+  :root[data-theme="dark"] #rates { --s0: #36e8ff; --s1: #4fc28e; --s2: #b392f0; --s3: #fb923c; --s4: #f17aa6; --s5: #fbbf24; --s6: #6b6f78; }
+  #rates .ends { display: flex; justify-content: space-between; gap: 12px; }
+  #rates .plot { position: relative; height: 96px; margin: 8px 0 4px; border: 0 solid var(--line); border-width: 1px 0; cursor: crosshair; touch-action: pan-y; }
+  #rates .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #rates svg { display: block; width: 100%; height: 100%; }
+  #rates path { stroke: var(--surface); stroke-width: .5px; vector-effect: non-scaling-stroke; }
+  #rates .top { position: absolute; top: 2px; left: 0; padding: 0 4px; border-radius: 4px; background: var(--surface); pointer-events: none; }
+  #rates .at { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg); pointer-events: none; }
+  #rates .key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; font-size: 13px; }
+  #rates .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #rates .key b { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 6px; }
   .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
   input, button.btn { height: 36px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
                       padding: 0 12px; font: 13px "JetBrains Mono", monospace; }
@@ -98,6 +111,7 @@
 </header>
 <main>
   <div class="tiles" id="tiles"></div>
+  <div class="card" id="rates" hidden></div>
   <section id="live">
     <div class="toolbar">
       <input id="pattern" value=">" aria-label="Subject pattern" title="Subject pattern (/): * is one token, > the rest">
@@ -215,6 +229,90 @@
       t.appendChild(tile("Kinds", i.kinds, "registry " + i.registry_mode));
       t.appendChild(tile("Bridges", i.bridges.length, i.bridges.map(function (b) { return b.name; }).join(", ") || "none"));
     }).catch(function () { $("dot").className = "dot no"; });
+  }
+
+  // -- messages per second, by source: stacked, over the last hour --
+  var LANES = 6, rates = { places: [], said: null, at: null };
+  function perSecond(v) { return v > 0 && v < 0.01 ? "<0.01" : v >= 10 ? fmtNum(Math.round(v)) : v >= 1 ? v.toFixed(1) : v ? v.toFixed(2) : "0"; }
+  function ceiling(peak) {
+    if (!(peak > 0)) return 1;
+    var ten = Math.pow(10, Math.floor(Math.log10(peak)));
+    return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(function (n) { return n * ten; }).filter(function (n) { return n >= peak * 0.9999; })[0];
+  }
+  function loadRates() {
+    return api("/api/traffic/history").then(function (h) {
+      if (rates.said && rates.said.until === h.until) return;
+      // The busiest have a color each, and keep it while they are shown. The rest are one layer.
+      var top = h.sources.slice(0, LANES).map(function (s) { return s.source; });
+      var kept = []; for (var i = 0; i < LANES; i++) kept.push(top.indexOf(rates.places[i]) < 0 ? "" : rates.places[i]);
+      var fresh = top.filter(function (s) { return kept.indexOf(s) < 0; });
+      rates.places = kept.map(function (s) { return s || fresh.shift() || ""; });
+      if (rates.said && rates.at !== null) {  // the minute being read has moved to the left
+        rates.at -= Math.round((Date.parse(h.until) - Date.parse(rates.said.until)) / 1000 / h.step_s);
+        if (rates.at < h.minutes - h.counted) rates.at = null;
+      }
+      rates.said = h;
+      drawRates();
+    });
+  }
+  function drawRates() {
+    var h = rates.said, box = $("rates"), n = h.minutes, first = n - h.counted, was = rates.at, again = document.activeElement === box.querySelector(".plot");
+    box.hidden = false; box.textContent = "";
+    var head = el("div", { "class": "ends" });
+    head.appendChild(el("div", { "class": "label" }, "Messages per second by source"));
+    var when = el("div", { "class": "note" }); head.appendChild(when); box.appendChild(head);
+    if (h.counted < 2) { when.textContent = "Relay just started: the graph begins in two or three minutes"; return; }
+    var of = {}, rest = []; h.sources.forEach(function (s) { of[s.source] = s.per_s; if (rates.places.indexOf(s.source) < 0) rest.push(s.per_s); });
+    var layers = rates.places.map(function (s, i) { return { name: s, color: i, per: of[s] }; }).filter(function (l) { return l.name; });
+    if (rest.length) layers.push({ name: rest.length + " more", color: LANES, per: rest[0].map(function (_, i) { return rest.reduce(function (a, v) { return a + (v[i] || 0); }, 0); }) });
+    var total = []; for (var i = 0; i < n; i++) total.push(layers.reduce(function (a, l) { return a + (l.per[i] || 0); }, 0));
+    var top = ceiling(Math.max.apply(null, total));
+    function clock(i) {  // a minute by when it began
+      return new Date(Date.parse(h.until) - (n - i) * h.step_s * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + (n - 1) + " 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    var under = total.map(function () { return 0; });
+    layers.forEach(function (l) {
+      var over = under.map(function (u, i) { return u + (l.per[i] || 0); });
+      var up = [], down = [];
+      for (var i = first; i < n; i++) { up.push(i + " " + (100 - 100 * over[i] / top)); down.unshift(i + " " + (100 - 100 * under[i] / top)); }
+      var p = document.createElementNS(NS, "path");
+      p.setAttribute("d", "M" + up.concat(down).join("L") + "Z"); p.style.fill = "var(--s" + l.color + ")";
+      svg.appendChild(p); under = over;
+    });
+    var plot = el("div", { "class": "plot", "tabindex": "0", "role": "img", "aria-label": "Messages per second by source over the last hour. Left and right arrows read a minute." });
+    plot.appendChild(svg); plot.appendChild(el("div", { "class": "top note" }, perSecond(top)));
+    var line = el("div", { "class": "at" }); line.hidden = true; plot.appendChild(line); box.appendChild(plot);
+    var axis = el("div", { "class": "ends note" });
+    [0, Math.round((n - 1) / 2), n - 1].forEach(function (i) { axis.appendChild(el("span", null, clock(i))); }); box.appendChild(axis);
+    var key = el("div", { "class": "key" }), says = layers.map(function (l) {
+      var k = el("span"), dot = el("i"), v = el("b"); dot.style.background = "var(--s" + l.color + ")";
+      k.appendChild(dot); k.appendChild(document.createTextNode(l.name)); k.appendChild(v); key.appendChild(k); return v;
+    });
+    if (!layers.length) key.appendChild(el("span", { "class": "note" }, "No messages in the last hour"));
+    box.appendChild(key);
+
+    function read(i) {  // the numbers of one minute: the one pointed at, or else the last
+      rates.at = i; line.hidden = i === null;
+      var m = i === null ? n - 1 : i;
+      line.style.left = 100 * m / (n - 1) + "%";
+      when.textContent = clock(m) + " · " + perSecond(total[m]) + "/s in all";
+      says.forEach(function (b, j) { b.textContent = perSecond(layers[j].per[m] || 0); });
+    }
+    function point(e) {
+      var r = plot.getBoundingClientRect();
+      read(Math.min(n - 1, Math.max(first, Math.round((e.clientX - r.left) / r.width * (n - 1)))));
+    }
+    plot.addEventListener("pointermove", point); plot.addEventListener("pointerdown", point);
+    plot.addEventListener("pointerleave", function () { read(null); }); plot.addEventListener("blur", function () { read(null); });
+    plot.addEventListener("keydown", function (e) {
+      var by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (by) { e.preventDefault(); read(Math.min(n - 1, Math.max(first, (rates.at === null ? n - 1 : rates.at) + by))); }
+    });
+    if (again) plot.focus({ preventScroll: true });
+    read(was);
   }
 
   // -- live --
@@ -388,8 +486,9 @@
       });
     });
   }
+  function loadTop() { loadInfo(); loadRates().catch(function () {}); }
   function refresh() {
-    loadInfo();
+    loadTop();
     var f = { streams: loadStreams, consumers: loadConsumers, publishers: loadPublishers, kinds: loadKinds, dead: loadDead, liveness: loadLiveness }[state.tab];
     if (f) f().catch(function () {});
   }
@@ -398,7 +497,7 @@
     show(TABS.some(function (t) { return t[0] === want; }) ? want : "live");
     loadHistory().then(function () { follow(true); }, function () { follow(true); });
     clearInterval(state.timer);
-    state.timer = setInterval(function () { if (state.tab !== "live" && state.tab !== "kinds") refresh(); else loadInfo(); }, 5000);
+    state.timer = setInterval(function () { if (state.tab !== "live" && state.tab !== "kinds") refresh(); else loadTop(); }, 5000);
   }
   start();
 })();
