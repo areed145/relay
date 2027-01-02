@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ops_os.py upgrade` takes a site to a new release, and `rollback` undoes it (#824). It copies the stores first, starts the pieces one after the other, and stops at the first that isn't ready.
+  `deploy/site/trial_upgrade.py` tries both, with an upgrade that fails.
 - One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
