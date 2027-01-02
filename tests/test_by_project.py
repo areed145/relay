@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -170,6 +171,12 @@ async def test_sources_and_values_are_of_the_project_of_their_site(nats_server: 
             sent = (await http.get("/api/traffic?project=field")).json()["publishers"]
             assert [r["source"] for r in sent] == ["scada@northfield"]
             assert len((await http.get("/api/traffic")).json()["publishers"]) == 2
+            svc.traffic.started -= 300  # as if it had run a while, and these came in the last whole minute
+            now_in = int((time.monotonic() - svc.traffic.started) // 60)
+            svc.traffic.minutes[-1] = (now_in - 1, svc.traffic.minutes[-1][1])
+            by_minute = (await http.get("/api/traffic/history?project=field")).json()["sources"]
+            assert [(r["source"], r["per_s"][-1]) for r in by_minute] == [("scada@northfield", 0.017)]
+            assert len((await http.get("/api/traffic/history")).json()["sources"]) == 2
             assert (await http.get("/api/sites?project=")).status_code == 422
     finally:
         await svc.stop()

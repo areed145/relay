@@ -12,7 +12,7 @@ import logging
 import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from nats.errors import Error as NatsError
@@ -48,6 +48,7 @@ log = logging.getLogger("relay.service")
 # by a header, and reading 5000 takes about 0.2 s, so these keep the whole answer within the 3 s Conn waits.
 CHAIN_SCAN, CHAIN_NEWEST = 5000, 1000
 CHAIN_WAIT_S = 10.0
+HISTORY_MIN = 60  # minutes of messages per second that a node remembers
 
 
 def _row(e: Envelope) -> dict[str, Any]:
@@ -62,6 +63,9 @@ class Traffic:
     rejected: Counter[tuple[str, str]] = field(default_factory=Counter)
     last_seen: dict[tuple[str, str], str] = field(default_factory=dict)
     recent: deque[float] = field(default_factory=lambda: deque(maxlen=10_000))
+    started: float = field(default_factory=time.monotonic)
+    minutes: deque[tuple[int, Counter[str]]] = field(default_factory=lambda: deque(maxlen=HISTORY_MIN + 1))
+    # ^ each minute since the start, whatever happens to the clock on the wall, with how many came from each source
 
     def see(self, env: Envelope, ok: bool) -> None:
         key = (str(env.source), env.kind)
@@ -70,6 +74,36 @@ class Traffic:
             self.rejected[key] += 1
         self.last_seen[key] = env.time.isoformat()
         self.recent.append(time.monotonic())
+        minute = int((time.monotonic() - self.started) // 60)
+        if not self.minutes or minute > self.minutes[-1][0]:
+            self.minutes.append((minute, Counter()))
+        self.minutes[-1][1][str(env.source)] += 1
+
+    def history(self) -> dict[str, Any]:
+        """Each source's messages per second in each whole minute of the last hour, the busiest source first. Null is what
+        it doesn't know: before the node started, and its first minute, when it reads what came while it was away. Kept in
+        memory only, so it starts again with the node."""
+        ran = time.monotonic() - self.started
+        end, whole = int(ran // 60), 1
+        begin = end - HISTORY_MIN
+        seen = {m: by for m, by in self.minutes if max(begin, whole) <= m < end}
+        total: Counter[str] = Counter()
+        for by in seen.values():
+            total.update(by)
+        none: Counter[str] = Counter()
+        return {
+            "step_s": 60,
+            "until": datetime.fromtimestamp(round(time.time() - ran % 60), UTC).isoformat(),
+            "minutes": HISTORY_MIN,
+            "counted": min(max(end - whole, 0), HISTORY_MIN),
+            "sources": [
+                {
+                    "source": s,
+                    "per_s": [round(seen.get(m, none)[s] / 60, 3) if m >= whole else None for m in range(begin, end)],
+                }
+                for s, _ in total.most_common()
+            ],
+        }
 
     def rate(self, window: float = 60.0) -> float:
         cutoff = time.monotonic() - window
