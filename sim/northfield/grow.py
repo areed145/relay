@@ -37,6 +37,7 @@ SIDES: dict[str, dict[str, tuple[int, ...]]] = {
     "SOUTH": {"station": (5400, 1600), "tower": (6900, 2100), "gate": (2900, 1000), "lease": (2700, 300, 5100, 2000)},
 }
 SALES = (100, 2100)  # the way out is to the west
+TANK = (1500, 1500)
 PAD, BLOCK = 8, 5  # wells on a pad, and pads in a block
 # How old the wells of a block's pads are, and what brings their water up: new ones flow by themselves
 PADS_ARE = (
@@ -96,7 +97,7 @@ def register(wells: int) -> Plot:
         behind="LG-S",
         at="1900 1300",
     )
-    water = {"emptied_by": "SWD-P", "behind": "LG-S", "at": "1500 1500"}
+    water = {"emptied_by": "SWD-P", "behind": "LG-S", "at": f"{TANK[0]} {TANK[1]}"}
     add("SWD", "tank", "Water tank ahead of the disposal pump", {"level": "%"}, **shared, **water)
     pads = range(1, wells // PAD + 1)
     for first in pads[::BLOCK]:
@@ -227,7 +228,8 @@ def _side(
         pipe = {"outside_diameter": (8.625, "in"), "wall": (0.322, "in"), "grade": ("X52", ""), "mop": (1000, "psi")} | {
             "design_factor": (0.72, "")
         }
-        to = along((px + 130, py + 80), middle)
+        heart = (px + 130, py + 80)
+        to = along(heart, middle)
         add(
             line,
             "line",
@@ -238,6 +240,10 @@ def _side(
             flows_to=station,
             at=to,
         )
+        if lift == "gas lift":
+            says = f"Lift gas line from {station} to pad {p}"
+            add(f"LL-{p}", "line", says, parent=pad, lift_gas_from=station, at=along(middle, heart))
+        add(f"WL-{p}", "line", f"Water line from pad {p} to the tank", parent=pad, water_to="SWD", at=along(heart, TANK))
         near = {"parent": lease, "radio_by": tower, "on_route": route, "behind": gate, "at": outline(px, py, 260, 160)}
         add(pad, "pad", f"Well pad {p}, on a power line of its own", {"volts": "V", "shut": ""}, **near)
         add(f"{pad}-CAM", "camera", f"Camera over well pad {p}", parent=pad, sees=pad, at=f"{px + 250} {py + 10}")

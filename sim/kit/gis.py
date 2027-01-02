@@ -2,9 +2,9 @@
 
     uv run --with pyproj --with pyshp python sim/kit/gis.py
 
-They hold pipelines, leases and taxiways, each in a form that a loader has to cope
-with: GeoJSON, a zipped shapefile in feet of a state plane, and one that doesn't say which system it is in. The lines go by where
-the register has the things, so run it again when the register is written anew. Its two libraries are needed for this alone.
+They hold pipelines, leases and taxiways, each in a form that a loader has to cope with: GeoJSON, a zipped shapefile in feet of a
+state plane, and one that doesn't say which system it is in. They draw what the register has, under the same names, so run it
+again when the register is written anew. Its two libraries are needed for this alone.
 """
 
 from __future__ import annotations
@@ -24,19 +24,17 @@ FEET = 2278  # Texas South Central, NAD 83, in US survey feet
 Lines = list[tuple[dict[str, Any], list[list[float]]]]
 
 
-def places(site: str) -> dict[str, list[float]]:
-    """The middle of each thing in the register."""
+def drawn(site: str, kind: str) -> dict[str, tuple[dict[str, str], list[list[float]]]]:
+    """Each thing of a kind in the register that has a shape: its row, and its line or its outline."""
+    folder = SIM / site / "register"
+    with (folder / "elements.csv").open(newline="") as f:
+        rows = {e["element"]: e for e in csv.DictReader(f) if e["kind"] == kind}
     out = {}
-    for f in json.loads((SIM / site / "register" / "places.geojson").read_text())["features"]:
-        c, kind = f["geometry"]["coordinates"], f["geometry"]["type"]
-        ring = [c] if kind == "Point" else c[0][:-1] if kind == "Polygon" else c
-        out[f["properties"]["element"]] = [round(sum(p[i] for p in ring) / len(ring), 6) for i in (0, 1)]
+    for f in json.loads((folder / "places.geojson").read_text())["features"]:
+        if (name := f["properties"]["element"]) in rows:
+            c = f["geometry"]["coordinates"]
+            out[name] = rows[name], c[0] if f["geometry"]["type"] == "Polygon" else c
     return out
-
-
-def bend(a: list[float], b: list[float]) -> list[list[float]]:
-    """East or west first and then north or south, as lines in a field go along the roads."""
-    return [a, [b[0], a[1]], b]
 
 
 def geojson(file: Path, lines: Lines) -> None:
@@ -68,48 +66,28 @@ def shapes(file: Path, rows: Lines, epsg: int, area: bool = False, says_system: 
 
 
 def northfield() -> None:
-    at, to = places("northfield"), SIM / "northfield" / "gis"
-    side = {"NCS": ("PAD-1", "PAD-2", "PAD-3"), "SCS": ("PAD-4", "PAD-5")}
-    with (SIM / "northfield" / "register" / "elements.csv").open(newline="") as f:
-        rows = list(csv.DictReader(f))
-    lifted = {e["parent"] for e in rows if e["lift_gas_from"]}
-    drawn = json.loads((SIM / "northfield" / "register" / "places.geojson").read_text())["features"]
-    leased = {e["element"] for e in rows if e["kind"] == "lease"}
-    rings = {n: f["geometry"]["coordinates"][0] for f in drawn if (n := f["properties"]["element"]) in leased}
+    to, lines = SIM / "northfield" / "gis", drawn("northfield", "line")
     lift: Lines = [
-        (
-            {"name": f"LL-{pad[4:]}", "service": "gas lift", "from": station, "to": pad, "diameter_in": 4},
-            bend(at[station], at[pad]),
-        )
-        for station, pads in side.items()
-        for pad in pads
-        if pad in lifted
+        ({"name": n, "service": "gas lift", "from": e["lift_gas_from"], "to": e["parent"], "diameter_in": 4}, c)
+        for n, (e, c) in lines.items()
+        if e["lift_gas_from"]
     ]
     water: Lines = [
-        ({"name": f"WL-{pad[4:]}", "service": "water", "from_": pad, "to_": "SWD", "diam_in": "6"}, bend(at[pad], at["SWD"]))
-        for pads in side.values()
-        for pad in pads
+        ({"name": n, "service": "water", "from_": e["parent"], "to_": e["water_to"], "diam_in": "6"}, c)
+        for n, (e, c) in lines.items()
+        if e["water_to"]
     ]
     geojson(to / "lift-lines.geojson", lift)
     shapes(to / "water-lines.zip", water, FEET)
-    leases: Lines = [({"lease": name}, ring[::-1]) for name, ring in rings.items()]  # a shapefile's goes clockwise
+    leases: Lines = [
+        ({"lease": n}, c[::-1]) for n, (_, c) in drawn("northfield", "lease").items()
+    ]  # a shapefile's goes clockwise
     shapes(to / "leases.zip", leases, FEET, area=True, says_system=False)
 
 
 def airport() -> None:
-    at, to = places("airport"), SIM / "airport" / "gis"
-    ends = {f["properties"]["element"]: f["geometry"]["coordinates"]
-            for f in json.loads((SIM / "airport" / "register" / "places.geojson").read_text())["features"]
-            if f["geometry"]["type"] == "LineString"}  # fmt: skip
-    ramp = at["RAMP"]
-    ways: Lines = []
-    for name, runway, off in (("A", "RWY-28R", -0.0016), ("B", "RWY-28L", 0.0016)):
-        (x0, y0), (x1, y1) = ends[runway]
-        ways.append(({"name": f"Taxiway {name}", "runway": runway}, [[x0, y0], [x0, y0 + off], [x1, y1 + off], [x1, y1]]))
-        along = (ramp[0] - x0) / (x1 - x0)
-        ways.append(({"name": f"Taxiway {name}1", "runway": runway}, [[ramp[0], y0 + off + along * (y1 - y0)], ramp]))
-    ways = [(p, [[round(v, 6) for v in q] for q in c]) for p, c in ways]
-    geojson(to / "taxiways.geojson", ways)
+    ways: Lines = [({"name": n, "runway": e["serves"]}, c) for n, (e, c) in drawn("airport", "taxiway").items()]
+    geojson(SIM / "airport" / "gis" / "taxiways.geojson", ways)
 
 
 if __name__ == "__main__":

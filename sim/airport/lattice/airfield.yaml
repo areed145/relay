@@ -5,6 +5,7 @@ strict: true
 kinds:
   site:      {label: Airport}
   runway:    {label: Runway}
+  taxiway:   {label: Taxiway}
   navaid:    {label: Navaid, description: An ILS localizer or glide slope}
   lighting:  {label: Lighting circuit}
   concourse: {label: Concourse}
@@ -19,9 +20,9 @@ kinds:
   camera:    {label: Camera, description: A case about what it sees can show a still from it}
   tag:       {label: Reading}
 relations:
-  part_of:      {label: Part of, from: [tag, runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, camera], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
+  part_of:      {label: Part of, from: [tag, runway, taxiway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, camera], to: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, site]}
   gate_of:      {label: Gate of, description: The concourse whose trouble holds it up, from: [gate], to: [concourse], impact: upstream}
-  serves:       {label: Serves, description: The runway a navaid or lighting circuit is for, from: [navaid, lighting], to: [runway]}
+  serves:       {label: Serves, description: "The runway that a taxiway, navaid or lighting circuit is for", from: [taxiway, navaid, lighting], to: [runway]}
   powered_by:   {label: Powered by, from: [concourse], to: [supply], impact: upstream}
   loaded_by:    {label: Loaded by, description: The line that brings its bags, from: [concourse], to: [bag_line], impact: upstream}
   departs_from: {label: Departs from, from: [concourse], to: [runway], impact: upstream}
@@ -37,12 +38,14 @@ identifiers:
 hierarchies:
   equipment:
     label: Facilities
+    description: What is part of what
     relations: [part_of]
     kinds:
       tag:       {parents: [runway, navaid, lighting, concourse, gate, supply, bag_line, tank, ramp, weather, feed, sensor, camera], required: true}
       runway:    {parents: [site], required: true}
-      navaid:    {parents: [site], required: true}
-      lighting:  {parents: [site], required: true}
+      taxiway:   {parents: [runway], required: true}
+      navaid:    {parents: [runway], required: true}
+      lighting:  {parents: [runway], required: true}
       concourse: {parents: [site], required: true}
       gate:      {parents: [concourse], required: true}
       supply:    {parents: [site], required: true}
@@ -52,4 +55,4 @@ hierarchies:
       weather:   {parents: [site], required: true}
       feed:      {parents: [site], required: true}
       sensor:    {parents: [site], required: true}
-      camera:    {parents: [site], required: true}
+      camera:    {parents: [bag_line], required: true}

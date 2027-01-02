@@ -23,6 +23,8 @@ NCS-A,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor A, which feeds the trunk
 NCS-B,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
 NCS-C,compressor,NCS,,,,,,,,NCS-GD,,,,,,"Gas compressor C, which feeds the trunk line and the lift gas header"
 GL-1,line,PAD-1,NCS,,,,,,,,,,,,,Gathering line from pad 1 to NCS
+LL-1,line,PAD-1,,,,NCS,,,,,,,,,,Lift gas line from NCS to pad 1
+WL-1,line,PAD-1,,,,,,,SWD,,,,,,,Water line from pad 1 to the tank
 PAD-1,pad,Lease N,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 1, on a power line of its own"
 PAD-1-CAM,camera,PAD-1,,,,,,,,,,,,,PAD-1,Camera over well pad 1
 PAD-1-TS,separator,PAD-1,,,,,,,,,,,,,,"Test separator, which measures one well a day"
@@ -35,6 +37,7 @@ W-106,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,WX,,NORTH,,,Gas well on gas lift
 W-107,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
 W-108,well,PAD-1,GL-1,,,NCS,PAD-1,,SWD,,,,NORTH,,,Gas well on gas lift
 GL-2,line,PAD-2,NCS,,,,,,,,,,,,,Gathering line from pad 2 to NCS
+WL-2,line,PAD-2,,,,,,,SWD,,,,,,,Water line from pad 2 to the tank
 PAD-2,pad,Lease N,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 2, on a power line of its own"
 PAD-2-CAM,camera,PAD-2,,,,,,,,,,,,,PAD-2,Camera over well pad 2
 PAD-2-TS,separator,PAD-2,,,,,,,,,,,,,,"Test separator, which measures one well a day"
@@ -47,6 +50,7 @@ W-206,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
 W-207,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
 W-208,well,PAD-2,GL-2,,,,PAD-2,,SWD,,,,NORTH,,,Gas well on plunger lift
 GL-3,line,PAD-3,NCS,,,,,,,,,,,,,Gathering line from pad 3 to NCS
+WL-3,line,PAD-3,,,,,,,SWD,,,,,,,Water line from pad 3 to the tank
 PAD-3,pad,Lease N,,,,,,,,,,TWR-N,NORTH,LG-N,,"Well pad 3, on a power line of its own"
 PAD-3-CAM,camera,PAD-3,,,,,,,,,,,,,PAD-3,Camera over well pad 3
 PAD-3-TS,separator,PAD-3,,,,,,,,,,,,,,"Test separator, which measures one well a day"
@@ -72,6 +76,8 @@ SCS-GD,detector,SCS,,,,,,,,,,,,,,Gas detector in the compressor building
 SCS-A,compressor,SCS,,,,,,,,SCS-GD,,,,,,"Gas compressor A, which feeds the trunk line and the lift gas header"
 SCS-B,compressor,SCS,,,,,,,,SCS-GD,,,,,,"Gas compressor B, which feeds the trunk line and the lift gas header"
 GL-4,line,PAD-4,SCS,,,,,,,,,,,,,Gathering line from pad 4 to SCS
+LL-4,line,PAD-4,,,,SCS,,,,,,,,,,Lift gas line from SCS to pad 4
+WL-4,line,PAD-4,,,,,,,SWD,,,,,,,Water line from pad 4 to the tank
 PAD-4,pad,Lease S,,,,,,,,,,TWR-S,SOUTH,LG-S,,"Well pad 4, on a power line of its own"
 PAD-4-CAM,camera,PAD-4,,,,,,,,,,,,,PAD-4,Camera over well pad 4
 PAD-4-TS,separator,PAD-4,,,,,,,,,,,,,,"Test separator, which measures one well a day"
@@ -84,6 +90,8 @@ W-406,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
 W-407,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,,,SOUTH,,,Gas well on gas lift
 W-408,well,PAD-4,GL-4,,,SCS,PAD-4,,SWD,,WX,,SOUTH,,,Gas well on gas lift
 GL-5,line,PAD-5,SCS,,,,,,,,,,,,,Gathering line from pad 5 to SCS
+LL-5,line,PAD-5,,,,SCS,,,,,,,,,,Lift gas line from SCS to pad 5
+WL-5,line,PAD-5,,,,,,,SWD,,,,,,,Water line from pad 5 to the tank
 PAD-5,pad,Lease S,,,,,,,,,,TWR-S,SOUTH,LG-S,,"Well pad 5, on a power line of its own"
 PAD-5-CAM,camera,PAD-5,,,,,,,,,,,,,PAD-5,Camera over well pad 5
 PAD-5-TS,separator,PAD-5,,,,,,,,,,,,,,"Test separator, which measures one well a day"

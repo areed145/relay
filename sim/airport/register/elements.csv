@@ -1,12 +1,16 @@
 element,kind,parent,gate_of,serves,powered_by,loaded_by,departs_from,deiced_from,worked_on,weather_at,sees,description
 RWY-28R,runway,,,,,,,,,,,Runway 28 right
 RWY-28L,runway,,,,,,,,,,,Runway 28 left
-LOC-28R,navaid,,,RWY-28R,,,,,,,,ILS 28R localizer
-GS-28R,navaid,,,RWY-28R,,,,,,,,ILS 28R glide slope
-CCR-28R,lighting,,,RWY-28R,,,,,,,,Runway 28R edge lights regulator
-LOC-28L,navaid,,,RWY-28L,,,,,,,,ILS 28L localizer
-GS-28L,navaid,,,RWY-28L,,,,,,,,ILS 28L glide slope
-CCR-28L,lighting,,,RWY-28L,,,,,,,,Runway 28L edge lights regulator
+LOC-28R,navaid,RWY-28R,,RWY-28R,,,,,,,,ILS 28R localizer
+GS-28R,navaid,RWY-28R,,RWY-28R,,,,,,,,ILS 28R glide slope
+CCR-28R,lighting,RWY-28R,,RWY-28R,,,,,,,,Runway 28R edge lights regulator
+LOC-28L,navaid,RWY-28L,,RWY-28L,,,,,,,,ILS 28L localizer
+GS-28L,navaid,RWY-28L,,RWY-28L,,,,,,,,ILS 28L glide slope
+CCR-28L,lighting,RWY-28L,,RWY-28L,,,,,,,,Runway 28L edge lights regulator
+TWY-A,taxiway,RWY-28R,,RWY-28R,,,,,,,,Taxiway along the north side
+TWY-A1,taxiway,RWY-28R,,RWY-28R,,,,,,,,Taxiway between the ramp and taxiway A
+TWY-B,taxiway,RWY-28L,,RWY-28L,,,,,,,,Taxiway along the south side
+TWY-B1,taxiway,RWY-28L,,RWY-28L,,,,,,,,Taxiway between the ramp and taxiway B
 PWR-A,supply,,,,,,,,,,,Feeder of concourse A with a standby
 BAG-1,bag_line,,,,,,,,,,,Bag line of concourse A
 PWR-B,supply,,,,,,,,,,,Feeder of concourse B with a standby
@@ -17,8 +21,8 @@ RAMP,ramp,,,,,,,,,WX,,Where aircraft are loaded
 FEED,feed,,,,,,,,,,,Flight times from the airlines
 ADSB,sensor,,,,,,,,,,,ADS-B receiver
 RADAR,sensor,,,,,,,,,,,Approach radar
-CAM-1,camera,,,,,,,,,,BAG-1,Camera over the bag line of concourse A
-CAM-2,camera,,,,,,,,,,BAG-2,Camera over the bag line of concourse B
+CAM-1,camera,BAG-1,,,,,,,,,BAG-1,Camera over the bag line of concourse A
+CAM-2,camera,BAG-2,,,,,,,,,BAG-2,Camera over the bag line of concourse B
 CON-A,concourse,,,,PWR-A,BAG-1,RWY-28R;RWY-28L,DEICE,RAMP,WX,,Concourse A
 A1,gate,CON-A,CON-A,,,,,,,,,Gate A1
 A2,gate,CON-A,CON-A,,,,,,,,,Gate A2

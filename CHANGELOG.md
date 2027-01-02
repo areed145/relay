@@ -14,13 +14,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `ops_os.py upgrade` takes a site to a new release, and `rollback` undoes it (#824). It copies the stores first, starts the pieces one after the other, and stops at the first that isn't ready.
   `deploy/site/trial_upgrade.py` tries both, with an upgrade that fails.
+- One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
+- Onshore's lift gas and water lines and the airport's taxiways are things in Lattice (#831), and their map files name them, so that Dossier matches each shape. The airport's taxiways,
+  navaids and lights are under their runway, and each camera under its bag line. *Architecture* says that everything a person can tap in Conn is a thing in Lattice. At a hub that runs
+  one, send its folder to Lattice and to Dossier again.
 - One command backs up every piece of Ops OS on a machine, encrypted, and one puts them all back on an empty machine (#744): `deploy/site/backup.py`, with *Rebuild from a backup*
   and decision 38. A rebuilt hub runs no command until a person lifts the hold, and pages nobody about what they have answered. Needs a Helm with `hold-all` and a Dispatch with `rebuilt`.
+- A site's register can say what people call each reading, in `labels.csv` (#835): *water in the gas* for `wet`. The oilfield, the offshore field and the airport do. It is the tag's
+  `label` in Lattice, which names its chart. Load the registers into Lattice again.
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.
 - The page of a made-up camera shows its picture too (#814), without a case. Conn has to know `page` first. The hub lists all 45 cameras
   of the gas field at the 200 wells it is drawn with there, and not only the nine of the first 40 wells. Run `add.py` again at a hub that has the sites.

@@ -1,6 +1,6 @@
 {"type": "FeatureCollection", "features": [
-{"type": "Feature", "properties": {"name": "Taxiway A", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.177951, 28.671634], [-96.177951, 28.670034], [-96.142101, 28.666437], [-96.142101, 28.668037]]}},
-{"type": "Feature", "properties": {"name": "Taxiway A1", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.161051, 28.668338], [-96.161051, 28.662281]]}},
-{"type": "Feature", "properties": {"name": "Taxiway B", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.177951, 28.655446], [-96.177951, 28.657046], [-96.142101, 28.653449], [-96.142101, 28.651849]]}},
-{"type": "Feature", "properties": {"name": "Taxiway B1", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.161051, 28.65535], [-96.161051, 28.662281]]}}
+{"type": "Feature", "properties": {"name": "TWY-A", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.177951, 28.671634], [-96.177951, 28.670034], [-96.142101, 28.666437], [-96.142101, 28.668037]]}},
+{"type": "Feature", "properties": {"name": "TWY-A1", "runway": "RWY-28R"}, "geometry": {"type": "LineString", "coordinates": [[-96.161051, 28.668338], [-96.161051, 28.662281]]}},
+{"type": "Feature", "properties": {"name": "TWY-B", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.177951, 28.655446], [-96.177951, 28.657046], [-96.142101, 28.653449], [-96.142101, 28.651849]]}},
+{"type": "Feature", "properties": {"name": "TWY-B1", "runway": "RWY-28L"}, "geometry": {"type": "LineString", "coordinates": [[-96.161051, 28.65535], [-96.161051, 28.662281]]}}
 ]}

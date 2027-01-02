@@ -81,7 +81,8 @@ eye is dirty they go by as ever, though the instruments say the same of both.
 
 ## Its map
 
-`register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` the taxiways, which aren't in the register. **The
+`register/places.geojson` has each thing's place, in longitude and latitude, and `gis/taxiways.geojson` has the taxiways again, as another system would export them. A taxiway, a navaid and a
+runway's lights are under their runway in the hierarchy, so a hold on a runway covers them, and a camera is under the bag line it looks at. **The
 place is made up:** it is farmland on the coast of Texas, about 8 km northeast of Oyster Lake Park and across the bay from Palacios, and no airport is there.
 
 ## What Seer can work out here

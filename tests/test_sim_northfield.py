@@ -341,7 +341,7 @@ def test_a_larger_field_has_the_first_wells_as_they_were_and_fails_the_same_way(
     w.go_wrong("unit_trips", "NCS2-A")
     readings = [r for _, r in w.until(w.at + HOUR)][-30:]
     low = {t.partition(".")[0] for r in readings for t, v in r.items() if t.endswith(".casing_p") and v < 910}
-    assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2"}
+    assert low == {n for n, e in things.items() if e.get("lift_gas_from") == "NCS2" and e["kind"] == "well"}
 
 
 def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp_path: Path) -> None:
@@ -361,10 +361,27 @@ def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp
     assert all(max(abs(ax - bx), abs(ay - by)) > 0.0025 for i, (ax, ay) in enumerate(apart) for bx, by in apart[:i])  # some 250 m
 
 
+AIRPORT_MAP = (FIELD.parent / "airport", "taxiways", "taxiway")
+
+
+@pytest.mark.parametrize(("site", "file", "kind"), [(FIELD, "lift-lines", "line"), AIRPORT_MAP])
+def test_what_a_map_file_draws_is_a_thing_with_the_same_shape(site: Path, file: str, kind: str) -> None:
+    with (site / "register" / "elements.csv").open(newline="") as f:
+        kinds = {e["element"]: e["kind"] for e in csv.DictReader(f)}
+    at = register.places(site / "register" / "places.geojson")
+    drawn = json.loads((site / "gis" / f"{file}.geojson").read_text())["features"]
+    for feature in drawn:
+        name = feature["properties"]["name"]
+        assert kinds[name] == kind and at[name] == feature["geometry"]
+    sources = yaml.safe_load((site / "documents.yaml").read_text())["sources"]
+    readers = [d["reader"] for s in sources for d in s.get("documents", []) if d["reader"]["type"] == "map"]
+    assert readers and all("thing" in r for r in readers), "Dossier is told which thing each shape is"
+
+
 def test_no_level_of_a_field_is_a_long_list_and_a_lease_has_all_that_is_behind_its_gate() -> None:
     things = {e["element"]: e for e in grow.register(200).things}
     of = Counter(e.get("parent", "") for e in things.values())
-    assert of[""] == 9 and max(of.values()) == 11  # a pad: its wells, its test separator, its line and its camera
+    assert of[""] == 9 and max(of.values()) == 13  # a pad: its wells, its test separator, its three lines and its camera
     for e in things.values():
         if e["kind"] in ("pad", "station", "tower"):
             assert e["parent"] == things[e["behind"]]["parent"] and e["parent"] != ""

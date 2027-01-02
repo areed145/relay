@@ -127,6 +127,7 @@ nav:
       - Python client: reference/client.md
       - HTTP API: reference/api.md
       - MCP server: reference/mcp.md
+      - Cards about a thing: reference/cards.md
   - Explanation:
       - explanation/index.md
       - Principle and scope: explanation/scope.md
@@ -175,6 +176,7 @@ nav:
           - 36. A seat in an exercise is being on call for it: explanation/decisions/0036-a-seat-in-an-exercise-is-being-on-call.md
           - 37. A camera's picture stays with whoever has the camera: explanation/decisions/0037-a-picture-stays-with-whoever-has-the-camera.md
           - 38. A backup is one moment of every piece: explanation/decisions/0038-a-backup-is-one-moment-of-every-piece.md
+          - 39. A piece offers cards, as data: explanation/decisions/0039-a-piece-offers-cards.md
   - Project:
       - project/index.md
       - Plan: project/plan.md

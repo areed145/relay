@@ -32,10 +32,10 @@ relations:
   compressed_by: {label: Compressed by, from: [station], to: [compressor], impact: upstream}
   flows_to:      {label: Flows to, description: "Where its gas goes next, all the way to the buyer", from: [well, line, station], to: [line, station, meter], impact: upstream}
   dried_by:      {label: Dried by, description: "What dries its gas. The wells go on without it, and the gas is flared, so no impact", from: [station], to: [dehydrator]}
-  lift_gas_from: {label: Lift gas from, from: [well], to: [station], impact: upstream}
+  lift_gas_from: {label: Lift gas from, from: [well, line], to: [station], impact: upstream}
   powered_by:    {label: Powered by, description: The pad whose power holds this well open, from: [well], to: [pad], impact: upstream}
   emptied_by:    {label: Emptied by, from: [tank], to: [pump], impact: upstream}
-  water_to:      {label: Water to, description: The tank this well is shut in for when it is full, from: [well], to: [tank], impact: upstream}
+  water_to:      {label: Water to, description: "Where its water goes. A well is shut in when that tank is full", from: [well, line], to: [tank], impact: upstream}
   tripped_by:    {label: Tripped by, description: The detector whose alarm stops this unit, from: [compressor], to: [detector], impact: upstream}
   exposed_to:    {label: Exposed to, description: This well's line freezes in a hard frost, from: [well], to: [weather], impact: upstream}
   radio_by:      {label: Heard by, description: The tower this pad's readings come over, from: [pad], to: [tower]}
