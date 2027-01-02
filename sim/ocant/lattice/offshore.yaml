@@ -5,6 +5,8 @@ description: Oil and gas wells on jackets, the platforms their oil and gas go th
 strict: true
 kinds:
   site:       {label: Field, color: "#8e7cc3"}
+  area:       {label: Area, description: "A part of the field: platforms that stand together, or a satellite with its jackets", color: "#7c6bb0"}
+  system:     {label: System, description: "What does one job on a platform, or the lines that carry one thing", color: "#b39a6a"}
   platform:   {label: Platform, description: "Where people work: production, compression, or the flare's own", color: "#e0a35b"}
   satellite:  {label: Satellite, description: "A platform that gathers what several jackets make, or that has wells of its own", color: "#7cc35b"}
   jacket:     {label: Jacket, description: A small platform with wells on it that nobody lives on, color: "#5bc3b0"}
@@ -27,8 +29,8 @@ kinds:
   camera:     {label: Camera, description: A case about what it sees can show a still from it}
   tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
 relations:
-  part_of:       {label: Part of, from: [tag, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production, camera],
-                  to: [site, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production]}
+  part_of:       {label: Part of, from: [tag, area, system, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production, camera],
+                  to: [site, area, system, platform, satellite, jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, line, meter, valve, loop, flare, weather, production]}
   flows_to:      {label: Flows to, description: "Where its oil or gas goes next", from: [platform, satellite, jacket, line], to: [platform, satellite, jacket, terminal, line]}
   lift_gas_to:   {label: Lift gas to, description: The lines that its lift gas leaves by, from: [platform, satellite, line, header], to: [line, jacket, satellite, platform, header]}
   lift_gas_from: {label: Lift gas from, from: [well, header], to: [header], impact: upstream}
@@ -50,26 +52,29 @@ identifiers:
 hierarchies:
   equipment:
     label: Equipment
+    description: What is part of what
     relations: [part_of]
     kinds:
       tag:        {parents: [jacket, terminal, well, train, turbine, compressor, cooler, separator, pump, header, meter, valve, loop, flare, weather, production], required: true}
-      platform:   {parents: [site], required: true}
-      satellite:  {parents: [site], required: true}
-      jacket:     {parents: [site], required: true}
-      terminal:   {parents: [site], required: true}
-      well:       {parents: [jacket, satellite], required: true}
-      train:      {parents: [platform], required: true}
+      area:       {parents: [site], required: true}
+      system:     {parents: [platform, satellite, area], required: true}
+      platform:   {parents: [area], required: true}
+      satellite:  {parents: [site, area], required: true}
+      jacket:     {parents: [area], required: true}
+      terminal:   {parents: [area], required: true}
+      well:       {parents: [jacket, system], required: true}
+      train:      {parents: [system], required: true}
       turbine:    {parents: [train], required: true}
       compressor: {parents: [train], required: true}
-      cooler:     {parents: [platform, train], required: true}
-      separator:  {parents: [platform, satellite, train], required: true}
-      pump:       {parents: [platform], required: true}
-      header:     {parents: [platform, satellite], required: true}
-      line:       {parents: [site], required: true}
-      meter:      {parents: [platform, satellite], required: true}
-      valve:      {parents: [platform, satellite], required: true}
+      cooler:     {parents: [system, train], required: true}
+      separator:  {parents: [platform, satellite, system, train], required: true}
+      pump:       {parents: [system], required: true}
+      header:     {parents: [satellite, system], required: true}
+      line:       {parents: [jacket, system], required: true}
+      meter:      {parents: [satellite, system], required: true}
+      valve:      {parents: [system], required: true}
       loop:       {parents: [separator], required: true}
-      flare:      {parents: [platform], required: true}
+      flare:      {parents: [platform, system], required: true}
       weather:    {parents: [platform], required: true}
       production: {parents: [site], required: true}
-      camera:     {parents: [site], required: true}
+      camera:     {parents: [platform, satellite, jacket], required: true}
