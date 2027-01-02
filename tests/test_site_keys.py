@@ -314,9 +314,12 @@ async def test_a_copied_key_reaches_nothing_of_its_own_house(homes: Homes, links
         await hewie.nc.flush()
         await asyncio.sleep(1)
         api = "$JS.hewie.API"
+        v = lake.nc.connected_server_version
+        # A hub before 2.12.7 lets a made-up answer through, whatever the limits say. Nothing else here gets through it (#858)
+        answers = ["_INBOX.x.y"] if (v.major, v.minor, v.patch) >= (2, 12, 7) else []
         for subject in (
+            *answers,
             "control.hewie.command.sent",
-            "_INBOX.x.y",
             "rpc.work.hewie.copy.read",
             f"{api}.STREAM.PURGE.SITE_HEWIE",
             f"{api}.STREAM.DELETE.SITE_HEWIE",
@@ -513,3 +516,9 @@ def test_a_key_is_made_kept_and_never_shown(tmp_path: Path) -> None:
 )
 def test_which_nats_holds_a_link_to_its_limits(version: str, holds: bool) -> None:
     assert holds_links(version) is holds
+
+
+def test_ci_runs_on_a_nats_that_holds_a_link_to_its_limits() -> None:
+    """Else no run would try all that a copied key can say (#858)."""
+    said = re.search(r"NATS_VERSION: v(\S+)", (ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    assert said and holds_links(said[1])
