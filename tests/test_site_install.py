@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 import subprocess
 import sys
@@ -406,7 +407,6 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
         ops_os.add_site(a)
     assert ops_os.joined_to("mesa") == []
 
-
     class Gone(io.StringIO):  # the terminal goes away while the hub starts
         def write(self, text: str) -> int:
             if text == "Starting":
@@ -423,3 +423,77 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
     tries.clear()
     ops_os.add_site(a)  # a second time it still sees to it that the hub runs on that
     assert tries == [["shed"]]
+
+
+@pytest.fixture
+def released(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """A site on a release, whose steps are written down and not done."""
+    words = yaml.safe_dump({k: v for k, v in ALONE.items() if k != "images"}) + "release: 2027.01.01  # mine\n"
+    (tmp_path / "bundle.yaml").write_text(words)
+    (home / "well-pad").mkdir(parents=True)
+    (home / "well-pad/compose.yaml").touch()
+    does: dict[str, Any] = {"did": [], "newest": "2027.01.02", "words": words}
+
+    def release(name: str) -> dict[str, Any]:
+        name = does["newest"] if name == "latest" else name
+        pieces = {x: {"image": f"{x}:{name}"} for x in ("relay", "sigint", "dispatch")}
+        return {"release": name, "nats": {"image": "nats:1"}, "influxdb": {"image": "influxdb:1"}, "pieces": pieces}
+
+    def step(name: str) -> Any:
+        def do(*a: Any, **_: Any) -> Any:
+            does["did"].append(name)
+            if name in does:
+                raise does.pop(name)
+            if name == "start":
+                found = release(ops_os.read(tmp_path)["release"])
+                (home / "well-pad/release.json").write_text(json.dumps(found))
+                does["did"][-1] += " " + found["release"]
+                return {"relay": "relay:x"}
+
+        return do
+
+    monkeypatch.setattr(ops_os, "fetch", release)
+    monkeypatch.setattr(ops_os, "machine", lambda _: ([], []))
+    monkeypatch.setattr(ops_os, "stop_on_signals", lambda: None)
+    monkeypatch.setattr(ops_os.signal, "signal", lambda *_: None)
+    for x in ("start", "pull", "room", "copy", "tell", "docker"):
+        monkeypatch.setattr(ops_os, x, step(x))
+    ops_os.start()  # type: ignore[call-arg]
+    does["did"].clear()
+    return does
+
+
+def test_an_upgrade_copies_the_stores_first_and_a_rollback_puts_them_back(tmp_path: Path, home: Path, released: Any) -> None:
+    ops_os.upgrade(tmp_path, "latest", yes=True)
+    assert released["did"] == ["pull", "room", "docker", "copy", "start 2027.01.02", "tell"]
+    assert (tmp_path / "bundle.yaml").read_text() == released["words"].replace("2027.01.01", "2027.01.02")
+    kept = json.loads((home / "well-pad/before.json").read_text())
+    assert kept["done"] and set(kept["stores"]) == {f"ops-os-well-pad_{x}-data" for x in ("relay", "sigint", "dispatch")}
+    with pytest.raises(links.Failed, match="older than"):
+        ops_os.upgrade(tmp_path, "2027.01.01", yes=True)
+    released["did"].clear()
+    ops_os.rollback(tmp_path, yes=True)
+    assert released["did"] == ["pull", "docker", "copy", "start 2027.01.01"]
+    assert (tmp_path / "bundle.yaml").read_text() == released["words"]
+    with pytest.raises(links.Failed, match="no upgrade"):
+        ops_os.rollback(tmp_path, yes=True)
+
+
+def test_an_upgrade_that_stops_before_it_starts_leaves_the_site_as_it_was(tmp_path: Path, home: Path, released: Any) -> None:
+    released["copy"] = KeyboardInterrupt()
+    with pytest.raises(links.Failed, match="runs on 2027.01.01 as before: stopped"):
+        ops_os.upgrade(tmp_path, "latest", yes=True)
+    assert released["did"][-1] == "start 2027.01.01" and (tmp_path / "bundle.yaml").read_text() == released["words"]
+    assert not (home / "well-pad/before.json").exists()
+
+
+def test_the_way_back_from_an_upgrade_that_failed_isnt_lost_to_the_next(tmp_path: Path, home: Path, released: Any) -> None:
+    released["start"] = links.Failed("dispatch isn't ready")
+    with pytest.raises(links.Failed, match="(?s)dispatch isn't ready.*rollback"):
+        ops_os.upgrade(tmp_path, "latest", yes=True)
+    released["newest"] = "2027.01.03"
+    with pytest.raises(links.Failed, match="didn't finish"):
+        ops_os.upgrade(tmp_path, "latest", yes=True)
+    ops_os.rollback(tmp_path, yes=True)
+    ops_os.upgrade(tmp_path, "latest", yes=True)
+    assert ops_os.read(tmp_path)["release"] == "2027.01.03"

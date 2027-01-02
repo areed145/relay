@@ -163,6 +163,7 @@ model: 20                  # dollars a month. Without it, Seer has no model
 | Give it a token for Lattice, if Lattice protects its reads | `LATTICE_TOKEN='...'` in `secrets.env`, then `up` |
 | Replace the keys, when somebody else may have them | Take the two `HUB_..._SEED` lines out of `secrets.env`, run `up`, and run the hub's line that it prints, with `--replace` |
 | Put the site on a new machine | Run `setup` there with the same `bundle.yaml`, and the hub's line with `--replace`: it shuts out the old machine. What the hub had copied from the old one stays. What it hadn't is lost |
+| Go to the newest release | `uv run deploy/site/ops_os.py upgrade sites/shed`. [More](#to-a-new-release-and-back) |
 | Back it up, and put it on an empty machine | [Rebuild from a backup](rebuild-from-a-backup.md), with `--project ops-os-shed` |
 | Stop it | `docker compose -p ops-os-shed stop`. It starts again with the machine unless it is stopped |
 
@@ -170,6 +171,31 @@ A hub opens 8110 for Conn, 7422 for the links of sites, and 8095 for their Latti
 nothing. Keep all three off the internet, except Conn's behind a proxy with HTTPS.
 
 Ports 4222, 8096 and 8000 answer only on the machine itself, and so do Dispatch's, Helm's, Seer's and Dossier's at a hub. Port 8100 is open to the local network at a site that works alone, where people answer while the hub is gone. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.
+
+## To a new release, and back
+
+```bash
+uv run deploy/site/ops_os.py upgrade sites/shed                  # the newest, or: --to 2027.01.12
+uv run deploy/site/ops_os.py rollback sites/shed                 # undo the last upgrade
+```
+
+`upgrade` says which pieces change, and asks. Then it fetches the images while the site runs on, stops the pieces, copies the store of each, and starts them one after the other: NATS, the
+historian, Relay, and then the rest. It writes the new release into `bundle.yaml`. In the trial the pieces are away for under half a minute. A large store takes longer to copy. NATS keeps
+what devices and other sites say meanwhile. At a site that reads Home Assistant or OPC UA, what they say while Relay is away isn't read.
+
+- **If a piece isn't ready,** it stops there, shows the end of that piece's log, and leaves the pieces after it off. Run `rollback`, or put it right and run `up`. Until one of them is done, there
+  is no other upgrade.
+- **If it is stopped before the new release starts,** the site runs on the old one as before.
+
+`rollback` puts back the release before and each piece's store as it was at the upgrade:
+
+- **Lost:** what people and pieces did since, such as cases, answers, settings, commands and new ids. So go back soon, or not at all.
+- **Kept:** readings, and the messages in NATS. A piece doesn't hear again what it had already heard.
+- **Helm forgets the commands that ran since.** Look at the equipment before asking for one again.
+- **Dispatch pages nobody for an hour** about what began before the rollback, since people may have answered it.
+
+Only the last upgrade can be undone, and only once. The copies are on the same disk, as volumes that end in `-before`, and need as much room as the stores. They are no backup: for a disk that
+breaks, [make one](rebuild-from-a-backup.md) before a big step.
 
 ## Try it first
 
@@ -184,6 +210,8 @@ Without `--relay` it installs the newest release, which CI does every Monday.
 
 `deploy/site/trial_alone.py` turns a feeder into a site that works alone, stops the hub, and has a pump's pressure fall. It checks for one case, one page, and the same case at the hub
 afterwards. It needs the images of Sigint, Dispatch and Lattice as well.
+
+`deploy/site/trial_upgrade.py` takes such a site to a made-up new release and back, and then to one with a piece that doesn't start. It needs the images of Relay, Sigint and Dispatch.
 
 `deploy/site/trial_hub.py` installs a hub with the wizard, has a second site link in, and follows a problem there to a phone and to somebody who accepts it in Conn. It needs every piece's image
 but Dossier's.
