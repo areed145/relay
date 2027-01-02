@@ -135,9 +135,11 @@ def containers(project: str) -> list[dict[str, Any]]:
     return [c for c in every if labels(c).get("com.docker.compose.oneoff") != "True"]
 
 
-def unset(warned: str) -> str:
-    """What to do about the variables that Compose warns of: whoever starts the project sets them in a shell or a script."""
-    if not (names := sorted({*re.findall(r'The \\?"(\w+)\\?" variable is not set', warned)})):
+def unset(warned: str, files: str) -> str:
+    """What to do about the variables that Compose warns of: whoever starts the project sets them in a shell or a script. Only
+    those that the Compose files have as ``${NAME}``: Compose takes a part of a password with a $ in it for one, too."""
+    lacking = {*re.findall(r'The \\?"(\w+)\\?" variable is not set', warned)}
+    if not (names := sorted(lacking & {*re.findall(r"\$\{(\w+)", files)})):
         return ""
     return (f"\nIts Compose file takes {', '.join(names)} from the shell that starts it, which isn't set here. Put the same in "
             f"front of this command: {' '.join(f'{x}=...' for x in names)}")  # fmt: skip
@@ -155,7 +157,7 @@ def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[
     how += [x for f in files for x in ("-f", f)] + [x for e in envs for x in ("--env-file", e)]
     there = {labels(c)[SERVICE]: c for c in of}
     asked = docker("compose", *how, "config", "--services", check=False)
-    hint = unset(asked.stderr)
+    hint = unset(asked.stderr, "\n".join(Path(f).read_text() for f in files))
     if asked.returncode:
         raise Failed(f"The Compose file of {project} can't be read:\n{asked.stderr.strip()[-1500:]}{hint}")
     lacking = {*asked.stdout.split()} - {*there}
@@ -181,8 +183,8 @@ def resolved(project: str, of: list[dict[str, Any]], leave: list[str]) -> tuple[
         s["depends_on"] = {k: v for k, v in after.items() if k in there}
         s["image"] = started_by(there[name])
         if other := as_it_runs(s, there[name], conf):
-            say = hint or " Make its container again with `docker compose up -d`, the way you do, then back up."
-            raise Failed(f"{name} of {project} runs with other {' and '.join(other)} than its files say now.{say}")
+            raise Failed(f"{name} of {project} runs with other {' and '.join(other)} than its files say now. Make its container "
+                         f"again with `docker compose up -d`, the way you do, then back up.{hint and ' Or:'}{hint}")  # fmt: skip
     return conf, {*files, *envs, *own}, lacking
 
 
