@@ -315,8 +315,8 @@ async def test_a_copied_key_reaches_nothing_of_its_own_house(homes: Homes, links
         await asyncio.sleep(1)
         api = "$JS.hewie.API"
         v = lake.nc.connected_server_version
-        # An older hub trusts the other end with what it says, so a made-up answer gets through. Nothing else here does (#858)
-        answers = ["_INBOX.x.y"] if holds_links(f"{v.major}.{v.minor}.{v.patch}") else []
+        # A hub before 2.12.7 lets a made-up answer through, whatever the limits say. Nothing else here gets through it (#858)
+        answers = ["_INBOX.x.y"] if (v.major, v.minor, v.patch) >= (2, 12, 7) else []
         for subject in (
             *answers,
             "control.hewie.command.sent",
