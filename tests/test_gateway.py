@@ -252,6 +252,7 @@ def test_a_piece_that_cannot_check_a_sign_in_stays_as_it_was(tmp_path: Path) -> 
     [
         ("dispatch", ["/cases", "/cases/c1/notes", "/tasks/t1/claim", "/work", "/api/info"], ["/", "/web", "/casesx", "/docs"]),
         ("helm", ["/commands", "/commands/c1/approve", "/audit/verify", "/api/info"], ["/", "/web", "/terminal/ws", "/docs"]),
+        ("sigint", ["/ops/setups/harbor", "/monitors/m1/ws", "/air"], ["/", "/ui", "/ui/alerts", "/airs", "/docs"]),
         ("badge", ["/scim/v2/Users", "/api/actors"], ["/", "/web", "/scim", "/docs"]),
     ],
 )

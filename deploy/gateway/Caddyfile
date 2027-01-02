@@ -24,6 +24,7 @@ import pieces.caddy
 	import piece_signed_in relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096} {$DOOR_AT:off}
 	import piece relay {$GATEWAY_ADDRESS} {$RELAY_AT:127.0.0.1:8096}
 	import piece_mcp sigint {$GATEWAY_ADDRESS} {$SIGINT_MCP_AT:off}
+	import piece_signed_in sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098} {$DOOR_AT:off} /ops /ops/* /air /air/* /alarms /alarms/* /batches /batches/* /detect /detect/* /detectors /detectors/* /discover /discover/* /entities /entities/* /equipment /equipment/* /forecast /forecast/* /loops /loops/* /metadata /metadata/* /monitors /monitors/* /production /production/* /profile /profile/* /running /running/* /templates /templates/*
 	import piece sigint {$GATEWAY_ADDRESS} {$SIGINT_AT:127.0.0.1:8098}
 	import piece_mcp dispatch {$GATEWAY_ADDRESS} {$DISPATCH_MCP_AT:off}
 	import piece_signed_in dispatch {$GATEWAY_ADDRESS} {$DISPATCH_AT:127.0.0.1:8100} {$DOOR_AT:off} /cases /cases/* /tasks /tasks/* /handovers /handovers/* /notes /notes/* /queues /queues/* /shelved /shelved/* /visits /visits/* /waiting-changes /waiting-changes/* /work /work/* /routines /routines/* /retrospectives /retrospectives/* /decisions /decisions/* /deferrals /deferrals/*

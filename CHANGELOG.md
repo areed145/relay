@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Dispatch, Helm and Badge are behind the one sign-in at the gateway too (#892), and Badge has a name there. Give each a `sign_in` before `DOOR_AT` is set. Programs go on with their own tokens, at the paths outside
+- Sigint, Dispatch, Helm and Badge are behind the one sign-in at the gateway too (#892), and Badge has a name there. Give each a `sign_in` before `DOOR_AT` is set. Programs go on with their own tokens, at the paths outside
   `/api/` too, which a piece's line in the Caddyfile now names.
 - One sign-in for the pieces' pages (#884, decision 42), Relay's first: with `DOOR_AT`, people sign in at the gateway with Badge's door, and Relay gets their own token. It can check it: with `sign_in`, its HTTP API takes a
   person's token beside `RELAY_TOKEN`, and their groups say what they may change. Without these settings nothing changes. *One sign-in for every name* in *A name for each piece*.
