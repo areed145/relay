@@ -26,6 +26,7 @@ that the piece has no cards at all, which is no fault.
 | `rank` | `know` | How soon a person needs it, which is its place on the page: `act` when somebody has to do something now, `know` for what helps to decide, `reference` for what is looked up now and then |
 | `rows` | required | At least one and at most 200. A card with nothing to say is left out |
 | `total` | | How many there are, when that is more than `rows` has |
+| `again` | | The seconds, 1 to 60, after which to ask once more, when the piece is still reading what belongs on it. `rows` then says so. The piece goes on reading, and whoever shows the cards asks again by itself, a few times at most |
 
 ## A row
 
@@ -56,7 +57,7 @@ All of it is plain text: no HTML and no Markdown. A new field may come, and one 
 |---|---|
 | Lattice | Where it is, what is in it, what it is connected to, and its details with the source of each |
 | Dispatch | Open cases, open cases about what is in it, and past cases with how each ended |
-| Sigint | Open alerts about it and what is in it, its readings with what watches each, and past alerts with how a person judged them. The readings get two of the three seconds: when Lattice or the historian takes longer, a card `no-readings` says so and the alerts are still there |
+| Sigint | Open alerts about it and what is in it, its readings with what watches each, and past alerts with how a person judged them. The readings get two of the three seconds. When Lattice or the historian takes longer, they are those of the last ten minutes, each with its own time, or a card `no-readings` has `again`. The alerts are there either way |
 | Helm | Commands that wait for approval and what is on hold, for it and what is in it, and its past commands with whether each was seen to work |
 | Seer | What is known about it, with why a statement is in doubt, and the lessons about it |
 | Dossier | What a site's setup makes of its tables, such as open work orders, spare parts and downtime ([`cards` of a table](https://areed145.github.io/dossier/reference/configuration/#the-cards-of-a-thing)), and the documents that name it |
@@ -66,5 +67,5 @@ Conn asks every piece in its config and serves them all at `GET /api/cards?entit
 ## Adding one
 
 1. Write `cards.py` in the piece: a function that takes the thing and gives its cards, from what the piece has already. No card asks another piece.
-2. Keep it quick. A person waits for the page during an alarm, and Conn gives each piece three seconds.
+2. Keep it quick. A person waits for the page during an alarm, and Conn gives each piece three seconds. What takes longer goes on without the question, and its card says `again`.
 3. Add the card to the table above, and a test that says what is on it.
