@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class Actor:
+class Who:
     """Who a request is from. ``name`` is None when only the shared token, or nothing, vouches for it."""
 
     name: str | None
@@ -43,7 +43,7 @@ class Actor:
         return self.name
 
 
-TRUSTED = Actor(None, frozenset(May))
+TRUSTED = Who(None, frozenset(May))
 
 
 class SignIn:
@@ -62,7 +62,7 @@ class SignIn:
             except (httpx.HTTPError, httpx.InvalidURL) as e:
                 raise ConnectionError(str(e)) from e
 
-    async def person(self, token: str) -> Actor:
+    async def person(self, token: str) -> Who:
         from .id_token import ProviderDown, SignInError
 
         try:
@@ -73,7 +73,7 @@ class SignIn:
             raise HTTPException(401, f"this sign-in was not accepted: {e}") from e
         groups = claims.get(self.cfg.roles_claim) or []
         named = (self.cfg.roles.get(str(g), []) for g in (groups if isinstance(groups, list) else [groups]))
-        return Actor(name, frozenset(m for some in named for m in some))
+        return Who(name, frozenset(m for some in named for m in some))
 
 
 class Door:
@@ -85,7 +85,7 @@ class Door:
         self.token = token
         self.sign_in = SignIn(sign_in, transport) if sign_in else None
 
-    async def who(self, authorization: str) -> Actor:
+    async def who(self, authorization: str) -> Who:
         if not self.token and self.sign_in is None:
             return TRUSTED
         got = authorization.removeprefix("Bearer ").strip()
@@ -100,10 +100,10 @@ def same(given: str, secret: str) -> bool:
     return hmac.compare_digest(given.encode(), secret.encode())
 
 
-def needs(may: May | None = None) -> Callable[[Request], Awaitable[Actor]]:
+def needs(may: May | None = None) -> Callable[[Request], Awaitable[Who]]:
     """What a route asks for: anyone who is let in, or somebody who may change this."""
 
-    async def actor(request: Request) -> Actor:
+    async def actor(request: Request) -> Who:
         door: Door = request.app.state.door
         who = await door.who(request.headers.get("authorization", ""))
         if may is not None and may not in who.may:
@@ -113,5 +113,5 @@ def needs(may: May | None = None) -> Callable[[Request], Awaitable[Actor]]:
     return actor
 
 
-Caller = Annotated[Actor, Depends(needs())]
-Watcher = Annotated[Actor, Depends(needs(May.WATCH))]
+Caller = Annotated[Who, Depends(needs())]
+Watcher = Annotated[Who, Depends(needs(May.WATCH))]
