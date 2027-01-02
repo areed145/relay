@@ -109,10 +109,12 @@ def maps(site: Site, s: Score, api: httpx.Client, features: dict[str, int]) -> N
     s.check("every map is a layer", {x["name"]: x["features"] for x in layers}, features)
     rows = json.loads((site.dir / "register" / "places.geojson").read_text())["features"]
     places = {f["properties"]["element"]: list(points(f["geometry"]["coordinates"])) for f in rows}
-    ends, off = 0, []
+    ends, off, unknown = 0, [], []
     for x in layers:
         for f in api.get(f"/api/layers/{x['id']}").json()["features"]:
             line = list(points(f["geometry"]["coordinates"]))
+            if not f["properties"].get("entity"):  # by which Conn knows that it draws the thing already
+                unknown.append(f["properties"]["cite"])
             for n in f["properties"]["names"]:
                 xs, ys = zip(*places[n["text"]], strict=True)
                 near = any(min(xs) - NEAR <= a <= max(xs) + NEAR and min(ys) - NEAR <= b <= max(ys) + NEAR for a, b in line)
@@ -120,6 +122,7 @@ def maps(site: Site, s: Score, api: httpx.Client, features: dict[str, int]) -> N
                 if not (n["entity"] and near):
                     off.append(f"{f['properties']['cite']}: {n['text']}")
     s.check(f"what the {ends} ends of lines name is in Lattice, and is there", (ends > 0, off), (True, []))
+    s.check("every shape is a thing in Lattice", unknown, [])
 
 
 def copies(site: Site, s: Score, api: httpx.Client, lattice: httpx.Client, key: dict[str, Any], db: Path) -> None:
