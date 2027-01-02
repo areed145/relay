@@ -143,6 +143,8 @@ class Site:
         rows, where = self._heard(now), (h["org"], h["bucket"], h.get("token", ""))
         n = historian.write(h["url"], self.name, self.world.tags, rows, *where)
         log.info("caught up to %s: %d readings", clock(self.world.at), n)
+        if self.recorder:  # so that a camera has a picture before the next minute
+            self.recorder.look(self.world, self.world.at, self.crew.passed)
         while self.on is None and self.upsets[self.n].at < self.world.at:
             u = self.upsets[self.n]
             self._write(Score(u.n, u.seed, u.name, f"missed, since the simulator was off: {u.says}", u.at, []))
