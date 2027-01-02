@@ -81,6 +81,9 @@ python tools/sync_devkit.py --siblings --check   # exit 1 if any repo has drifte
 Relay's *Dev kit* workflow runs that check on the seven `main` branches every night and when a source changes. After a change to a source,
 merge the copy in each piece; the workflow is red until its next run after that, which you can also start by hand.
 
+The dev container, the drills and the tests that start NATS run the version that a site gets. Its version is `NATS` in Relay's `tools/release.py`:
+change it there and sync, which also writes it to any other workflow with a `NATS_VERSION`.
+
 To set up a machine with all seven, see [Work on all seven repos](how-to/workspace.md).
 
 | Part | What it gives |

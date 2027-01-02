@@ -54,7 +54,8 @@ def test_the_workflow_runs_when_any_source_changes() -> None:
     paths = re.findall(r"^      - (\S+/\S+)$", text.split("paths:")[1].split("schedule:")[0], re.M)
     kit = load()
     copies = (*kit.TERMINAL, kit.PICKER)
-    sources = [f"src/relay/{f}" for f in copies] + [f"tools/devkit/shared/{kit.SIGN_IN}", "tools/sync_devkit.py"]
+    sources = [f"src/relay/{f}" for f in copies] + [f"tools/devkit/shared/{kit.SIGN_IN}"]
+    sources += ["tools/sync_devkit.py", "tools/release.py"]
     for source in sources:
         assert (ROOT / source).exists()
         assert any(fnmatch.fnmatch(source, p) for p in paths), source
@@ -63,3 +64,21 @@ def test_the_workflow_runs_when_any_source_changes() -> None:
 def test_the_workflow_checks_every_piece() -> None:
     found = re.search(r'pieces="([^"]+)"', WORKFLOW.read_text())
     assert found and set(found[1].split()) == set(load().PIECES)
+
+
+def test_every_repo_gets_the_nats_a_site_gets(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Its tests and drills said nothing about the NATS in use while they ran an older one (#697)."""
+    kit = load()
+    said = re.search(r'^NATS = "(.+?)"', (ROOT / "tools/release.py").read_text(), re.M)
+    assert said and said[1] == kit.NATS
+    repo = tmp_path / "helm"
+    ci = repo / ".github/workflows/ci.yml"
+    ci.parent.mkdir(parents=True)
+    ci.write_text("name: CI\nenv:\n  NATS_VERSION: v2.12.3\n  OTHER: v2.12.3\n")
+    assert kit.main(["--check", str(repo)]) == 1
+    assert ".github/workflows/ci.yml" in capsys.readouterr().out
+    assert kit.main([str(repo)]) == 0
+    assert ci.read_text() == f"name: CI\nenv:\n  NATS_VERSION: v{kit.NATS}\n  OTHER: v2.12.3\n", "only that line is the kit's"
+    assert f"NATS_VERSION: v{kit.NATS}\n" in (repo / ".github/workflows/drills.yml").read_text()
+    assert f"ARG NATS_VERSION=v{kit.NATS}\n" in (repo / ".devcontainer/Dockerfile").read_text()
+    assert f"image: nats:{kit.NATS}\n" in (repo / ".devcontainer/compose.yaml").read_text()

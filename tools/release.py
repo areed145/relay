@@ -29,7 +29,7 @@ from typing import Any
 
 PIECES = ("lattice", "relay", "sigint", "dispatch", "helm", "seer", "dossier", "conn")
 OWNER = "areed145"
-NATS = "2.14.11"  # the NATS that the drills run, and a site gets
+NATS = "2.14.11"  # what a site gets. sync_devkit.py writes it to where every repo's tests, drills and dev container get NATS
 INFLUXDB = "2.7.12"  # the place for readings at a site that works alone. deploy/site/trial.py runs it, and no drill does
 TAG = "ops-os-"  # a release's tag in this repo is this and its name
 CLIENT = re.compile(rf"(relay-bus(?:\[[\w,]+\])? @ git\+https://github\.com/{OWNER}/relay)(?:\.git)?(?:@[\w./-]+)?(?=[\"'\s;])")
