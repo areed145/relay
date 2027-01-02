@@ -1336,18 +1336,44 @@ def linked(site: str, to: str = "HOME") -> int:
     return sum(x.get("account") == to for x in json.loads(got.stdout).get("leafs") or []) if not got.returncode else 0
 
 
+STANDS_IN = """
+import asyncio, json, os, sys
+from relay.client import Relay
+async def main():
+    me, other, people = sys.argv[1:]
+    async with Relay("relay", me, servers=["nats://nats:4222"],
+                     connect_options={"user": "relay", "password": os.environ["RELAY_NATS_PASSWORD"]}) as r:
+        got = await r.request("relay.page.send", {"known": people.split(",")}, site=other, timeout=4)
+        print("knows all but:" + ",".join(got.data["unknown"]))
+asyncio.run(main())
+"""
+
+
+SENDS = " sends a page for this site when it can't"
+
+
+def stands_in(bundle: Bundle, neighbor: str) -> str | None:
+    """What is wrong with a neighbor that should send this site's pages, as its pager says itself, or None."""
+    asks = ("exec", "-T", "relay", "python", "-c", STANDS_IN, bundle["site"], neighbor, ",".join(bundle["people"]))
+    got = re.search(r"knows all but:(.*)", docker(*of_site(bundle["site"]), *asks, check=False).stdout)
+    if got:
+        return f"{neighbor} doesn't know {got[1].replace(',', ', ')}, so it can't page them for this site" if got[1] else None
+    if linked(bundle["site"], f"ASK_{links.account(neighbor)}"):
+        return f"{neighbor} is linked, but its pager doesn't answer. Its Relay has to run, on a release that has neighbors"
+    return f"It isn't linked to its neighbor {neighbor}, so nobody sends its pages when it can't"
+
+
 def neighborly(bundle: Bundle, have: dict[str, str]) -> None:
     """What each neighbor has to have run, until it lets this site in."""
     for x in near(bundle):
-        until = time.monotonic() + 8
-        while not (there := linked(bundle["site"], f"ASK_{links.account(x)}")) and time.monotonic() < until:
+        until = time.monotonic() + 10
+        while (wrong := stands_in(bundle, x)) and "isn't linked" in wrong and time.monotonic() < until:
             time.sleep(1)
-        if there:
-            print(f"It is linked to {x}, which sends a page for it when it can't.")
-            continue
-        print(f"\n{x} doesn't send pages for it yet. Run this there, in Relay's repo. Nothing in it is secret:\n\n"
-              f"  uv run deploy/site/ops_os.py add-neighbor {bundle['site']} --key {link_key.public(have[links.seed(x)])} "
-              f"--people {','.join(bundle['people'])}\n")  # fmt: skip
+        print(f"- {wrong or x + SENDS}")
+        if wrong and "isn't linked" in wrong:
+            print(f"\nRun this at {x}, in Relay's repo. Nothing in it is secret:\n\n"
+                  f"  uv run deploy/site/ops_os.py add-neighbor {bundle['site']} --key {link_key.public(have[links.seed(x)])} "
+                  f"--people {','.join(bundle['people'])}\n")  # fmt: skip
 
 
 def joined(bundle: Bundle, have: dict[str, str], wait: float = 12) -> None:
@@ -1421,11 +1447,7 @@ def check(folder: Path) -> None:
             stops.append(f"Sigint can't read the site's readings: {why}")
         if may := [x["site"] for x in lets_in(site)]:
             notes.append(f"It sends a page for {', '.join(may)} when they can't")
-        notes += [
-            f"{x} sends a page for it when it can't" if linked(site, f"ASK_{links.account(x)}")
-            else f"It isn't linked to its neighbor {x}, so nobody sends its pages when it can't"
-            for x in near(bundle)
-        ]
+        notes += [stands_in(bundle, x) or x + SENDS for x in near(bundle)]
         if not is_hub(bundle):
             notes.append(f"The line that {bundle['hub']['site']} has to have run is in {place(site) / 'at-the-hub'}")
         if down:
@@ -1479,6 +1501,8 @@ def add_neighbor(a: argparse.Namespace) -> None:
         raise Failed(f"{me_} isn't a site that works alone, so it has no pager that could stand in.")
     if a.site in (me_, bundle["hub"]["site"]) or not links.SITE.fullmatch(a.site) or a.site in links.TAKEN:
         raise Failed(f"{a.site} can't be a neighbor of {me_}.")
+    if not (file.parent / "compose.yaml").exists():
+        raise Failed(f"{me_} doesn't run here yet. Start it first: {me()} up {folder}")
     settled(file.parent, folder)
     was = lets_in(me_)
     there = next((x for x in was if links.account(x["site"]) == links.account(a.site)), None)

@@ -74,6 +74,7 @@ class Page:
     cleared: bool = False  # ends a page nobody answered
     exercise: bool = False  # about a project that isn't real: only for whoever it names, never for everyone
     asked: bool = False  # by a neighbor, which couldn't send it: it isn't passed on again
+    id: str = ""  # of the message it is from, by which a neighbor knows that it was asked before
 
 
 class Channel(abc.ABC):

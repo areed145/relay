@@ -81,7 +81,7 @@ async def test_a_neighbor_sends_what_the_site_cant_and_only_that(make: Make) -> 
     assert barn.rang == [("jo", "Sump high"), ("jo", "Cleared")]
     shed.internet = True
     await shed.pager.handle(shed.page("cleared", title="Cleared too"))
-    assert len(barn.rang) == 2
+    assert len(barn.rang) == 2  # that page never went there
     assert shed.rang[-1] == ("jo", "Cleared too")
 
 
@@ -129,3 +129,51 @@ async def test_who_isnt_known_is_still_a_dead_letter(make: Make) -> None:
 async def test_a_site_isnt_its_own_neighbor(make: Make) -> None:
     with pytest.raises(ValueError, match="its own neighbor"):
         await make("shed", "shed")
+
+
+async def test_what_follows_a_page_goes_where_the_page_is(make: Make) -> None:
+    shed, barn = await make("shed", "barn"), await make("barn", "shed")
+    shed.internet = False
+    await shed.pager.handle(shed.page())
+    shed.internet = True
+    await shed.pager.handle(shed.page("cleared", title="Cleared"))
+    assert (shed.rang, barn.rang) == ([("jo", "Cleared")], [("jo", "Freezer warm"), ("jo", "Cleared")])
+
+
+async def test_a_page_whose_answer_was_lost_rings_once(make: Make, monkeypatch: pytest.MonkeyPatch) -> None:
+    shed, barn = await make("shed", "barn"), await make("barn", "shed")
+    shed.internet = False
+    env, request = shed.page(), shed.relay.request
+
+    async def lost(*a: Any, **kw: Any) -> None:
+        await request(*a, **kw)
+        raise TimeoutError
+
+    monkeypatch.setattr(shed.relay, "request", lost)
+    with pytest.raises(Undelivered):
+        await shed.pager.handle(env)
+    monkeypatch.undo()
+    await shed.pager.handle(env)
+    assert barn.rang == [("jo", "Freezer warm")]
+
+
+async def test_a_neighbor_doesnt_say_it_sent_what_it_couldnt(make: Make) -> None:
+    shed, barn = await make("shed", "barn", people={"kit": {"ntfy": "kit"}}), await make("barn", "shed")
+    shed.internet = False
+    with pytest.raises(Undelivered):
+        await shed.pager.handle(shed.page(to=["kit"], exercise=True))
+    assert barn.rang == []
+
+
+async def test_what_no_way_of_theirs_shows_isnt_passed_on(make: Make) -> None:
+    posts = {"teams": {"type": "teams", "webhooks": {"room": "http://far/room"}}}
+    shed, barn = await make("shed", "barn", channels=posts, people={"jo": {"teams": "room"}}), await make("barn", "shed")
+    await shed.pager.handle(shed.page("updated"))
+    await shed.pager.handle(shed.page("cleared", withdraw=True))
+    assert barn.rang == []
+
+
+async def test_it_says_whom_it_knows_and_pages_nobody(make: Make) -> None:
+    shed, barn = await make("shed", "barn"), await make("barn", "shed")
+    got = await shed.relay.request("relay.page.send", {"known": ["jo", "kit"]}, site="barn")
+    assert got.data == {"unknown": ["kit"]} and barn.rang == []

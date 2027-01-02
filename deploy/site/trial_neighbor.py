@@ -115,7 +115,7 @@ def main() -> int:
         def check() -> str:
             return str(run(*tool, "check", str(shed), env=env).stdout)
 
-        until("check says that they are linked", lambda: "barn sends a page for it" in check(), 60)
+        until("check says that they are linked", lambda: "barn sends a page for this site" in check(), 60)
 
         page("shed", "case_1")
         until("a page rings Jo's phone from the site", lambda: rang("shed") == ["shed requested"], 30)

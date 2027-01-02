@@ -120,11 +120,14 @@ that page. Nothing of this needs the hub.
     uv run deploy/site/ops_os.py add-neighbor shed --key U... --people jo
     ```
 
-3. `check` at the site says that the neighbor sends its pages when it can't.
+3. `check` at the site asks the neighbor's pager, and says whether it would send a page, and for whom it couldn't.
+
+Both sites need a release that has this, which is one after 2027.01.05. With an older one at the neighbor, `check` says that its pager doesn't answer.
 
 - **The neighbor is asked only when none of a person's own ways took the page,** so no phone rings twice. It sends the page by the ways it has for that person there. So both sites have to know them by the
   same name, and the line says whom the neighbor doesn't know.
-- **If neither can send it,** the site goes on trying, and asks again each time.
+- **If neither can send it,** the site tries five times in all, over half a minute or more, and asks the neighbor each time. Then the page is a [dead letter](../explanation/subjects.md#dead-letters).
+- **What follows a page,** such as that it is over, goes to the neighbor too if the page went there.
 - **Nothing else crosses.** The link carries that request and its answer: no readings, alarms or commands, and the neighbor doesn't work the site's cases. It opens port 7422 at the
   neighbor, to the network. Keep that off the internet.
 - **For both ways,** do the same from the other site.
