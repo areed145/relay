@@ -45,62 +45,58 @@ drawn:
     missed: [50-FT-3001, 50-XV-3100]
 problems:
   DS-FLO-600 Flowserve FLO-600 performance curve datasheet:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
-    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
   DS-MCV-40 Mokveld MCV-40 flow characteristic datasheet:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
-    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
   DS-SUL-200 Sulzer SUL-200 performance curve datasheet:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
-    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
   DS-SUL-600 Sulzer SUL-600 performance curve datasheet:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
-    - "page 1 was scanned at about 110 dots per inch: names are often missed below 140"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
   OCANT-10-PFD-001:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-10-PID-001:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-10-PID-002:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1: rows of tables with a cell in which nothing was recognized: 2. A digit that stands alone can be missed"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-20-PFD-002:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-20-PID-003:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-20-PID-004:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-20-PID-005:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1: rows of tables with a cell in which nothing was recognized: 11. A digit that stands alone can be missed"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-20-PID-006:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1: rows of tables with a cell in which nothing was recognized: 1. A digit that stands alone can be missed"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-25-PFD-003:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-25-PID-010:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-26-PID-011:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-30-PID-007:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-40-PID-008:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1: rows of tables with a cell in which nothing was recognized: 8. A digit that stands alone can be missed"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
   OCANT-50-PID-009:
-    - "page 1 is a picture, and its text was recognized: look at the page before you rely on a name or a number"
+    - "page 1 is a picture with text behind it, which another program recognized: look at the page before you rely on it"
     - "page 1 is a picture, so its lines weren't followed: it has no connections here"
 found:
   methanol:

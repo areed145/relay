@@ -9,7 +9,7 @@ sources:
     type: folder
     at: ocant
     documents:
-      - {match: "drawings/*.png", type: drawing, reader: {type: drawing}}      # pictures, for which Dossier needs its scan extra
+      - {match: "drawings/*.pdf", type: drawing, reader: {type: drawing}}      # scans, with their text behind the picture
       - {match: "procedures/*", type: procedure, reader: {type: text}}
       - {match: "manuals/DS-*", type: datasheet, reader: {type: text}}
       - {match: "manuals/OEM-*", type: manual, reader: {type: text}}

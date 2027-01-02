@@ -3,7 +3,8 @@
     cd fuzer && uv run fakeplant generate
     uv run python ../relay/sim/ocant/take.py fakeplant/data/ocant --day 2027-01-01
 
-It needs Fuzer, and runs only when Ocant itself changes: what it writes is in the repo, and nothing else here knows Fuzer.
+It needs Fuzer, and beside it Dossier with its extra ``scan``, which recognizes the text on the drawings once. It takes some
+minutes, and runs only when Ocant itself changes: what it writes is in the repo, and nothing else here knows Fuzer.
 Ocant is written as if today were the last day of 2025. ``--day`` says which day that becomes here, and every whole date moves
 by as much. ``sim/kit/records.py`` moves the records on again, to the day an exercise begins.
 
@@ -20,6 +21,7 @@ import re
 import shutil
 import sqlite3
 import statistics
+import subprocess
 import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -27,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
+DOSSIER = HERE.parents[2] / "dossier" / ".venv" / "bin" / "dossier"  # with its extra scan
 sys.path.insert(0, str(HERE.parent / "kit"))
 from plot import Detail, Plot, outline  # noqa: E402
 from records import move  # noqa: E402
@@ -654,15 +657,27 @@ class Ocant:
         from PIL import Image
 
         for s in self.files.json("pid_sheets.json"):
-            picture = Image.open(self.files.folder / s["image"]).convert("L")
-            picture.quantize(16).save(to / "drawings" / f"{s['sheet']}.png", optimize=True, bits=4)
+            picture = to / "drawings" / f"{s['sheet']}.png"
+            Image.open(self.files.folder / s["image"]).convert("L").quantize(16).save(picture, bits=4)
+            recognize(picture)
         for d in self.files.json("documents.json"):
             if d["status"] != "current":
                 continue
             kind = "procedures" if d["doc_type"] in ("procedure", "troubleshooting_guide") else "manuals"
             file = self.files.folder / d["file"]
             title = re.sub(r"[^\w -]", "", d["title"])
-            shutil.copy(file, to / kind / f"{d['doc_number']} {title}{file.suffix}")
+            copy = to / kind / f"{d['doc_number']} {title}{file.suffix}"
+            shutil.copy(file, copy)
+            if file.suffix == ".pdf" and b"/Font" not in file.read_bytes():  # a scan, with no letters in it
+                recognize(copy)
+
+
+def recognize(scan: Path) -> None:
+    """Put a PDF with the text behind the picture in place of a scan, so that a Dossier with little memory can read it."""
+    made = scan.with_suffix(".searchable")
+    subprocess.run([DOSSIER, "recognize", scan, made], check=True, stdout=subprocess.DEVNULL)
+    scan.unlink()
+    made.rename(scan.with_suffix(".pdf"))
 
 
 def main() -> None:
