@@ -26,6 +26,11 @@ how to reach each person. A ``page: true`` route delivers such a message as it i
 At a leaf, ``from_hub: [ntfy, email]`` also goes by what people chose at the hub, on the channels whose addresses mean the same
 here. This list's ways stay for when none of those took a page.
 
+``neighbors: [barn]`` names sites whose pagers stand in for this one's: when none of a person's ways took a page, each is asked in
+turn to send it, by the ways it has for that person. A neighbor's pager does that if it has ``stand_in: true``. A page that one
+took isn't tried again here, since it is most often the same phone, and a neighbor never passes one on. It needs a link between
+the sites that carries ``rpc.relay.<neighbor>.page.send``, and the same names for people at both.
+
 A person can put their own ways in place of these (:mod:`relay.reach`), on any channel that doesn't say ``choose: false``
 (a webhook has to say ``choose: true``).
 
@@ -81,24 +86,26 @@ belongs to Helm.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import groupby
 from typing import Any
 
 import httpx
+from pydantic import TypeAdapter
 
 from ..client import Reject
 from ..durables import follow
 from ..envelope import Envelope
 from ..store import ReachRow
-from ..subjects import check_pattern, matches
+from ..subjects import check_pattern, check_token, matches
 from . import Bridge
-from .channels import AT_ONCE, Channel, Page, Undelivered
+from .channels import AT_ONCE, PAGE_SEND, Channel, Neighbor, Page, Undelivered
 from .channels import build as build_channel
 from .templating import fields, fill, wanted
 
@@ -150,6 +157,8 @@ class NotifyBridge(Bridge):
         self.from_hub = [str(c) for c in _list(self.options.get("from_hub") or [])]
         if unknown := set(self.from_hub) - set(self.channels):
             raise ValueError(f"bridge {self.name!r}: from_hub names {sorted(unknown)}, which it has no channel for")
+        self.neighbors = self._neighbors()
+        self.stand_in = self.options.get("stand_in") is True
         self.last: dict[str, dict[str, str]] = {name: {} for name in self.channels}  # what each channel's service last said
         self._own: dict[str, ReachRow] | None = None  # what people chose, as last read: None until it was
         # a thread of its own for the store: one that hangs must not hold the shared ones, which look up host names
@@ -160,6 +169,7 @@ class NotifyBridge(Bridge):
         self._store_ok = True  # so a store that is down is logged once, not once a page
         self._left_out: set[tuple[str, str]] = set()  # person and channel, logged once too
         self._noting: set[Future[None]] = set()
+        self._asked: dict[Key, asyncio.Task[None]] = {}  # site, message id and person -> how a neighbor's page went
         self._done: dict[str, None] = {}  # ids of messages that were delivered
         self._room = {name: asyncio.Semaphore(AT_ONCE) for name in self.channels}
         self._went: dict[tuple[str, str], list[Way]] = {}  # tag and person -> the ways that took a page about it
@@ -168,6 +178,19 @@ class NotifyBridge(Bridge):
         self.settle = float(self.options.get("settle_s", 2))
         self._settled = 0.0
         self._reached: dict[str, set[Key]] = {}  # message id -> (tag, channel, address) already delivered
+
+    def _neighbors(self) -> list[str]:
+        """The channels to the sites that stand in for this one's pager."""
+        names = []
+        for site in _list(self.options.get("neighbors") or []):
+            if check_token(str(site), "neighbor") == (self.relay and self.relay.source.site):
+                raise ValueError(f"bridge {self.name!r}: {site} can't be its own neighbor")
+            name = f"neighbor-{site}"
+            if name in self.channels:
+                raise ValueError(f"bridge {self.name!r}: {name} is there twice")
+            self.channels[name] = Neighbor(name, str(site), self.relay)
+            names.append(name)
+        return names
 
     def _ways(self, client: httpx.AsyncClient | None) -> tuple[dict[str, Channel], dict[str, list[Way]], list[Way]]:
         """The config's channels, and the ways to reach each person and everyone."""
@@ -269,7 +292,7 @@ class NotifyBridge(Bridge):
                 continue
             link_template = r.link or self.options.get("link") or ""
             title, message, link = fill(r.title, values), fill(r.message, values), fill(str(link_template), values)
-            out.append(Page(title, message, link, env.correlation or env.id, exercise=bool(values.get("exercise"))))
+            out.append(Page(title, message, link, env.correlation or env.id, exercise=bool(values.get("exercise")), id=env.id))
         return out
 
     def _addressed(self, env: Envelope, values: dict[str, Any]) -> list[Page]:
@@ -292,6 +315,7 @@ class NotifyBridge(Bridge):
                 update=env.subject.event == "updated",
                 cleared=env.subject.event == "cleared",
                 exercise=bool(values.get("exercise")),
+                id=env.id,
             )
             for person in to
         ]
@@ -359,19 +383,29 @@ class NotifyBridge(Bridge):
             raise Reject(f"no phone for {page.to or 'this page'}: add it to the {self.name!r} bridge's {where}")
         if page.update or page.cleared:  # it follows a page: a way that page didn't go has nothing to follow
             went = self._went.get((page.tag, page.to), [])
-            return [w for w in found if w.when == "always" and w not in went] + went
-        return [w for w in found if w.when != "unanswered" or page.unanswered]
+            ways = [w for w in found if w.when == "always" and w not in went] + went
+        else:
+            ways = [w for w in found if w.when != "unanswered" or page.unanswered]
+        if page.asked or not page.to:
+            return ways
+        there = {w.channel for w in ways}
+        return [*ways, *(Way(n, page.to, "failed") for n in self.neighbors if n not in there)]
 
     async def send(self, page: Page, reached: set[Key], tries: dict[Key, asyncio.Task[Undelivered | None]]) -> None:
         """Try every way not yet ``reached``, side by side, then raise the first failure, so one bad phone silences or
         delays no other. A way for when the others failed doesn't stop the retries: whoever it reached may not be looking
         there. ``tries`` are the message's own, so two people who share an address get one page."""
         follows = page.update or page.cleared
+        by_neighbor = (page.tag, "", page.to)
+        if by_neighbor in reached:  # and the message came again for somebody else in it
+            return
+        before = list(self._went.get((page.tag, page.to), []))
         failed: list[Undelivered] = []
-        took = False
+        missed: list[Way] = []
+        took = handed = False
 
         async def use(way: Way) -> None:
-            nonlocal took
+            nonlocal took, handed
             key = (page.tag, way.channel, way.address)
             if key not in reached:
                 if key not in tries:
@@ -379,30 +413,72 @@ class NotifyBridge(Bridge):
                 problem = await tries[key]
                 self._note(page, way, problem)
                 if problem:
-                    if (way.channel, way.address) in now:  # one they no longer have may well be broken: it isn't worth a retry
+                    missed.append(way)
+                    # one they no longer have may well be broken: it isn't worth a retry
+                    if (way.channel, way.address) in now or way.channel in self.neighbors and way in before:
                         failed.append(problem)
                     return
                 reached.add(key)
             elif key in tries:  # someone else has the same address
                 self._note(page, way, None)
+            took = True
+            if way.channel in self.neighbors:
+                handed = True
+                way = replace(way, when="always")  # what follows goes there too: the page may be on another phone
             went = self._went.setdefault((page.tag, page.to), [])
             if way not in went:
                 went.append(way)
                 _trim(self._went, TAGS_KEPT)
-            took = True
 
         own = await self.own(page.to, exercise=page.exercise)
         now = {(w.channel, w.address) for w in self._now(page, own)}
         ways = [w for w in self.ways(page, own) if self.channels[w.channel].shows(page)]
-        for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and not follows):
+        for fallback, group in groupby(ways, key=lambda w: w.when == "failed" and (not follows or w.channel in self.neighbors)):
             if not fallback:
                 await asyncio.gather(*(use(w) for w in group))
                 continue
             for way in group:
-                if not took:
+                # a neighbor is for when a way of theirs didn't work, and not for what none of them would show
+                if not took and (missed or way.channel not in self.neighbors):
                     await use(way)
-        if failed:
+        if handed and not (follows and any(w in before for w in missed)):
+            reached.add(by_neighbor)  # most often the same phone, so the other ways aren't tried again
+        elif failed:
             raise failed[0]
+
+    async def asked(self, env: Envelope) -> dict[str, Any]:
+        """Send a page for a neighbor that couldn't. An error is its answer when nobody took it here either. Asked for the same
+        page again, because the answer was lost or slow, it says how the first time went. With ``known``, a list of people, it
+        sends nothing, and says who of them it has no way to reach."""
+        if isinstance(people := env.data.get("known"), list):
+            await self._read_own()
+            own = self._own or {}
+            found = {p for p in people if self.people.get(p) or self.everyone or p in own and self.usable(p, own[p].ways)}
+            return {"unknown": [p for p in people if p not in found]}
+        page = TypeAdapter(Page).validate_python({**env.data, "asked": True})
+        if not page.to or not page.tag:
+            raise ValueError("a neighbor's page names one person and has a tag")
+        key = (env.source.site, page.id or env.id, page.to)  # one about a piece that stopped is from no message
+        if key not in self._asked:
+            self.log.info("page %r to %s: %s couldn't send it", page.title, page.to, env.source.site)
+            self._asked[key] = asyncio.create_task(self._stand_in(page))
+            _trim(self._asked, DONE_KEPT)
+        try:
+            await asyncio.shield(self._asked[key])
+        except Exception:
+            self._asked.pop(key, None)  # so the next time is another try
+            raise
+        return {}
+
+    async def _stand_in(self, page: Page) -> None:
+        reached: set[Key] = set()
+        try:
+            await self.send(page, reached, {})
+        except Undelivered:
+            if not reached:
+                raise
+        if not reached and not (page.update or page.cleared or page.withdraw):
+            raise Undelivered(f"nobody here to reach for {page.to}")
 
     async def deliver(self, page: Page, way: Way) -> Undelivered | None:
         """Send a page one way, whatever that way is for, and keep how it went."""
@@ -413,7 +489,7 @@ class NotifyBridge(Bridge):
 
     def _note(self, page: Page, way: Way, problem: Undelivered | None) -> Future[None] | None:
         """Keep how a way went for its person, so Conn can say when a page wouldn't reach them. No page waits for it."""
-        if self.store is None or not page.to:
+        if self.store is None or not page.to or way.channel in self.neighbors:
             return None
         if len(self._noting) >= NOTES_WAITING:
             self.log.warning("can't keep how a page to %s went: the store is stuck", page.to)
@@ -526,11 +602,17 @@ class NotifyBridge(Bridge):
 
     async def run(self) -> None:
         await self._read_own()
+        serving = await self.relay.serve(PAGE_SEND, self.asked, at_once=True) if self.stand_in else None
         durable = str(self.options.get("durable", f"relay-{self.name}"))
         before = [f"{durable}-page-{i}" if r.page else f"{durable}-{i}" for i, r in enumerate(self.routes)]
         patterns = [r.match for r in self.routes]
-        await follow(self.relay, durable, patterns, self.handle, history=False, before=before, apart=self._apart)
-        await asyncio.Event().wait()
+        try:
+            await follow(self.relay, durable, patterns, self.handle, history=False, before=before, apart=self._apart)
+            await asyncio.Event().wait()
+        finally:
+            if serving:
+                with contextlib.suppress(Exception):
+                    await serving.unsubscribe()
 
 
 def _list(value: Any) -> list[Any]:

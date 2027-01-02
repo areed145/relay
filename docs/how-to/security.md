@@ -106,6 +106,12 @@ What the limits leave out: a leaf's `topology.from_hub` (decisions made at the h
 take more than speaking for itself. The simulators' machine links in to the houses' account with a password, and may speak only for its two sites
 ([Run the simulators](run-the-simulators.md)).
 
+## A link between neighbors
+
+Two sites that work alone can [send each other's pages](install-a-site.md#neighbors). The site that asks links in to its neighbor with a key made for that alone. The link is in an account of its own
+at both ends, which passes one request, `rpc.relay.<neighbor>.page.send`, and its answer. So whoever has the key can page the people of that neighbor, and can read, say or
+command nothing else there. The neighbor can send nothing into the site. `add-neighbor <site> --remove` at the neighbor shuts the key out.
+
 ## A second link for readings
 
 After an outage the hub copies what a site stored meanwhile. NATS sends what is on a link in turn, so on a slow line with one link a new alarm waits behind the
@@ -153,4 +159,4 @@ Helm, with its own approval, not an ordinary subscription.
 ## Next
 
 Credentials for people from the shared sign-in (Pocket ID at home, Microsoft at work), through NATS's auth callout, are planned
-([#35](https://github.com/areed145/relay/issues/35)). So are sites that link to each other, not only to the hub ([#88](https://github.com/areed145/relay/issues/88)), where each has to check the other.
+([#35](https://github.com/areed145/relay/issues/35)).

@@ -77,6 +77,8 @@ await dispatch.serve("work.case.start", start_case)
 reply = await sigint.request("work.case.start", {"alert_id": "a-17"}, site="ioc", timeout=5)
 ```
 
+Requests are answered in turn. With `at_once=True`, `serve` answers them side by side, for a responder that may be slow.
+
 The reply is an envelope with the request's correlation. An exception in the responder reaches the requester as
 `RemoteError`.
 

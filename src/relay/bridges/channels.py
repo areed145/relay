@@ -12,6 +12,7 @@ teams          no      no        no
 email          no      no        no
 webpush        yes     yes       no
 webhook        ``body``'s to say
+neighbor       its channels' to say
 ============== ======= ========= ==========
 
 No channel can say that a person saw a page, only that the service took it. And none carries a way to accept: a tap
@@ -32,21 +33,26 @@ import re
 import smtplib
 import ssl
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 from typing import Any, ClassVar
 
 import httpx
+from nats.errors import Error as NatsError
 from pydantic import TypeAdapter, ValidationError
 
+from ..client import Relay, RelayError, RemoteError
 from .templating import fill
 
 log = logging.getLogger("relay.bridges.channels")
 
 AT_ONCE = 8  # pages one channel is sent at the same time
 CONNECT_S = 5.0  # a service that isn't there is known soon, so a fallback isn't kept waiting
+PAGE_SEND = "relay.page.send"  # what a site asks a neighbor
 ANSWER_S = 60.0  # one that has the page may take a while to say so; giving up on it early sends the page twice
+
+NEIGHBOR_S = ANSWER_S + 15  # a neighbor's own channel may take that long
 
 
 class Undelivered(Exception):
@@ -67,6 +73,8 @@ class Page:
     update: bool = False  # says more about a page that is still open
     cleared: bool = False  # ends a page nobody answered
     exercise: bool = False  # about a project that isn't real: only for whoever it names, never for everyone
+    asked: bool = False  # by a neighbor, which couldn't send it: it isn't passed on again
+    id: str = ""  # of the message it is from, by which a neighbor knows that it was asked before
 
 
 class Channel(abc.ABC):
@@ -400,6 +408,30 @@ class Webhook(HttpChannel):
         }
         shape = self.options.get("body")
         await self.call("POST", str(self.options["url"]), shaped(shape, values) if shape else values)
+
+
+class Neighbor(Channel):
+    """Another site's pager, asked over Relay to send a page that none of this site's own ways took. It sends it by the ways it
+    has for that person, which are most often the same phone."""
+
+    type = "neighbor"
+    chosen = False
+    # what it can do with a page depends on the neighbor's own channels, which leave out what would be noise there
+    quiets = replaces = withdraws = True
+
+    def __init__(self, name: str, site: str, relay: Relay) -> None:
+        super().__init__(name, {})
+        self.site = site
+        self.relay = relay
+
+    async def send(self, page: Page, address: str) -> None:
+        data = {k: v for k, v in asdict(page).items() if k != "asked"} | {"to": address}
+        try:
+            await self.relay.request(PAGE_SEND, data, site=self.site, timeout=NEIGHBOR_S)
+        except RemoteError as e:
+            raise Undelivered(f"{self.site} didn't send it either: {e}") from None
+        except (RelayError, NatsError, TimeoutError) as e:
+            raise Undelivered(f"{self.site} didn't answer ({type(e).__name__})") from None
 
 
 CHANNELS: dict[str, type[Channel]] = {c.type: c for c in (HomeAssistant, Ntfy, Teams, Email, Webhook)}

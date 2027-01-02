@@ -36,6 +36,7 @@ SYSTEM_KINDS = STORED_SYSTEM_KINDS | {
     "relay.source.offline",
     "relay.site.heartbeat",
     "relay.reach.read",  # a request, never stored
+    "relay.page.send",  # one too: a site asks its neighbor to send a page it couldn't
 }
 
 

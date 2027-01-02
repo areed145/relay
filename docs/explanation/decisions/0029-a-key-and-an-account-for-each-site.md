@@ -23,7 +23,7 @@ Every site linked in to the hub with one password, and whoever had it could spea
 - A key is replaced or revoked at the hub and at its own site, and at no other.
 - A new site is a copy of one account, and of its lines in the houses' account.
 - What the hub decided about a site's alarms (`topology.from_hub`) doesn't cross such a link.
-- The site doesn't check the hub beyond its address. Sites that link to each other need that ([#88](https://github.com/areed145/relay/issues/88)).
+- The site doesn't check the hub beyond its address. A link between neighbors has the same gap ([#88](https://github.com/areed145/relay/issues/88)): it carries pages only.
 - The simulators' link stays in the houses' account with a password, limited to its own sites.
 
 ## Alternatives

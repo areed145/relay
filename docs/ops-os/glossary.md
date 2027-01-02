@@ -159,6 +159,7 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | track | One moving thing as one traffic sensor sees it, under the sensor's own name for it. Two sensors that see one aircraft have a track each. | Relay | `Track` | `data.picture` on a scan | target, plot, contact |
 | control system's alarm | An alarm that a site's own control system raises. It comes in as a tag that is true while it stands, and Sigint makes the alert. Accepting the case doesn't acknowledge it there. | Relay, Sigint | | `scada.<site>.tag.changed` | SCADA alarm, external alarm, native alarm |
 | hub, leaf | The central Relay node, and a site's node that buffers through a link drop and syncs to the hub. | Relay | | | server, edge, satellite |
+| neighboring site | Another site that works alone and sends a page for a site that can't, over a link of their own. `neighbors` in the site bundle and in the notify bridge names them. Say *neighbor* only where no piece is meant. | Relay | `Neighbor` in `relay.bridges.channels` | `relay.page.send` | peer, mesh node, failover |
 | site bundle | Everything a site runs, as one install at one release, in one of three sizes: `relay` (a *feeder*), `alone` or `hub`. [Installed](../how-to/install-a-site.md) by a wizard, so far for the first two. | | | | stack (for a site), distribution, pack (that is one trade's calculations and templates) |
 | release (of Ops OS) | All eight pieces, each at one commit, that passed the drills together, with an image of each. Named by its day: `2027.01.05`. The plan's six releases are stages of the buildout, and *releasing* a task gives it back. | | | | version (that is one piece's) |
 | gateway | A site's standard reverse proxy, which gives each piece [a name](../how-to/a-name-for-each-piece.md) and passes each call to the piece it names. It decides nothing about who is asking. | Relay | | | broker, API manager, bridge |
@@ -377,6 +378,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `relay.source.online` | Relay | A source's heartbeats started | Release 1 |
 | `relay.source.offline` | Relay | A source's heartbeats stopped | Release 1 |
 | `relay.reach.read` | Relay | A request: how people chose to be reached at the hub, for a site that delivers its own pages | Built |
+| `relay.page.send` | Relay | A request: a site that can't send a page asks a neighbor to send it | Built |
 | `relay.site.heartbeat` | Relay | A site's Relay is there (live, not stored) | Built |
 | `relay.site.quiet` | Relay | The hub stopped hearing a site | Built |
 | `relay.site.back` | Relay | The hub hears a quiet site again | Built |

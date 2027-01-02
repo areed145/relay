@@ -130,8 +130,14 @@ It is a switch on a site of size `alone`, off by default, and not a fourth size.
 | In the account they use for the hub | NATS found the loop and refused links. One site heard neither of the others |
 | In an account of their own, which passes on chosen subjects | It worked, and went on when the hub was stopped. With the hub up, each message came by both ways |
 
-So a mesh would be a second link beside the hub's, for the few subjects that neighbors share, such as alerts and pages, and whoever listens drops what it has already had. The trial used live
-messages only: catching up after an outage is still to be tried.
+**What is built is smaller than that** ([#88](https://github.com/areed145/relay/issues/88), January 2027). What a site needs of a neighbor while the hub is gone is that somebody is
+told. So the link between two sites carries one request and its answer: *send this page, I can't*. It is in an account of its own at both ends, so neither site's file has to be trusted with the
+other's messages, and NATS sees no loop.
+
+- **The site asks, only after its own ways failed.** If the neighbor listened for pages and decided by itself, a phone could ring twice, or not at all.
+- **The neighbor sends it by the ways it has for that person,** and never passes it on. So no site's list of phones crosses the link.
+- **Copies of a neighbor's alarms were tried too** and worked, with catching up after an outage, which took about 40 seconds. They aren't built: no piece would read them, and the
+  hub has them all once it is back. They would be a stream at each site that copies chosen subjects from the other's.
 
 **The harder part is who owns what,** and that stays as in the table above. A neighbor may see and pass on, and doesn't take over: with only a link down, both would work the
 same cases. Another site can become the hub, but a person decides it and restores the hub's backup there, since the ids, the on-call list and sign-in live at the hub.
@@ -145,7 +151,7 @@ Each is useful without the next.
 3. **Sizes `alone` and `hub`** ([#735](https://github.com/areed145/relay/issues/735)). The pad drill starts from the bundle, and cuts the link and rolls back an upgrade. The lake is last, because it moves stores that are in
    use. It leaves one way to run each piece there, and closes [#152](https://github.com/areed145/relay/issues/152). Hewie ([#648](https://github.com/areed145/relay/issues/648)) and the lake change only with Adam's yes.
 4. **Sites follow releases, and Conn shows them** ([#736](https://github.com/areed145/relay/issues/736)). This can come any time after the first.
-5. **The mesh switch** ([#88](https://github.com/areed145/relay/issues/88)), tried with a test hub and two sites that work alone.
+5. **The mesh switch** ([#88](https://github.com/areed145/relay/issues/88)), tried with two sites that work alone and no hub. Built: `neighbors` in the bundle, and `add-neighbor`.
 
 ## What it costs
 

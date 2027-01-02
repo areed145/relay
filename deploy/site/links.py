@@ -57,6 +57,38 @@ def leaf(site: str, address: str, store: str, devices: list[str]) -> str:
     return with_devices(conf, devices)
 
 
+def with_neighbors(conf: str, site: str, asks: dict[str, str], lets_in: list[dict[str, str]]) -> str:
+    """The NATS file of a site, with a link to each neighbor that it asks to send a page, and one from each that may ask it (#88).
+    Each link has an account of its own, which passes that one request and its answer, and nothing else of either site."""
+    remotes, accounts, imports, exports = "", "", "", ""
+    for name, address in asks.items():
+        own, subject = f"ASK_{account(name)}", f"rpc.relay.{name}.page.send"
+        remotes += f'    {{ url: "nats-leaf://{address}", nkey: ${seed(name)}, account: {own} }}\n'
+        accounts += f'  {own} {{ exports: [ {{ service: "{subject}", accounts: [HOME] }} ] }}\n'
+        imports += f'      {{ service: {{ account: {own}, subject: "{subject}" }} }}\n'
+    asked = f"rpc.relay.{site}.page.send"
+    for x in lets_in:
+        own = f"FROM_{account(x['site'])}"
+        accounts += f"""  {own} {{
+    users: [ {{ nkey: {x["key"]}, permissions: {{
+      publish: {{ allow: ["{asked}"] }}, subscribe: {{ allow: ["_INBOX.>", "_R_.>"] }} }} }} ]
+    imports: [ {{ service: {{ account: HOME, subject: "{asked}" }} }} ]
+  }}
+"""
+    if lets_in:
+        exports = f'      {{ service: "{asked}", accounts: [{", ".join("FROM_" + account(x["site"]) for x in lets_in)}] }}\n'
+        conf = conf.replace("leafnodes {\n", "leafnodes {\n  listen: 0.0.0.0:7422\n", 1)
+    conf = conf.replace("  remotes: [\n", "  remotes: [\n" + remotes, 1)
+    both = (f"    imports: [\n{imports}    ]\n" if imports else "") + (f"    exports: [\n{exports}    ]\n" if exports else "")
+    conf = conf.replace("    jetstream: enabled\n", "    jetstream: enabled\n" + both, 1)
+    return conf.replace("  SYS {", accounts + "  SYS {", 1)
+
+
+def seed(neighbor: str) -> str:
+    """The name of the secret that a site links in to a neighbor with."""
+    return f"NEIGHBOR_{account(neighbor)}_SEED"
+
+
 def hub(site: str, store: str, devices: list[str], joined: list[dict[str, str]]) -> str:
     """The NATS file of a hub: the shipped one with its own name, and the sites that may link in."""
     shipped = (NATS / "hub.twolinks.conf").read_text()

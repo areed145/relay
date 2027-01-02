@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A site that works alone can have neighbors (#88): when none of its own ways took a page, it asks them to send it, with no hub in between. In the wizard it is `neighbors` and
+  `add-neighbor`, and in the notify bridge `neighbors` and `stand_in`. `deploy/site/trial_neighbor.py` tries it. Both sites need this release.
 - `ops_os.py upgrade` takes a site to a new release, and `rollback` undoes it (#824). It copies the stores first, starts the pieces one after the other, and stops at the first that isn't ready.
   `deploy/site/trial_upgrade.py` tries both, with an upgrade that fails.
 - One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.

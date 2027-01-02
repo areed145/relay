@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
-from conftest import NATS_BIN, ROOT
+from conftest import NATS_BIN, ROOT, free_port, wait_port
 
+from relay.client import Relay, RelayError
 from relay.config import Config
 from relay.registry import Registry
 from relay.topology import plan
@@ -549,3 +552,110 @@ def test_old_restarts_of_a_piece_that_ran_on_dont_count(monkeypatch: pytest.Monk
     assert ops_os.comes_up("shed", "influxdb")
     count = [0, 1, 2, 3, 4]
     assert not ops_os.comes_up("shed", "dispatch")
+
+
+def test_neighbors_are_sites_that_work_alone_with_an_address() -> None:
+    assert ops_os.faults(ALONE | {"neighbors": {"barn": "barn-nuc", "mill": "10.0.0.7:7423"}}) == []
+    for near, says in (
+        ({"lake": "x"}, "another site"),
+        ({"well_pad": "x"}, "another site"),
+        ({"barn": "a b"}, "address"),
+        ({"Barn": "x"}, "name of a site"),
+        (["barn"], "list of sites"),
+    ):
+        assert any(says in x for x in ops_os.faults(ALONE | {"neighbors": near})), near
+    assert any("neighbors" in x for x in ops_os.faults(BUNDLE | {"neighbors": {"barn": "x"}}))
+    assert any("a hub has none" in x for x in ops_os.faults(CENTER | {"neighbors": {"barn": "x"}}))
+
+
+def test_only_a_site_that_lets_a_neighbor_in_opens_a_port_and_stands_in(tmp_path: Path, home: Path) -> None:
+    asks = ALONE | {"neighbors": {"barn-2": "barn-nuc"}}
+
+    def pager(bundle: dict[str, Any]) -> dict[str, Any]:
+        return next(b for b in ops_os.relay_config(bundle, tmp_path)["bridges"] if b["name"] == "pager")
+
+    def nats(bundle: dict[str, Any]) -> dict[str, Any]:
+        return dict(ops_os.compose(bundle, bundle["images"], tmp_path)["services"]["nats"])
+
+    assert pager(asks)["neighbors"] == ["barn-2"] and "stand_in" not in pager(asks)
+    assert "NEIGHBOR_BARN_2_SEED" in ops_os.made(asks) and "NEIGHBOR_BARN_2_SEED" in nats(asks)["environment"]
+    assert "7422:7422" not in nats(asks)["ports"] and "neighbors" not in pager(ALONE)
+    (home / "well-pad").mkdir(parents=True)
+    (home / "well-pad" / "neighbors.json").write_text(json.dumps([{"site": "barn-2", "key": PUBLIC[0]}]))
+    assert pager(ALONE)["stand_in"] is True and "7422:7422" in nats(ALONE)["ports"]
+
+
+async def test_a_link_to_a_neighbor_carries_a_page_it_should_send_and_nothing_else(tmp_path: Path) -> None:
+    """Two sites that each ask the other, without a hub: real servers, on the files that the wizard makes."""
+    if NATS_BIN is None:
+        pytest.skip("nats-server not on PATH (set NATS_SERVER)")
+    sites = {"shed": "barn-2", "barn-2": "shed"}
+    port = {s: (free_port(), free_port()) for s in sites}
+    seeds = dict(zip(sites, KEYS, strict=False))
+    relays: dict[str, Relay] = {}
+    running = []
+    try:
+        for s, other in sites.items():
+            conf = links.with_neighbors(
+                links.leaf(s, "127.0.0.1:1", "1G", []),
+                s,
+                {other: f"127.0.0.1:{port[other][1]}"},
+                [{"site": other, "key": ops_os.link_key.public(seeds[other])}],
+            )
+            conf = conf.replace("0.0.0.0:4222", f"127.0.0.1:{port[s][0]}").replace("0.0.0.0:7422", f"127.0.0.1:{port[s][1]}")
+            conf = conf.replace("http: 127.0.0.1:8222", "").replace("/data/jetstream", str(tmp_path / s))
+            conf = conf.replace('reconnect: "5s"', 'reconnect: "1s"')
+            file = tmp_path / f"{s}.conf"
+            file.write_text(conf)
+            env = {"HUB_LINK_SEED": KEYS[2], "HUB_READINGS_SEED": KEYS[3], links.seed(other): seeds[s]}
+            env |= {"RELAY_NATS_PASSWORD": "pr", "SITE_NATS_PASSWORD": "ps"}
+            running.append(subprocess.Popen([NATS_BIN, "-c", str(file), "-l", str(tmp_path / f"{s}.log")], env=env))
+        for s in sites:
+            wait_port(port[s][0])
+            login = {"user": "relay", "password": "pr"}
+            url = f"nats://127.0.0.1:{port[s][0]}"
+            relays[s] = await Relay("relay", s, servers=[url], connect_options=login).connect()
+        heard: dict[str, list[str]] = {s: [] for s in sites}
+
+        def listener(s: str) -> Any:
+            async def hear(msg: Any) -> None:
+                heard[s].append(msg.subject)
+
+            return hear
+
+        for s in sites:
+
+            async def answer(env: Any, s: str = s) -> dict[str, str]:
+                return {"by": s, "for": env.source.site}
+
+            await relays[s].serve("relay.page.send", answer)
+            await relays[s].serve("relay.reach.read", answer)
+            await relays[s].nc.subscribe(">", cb=listener(s))
+            await relays[s].nc.flush()
+
+        async def asked(s: str, other: str) -> Any:
+            try:
+                return (await relays[s].request("relay.page.send", {}, site=other, timeout=1)).data
+            except (RelayError, TimeoutError):  # the second while someone here listens to everything
+                return None
+
+        for s, other in sites.items():
+            end = time.monotonic() + 15
+            while not (got := await asked(s, other)) and time.monotonic() < end:
+                await asyncio.sleep(0.2)
+            assert got == {"by": other, "for": s}, (tmp_path / f"{s}.log").read_text()
+        for s, other in sites.items():
+            with pytest.raises((RelayError, TimeoutError)):
+                await relays[s].request("relay.reach.read", {}, site=other, timeout=1)
+            heard[other].clear()
+            for subject in (f"work.{s}.page.requested", f"rpc.helm.{other}.command.run", f"$JS.{other}.API.INFO", "_INBOX.x"):
+                await relays[s].nc.publish(subject, b"{}")
+            await relays[s].nc.flush()
+            await asyncio.sleep(0.5)
+            assert heard[other] == []
+    finally:
+        for r in relays.values():
+            await r.close()
+        for p in running:
+            p.terminate()
+            p.wait()
