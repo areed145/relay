@@ -126,7 +126,7 @@ upset's key names, and answers it in place of whoever holds that. `practice.py` 
 
 | At the door | What it does |
 |---|---|
-| `GET /practice?person=` | The seats there are, what the person is in now, and how their last ones went |
+| `GET /practice?person=` | The seats there are, what the person is in now, and how their last ones went. `page_within` is the most seconds from taking a seat to the first page, from the key's `within`; `page_by` is that as a time. A surprise's are the most it could be |
 | `POST /practice` | `{person, role, upset, seed}`: hold an upset, or a surprise without `upset`. Nothing goes wrong yet |
 | `POST /practice/begin` | `{person, override}`: they are on call, so it goes on. Without this it is dropped |
 | `POST /practice/hand` | `{person, what, thing}`: what they do on site |
