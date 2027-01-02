@@ -238,8 +238,10 @@ def drill(s: Stack) -> int:
     assert [(a["id"], a["joined"]) for a in own["alerts"]] == [(gl07.id, "opened"), (twice[OWN_FAULT].id, "same")]
     new_cases = [c for c in cases() if c["id"] != gl07_case["id"]]
     assert [c["id"] for c in new_cases] == [trip["id"]], [c["title"] for c in new_cases]
-    step(f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alarms joined it, "
-         "with what was seen twice; GL-07's second alert is in GL-07's own case")
+    step(
+        f"Dispatch opened one case, '{trip['title']}', and the other {len(knock_on)} alarms joined it, "
+        "with what was seen twice; GL-07's second alert is in GL-07's own case"
+    )
     want = sum(makes(w) for w in swept)
     assert held["loss"] == {"value": want, "unit": "bbl/d"}, held["loss"]
     assert s.case(gl07_case["id"])["loss"]["value"] == makes(OWN_FAULT)  # its own case counts it, once for both alerts
@@ -630,8 +632,7 @@ def two_people_told(s: Stack) -> None:
         return s.act("change_alarm", key, "jo", version=header()["version"], change=change).status_code < 300
 
     until("jo's change to be taken", asked, 15)
-    page = until("the control room's page", lambda: s.pager.about("wants to turn off or loosen", n), 20)
-    assert page["service"] == "control_room", page
+    page = until("the control room's page", lambda: s.pager.about("wants to turn off or loosen", n, "control_room"), 20)
     step(f"jo asked, and it rang the control room, who can agree: '{page['title']}'")
     [w] = s.http.get(f"{s.url('conn')}/api/second-person").json()["waiting"]
     s.act("agree_change", w["id"], "sam", owner=w["owner"]).raise_for_status()
@@ -640,8 +641,8 @@ def two_people_told(s: Stack) -> None:
     r = s.act("restore_alarm", key, "sam", version=off["version"])
     assert r.status_code >= 400 and not header()["on"], "it is jo's to end"
     s.act("restore_alarm", key, "sam", version=off["version"], override=True, why="The gauge is back").raise_for_status()
-    page = until("jo's page", lambda: s.pager.about("that you had off", n), 20)
-    assert header()["on"] and page["service"] == "field_operator", page
+    page = until("jo's page", lambda: s.pager.about("that you had off", n, "field_operator"), 20)
+    assert header()["on"]
     step(f"sam ended it sooner, which takes a reason, and jo was told: '{page['title']}'")
 
 

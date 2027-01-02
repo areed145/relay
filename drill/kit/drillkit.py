@@ -161,8 +161,9 @@ class Pager:
         """The pages since the first ``n`` that made a sound: not a quiet update or a "cleared" note."""
         return [p for p in self.pages[n:] if not p["quiet"]]
 
-    def about(self, text: str, start: int = 0) -> dict[str, Any] | None:
-        return next((p for p in self.pages[start:] if text in json.dumps(p)), None)
+    def about(self, text: str, start: int = 0, service: str | None = None) -> dict[str, Any] | None:
+        """The first page that says it, or the first at ``service``: one for both a phone and Teams has no order."""
+        return next((p for p in self.pages[start:] if text in json.dumps(p) and service in (None, p["service"])), None)
 
     def stop(self) -> None:
         self.srv.shutdown()
