@@ -7,17 +7,19 @@ stands still from one that runs. With ``cameras: true`` in ``simulator.yaml`` th
     /cameras/CAM-1/1797753600.png    # as it was then, in Unix seconds
 
 Every picture says that it is made up. A camera shows what is there and not what the instruments say, so it can tell a false alarm
-from a real one. The recorder is in memory: started again, it has nothing from before, as happens to real ones.
+from a real one. The recorder writes down what changed in each minute, so it has its two days after a restart too.
 """
 
 from __future__ import annotations
 
+import json
 import struct
 import zlib
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Protocol
 
 WIDE, HIGH, TIMES = 320, 180, 2  # pixels of a scene, and how many in the picture each of them becomes
@@ -97,18 +99,63 @@ def png(camera: str, scene: Scene, at: float) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(b"".join(lines))) + chunk(b"IEND", b"")
 
 
-class Recorder:
-    """What each camera saw, a scene a minute."""
+def _color(c: Sequence[int]) -> Color:
+    return c[0], c[1], c[2]
 
-    def __init__(self) -> None:
+
+def _line(at: float, scenes: dict[str, Scene], last: dict[str, Scene]) -> str:
+    new = {c: [s.behind, [[b.color, b.x, b.y, b.wide, b.high] for b in s.boxes]] for c, s in scenes.items() if last.get(c) != s}
+    return json.dumps({"at": at, "new": new, "gone": [c for c in last if c not in scenes]}) + "\n"
+
+
+class Recorder:
+    """What each camera saw, a scene a minute. With a ``file`` it is there too, a line a minute with the scenes that changed."""
+
+    def __init__(self, file: Path | None = None, anew: bool = False) -> None:
         self.kept: deque[tuple[float, dict[str, Scene]]] = deque()
+        self.file, self.lines = file, 0  # written since the file was last made: none yet, so the first look makes it
+        if file and file.exists() and not anew:
+            self._read(file)
 
     def look(self, world: Watched, at: float, passed: Sequence[Pass] = ()) -> None:
+        while self.kept and self.kept[-1][0] >= at:  # it was stopped before the world of that minute was written down
+            self.kept.pop()
+            self.lines = 0
         last = self.kept[-1][1] if self.kept else {}
         # most of what a camera sees is as it was a minute ago, and is kept once
         self.kept.append((at, {c: last[c] if last.get(c) == s else s for c, s in world.scenes(at, passed).items()}))
         while self.kept[0][0] < at - KEEPS:
             self.kept.popleft()
+        if self.file:
+            self._write(self.file, last)
+
+    def _write(self, file: Path, last: dict[str, Scene]) -> None:
+        if self.lines and self.lines < KEEPS // 60:
+            at, scenes = self.kept[-1]
+            with file.open("a") as f:
+                f.write(_line(at, scenes, last))
+            self.lines += 1
+            return
+        fresh, before = file.with_suffix(".new"), dict[str, Scene]()
+        with fresh.open("w") as f:
+            for at, scenes in self.kept:
+                f.write(_line(at, scenes, before))
+                before = scenes
+        fresh.replace(file)
+        self.lines = 1
+
+    def _read(self, file: Path) -> None:
+        """What was written, up to a line that isn't whole, as the last one can be."""
+        scenes: dict[str, Scene] = {}
+        for line in file.read_text().splitlines():
+            try:
+                said = json.loads(line)
+                new = {c: Scene(_color(s[0]), tuple(Box(_color(b[0]), *b[1:]) for b in s[1])) for c, s in said["new"].items()}
+                at, gone = float(said["at"]), said["gone"]
+            except (ValueError, TypeError, LookupError):
+                return
+            scenes = {c: s for c, s in scenes.items() if c not in gone} | new
+            self.kept.append((at, scenes))
 
     def picture(self, camera: str, at: float) -> bytes | None:
         """The last one from ``at`` or just before. None when there is none."""

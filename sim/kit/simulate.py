@@ -50,7 +50,7 @@ from fastapi import HTTPException, Response
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import historian  # noqa: E402
-from cameras import Recorder  # noqa: E402
+from cameras import KEEPS, Recorder  # noqa: E402
 from control import ControlSystem, Phones, door  # noqa: E402
 from crew import Crew, Pieces  # noqa: E402
 from practice import Practice, doors  # noqa: E402
@@ -111,7 +111,7 @@ class Site:
             self.phones.pages, self.n, self.on = old["pages"], old["n"], old["on"]
             self.read = len(self.phones.pages)
             self.practice.restore(old.get("practice"))
-        self.recorder = Recorder() if self.cfg.get("cameras") else None
+        self.recorder = Recorder(state / "cameras.jsonl", anew=old is None) if self.cfg.get("cameras") else None
         self.system = ControlSystem(self.world, self.cfg["ports"]["opcua"])
         for tag, changes in (old.get("words") or {}).items() if old else ():
             if tag in self.system.words:
@@ -143,7 +143,8 @@ class Site:
         rows, where = self._heard(now), (h["org"], h["bucket"], h.get("token", ""))
         n = historian.write(h["url"], self.name, self.world.tags, rows, *where)
         log.info("caught up to %s: %d readings", clock(self.world.at), n)
-        if self.recorder:  # so that a camera has a picture before the next minute
+        if self.recorder and not (self.recorder.kept and self.recorder.kept[-1][0] >= self.world.at):
+            # so that a camera has a picture before the next minute
             self.recorder.look(self.world, self.world.at, self.crew.passed)
         while self.on is None and self.upsets[self.n].at < self.world.at:
             u = self.upsets[self.n]
@@ -154,6 +155,8 @@ class Site:
     def _heard(self, now: float) -> Iterator[tuple[float, dict[str, Reading]]]:
         for at, readings in self.world.until(now):
             self.system.heard(at, readings)
+            if self.recorder and at >= now - KEEPS:
+                self.recorder.look(self.world, at, self.crew.passed)
             yield at, readings
 
     async def step(self, now: float) -> None:
