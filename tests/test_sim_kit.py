@@ -1263,3 +1263,9 @@ def test_every_round_of_a_site_is_one_its_crew_can_walk(site: str) -> None:
                 assert known(bad["title"].replace("{value}", str(says["sometimes"])))
         about = [*routine["entities"], *(e for f in step["findings"].values() for e in f.get("entities", []))]
         assert {e.rpartition("/")[2] for e in about} <= things
+
+
+@pytest.mark.parametrize("site", ["northfield", "ocant", "airport", "toy"])
+def test_a_site_says_which_kind_is_a_reading(site: str) -> None:
+    [ontology] = (Path(__file__).parents[1] / "sim" / site / "lattice").glob("*.yaml")
+    assert yaml.safe_load(ontology.read_text())["kinds"]["tag"]["class"] == "reading"  # its own list of them goes last

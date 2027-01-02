@@ -447,6 +447,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A made-up camera still has its pictures of the last two days after its simulator restarts (#847), and has those of the minutes that it was off for. An open case said that it had
   no picture from then.
 - A piece that starts while a new hub's Relay is making its streams hears every site (#815). It could find only the hub's own stream, and never open a case for another site.
+- The synthetic sites say which kind is a reading (#850), so a thing's page lists its readings by name at its foot and not twice near the top.
 - A made-up camera has a picture as soon as its simulator is up (#819). After a start it had none until the next minute.
 - A site's own Dispatch can answer the hub over a link with a key of its own (#797). NATS at the site refused the answers, so the hub showed none of its cases. Only the site's NATS file
   changes, such as `leaf.twolinks.conf`.

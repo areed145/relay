@@ -25,7 +25,7 @@ kinds:
   gate:       {label: Lease gate, description: The way in from the road to a lease, color: "#8f9e6b"}
   camera:     {label: Camera, description: A case about what it sees can show a still from it}
   production: {label: Production, description: What the field sells, against its plan, color: "#b08bd0"}
-  tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
+  tag:        {label: Reading, class: reading, description: One measured series, color: "#3fb6a8"}
 relations:
   part_of:       {label: Part of, from: [tag, area, lease, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate, camera],
                   to: [site, area, lease, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate]}
