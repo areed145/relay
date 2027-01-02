@@ -1043,7 +1043,9 @@ def copy(image: str, pairs: dict[str, str], back: bool = False) -> None:
     for a, b in pairs.items():
         docker("rm", "-f", name, check=False)
         docker("volume", "create", b)
-        words = f"test -f /from/{WHOLE} && {COPY} && rm /to/{WHOLE} && sync" if back else f"{COPY} && sync && touch /to/{WHOLE} && sync"
+        words = f"{COPY} && sync && touch /to/{WHOLE} && sync"
+        if back:
+            words = f"test -f /from/{WHOLE} && {COPY} && rm /to/{WHOLE} && sync"
         try:
             docker("run", "--rm", "--name", name, "--network", "none", "--user", "0", "-v", f"{a}:/from:ro", "-v", f"{b}:/to",
                    "--entrypoint", "sh", image, "-c", words)  # fmt: skip
@@ -1099,8 +1101,8 @@ def upgrade(folder: Path, to: str, yes: bool) -> None:
     settled(at, folder)
     was, had = str(bundle["release"]), json.loads((at / "release.json").read_text())
     if had["release"] != was:
-        raise Failed(f"bundle.yaml names {was}, and {site} runs on {had['release']}. Write {had['release']} there again, and then "
-                     "upgrade. Or run up, which goes to the one you wrote without a copy to go back to.")  # fmt: skip
+        raise Failed(f"bundle.yaml names {was}, and {site} runs on {had['release']}. Write {had['release']} there again, and "
+                     "then upgrade. Or run up, which goes to the one you wrote without a copy to go back to.")  # fmt: skip
     new = fetch(to)
     now = str(new["release"])
     if was == now:
