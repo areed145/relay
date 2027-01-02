@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A site can list what takes two people to turn off or loosen (#748): alarms in Sigint and Dispatch, rules and processes in Dispatch, policies in Helm. Nothing is listed unless a
+  site says so. `tools/onboard.py` sends an alarms file's `second_person`, says what waits for a second person and goes on with the rest, and takes `--why`. The gas lift drill's field
+  lists its header alarm. *What takes two people* in *Onboard a site*, and decision 40. Load the kinds again before a site lists anything: onboarding it does that.
 - A site that works alone can have neighbors (#88): when none of its own ways took a page, it asks them to send it, with no hub in between. In the wizard it is `neighbors` and
   `add-neighbor`, and in the notify bridge `neighbors` and `stand_in`. `deploy/site/trial_neighbor.py` tries it. Both sites need this release.
 - `ops_os.py upgrade` takes a site to a new release, and `rollback` undoes it (#824). It copies the stores first, starts the pieces one after the other, and stops at the first that isn't ready.

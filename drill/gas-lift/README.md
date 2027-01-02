@@ -27,7 +27,7 @@ GL-08, so three alarms are raised by both ([decision 20](../../docs/explanation/
 | `af_register.py` | Loads a field's asset register (a PI AF-shaped export: `elements.csv`, `attributes.csv`) into Lattice |
 | `register/` | The register for Sigint's demo field: GLC, its units A to C, GL-01 to GL-24, their 153 tags, 27 of them alarms of the control system, and the two pumpers' routes |
 | `sigint/assets.yaml` | Which Lattice elements Sigint watches, and their limits |
-| `sigint/alarms.yaml` | The field's alarm records: compressor trip (urgent), header low (high), well casing low (normal), and what each well makes, which is what its alarm loses |
+| `sigint/alarms.yaml` | The alarm that takes two people to turn off (`second_person`; `setup/dispatch.yaml` has it too), and the field's alarm records: compressor trip (urgent), header low (high), well casing low (normal), and what each well makes, which is what its alarm loses |
 | `seer/lessons.yaml` | The lesson about GLC trips Seer starts with |
 | `data/historian.csv.gz` | 04:00 to 14:30 on the day of the trip: every tag as the historian polled it |
 | `scenario.yaml` | The site and ports the drill kit starts (the freezer drill's + 100) |
@@ -52,7 +52,7 @@ their cause, one case and one page for all 25, the three alarms that the control
 that has them already, the operator accepting it in Conn, Sigint's labels, Seer's brief from
 the field's lessons, a restart of unit B requested in Helm and approved by someone else in Conn, one chain on Conn's case page,
 the cases closing as the header recovers, an alarm held back by its own well's workover while two others ring, and an alarm on a well added to a route and one with Lattice stopped each ringing
-someone. Lines marked `!` are findings, not failures. `--report out.json`
+someone, and the header's alarm, which the field lists, staying on until a second person agrees to turn it off, and coming back by itself. At the end the control room is paged when it waits, and jo when sam ends it. Lines marked `!` are findings, not failures. `--report out.json`
 writes the numbers, and `--keep` leaves the stack running to look at in Conn.
 
 ## What it found

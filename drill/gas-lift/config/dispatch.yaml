@@ -6,6 +6,7 @@ store: "sqlite:///${STATE}/dispatch.db"
 nats: {servers: ["nats://127.0.0.1:4223"]}
 relay: {enabled: true, kinds: ["${KINDS}"]}
 http: {port: 8200}
+sla: {sweep: 5s}             # so that what is shelved for seconds comes back in seconds
 on_call:
   timezone: America/Chicago
 paging:

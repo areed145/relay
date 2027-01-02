@@ -29,6 +29,10 @@ class Pieces:
         self.lessons: list[dict[str, Any]] = []
         self.refuse: dict[str, tuple[int, str]] = {}
         self.warn: list[str] = []
+        self.asks: dict[str, str] = {}  # the pieces where a setup waits for a second person, and the title each gives it
+        self.asked: dict[str, set[str]] = {}  # each piece's query parameters
+        self.names: dict[str, str] = {}  # the pieces that know the caller by the token, which then can't give another name
+        self.whys: dict[str, str | None] = {}
         self.unwell = False
         self.records = 0  # how many Lattice has from the register
         self.headers: dict[str, httpx.Headers] = {}
@@ -36,6 +40,7 @@ class Pieces:
     def __call__(self, r: httpx.Request) -> httpx.Response:
         piece, path, dry = r.url.host, r.url.path, r.url.params.get("dry_run") == "true"
         self.headers[piece] = r.headers
+        self.asked[piece] = self.asked.get(piece, set()) | set(r.url.params)
         if r.method != "GET" and not dry:
             self.calls.append((piece, r.method, path))
         if path in ("/health", "/healthz"):
@@ -57,6 +62,16 @@ class Pieces:
             self.forced = body["force"]
         if "/setups/" in path:
             changed = self.sent.get(piece) != body
+            by = r.url.params.get("by")
+            if piece in self.names and by:
+                return httpx.Response(403, json={"detail": f"this token is {self.names[piece]}'s, so it can't act as {by}"})
+            if not dry and piece in self.asks and not (by or piece in self.names):
+                return httpx.Response(409, json={"detail": "this takes two people, so say who asks for it"})
+            if not dry:
+                self.whys[piece] = r.url.params.get("why")
+            if not dry and piece in self.asks:
+                waiting = {"id": "ch-1", "needs": 2} | ({"title": self.asks[piece]} if self.asks[piece] else {})
+                return httpx.Response(202, json={"asked": True, "waiting": waiting})
             if not dry:
                 self.sent[piece] = body
             if piece == "sigint":
@@ -133,6 +148,55 @@ def test_sigint_hears_which_historian_the_site_is_in(folder: Path) -> None:
     _edit(folder / "site.yaml", sigint=parts | {"historian": "exercise"})
     _at(folder, p).run()
     assert p.sent["sigint"]["historian"] == "exercise"
+
+
+def test_sigint_hears_which_alarms_take_two_people(folder: Path) -> None:
+    p = Pieces()
+    _at(folder, p).run()
+    assert "second_person" not in p.sent["sigint"]  # nothing is listed unless the site says so
+    two = {"alarms": ["storm"], "longest": "12h"}
+    _edit(folder / "sigint" / "alarms.yaml", second_person=two)
+    _at(folder, p).run()
+    assert p.sent["sigint"]["second_person"] == two
+
+
+def test_a_setup_that_waits_for_a_second_person_is_said_and_the_rest_goes_on(folder: Path) -> None:
+    p = Pieces()
+    p.asks = {"dispatch": "Shelve less", "sigint": ""}
+    p.names = {"dispatch": "service:install"}
+    done = _at(folder, p).run()
+    assert {"dispatch", "sigint"}.isdisjoint(p.sent) and "helm" in p.sent and p.lessons
+    assert [line.split(":")[0] for line in done.lines if "waits for a second person" in line] == ["Dispatch", "Sigint"]
+    waits = [w for w in done.warnings if "takes two people" in w]
+    assert len(waits) == 2 and "Shelve less. It is made when two more people agree" in waits[0]
+    assert set(p.whys.values()) == {"harbor's files changed"}  # whoever has to agree reads it
+
+
+def test_a_token_that_may_not_is_still_refused(folder: Path) -> None:
+    p = Pieces()
+    p.refuse = {"helm": (403, "may not set a site up")}
+    with pytest.raises(OnboardError, match="may not set a site up"):
+        _at(folder, p).run()
+    with pytest.raises(OnboardError, match="at most 500"):
+        Onboarding(Site(folder), URLS, why="x" * 501)
+
+
+def test_the_command_says_why_and_that_something_waits(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    p = Pieces()
+    p.asks = {"helm": "A looser limit"}
+    made = onboard.Onboarding.__init__
+
+    def init(self: Onboarding, *a: Any, **k: Any) -> None:
+        made(self, *a, **k | {"transport": httpx.MockTransport(p)})
+
+    monkeypatch.setattr(onboard.Onboarding, "__init__", init)
+    for piece, url in URLS.items():
+        monkeypatch.setenv(f"{piece.upper()}_URL", url)
+    assert onboard.main([str(folder), "--why", "the new pump"]) == 0
+    assert p.whys["helm"] == "the new pump"
+    assert "harbor is onboarded, apart from what waits." in capsys.readouterr().out
 
 
 def test_dispatch_and_helm_hear_which_project_the_site_is_part_of(folder: Path) -> None:
@@ -215,6 +279,7 @@ def test_badge_hears_who_is_there_before_dispatch_gives_them_work(folder: Path) 
     assert order.index("badge") < order.index("dispatch")
     assert p.sent["badge"] == {"people": {"ana": {"full_name": "Ana"}}, "namespace": "airfield", "exercise": True}
     assert p.headers["badge"]["authorization"] == "Bearer b"
+    assert p.asked["badge"] == {"dry_run"} and {"by", "why"} <= p.asked["dispatch"]  # nothing waits for two people in Badge
 
 
 def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None:
@@ -226,6 +291,7 @@ def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None
     _at(folder, p).run()
     assert p.calls[-1] == ("dossier", "PUT", "/api/setups/harbor")
     assert p.sent["dossier"] == {"names": {"patterns": ["x"], "scheme": "element"}, "namespace": "airfield", "exercise": True}
+    assert p.asked["dossier"] == {"dry_run"}
 
 
 def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:

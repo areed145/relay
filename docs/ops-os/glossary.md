@@ -231,6 +231,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | single alarm | An alarm that a person adds or changes on its own, kept in Sigint beside each site's setup: one reading, one thing wrong with it, and its alarm record. | Sigint | `single_alarms` | | custom alarm, user alarm, one-off alarm |
 | site alarm | An alarm that a site came with: a limit, a silence, a forecast or a set of conditions in Sigint's assets file or a site's setup. A *single alarm* is one a person made on its own. | Sigint | `site_alarms` | | built-in alarm, default alarm, system alarm |
 | alarm change | What a person changed about a site alarm: off, or other limits, times or words. Kept in Sigint beside the site's setup, which says the rest and is never written over. *Restoring* the alarm takes the change away. | Sigint | `Kept`, `SiteAlarmBody` | | override (that is a rota's), snooze, tuning |
+| second person | Somebody else who has to agree before one person can weaken what a site lists: an alarm in Sigint, shelving, a rule or a process in Dispatch, a policy in Helm. Nothing is listed unless a site says so ([decision 40](../explanation/decisions/0040-two-people-to-weaken-a-protection.md)). | Sigint, Dispatch, Helm | `SecondPerson`, `SecondPersonConfig`, `second_person` | | four eyes, dual control, co-signer |
+| waiting change | A change that would weaken something listed, from when it is asked for until it is made or not: *agreed* to, *turned down*, *withdrawn* by who asked, or *lapsed* after a day. The old setting holds meanwhile. Agreeing is not an *approval*, which is for a command. | Sigint, Dispatch, Helm | `WaitingChange` | `sigint.<site>.alarm_change.*`, `work.<site>.change.*`, `control.<site>.setup_change.*` | pending change, change request |
+| weakened | What a listed alarm or rule is while it is off or looser than its site has it. It says who, why and until when, and then comes back by itself. Somebody else than who asked ends it sooner only by *overriding*. | Sigint, Dispatch | `weakened`, `Weakened` | `sigint.<site>.alarm.weakened`, `.restored` | tag (that is a historian's), bypassed, defeated |
 | draft | A single alarm, or a change to a process, that is kept and does nothing, so it may be unfinished. | Sigint, Dispatch | `stage: draft` | | pending alarm, template |
 | trial | A single alarm that runs on live readings while nobody is told: Sigint lists when it would have gone off, until a person turns it on. *Trying* an alarm is different: that is on past readings, and saves nothing. | Sigint | `stage: trial`, `trial_until` | | test mode, silent mode, shadow (that is a monitor's) |
 | recipient rule | Who hears about one alarm: another role's queue than its trigger's process names, or a quiet page. | Dispatch | `RecipientRule` | `work.<site>.recipient.*` | subscription, route, notification rule |
@@ -391,6 +394,13 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `sigint.alert.opened` | Sigint | Behavior left normal | Built (Relay example), Release 1 (Sigint) |
 | `sigint.alert.updated` | Sigint | An open alert's severity rose | Release 1 |
 | `sigint.alert.closed` | Sigint | Behavior came back to normal | Built (Relay example), Release 1 (Sigint) |
+| `sigint.alarm.weakened` | Sigint | An alarm that takes two people is off, or looser than its site has it | Built |
+| `sigint.alarm.restored` | Sigint | It is as its site has it again: by whoever weakened it, by somebody else, or because its time was up | Built |
+| `sigint.alarm_change.asked` | Sigint | Somebody asked to weaken such an alarm, and it waits | Built |
+| `sigint.alarm_change.agreed` | Sigint | Somebody else agreed | Built |
+| `sigint.alarm_change.turned_down` | Sigint | Somebody said no, and why | Built |
+| `sigint.alarm_change.withdrawn` | Sigint | Whoever asked took it back | Built |
+| `sigint.alarm_change.lapsed` | Sigint | Nobody agreed in time | Built |
 | `work.case.opened` | Dispatch | A case started | Built |
 | `work.case.repeated` | Dispatch | An event matched an open case and was counted against it | Built |
 | `work.case.updated` | Dispatch | A case's priority changed, or a handover gave it to someone else | Built |
@@ -445,6 +455,11 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `work.rule.restored` | Dispatch | It is as its site has it again | Built |
 | `work.process.changed` | Dispatch | A person changed a process's steps, for the next case | Built |
 | `work.process.restored` | Dispatch | The site's own steps are back, for the next case | Built |
+| `work.change.asked` | Dispatch | Somebody asked for a change that takes two people, such as shelving a listed alarm, and it waits | Built |
+| `work.change.agreed` | Dispatch | Somebody else agreed | Built |
+| `work.change.turned_down` | Dispatch | Somebody said no, and why | Built |
+| `work.change.withdrawn` | Dispatch | Whoever asked took it back | Built |
+| `work.change.lapsed` | Dispatch | Nobody agreed in time | Built |
 | `control.command.requested` | Helm | A command was asked for | Built |
 | `control.command.blocked` | Helm | Policy, a limit or an interlock refused it | Built |
 | `control.command.approved` | Helm | A person approved it | Built |
@@ -459,6 +474,11 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.command.unconfirmed` | Helm | Its adapter finished, and nothing showed in time that it took effect | Built |
 | `control.setup.changed` | Helm | What a site adds was sent or changed, by name | Built |
 | `control.setup.removed` | Helm | What a site added was taken away | Built |
+| `control.setup_change.asked` | Helm | Somebody asked to loosen a policy that takes two people, and it waits | Built |
+| `control.setup_change.agreed` | Helm | Somebody else agreed | Built |
+| `control.setup_change.turned_down` | Helm | Somebody said no, and why | Built |
+| `control.setup_change.withdrawn` | Helm | Whoever asked took it back | Built |
+| `control.setup_change.lapsed` | Helm | Nobody agreed in time | Built |
 | `control.hold.placed` | Helm | A person stopped a waiting command, an entity or a site | Built |
 | `control.hold.lifted` | Helm | An approver ended that, or whoever placed one for work, and why | Built |
 | `control.hold.overridden` | Helm | Someone else ended a hold that a person placed for their work on equipment | Built |

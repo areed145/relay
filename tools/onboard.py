@@ -47,6 +47,9 @@ import yaml
 from relay.registry import push_kinds
 
 TOOLS = Path(__file__).resolve().parent
+TWO = ("dispatch", "helm", "sigint")  # where a setup can wait for a second person, who reads who asks and why
+BY = "service:onboard"  # who asks, for a piece whose token names nobody: one person's word isn't kept under no name
+WHY = 500  # the longest reason that every piece takes
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
 PIECES = ("relay", "lattice", "badge", "dispatch", "helm", "sigint", "seer", "dossier")
 OPTIONAL = ("badge", "dossier")  # a site may have a part for it where it doesn't run yet
@@ -187,8 +190,11 @@ class Site:
                 said |= {"exercise": True} | ({"taking_part": self.taking_part} if piece == "dispatch" else {})
             return self._yaml(part) | said
         assets = self._yaml(part["assets"])
-        records = self._yaml(part["alarms"]).get("records") or [] if part.get("alarms") else []
+        alarms = self._yaml(part["alarms"]) if part.get("alarms") else {}
+        records = alarms.get("records") or []
         own: dict[str, Any] = {"historian": part["historian"]} if part.get("historian") else {}
+        if alarms.get("second_person"):  # the alarms that one person can't turn off (areed145/relay#748)
+            own["second_person"] = alarms["second_person"]
         if self.exercise:
             own["exercise"] = True
         return {k: assets[k] for k in SIGINT_ASSETS if k in assets} | {"namespace": self.ns, "records": records} | own
@@ -212,10 +218,15 @@ class Onboarding:
         say: Callable[[str], None] = print,
         transport: httpx.BaseTransport | None = None,
         shrink: bool = False,
+        why: str = "",
         only: tuple[str, ...] = (),
     ) -> None:
         if wrong := [p for p in only if p not in PIECES or not site.has(p)]:
             raise OnboardError(f"{site.dir / 'site.yaml'} has no part for {', '.join(wrong)}")
+        if len(why) > WHY:
+            raise OnboardError(f"--why is at most {WHY} characters")
+        self.why = why or f"{site.site}'s files changed"
+        self.named: set[str] = set()  # the pieces that know who this is from the token
         self.shrink = shrink  # let the register drop more than half of what Lattice has from it
         self.site, self.say, self.tokens = site, say, tokens or {}
         self.left_out = [p for p in OPTIONAL if site.has(p) and not urls.get(p) and not only]
@@ -227,13 +238,14 @@ class Onboarding:
         self.done = Done()
 
     @classmethod
-    def from_env(cls, site: Site, shrink: bool = False, only: tuple[str, ...] = ()) -> Onboarding:
+    def from_env(cls, site: Site, shrink: bool = False, only: tuple[str, ...] = (), why: str = "") -> Onboarding:
         env = os.environ
         return cls(
             site,
             {p: env.get(f"{p.upper()}_URL", "") for p in PIECES},
             {p: t for p in PIECES if (t := env.get(f"ONBOARD_{p.upper()}_TOKEN"))},
             shrink=shrink,
+            why=why,
             only=only,
         )
 
@@ -266,12 +278,33 @@ class Onboarding:
 
     def _setup(self, piece: str, dry_run: bool) -> dict[str, Any]:
         path = f"/ops/setups/{self.site.site}" if piece == "sigint" else f"/api/setups/{self.site.site}"
-        got: dict[str, Any] = self._call(
-            piece, "PUT", path, json=self.site.setup(piece), params={"dry_run": "true"} if dry_run else {}
-        )
+        params = {"dry_run": "true"} if dry_run else {}
+        if piece in TWO:
+            params |= ({} if dry_run else {"why": self.why}) | ({} if piece in self.named else {"by": BY})
+        try:
+            got: dict[str, Any] = self._call(piece, "PUT", path, json=self.site.setup(piece), params=params)
+        except OnboardError as e:
+            if e.status != 403 or "by" not in params:
+                raise
+            self.named.add(piece)  # the token has a name of its own there, and can't give another
+            return self._setup(piece, dry_run)
         if not dry_run:
             self.done.warnings += [f"{piece.title()}: {w}" for w in got.get("warnings") or []]
         return got
+
+    def _waits(self, piece: str, got: dict[str, Any]) -> bool:
+        """Whether the piece goes by the setup it had until somebody else agrees to this one."""
+        if not got.get("asked"):
+            return False
+        w = got.get("waiting") or {}
+        what = f"{w['title']}. " if w.get("title") else ""  # Sigint gives the alarms, and Conn words them
+        more = "two more people agree" if w.get("needs", 2) > 1 else "one more person agrees"  # this tool isn't a person
+        self._line(f"{piece.title()}: waits for a second person, and goes by what it had until then")
+        self.done.warnings.append(
+            f"{piece.title()} has not taken this: it changes something that takes two people. {what}"
+            f"It is made when {more} in Conn, and is dropped after a day"
+        )
+        return True
 
     def _line(self, text: str) -> None:
         self.done.lines.append(text)
@@ -324,6 +357,8 @@ class Onboarding:
         if piece not in self.pieces:
             return
         got = self._setup(piece, dry_run=False)
+        if self._waits(piece, got):
+            return
         holds = "; ".join(f"{k.replace('_', ' ')} {', '.join(v)}" for k, v in got["names"].items() if v)
         self._line(f"{piece.title()}: {holds or 'nothing'}{'' if got['changed'] else ' (as it was)'}")
 
@@ -380,6 +415,8 @@ class Onboarding:
 
     def _sigint(self) -> None:
         got = self._setup("sigint", dry_run=False)
+        if self._waits("sigint", got):
+            return
         self.done.assets = got["assets"]
         bad = [r for r in got["assets"] if r["result"] == "error"]
         if bad:
@@ -440,16 +477,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--check", action="store_true", help="only look for what would stop it; change nothing")
     p.add_argument("--shrink", action="store_true", help="let the register drop more than half of its records in Lattice")
     p.add_argument("--only", default="", help="send these parts and leave the others, such as dispatch,sigint for a site's own")
+    p.add_argument("--why", default="", help="why it changes, for whoever has to agree where that takes two people")
     a = p.parse_args(argv)
     onboarding, failed, warnings = None, False, []
     try:
-        onboarding = Onboarding.from_env(Site(a.folder), a.shrink, tuple(x for x in a.only.split(",") if x))
+        onboarding = Onboarding.from_env(Site(a.folder), a.shrink, tuple(x for x in a.only.split(",") if x), a.why)
         if a.check:
             warnings = onboarding.check()
             print(f"{onboarding.site.site}: nothing found that would stop it. Nothing was changed.")
         else:
             warnings = onboarding.run().warnings
-            print(f"{onboarding.site.site} is onboarded.")
+            waits = any("takes two people" in w for w in warnings)
+            print(f"{onboarding.site.site} is onboarded{', apart from what waits' if waits else ''}.")
     except OnboardError as e:
         print(f"error: {e}", file=sys.stderr)
         failed, warnings = True, onboarding.done.warnings if onboarding else []

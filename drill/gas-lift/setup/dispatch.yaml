@@ -31,6 +31,24 @@ paging:
       title: "Not approved in time: {data[action]}"
       message: "For {title}"
       mark: "{data[action]} was not approved in time ({time})"
+    - name: alarm-change                         # somebody wants an alarm off that takes two people: whoever can agree hears of it
+      match: sigint.*.alarm_change.asked
+      answered_by: [sigint.*.alarm_change.agreed, sigint.*.alarm_change.turned_down, sigint.*.alarm_change.withdrawn, sigint.*.alarm_change.lapsed]
+      ref: data.change_id
+      to: control-room
+      not_to: {person: data.asked_by}
+      title: "{data[asked_by]} wants to turn off or loosen an alarm"
+      message: "{data[why]}. It stays as it is until somebody else agrees, in Conn"
+    - name: alarm-back-on                        # somebody else ended it: whoever had turned it off is told
+      match: sigint.*.alarm.restored
+      when: {data.how: overridden}
+      person: data.weakened_by
+      to: control-room
+      title: "{data[by]} turned an alarm on again that you had off"
+      message: "{data[name]}: {data[why]}"
+
+# The same alarm isn't shelved by one person either (relay#748). Whoever may set the site up agrees.
+second_person: {alarms: [header-low], longest: 12h}
 
 processes:
   # An alarm is triaged by whoever has its route, or the on-call operator (paged), Seer gathers what is known about the entity, and whoever
