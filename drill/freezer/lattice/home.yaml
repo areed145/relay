@@ -95,3 +95,4 @@ hierarchies:
       connection: [fiber, ethernet, wi-fi, wi-fi mesh, radio, abode radio, ecobee radio, eufy radio, rachio radio, built in,
                    thermostat wire, USB, runs on]
     single_parent: false                     # two uplinks are no mistake
+    contains: false                          # what is on a switch isn't in it

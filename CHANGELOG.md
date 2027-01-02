@@ -447,6 +447,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The homes' `network` in Lattice says `contains: false` (#854), so what is connected to a switch no longer counts as a part of it. The scheduled loads don't send
+  the ontology: run `entity-service` once by hand.
 - A made-up camera still has its pictures of the last two days after its simulator restarts (#847), and has those of the minutes that it was off for. An open case said that it had
   no picture from then.
 - A piece that starts while a new hub's Relay is making its streams hears every site (#815). It could find only the hub's own stream, and never open a case for another site.
