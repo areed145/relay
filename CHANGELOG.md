@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
 - The wizard installs a hub (#735): every piece with its own config and tokens, a word for each person to open Conn with, and Dossier and a model for Seer if they are wanted.
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
