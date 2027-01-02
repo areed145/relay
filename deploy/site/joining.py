@@ -128,7 +128,7 @@ def let_in_loop(token: Callable[[], str], tool: Path, folder: Path) -> None:
                 problem = add(one, tool, folder)
                 say(one, problem, token)
             told = ""
-        except (OSError, ValueError, KeyError) as e:  # Relay is away or starts again
+        except (OSError, ValueError, KeyError, Failed) as e:  # Relay is away or starts again, or compose can't be asked now
             if str(e) != told:
                 print(f"Can't ask Relay: {e}", flush=True)
             told = str(e)

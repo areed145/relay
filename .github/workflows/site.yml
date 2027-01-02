@@ -50,6 +50,8 @@ jobs:
       - run: pip install pyyaml nkeys
       - run: docker build -q -t relay:trial .
       - run: python deploy/site/trial.py --relay relay:trial
+      - name: Let a site in with a code at a hub that runs from a checkout
+        run: pip install uv && python deploy/site/trial_by_hand.py --relay relay:trial
 
   alone:
     runs-on: ubuntu-latest

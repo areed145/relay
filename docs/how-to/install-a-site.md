@@ -130,7 +130,7 @@ a yes. If they don't start, the hub goes on without the site, and it says so. Fo
 there start again, which takes some seconds: whoever is connected comes back by itself. If either doesn't start on the change, both files go back to what they were, and it says so.
 
 The command finds the two files by the hub's compose file, `deploy/docker-compose.hub.yml` with `deploy/hub.env`. For others, name them with `--compose` (more than once if there are
-several) and `--env-file`. If a file is in Git, it reminds you to commit it.
+several) and `--env-file`. If a file is in Git, it reminds you to commit it. To keep the checkout as it is, have the sites in [a folder beside it](add-a-site.md#at-a-hub-that-was-set-up-by-hand) and say `--folder`.
 
 For a site that works alone the line ends in `--works-alone`. The hub's pager is then given only the pages of the hub's own Dispatch, or the site's would arrive twice. The command also
 says what to add to the config of the hub's Dispatch, which it doesn't know the place of.

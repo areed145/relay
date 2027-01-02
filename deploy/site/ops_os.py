@@ -24,6 +24,7 @@ import argparse
 import contextlib
 import datetime as dt
 import fcntl
+import functools
 import getpass
 import hashlib
 import io
@@ -620,7 +621,7 @@ def changing(site: str) -> Iterator[None]:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            print(f"Something else is changing {site} on this machine. This goes on once that is done.", flush=True)
+            print(f"Something else is changing {site} here. This goes on once that is done.", file=sys.stderr, flush=True)
             fcntl.flock(f, fcntl.LOCK_EX)
         HELD.add(site)
         try:
@@ -696,9 +697,13 @@ def docker(*args: str, check: bool = True, given: dict[str, str] | None = None, 
     # Compose takes a value from the shell before the one in secrets.env, and a person may well have an HA_TOKEN there
     theirs = (hubs.sign_in(""), "NEIGHBOR_", passkeys.THEIRS, passkeys.PEOPLE)
     env = {k: v for k, v in os.environ.items() if k not in SECRETS and not k.startswith(theirs)} | (given or {})
-    got = subprocess.run(["docker", *args], capture_output=True, text=True, env=env, **kw)
+    line = list(args) if args[0].startswith("/") else ["docker", *args]  # a hub set up by hand may have a script around compose
+    try:
+        got = subprocess.run(line, capture_output=True, text=True, env=env, **kw)
+    except FileNotFoundError:
+        raise Failed(f"{line[0]} isn't there.") from None
     if check and got.returncode:
-        raise Failed(f"docker {shlex.join(args[:6])} didn't work:\n{got.stderr.strip()[-1500:]}")
+        raise Failed(f"{shlex.join(line[:7])} didn't work:\n{got.stderr.strip()[-1500:]}")
     return got
 
 
@@ -1596,11 +1601,16 @@ def join(at: str, code: str, over_tailscale: bool, folder: Path | None) -> None:
 
 
 def let_in_forever(folder: Path) -> None:
+    if (folder / HAND).exists():
+        token = lambda: token_by_hand(folder, int(time.time() // 300))  # noqa: E731
+        return joining.let_in_loop(token, Path(__file__).resolve(), folder)
     site = read(folder)["site"]
     joining.let_in_loop(lambda: read_secrets(site).get("RELAY_TOKEN", ""), Path(__file__).resolve(), folder)
 
 
 def new_site(folder: Path, name: str, by: str | None) -> None:
+    if (folder / HAND).exists():
+        return new_site_by_hand(folder.resolve(), name, by)
     bundle = read(folder)
     if "joins" not in bundle:
         raise Failed(f"{bundle['site']} takes no new sites yet. Run {me()} setup {folder}, and say how they reach it.")
@@ -1832,41 +1842,60 @@ def add_site(a: argparse.Namespace) -> None:
     if not links.SITE.fullmatch(a.site) or a.site in links.TAKEN:
         raise Failed(f"{a.site} can't be a site's name.")
     if not a.compose and (folder := a.folder or made_here()):
-        return let_in(a, folder)
+        return add_by_hand(a, folder.resolve()) if (folder / HAND).exists() else let_in(a, folder)
     a.compose = a.compose or [links.NATS.parent / "docker-compose.hub.yml"]
     base = ["compose", *(x for f in a.compose for x in ("-f", str(f))), "--env-file", str(a.env_file)]
+    nats, relay, conf, _ = hub_files(base)
+    for x in files_of(runs_on(base, "nats")):
+        if os.path.isfile(x.parent / HAND):  # which is no, and not an error, where this user may not look
+            raise Failed(f"This hub runs on the files in {x.parent}. Say so: --folder {x.parent}. Nothing was changed.")
+    new_enough(base)
+    was = {nats: nats.read_text(), relay: relay.read_text()}
+    its = links.add_to_relay(was[relay], a.site, a.domains.split(","), a.works_alone)
+    swap(a, base, conf, was, {nats: with_site(was[nats], a), relay: its})
+
+
+def hub_files(base: list[str]) -> tuple[Path, Path, str, dict[str, Any]]:
+    """NATS's file and Relay's on this machine, what NATS calls its own, and the whole of what compose makes of it."""
     config = json.loads(docker(*base, "config", "--format", "json").stdout)
     command = config["services"]["nats"].get("command") or []
     conf = command[command.index("-c") + 1] if "-c" in command else "/etc/nats/hub.conf"
-    nats, relay = (
-        mounted(config, "nats", conf),
-        mounted(config, "relay", config["services"]["relay"]["environment"]["RELAY_CONFIG"]),
-    )
+    own = config["services"]["relay"]["environment"]["RELAY_CONFIG"]
+    return mounted(config, "nats", conf), mounted(config, "relay", own), conf, config
+
+
+def new_enough(base: list[str]) -> None:
     version = re.search(r"v(\d+)\.(\d+)\.(\d+)", docker(*base, "run", "--rm", "--no-deps", "-T", "nats", "--version").stdout)
     if not version or not holds(tuple(int(x) for x in version.groups())):
         raise Failed(
             "The hub needs NATS 2.14.10 or later (2.15.3 of the 2.15 ones): "
             "an older one doesn't hold a site's link to its limits."
         )
-    was = {nats: nats.read_text(), relay: relay.read_text()}
-    there = links.keys(was[nats], a.site)
+
+
+def with_site(text: str, a: argparse.Namespace) -> str:
+    """NATS's file of a hub, with this site in it."""
+    there = links.keys(text, a.site)
     if there is None:
-        text = links.add_to_nats(was[nats], a.site, a.key, a.readings_key)
-    elif there == (a.key, a.readings_key) or not a.replace:
-        if there != (a.key, a.readings_key):
-            raise Failed(
-                f"The hub knows {a.site} by other keys. If it has new ones, say --replace: "
-                f" whoever has the old ones is then shut out."
-            )
-        text = was[nats]
-    else:
-        text = links.new_keys(was[nats], a.site, a.key, a.readings_key)
-    new = {nats: text, relay: links.add_to_relay(was[relay], a.site, a.domains.split(","), a.works_alone)}
+        return links.add_to_nats(text, a.site, a.key, a.readings_key)
+    if there == (a.key, a.readings_key):
+        return text
+    if not a.replace:
+        raise Failed(f"The hub knows {a.site} by other keys. If it has new ones, say --replace: whoever has the old ones is "
+                     "then shut out.")  # fmt: skip
+    return links.new_keys(text, a.site, a.key, a.readings_key)
+
+
+def swap(a: argparse.Namespace, base: list[str], conf: str, was: dict[Path, str], new: dict[Path, str],
+         keep: Callable[[bool], None] = lambda _: None) -> None:  # fmt: skip
+    """Has the hub run on the new files, or on the ones it had. ``keep`` hears which, before they change."""
+    nats, relay = new
     runs = {nats: "nats", relay: "relay"}
     late = [
         f for f in new if not loaded(base, runs[f], f)
     ]  # changed since it was read, by a person or by a try that was cut short
     if new == was and not late:
+        keep(True)
         print(f"The hub has {a.site} already. Nothing was changed.")
         rest(a)
         return
@@ -1885,15 +1914,21 @@ def add_site(a: argparse.Namespace) -> None:
     stop_on_signals()
     begun: list[str] = []
     try:
+        keep(True)
         for f in new:
-            if new[f] != was[f]:
+            if new[f] != f.read_text():
                 put(f, new[f])
         tried(base, conf)
         take(base, runs, begun)
     except (Failed, OSError, KeyboardInterrupt) as e:
         for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):  # going back is not cut short
             signal.signal(sig, signal.SIG_IGN)
-        raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\n{go_back(base, was, runs, begun)}") from None
+        how = go_back(base, was, runs, begun)  # first, since a full disk may keep the list from being written
+        try:
+            keep(False)
+        except OSError as also:
+            how += f"\nThe list of sites could NOT be put back ({also}): take {a.site} out of it by hand."
+        raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\n{how}") from None
     print(f"{a.site} can link in now.")
     for f in new:
         if (
@@ -1902,6 +1937,265 @@ def add_site(a: argparse.Namespace) -> None:
         ):
             print(f"{f} is in Git: commit it, or the next update may undo this.")
     rest(a)
+
+
+# A hub that was set up by hand (#887). Its files are in a checkout, which an update replaces, so its sites are listed in a folder
+# beside it, and NATS and Relay run on files there: the checkout's, with the sites and the door for new ones added.
+HAND = "hub.yaml"
+
+
+def by_hand(folder: Path) -> dict[str, Any]:
+    """hub.yaml: ``compose``, the command that this hub's compose is run with, and ``joins``, as in a bundle."""
+    file = folder / HAND
+    try:
+        said = yaml.safe_load(file.read_text())
+    except (OSError, yaml.YAMLError) as e:
+        raise Failed(f"{file} can't be read: {e}") from None
+    if not isinstance(said, dict) or set(said) - {"compose", "joins"}:
+        raise Failed(f"{file} has compose and maybe joins, and nothing else.")
+    line = said.get("compose")
+    if not isinstance(line, list) or not all(isinstance(x, str) and x for x in line) or not line or not line[0].startswith("/"):
+        raise Failed(f"{file}: compose has to be a list that starts with a whole path, such as [/usr/bin/docker, compose, -f, "
+                     "/root/relay/deploy/docker-compose.hub.yml, --env-file, /root/relay/deploy/hub.env].")  # fmt: skip
+    if "joins" in said:
+        people = said["joins"].get("people") if isinstance(said["joins"], dict) else None
+        if not isinstance(people, list) or not people:
+            raise Failed(f"{file}: joins.people has to say who may add a site.")
+        if wrong := joining.faults({"size": "hub", "people": {str(p): {} for p in people}, "joins": said["joins"]}):
+            raise Failed("\n".join(f"{file}: {x}" for x in wrong))
+    return said
+
+
+def listed(folder: Path) -> list[dict[str, Any]]:
+    file = folder / "sites.json"
+    return list(json.loads(file.read_text())) if file.exists() else []
+
+
+def over(folder: Path) -> list[str]:
+    """The hub's own compose, with the files in this folder over the checkout's."""
+    return [*by_hand(folder)["compose"], "-f", str(folder / "compose.json")]
+
+
+MAKING = "OPS_OS_MAKES_HUB_FILES"  # for what this starts: the hub's own compose may not lead back here
+UV = os.environ.get("UV") or shutil.which("uv") or "uv"  # uv says where it is. An updater's PATH may not have it
+
+
+def make(folder: Path, sites: list[dict[str, Any]]) -> tuple[dict[Path, str], str, dict[str, Any]]:
+    """What NATS and Relay should run on, as the checkout is now: nothing is written. Without a site and without ``joins`` they
+    are the checkout's own, to the letter. Also what NATS calls its file, and what compose makes of the hub."""
+    own = by_hand(folder)
+    os.environ[MAKING] = "1"
+    nats, relay, conf, config = hub_files(own["compose"])
+    said, text = nats.read_text(), relay.read_text()
+    for x in sites:
+        a = argparse.Namespace(site=x["site"], key=x["key"], readings_key=x["readings_key"], replace=True)
+        said, text = with_site(said, a), links.add_to_relay(text, x["site"], x["domains"], x["alone"])
+    if "joins" in own:
+        its = yaml.safe_load(text)
+        if "joins" in its:
+            raise Failed(f"{relay} has joins already. Take it out there: {folder / HAND} has it.")
+        bundle = {"project": its.get("namespace") or its.get("deployment") or its["site"], "joins": own["joins"]}
+        text = text.rstrip("\n") + "\n" + yaml.safe_dump({"joins": joining.config(bundle, RELEASES)}, sort_keys=False)
+    return {folder / "nats.conf": said, folder / "relay.yaml": text}, conf, config
+
+
+def lay(folder: Path, files: dict[Path, str], conf: str, config: dict[str, Any]) -> None:
+    """Writes them, each only if it changed, so that what runs on one that didn't goes on."""
+    (nats, relay), inside = files, config["services"]["relay"]["environment"]["RELAY_CONFIG"]
+    add = {"nats": {"volumes": [f"{nats}:{conf}:ro"]}, "relay": {"volumes": [f"{relay}:{inside}:ro"]}}
+    if "joins" in by_hand(folder):
+        add["relay"]["ports"] = [f"{joining.PORT}:{joining.PORT}"]
+    for file, text in (files | {folder / "compose.json": json.dumps({"services": add}, indent=1)}).items():
+        if not file.exists() or file.read_text() != text:
+            write(file, text)
+
+
+def script(folder: Path) -> None:
+    """What to run this hub's compose with from then on."""
+    line = shlex.join([UV, "run", str(Path(__file__).resolve()), "hub-files", str(folder)])
+    write(folder / "compose", f"""#!/bin/sh
+# Made by ops_os.py. Runs this hub's compose on the files in this folder, made again from the checkout first.
+set -e
+{line}
+exec {shlex.join(over(folder))} "$@"
+""", 0o755)  # fmt: skip
+
+
+# What the hub last started on, whole. The files themselves may be newer: an update of the checkout can't be tried before it runs.
+RAN = "ran"
+RUNS = {"nats": "nats.conf", "relay": "relay.yaml"}
+
+
+def well(folder: Path) -> None:
+    (folder / RAN).mkdir(exist_ok=True)
+    for name in ("nats.conf", "relay.yaml", "compose.json"):
+        write(folder / RAN / name, (folder / name).read_text())
+
+
+def ran(folder: Path) -> dict[Path, str]:
+    """An update starts the hub without this command, so what is well now counts before what was at the last ``up``."""
+    runs = {s for s, f in RUNS.items() if (folder / "compose.json").exists() and loaded(over(folder), s, folder / f)}
+    for name, services in (("nats.conf", ["nats"]), ("relay.yaml", ["relay"]), ("compose.json", ["nats", "relay"])):
+        file = folder / name
+        if file.exists() and runs.issuperset(services):
+            (folder / RAN).mkdir(exist_ok=True)
+            write(folder / RAN / name, file.read_text())
+    return {folder / f.name: f.read_text() for f in (folder / RAN).glob("[!.]*")}
+
+
+def runs_on(base: list[str], service: str) -> dict[str, Any] | None:
+    """The container that is there for it, which may have stopped."""
+    which = docker(*base, "ps", "-aq", service).stdout.split()
+    return dict(json.loads(docker("inspect", which[0]).stdout)[0]) if which else None
+
+
+def files_of(container: dict[str, Any] | None) -> set[Path]:
+    return {Path(m["Source"]).resolve() for m in (container or {}).get("Mounts", []) if m.get("Type") == "bind"}
+
+
+def hub_up(folder: Path) -> None:
+    """Has the hub run on the folder's files, or on what it ran on before if it doesn't take them. Then the service."""
+    with changing(str(folder)):  # a whole path, so its lock is in that folder
+        own, nats, relay = by_hand(folder), folder / "nats.conf", folder / "relay.yaml"
+        sites = listed(folder)
+        files, conf, config = make(folder, sites)
+        if sites:
+            new_enough(own["compose"])
+        now = {s: runs_on(own["compose"], s) for s in ("nats", "relay")}
+        if not now["nats"] or not now["relay"]:
+            raise Failed("This hub's NATS and Relay aren't there. Start them as you do, and then this. Nothing was changed.")
+        here = [s for s, f in RUNS.items() if folder / f in files_of(now[s])]  # and not on the checkout's
+        names = ("nats.conf", "relay.yaml", "compose.json", "compose")
+        had = {folder / x: (folder / x).read_text() for x in names if (folder / x).exists()} | (ran(folder) if here else {})
+        begun: list[str] = []
+        stop_on_signals()
+        try:
+            lay(folder, files, conf, config)
+            tried(over(folder), conf)
+            opened = f"{joining.PORT}/tcp" in (now["relay"]["HostConfig"].get("PortBindings") or {})
+            if opened != ("joins" in own):
+                os.utime(relay)  # the file may be the same, and the port isn't
+            take(over(folder), {nats: "nats", relay: "relay"}, begun)
+            script(folder)
+            well(folder)
+        except (Failed, OSError, KeyboardInterrupt) as e:
+            for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):  # going back is not cut short
+                signal.signal(sig, signal.SIG_IGN)
+            how = as_it_was(folder, here, had, own["compose"], begun)
+            raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\n{how}") from None
+        site = yaml.safe_load(files[relay])["site"]
+        todo = joining.keep_running(site, Path(__file__).resolve(), folder, place("x").parent.resolve(), "joins" in own)
+    print(f"{site} runs on the files in {folder}. Run its compose with {folder / 'compose'} from now on: without that, it goes "
+          "back to the checkout's files, and the sites that were added here are shut out.")  # fmt: skip
+    print(todo or ("New sites can join." if "joins" in own else "It takes no new sites with a code."))
+    line = str(joining.config({"project": site, "joins": own["joins"]}, RELEASES)["command"]) if "joins" in own else ""
+    if line and not there_is(line):
+        print(f"The line for a new machine can't work yet: the newest release of Ops OS has no join.sh. It starts with: {line}")
+
+
+def there_is(line: str) -> bool:
+    try:
+        with urllib.request.urlopen(line.split()[2], timeout=10):
+            return True
+    except urllib.error.HTTPError:
+        return False
+    except OSError:  # no way to the internet from here says nothing about the new machine
+        return True
+
+
+def as_it_was(folder: Path, here: list[str], had: dict[Path, str], own: list[str], begun: list[str]) -> str:
+    """Has NATS and Relay run on what they ran on before, if they were stopped for this, and says how that went. ``here`` are
+    those that ran on this folder's files, and ``had`` is what was in it."""
+    wrong = []
+    try:
+        for name in ("nats.conf", "relay.yaml", "compose.json", "compose"):
+            file = folder / name
+            if file not in had:
+                file.unlink(missing_ok=True)
+            elif not file.exists() or file.read_text() != had[file]:
+                write(file, had[file], 0o755 if name == "compose" else 0o644)
+    except OSError as e:
+        wrong.append(f"The files in {folder} could NOT be put back: {e}")
+    for service in begun:
+        base = over(folder) if service in here else own
+        try:
+            docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--no-build", "--no-deps", "--force-recreate", service)
+        except (Failed, OSError) as e:
+            wrong.append(f"{service} DOESN'T RUN on what it had either: {e}\nStart it with: {shlex.join(base)} up -d --no-build")
+    return "\n".join(wrong) or "It runs on what it had."
+
+
+def remake(folder: Path) -> None:
+    """For ``compose`` in the folder: the checkout may have been updated since. What runs goes on with what it has read."""
+    if MAKING in os.environ:
+        raise Failed(f"compose in {folder / HAND} leads back to {folder / 'compose'}, which would go round for good. Have it "
+                     "name the hub's own compose.")  # fmt: skip
+    with changing(str(folder)):
+        lay(folder, *make(folder, listed(folder)))
+
+
+def hub_check(folder: Path) -> None:
+    own, sites = by_hand(folder), listed(folder)
+    files, _, config = make(folder, sites)
+    late = [s for s, f in (("nats", folder / "nats.conf"), ("relay", folder / "relay.yaml"))
+            if not f.exists() or f.read_text() != files[f] or not loaded(over(folder), s, f)]  # fmt: skip
+    print(f"- It lets in {', '.join(x['site'] for x in sites) or 'no site'}, beside those of the checkout")
+    wrong = [f"{x} doesn't run on what the checkout and this folder say now. Run: {me()} up {folder}" for x in late]
+    if "joins" in own and (why := takes_sites({}, config["services"]["relay"]["environment"])):
+        wrong.append(f"No new site can join: {why}")
+    for x in wrong:
+        print(f"- {x}")
+    if wrong:
+        raise Failed(f"{len(wrong)} to put right.")
+    print("- New sites can join" if "joins" in own else "- It takes no new sites with a code")
+
+
+def add_by_hand(a: argparse.Namespace, folder: Path) -> None:
+    """Writes the site down in the folder, and has the hub run on files that have it."""
+    with changing(str(folder)):
+        own = by_hand(folder)["compose"]
+        on = all(folder / f in files_of(runs_on(own, s)) for s, f in RUNS.items())
+        before = ran(folder) if on else {}
+        if not before:
+            raise Failed(f"The hub doesn't run on the files in {folder} yet. First: {me()} up {folder}")
+        was, domains_ = listed(folder), a.domains.split(",")
+        others = [x for x in was if x["site"] != a.site]
+        there = next((x for x in was if x["site"] == a.site), None)
+        if there and (there["key"], there["readings_key"]) != (a.key, a.readings_key) and not a.replace:
+            raise Failed(f"The hub knows {a.site} by other keys. If it has new ones, say --replace: whoever has the old ones is "
+                         "then shut out.")  # fmt: skip
+        without, conf, config = make(folder, others)
+        with_site(without[folder / "nats.conf"], a)  # the checkout may know it by other keys
+        one = {"site": a.site, "key": a.key, "readings_key": a.readings_key, "domains": domains_, "alone": a.works_alone}
+        new = make(folder, [*others, one])[0]
+        new_enough(by_hand(folder)["compose"])
+
+        def keep(takes: bool) -> None:
+            write(folder / "sites.json", json.dumps([*others, one] if takes else was, indent=1))
+
+        lay(folder, {f: f.read_text() for f in new}, conf, config)  # compose.json, if what it says is older
+        swap(a, over(folder), conf, {f: before[f] for f in new}, new, keep)
+        try:
+            well(folder)
+        except OSError as e:  # the site is in, and the next look sees to it
+            print(f"Couldn't keep a copy of what the hub runs on: {e}")
+
+
+@functools.lru_cache(maxsize=1)
+def token_by_hand(folder: Path, _now: int) -> str:
+    """Relay's token, which compose has from the hub's env file. Asked again every few minutes, in case it is another."""
+    return str(hub_files(by_hand(folder)["compose"])[3]["services"]["relay"]["environment"].get("RELAY_TOKEN") or "")
+
+
+def new_site_by_hand(folder: Path, name: str, by: str | None) -> None:
+    may = by_hand(folder).get("joins", {}).get("people")
+    if not may:
+        raise Failed(f"This hub takes no new sites yet. Put joins in {folder / HAND}, and then: {me()} up {folder}")
+    if (by := by or may[0]) not in may:
+        raise Failed(f"{by} may not add a site here. {', '.join(may)} may: joins.people in {HAND}.")
+    joining.new_site(name, by, lambda: token_by_hand(folder, int(time.time() // 300)), Path(__file__).resolve(), folder, agreed)
+    if any(x["site"] == name and x["alone"] for x in listed(folder)):
+        rest(argparse.Namespace(site=name, works_alone=True))
 
 
 def rest(a: argparse.Namespace) -> None:
@@ -1938,9 +2232,11 @@ def loaded(base: list[str], service: str, file: Path) -> bool:
     if not which:
         return False
     has = json.loads(docker("inspect", which[0]).stdout)[0]
-    started = dt.datetime.fromisoformat(re.sub(r"\.\d+", "", has["State"]["StartedAt"]).replace("Z", "+00:00"))  # whole seconds
+    at, part, rest = re.fullmatch(r"([^.Z+]+)(\.\d+)?(.*)", has["State"]["StartedAt"]).groups()  # type: ignore[union-attr]
+    started = dt.datetime.fromisoformat(at + rest.replace("Z", "+00:00")).timestamp() + float(part or 0)  # to the nanosecond
     mounts = any(Path(m["Source"]).resolve() == file for m in has["Mounts"])
-    return mounts and bool(has["State"]["Running"]) and started.timestamp() > file.stat().st_ctime
+    runs = bool(has["State"]["Running"]) and not has["State"].get("Restarting")
+    return mounts and runs and started > file.stat().st_ctime
 
 
 def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
@@ -1949,7 +2245,7 @@ def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
     for file, service in runs.items():
         if loaded(base, service, file):
             continue
-        time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that whole seconds can tell
+        time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that it is clear which came first
         begun.append(service)
         docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--force-recreate", "--no-deps", "--no-build", service)
         time.sleep(2)  # NATS has no health check of its own, and one that stops does it at once
@@ -2027,6 +2323,8 @@ def main() -> int:
     j.add_argument("code", help="from the hub. It works once")
     j.add_argument("--tailscale", action="store_true", help="offer Tailscale if this machine doesn't reach the hub yet")
     j.add_argument("--folder", type=Path, help="the site's folder (default: its name, here)")
+    f = sub.add_parser("hub-files", help="at a hub set up by hand: make NATS's and Relay's files again from the checkout")
+    f.add_argument("folder", type=Path, help="the folder that has its hub.yaml")
     w = sub.add_parser("let-in", help="at a hub: let in the sites that a person approves, for as long as this runs")
     w.add_argument("folder", type=Path)
     a = p.parse_args()
@@ -2049,6 +2347,10 @@ def main() -> int:
         elif a.step == "rollback":
             with changing(read(a.folder)["site"]):
                 rollback(a.folder, a.yes, a.by)
+        elif a.step == "hub-files":
+            remake(a.folder.resolve())
+        elif a.step in ("up", "check") and (a.folder / HAND).exists():
+            {"up": hub_up, "check": hub_check}[a.step](a.folder.resolve())
         else:
             {"setup": setup, "check": check, "up": up}[a.step](a.folder)
     except Failed as e:
