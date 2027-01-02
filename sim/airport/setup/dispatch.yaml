@@ -29,6 +29,18 @@ paging:
     airport-tow: [{to: airport-tow}, {to: airport-manager, after: 15m}]
     airport-manager: [{to: airport-manager}, {to: airport-manager, after: 1h}, {to: airport-manager, after: 1h}]    # last in line, so rung again while a step stays late
   events:
+    - name: airport-hold-asked                # somebody wants the hold off that another has on what they work on: they are told, and it stays on
+      match: control.*.hold.override_asked
+      person: data.placed_by
+      to: airport-manager
+      title: "{data[by]} wants to take your hold off"
+      message: "{thing}: {data[reason]}. It stays on until a second person agrees"
+    - name: airport-hold-lifted               # and two people took it off
+      match: control.*.hold.overridden
+      person: data.placed_by
+      to: airport-manager
+      title: "{data[by]} took your hold off"
+      message: "{thing} can start now: {data[reason]}"
     - name: airport-approvals
       match: control.*.command.requested
       when: {data.state: pending}

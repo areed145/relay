@@ -3,5 +3,7 @@ roles: {ana: [operator], ben: [operator], sam: [supervisor], rae: [supervisor]}
 routes:
   - {match: {action: "pump.*"}, adapter: toyfield}
 policies:
+  # restart: a start takes a second person, everybody clear of it and why it stopped known, and never while somebody works on it or on
+  # what it feeds, by the relations in fed_by (areed145/relay#866)
   # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
-  - {name: toy-pumps, match: {action: pump.start}, approvals: 1, approvers: [supervisor], expires: 30m, confirm: false}
+  - {name: toy-pumps, match: {action: pump.start}, approvals: 1, approvers: [supervisor], expires: 30m, confirm: false, restart: {fed_by: [emptied_by]}}

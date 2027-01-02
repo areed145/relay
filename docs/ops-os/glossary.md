@@ -292,6 +292,9 @@ A house and a field show the same things: cases at both, with one alarm in each 
 | approval | A person's yes to a waiting command. Nobody it was reassigned to can approve it, nor who asked for it, except on a device the policy lists under `own_approval`. Agents never approve. | Helm | `Approval` | `control.<site>.command.approved` | sign-off, authorization, review |
 | owner (of a command) | The person who follows a command and may cancel it: whoever asked for it, until it is *reassigned*, as a handover does. | Helm | `Owner`, `Command.owner` | `control.<site>.command.reassigned` | assignee, holder |
 | hold | A person's stop on one waiting command, one entity or one site. Any person may *pause* things this way; only someone who may approve *lifts* it, with a reason. Nothing on hold runs. One *for work* is on the parts of the equipment too, and whoever placed it lifts it; anyone else *overrides* it. | Helm | `Hold`, `Hold.for_work` | `control.<site>.hold.*` | lockout (that is an interlock), suspend, freeze |
+| restart | A start after anything but an ordinary stop, such as a trip or a power cut, where a policy has a `restart`. It takes a reason, a second person, and everyone saying what they *checked*. | Helm | `Restart` (the policy's), `Restarting` (the command's) | `data.restart`, `data.people` in `control.<site>.command.requested` | reset (that is by hand), re-energize, startup |
+| check (of a restart) | One thing that everyone who asks for or approves a restart says they checked, such as that everybody is clear of it. Configuration of the policy. | Helm | `Check`, `Command.checked` | | confirmation (that is the command's effect), interlock |
+| asked override | The first person's wish to lift somebody else's hold for work, where it takes two. The hold stays on until a second person agrees, and the wish lapses after a day. | Helm | `Asking`, `Hold.override_asked` | `control.<site>.hold.override_asked` | waiting change |
 | confirmation | Whether a command that ran was seen to take effect, from its target's last value on Relay: *waiting*, *confirmed* or *unconfirmed*. What Helm looks for is the *expected* value. | Helm | `Confirmation`, `ConfirmState`, `Expected`, `Confirm` | `control.<site>.command.confirmed`, `.unconfirmed` | readback, verification, acknowledgment |
 | preview | A dry run of a command: what would happen, with no side effects. | Helm | `Adapter.dry_run` | | simulation, test |
 | adapter | A plug-in that talks to equipment; the only code that does. | Helm | `Adapter` | | driver, bridge (that is Relay's), connector |
@@ -481,6 +484,7 @@ open pull request) or **Planned** (with its issue on the [architecture page](../
 | `control.setup_change.lapsed` | Helm | Nobody agreed in time | Built |
 | `control.hold.placed` | Helm | A person stopped a waiting command, an entity or a site | Built |
 | `control.hold.lifted` | Helm | An approver ended that, or whoever placed one for work, and why | Built |
+| `control.hold.override_asked` | Helm | Someone wants to end such a hold, and it takes a second person. The hold is still on | Built |
 | `control.hold.overridden` | Helm | Someone else ended a hold that a person placed for their work on equipment | Built |
 | `agents.answer.given` | Seer | Seer answered a question | Built |
 | `agents.lesson.added` | Seer | A lesson was added | Built |

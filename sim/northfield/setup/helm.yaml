@@ -18,7 +18,9 @@ routes:
   - {match: {action: "pump.*"}, adapter: northfield}
   - {match: {action: "pad.*"}, adapter: northfield}
 policies:
+  # restart: a start takes a second person, everybody clear of it and why it stopped known, and never while somebody works on it or on
+  # what it feeds, by the relations in fed_by (areed145/relay#866)
   # confirm: {within: 5m} once Helm finds a reading that is part of its target: areed145/helm#87
-  - {name: field-units, match: {action: compressor.start}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false}
-  - {name: field-pumps, match: {action: pump.start}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false}
-  - {name: field-pads, match: {action: pad.open}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false}
+  - {name: field-units, match: {action: compressor.start}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false, restart: {fed_by: [compressed_by]}}
+  - {name: field-pumps, match: {action: pump.start}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false, restart: {fed_by: [emptied_by]}}
+  - {name: field-pads, match: {action: pad.open}, approvals: 1, approvers: [field-control-room, field-foreman], expires: 30m, confirm: false, restart: {fed_by: [powered_by]}}

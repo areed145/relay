@@ -33,6 +33,10 @@ class Refused(Exception):
     """An order that the equipment doesn't take now, and why."""
 
 
+class NotFor(Refused):
+    """An order that this kind of thing never takes, such as a start of a tank."""
+
+
 class World:
     """What a site's world has to say for itself. ``state`` is all that it remembers, and has to fit in JSON."""
 

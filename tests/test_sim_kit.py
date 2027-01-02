@@ -31,7 +31,7 @@ import historian  # noqa: E402
 import onboard  # noqa: E402
 import score  # noqa: E402
 import simulate  # noqa: E402
-from crew import Crew, Pieces  # noqa: E402
+from crew import Crew, Pieces, each  # noqa: E402
 from upsets import WEEK, Key, Outing, Upset, Upsets, seconds  # noqa: E402
 from world import Refused, World, load  # noqa: E402
 
@@ -249,6 +249,11 @@ def test_an_order_needs_the_token_and_a_try_changes_nothing() -> None:
     api.post("/orders", json=order | {"try": False}, headers=key).raise_for_status()
     assert w.readings()["W-1.running"]
     assert api.post("/orders", json=order | {"action": "pump.explode"}, headers=key).status_code == 409
+    w.go_wrong("overload", "W-1")
+    assert api.get("/orders", params={"thing": "W-1"}).status_code == 401
+    takes = {x: api.get("/orders", params={"thing": x}, headers=key).json() for x in ("W-1", "W-2", "PWR")}  # a button for each
+    assert takes["W-1"] == [{"action": "pump.start", "why_not": "W-1's overload hasn't been reset"}]
+    assert takes["W-2"] == [{"action": "pump.start", "why_not": None}] and not takes["PWR"]
 
 
 # -- the crew -------------------------------------------------------------------------------------------------------------
@@ -265,6 +270,8 @@ class Fake(Pieces):
         self.one |= {"entities": [f"lt-{thing}"], "data": {"assignee": "ana"}}
         self.command = {"id": "cmd1", "state": "pending"}
         self.asked_for: list[dict[str, Any]] = []
+        self.restart: dict[str, Any] | None = None  # what Helm says that its start takes
+        self.held: list[tuple[str, str]] = []  # who said that they are at work on something, or done
         self.on = {"operator": ["ana"], "supervisor": ["sam"]}
 
     def case(self, case_id: str) -> dict[str, Any]:
@@ -281,9 +288,14 @@ class Fake(Pieces):
             return {"cases": [self.one] if self.one["data"]["assignee"] == params["for"] else []}
         if path == "/commands":
             return self.asked_for
+        if path == "/actions":
+            return [{"action": "pump.start", "restart": self.restart}]
         return {"id": "h1", "state": "offered", "by": "ana"} if path == "/handovers/h1" else self.command
 
     def act(self, action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        if action in ("hold", "lift_hold"):
+            self.held.append((viewer, f"{action} {target}"))
+            return {"id": "hold1"}
         self.did.append((viewer, action, fields))
         self.to.append((viewer, action, target))
         if action in ("accept_case", "decline_case"):
@@ -322,6 +334,75 @@ def test_the_crew_does_what_the_case_says_and_asks_helm_for_the_rest() -> None:
     c.hear([page("sams_phone", "command/cmd1", START + HOUR)])
     lives(c, 30, START + HOUR)
     assert fake.did[-1][:2] == ("sam", "approve_command") and not c.jobs
+
+
+def test_they_hold_what_they_work_on_and_say_what_they_checked_before_it_starts_again() -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    fake.restart = {"checks": [{"id": "clear", "says": "Everybody is clear of it"}, {"id": "cause", "says": "Why is known"}]}
+    w.go_wrong("overload", "W-1")
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    for i in range(60):  # until ana is at work on it
+        c.look(START + 60 * i)
+        if fake.held:
+            break
+    assert fake.held == [("ana", "hold lt-W-1")] and c.locks and w.state["wells"]["W-1"]["overload"]
+    again = crew(w, fake)  # the simulator may stop meanwhile, and the hold is still theirs to lift
+    again.restore(json.loads(json.dumps(c.kept())))
+    lives(again, 60, START + 60 * i)
+    assert fake.held[1:] == [("ana", "lift_hold hold1")] and not again.locks and not w.state["wells"]["W-1"]["overload"]
+    asked = fake.did[-1]
+    assert asked[1] == "request_command" and asked[2]["checked"] == ["clear", "cause"]
+    assert asked[2]["reason"] == "toyfield/W-1: the pump stopped. W-1 is ready for it"
+    fake.command["restart"] = fake.restart
+    again.hear([page("sams_phone", "command/cmd1", START + 3 * HOUR)])
+    lives(again, 30, START + 3 * HOUR)
+    assert fake.did[-1] == ("sam", "approve_command", {"note": "Go ahead", "checked": ["clear", "cause"]})
+
+
+def test_a_hold_is_taken_off_when_it_is_over_or_a_real_person_goes_on() -> None:
+    for how in ("over", "real"):
+        w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+        c = crew(w, fake)
+        c.hear([page("anas_phone", "case/c1")])
+        for i in range(60):
+            c.look(START + 60 * i)
+            if fake.held:
+                break
+        if how == "over":
+            c.comes_home(START + 60 * i)
+        else:
+            c.people["ana"]["real"] = True
+            lives(c, 30, START + 60 * i)
+        assert fake.held == [("ana", "hold lt-W-1"), ("ana", "lift_hold hold1")] and not c.locks, how
+
+
+@pytest.mark.parametrize("site", ["toy", "northfield", "ocant", "airport"])
+def test_what_the_crews_start_again_takes_two_people_who_checked(site: str) -> None:
+    folder = ROOT / "sim" / site
+    setup, crew_file = (yaml.safe_load((folder / f).read_text()) for f in ("setup/helm.yaml", "crew.yaml"))
+    again = {p["match"]["action"]: p["restart"] for p in setup["policies"] if "restart" in p}
+    asks = {s["ask"] for k in crew_file["knows"] for s in each(k["does"]) if "ask" in s}
+    assert asks - set(again) <= {"train.stop", "navaid.transfer", "feed.restart"}  # a stop, a radio's spare and a data feed
+    relations = {r for f in (folder / "lattice").glob("*.yaml") for r in yaml.safe_load(f.read_text()).get("relations") or {}}
+    assert {r for x in again.values() for r in x.get("fed_by", [])} <= relations  # a misspelled one would stop every start
+    rules = {e["match"] for e in yaml.safe_load((folder / "setup/dispatch.yaml").read_text())["paging"]["events"]}
+    assert {"control.*.hold.override_asked", "control.*.hold.overridden"} <= rules  # whoever is at work on it is told
+
+
+def test_an_older_helm_that_holds_nothing_stops_nobody(monkeypatch: pytest.MonkeyPatch) -> None:
+    w, fake = world(), Fake("toyfield/W-1: the pump stopped", "W-1")
+    w.go_wrong("overload", "W-1")
+    does = fake.act
+
+    def act(action: str, target: str, viewer: str, /, **fields: Any) -> Any:
+        return refusing(400)(action, target, viewer) if action == "hold" else does(action, target, viewer, **fields)
+
+    monkeypatch.setattr(fake, "act", act)
+    c = crew(w, fake)
+    c.hear([page("anas_phone", "case/c1")])
+    lives(c, 90)
+    assert not w.state["wells"]["W-1"]["overload"] and fake.did[-1][1] == "request_command" and not c.locks
 
 
 def test_somebody_who_sees_that_it_is_not_so_declines_it() -> None:
@@ -875,7 +956,7 @@ def test_an_entity_is_called_what_the_site_calls_it() -> None:
 def test_helms_way_to_the_control_system_reaches_only_its_own_site(monkeypatch: pytest.MonkeyPatch) -> None:
     helm = {"helm": ModuleType("helm"), "helm.adapters": ModuleType("helm.adapters"), "helm.models": ModuleType("helm.models")}
     helm["helm.adapters"].AdapterError = RuntimeError  # type: ignore[attr-defined]
-    helm["helm.models"].Command = SimpleNamespace  # type: ignore[attr-defined]
+    helm["helm.models"].Command = helm["helm.models"].Offer = SimpleNamespace  # type: ignore[attr-defined]
     for name, module in helm.items():
         monkeypatch.setitem(sys.modules, name, module)
     monkeypatch.syspath_prepend(str(KIT / "plugins"))
@@ -902,6 +983,8 @@ def test_helms_way_to_the_control_system_reaches_only_its_own_site(monkeypatch: 
     system.world.go_wrong("overload", "W-1")
     with pytest.raises(RuntimeError, match="overload"):
         asyncio.run(way.dry_run(command("lt-1")))
+    [offer] = asyncio.run(way.offers("lt-1"))
+    assert offer.action == "pump.start" and "overload" in offer.why_not
     system.world.hand("reset", "W-1")
     assert asyncio.run(way.dry_run(command("lt-1")))["expected"] == {"ref": "W-1.running", "value": True}
     assert not system.world.state["wells"]["W-1"]["on"]

@@ -213,10 +213,10 @@ def drill(s: Stack) -> int:
     section("A command at the oilfield")
     r = http.get(f"{s.url('lattice')}/api/ns/field/lookup", params={"ref": "af_element=northfield/GLC-C"})
     s.act("accept_case", cases[well.id]["id"], "jo").raise_for_status()
-    cmd = s.request(r.json()["entities"][0], "compressor.start", "jo", "tripped", cases[well.id])
+    cmd = s.request(r.json()["entities"][0], "compressor.start", "jo", "tripped", cases[well.id], checked=["clear", "cause"])
     assert cmd["state"] == "pending" and cmd["policy"] == "compressor-start" and cmd["site"] == "northfield", cmd
     step("jo's start of a compressor waits for the oilfield's control room, though its equipment is on routes as well")
-    s.act("approve_command", cmd["id"], "sam", note="go ahead").raise_for_status()
+    s.act("approve_command", cmd["id"], "sam", note="go ahead", checked=["clear", "cause"]).raise_for_status()
     assert (done := s.settled(cmd["id"]))["state"] == "succeeded", done
     step("jo took the case and asked, and sam approved, each with their own token")
 

@@ -23,7 +23,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import traffic  # noqa: E402
 from cameras import Box, Pass, Scene  # noqa: E402
 from sensors import Craft  # noqa: E402
-from world import Reading, Refused, World  # noqa: E402
+from world import NotFor, Reading, Refused, World  # noqa: E402
 
 HERE = ZoneInfo("America/Chicago")  # the clock the schedule is written on
 GATES = {"A": ("A1", "A2", "A3", "A4"), "B": ("B1", "B2", "B3", "B4")}
@@ -288,7 +288,7 @@ class Airport(World):
     @staticmethod
     def _one(among: dict[str, Any], thing: str, what: str) -> Any:
         if thing not in among:
-            raise Refused(f"{thing} has no {what}")
+            raise NotFor(f"{thing} has no {what}")
         return among[thing]
 
     def transfer(self, thing: str) -> dict[str, Reading]:
@@ -318,7 +318,7 @@ class Airport(World):
 
     def restart(self, thing: str) -> dict[str, Reading]:
         if thing != "FEED":
-            raise Refused(f"{thing} has no feed to restart")
+            raise NotFor(f"{thing} has no feed to restart")
         self.state["frozen"], self.state["age"] = False, 0
         return {"FEED.age": 0.0}
 

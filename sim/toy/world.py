@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit"))
-from world import Reading, Refused, World, toward  # noqa: E402
+from world import NotFor, Reading, Refused, World, toward  # noqa: E402
 
 MAKES = {"W-1": 320.0, "W-2": 210.0}  # bbl/d
 FLOWING, STATIC = 180.0, 60.0  # psi at the wellhead
@@ -104,6 +104,8 @@ class Toy(World):
     # what the control system can be told --------------------------------------------------------------------------------
     def start(self, thing: str) -> dict[str, Reading]:
         s = self.state
+        if thing != "TP-1" and thing not in s["wells"]:
+            raise NotFor(f"{thing} has no pump")
         if s["dark"]:
             raise Refused("there is no power")
         if thing == "TP-1":
@@ -112,8 +114,6 @@ class Toy(World):
             s["transfer"]["dropped"] = False
             s["transfer"]["on"] = True
             return {"TP-1.running": True}
-        if thing not in s["wells"]:
-            raise Refused(f"{thing} has no pump")
         w = s["wells"][thing]
         if w["overload"]:
             raise Refused(f"{thing}'s overload hasn't been reset")

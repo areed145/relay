@@ -31,7 +31,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
 from cameras import Box, Pass, Scene, truck, words  # noqa: E402
-from world import STEP, Reading, Refused, World, toward  # noqa: E402
+from world import STEP, NotFor, Reading, Refused, World, toward  # noqa: E402
 
 
 def _rows(name: str) -> list[dict[str, str]]:
@@ -465,7 +465,7 @@ class Northfield(World):
     # what the control system can be told --------------------------------------------------------------------------------------
     def start_unit(self, thing: str) -> dict[str, Reading]:
         if thing not in UNITS:
-            raise Refused(f"{thing} isn't a compressor")
+            raise NotFor(f"{thing} isn't a compressor")
         unit, station = self.state["units"][thing], REGISTER[thing]["parent"]
         if self.state["gas"][station]["at"] >= CLEAR:
             raise Refused(f"there is gas in {station}'s building")
@@ -476,7 +476,7 @@ class Northfield(World):
 
     def start_pump(self, thing: str) -> dict[str, Reading]:
         if thing != PUMP:
-            raise Refused(f"{thing} isn't a pump")
+            raise NotFor(f"{thing} isn't a pump")
         if self.state["water"]["blocked"]:
             raise Refused(f"{thing} is blocked")
         self.state["water"] |= {"stopped": False, "on": True}
@@ -484,7 +484,7 @@ class Northfield(World):
 
     def open_pad(self, thing: str) -> dict[str, Reading]:
         if thing not in PADS:
-            raise Refused(f"{thing} isn't a pad")
+            raise NotFor(f"{thing} isn't a pad")
         if not self._heard(thing):
             raise Refused(f"{thing} can't be reached: {REGISTER[thing]['radio_by']} is down")
         if self.state["dark"][thing]:

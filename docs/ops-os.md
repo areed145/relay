@@ -340,6 +340,9 @@ Why it is split this way, and what it can't tell, is in
 13. **Done means confirmed.** A command is done when the world shows it took; a case is done when its review is.
 14. **A protection takes two people to weaken, where a site says so.** The owner of the setting holds the change until somebody else agrees, and an alarm or a rule that is off comes back by
     itself ([decision 40](explanation/decisions/0040-two-people-to-weaken-a-protection.md)). A house leaves it off.
+15. **Nobody starts equipment again alone, where a site says so.** After a trip, a power cut or work on it, a start takes a reason and a second person, and both say what they
+    checked. It waits for every person's own hold, on the equipment or on what it feeds, and somebody else's comes off only with two people. An agent is never one of them
+    ([Helm's decision 6](https://areed145.github.io/helm/explanation/decisions/0006-starting-equipment-again/)). It doesn't replace the locks and tags on the equipment itself, and a house leaves it off.
 
 ## On the wire
 
