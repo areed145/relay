@@ -87,7 +87,7 @@ off at the sign-in's own page: taking them out of `people` only stops their page
 
 1. Add a client for Conn there. It comes back to `https://<Conn's address>/login/callback`, and it should let in only the people of this site: whoever it lets in can answer in Conn. Their usernames have to be the names in `people`, and they can't be free to change them, since people are known by them.
 2. Give the wizard its address, the client's id and, when it asks, its secret.
-3. Have it send its people to Badge, over SCIM: to `http://<this machine>:8112/scim/v2`, with the line that starts with `BADGE_PEOPLE_TOKEN_` in `secrets.env` as the token. Pocket ID has that on the client's **SCIM** tab. Then run `up`. This goes over plain HTTP, so use a network you trust.
+3. Have it send its people to Badge, over SCIM: to `http://<this machine>:8112/scim/v2`, with the token in `secrets.env` whose name `up` says, `BADGE_PEOPLE_TOKEN_` and a few letters that stand for this sign-in. Pocket ID has that on the client's **SCIM** tab. Then run `up`. This goes over plain HTTP, so use a network you trust.
 
 Until the third step Dispatch goes by the site's setup alone, as it does without Badge. Badge can't take people from Microsoft Entra yet, so leave that step out there.
 
@@ -248,7 +248,7 @@ sign_in: {pocket_id: https://id.example.net}    # or {issuer: https://id.example
 
 A hub opens 8110 for Conn, 7422 for the links of sites, and 8095 for their Lattice, to the network. Anyone who reaches 8095 can read what there is without a token, and change
 nothing. Keep all three off the internet, except Conn's behind a proxy with HTTPS. With a Pocket ID of its own it also opens 1411, for your proxy. With another sign-in it opens 8112, where only
-`BADGE_PEOPLE_TOKEN` may send people.
+`BADGE_PEOPLE_TOKEN`, or the one named after its sign-in, may send people.
 
 Ports 4222, 8096 and 8000 answer only on the machine itself, and so do Dispatch's, Helm's, Seer's and Dossier's at a hub. Port 8100 is open to the local network at a site that works alone, where people answer while the hub is gone. Port 1883 is open to the local network, and only if Zigbee2MQTT was chosen.
 
