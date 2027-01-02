@@ -30,6 +30,7 @@ class Pieces:
         self.refuse: dict[str, tuple[int, str]] = {}
         self.warn: list[str] = []
         self.asks: dict[str, str] = {}  # the pieces where a setup waits for a second person, and the title each gives it
+        self.names: dict[str, str] = {}  # the pieces that know the caller by the token, which then can't give another name
         self.whys: dict[str, str | None] = {}
         self.unwell = False
         self.records = 0  # how many Lattice has from the register
@@ -59,10 +60,15 @@ class Pieces:
             self.forced = body["force"]
         if "/setups/" in path:
             changed = self.sent.get(piece) != body
+            by = r.url.params.get("by")
+            if piece in self.names and by:
+                return httpx.Response(403, json={"detail": f"this token is {self.names[piece]}'s, so it can't act as {by}"})
+            if not dry and piece in self.asks and not (by or piece in self.names):
+                return httpx.Response(409, json={"detail": "this takes two people, so say who asks for it"})
             if not dry:
                 self.whys[piece] = r.url.params.get("why")
             if not dry and piece in self.asks:
-                waiting = {"id": "ch-1"} | ({"title": self.asks[piece]} if self.asks[piece] else {})
+                waiting = {"id": "ch-1", "needs": 2} | ({"title": self.asks[piece]} if self.asks[piece] else {})
                 return httpx.Response(202, json={"asked": True, "waiting": waiting})
             if not dry:
                 self.sent[piece] = body
@@ -155,12 +161,22 @@ def test_sigint_hears_which_alarms_take_two_people(folder: Path) -> None:
 def test_a_setup_that_waits_for_a_second_person_is_said_and_the_rest_goes_on(folder: Path) -> None:
     p = Pieces()
     p.asks = {"dispatch": "Shelve less", "sigint": ""}
+    p.names = {"dispatch": "service:install"}
     done = _at(folder, p).run()
     assert {"dispatch", "sigint"}.isdisjoint(p.sent) and "helm" in p.sent and p.lessons
     assert [line.split(":")[0] for line in done.lines if "waits for a second person" in line] == ["Dispatch", "Sigint"]
     waits = [w for w in done.warnings if "takes two people" in w]
-    assert len(waits) == 2 and "Shelve less. Agree to it in Conn" in waits[0]
+    assert len(waits) == 2 and "Shelve less. It is made when two more people agree" in waits[0]
     assert set(p.whys.values()) == {"harbor's files changed"}  # whoever has to agree reads it
+
+
+def test_a_token_that_may_not_is_still_refused(folder: Path) -> None:
+    p = Pieces()
+    p.refuse = {"helm": (403, "may not set a site up")}
+    with pytest.raises(OnboardError, match="may not set a site up"):
+        _at(folder, p).run()
+    with pytest.raises(OnboardError, match="at most 500"):
+        Onboarding(Site(folder), URLS, why="x" * 501)
 
 
 def test_the_command_says_why_and_that_something_waits(

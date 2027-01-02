@@ -47,6 +47,8 @@ import yaml
 from relay.registry import push_kinds
 
 TOOLS = Path(__file__).resolve().parent
+BY = "service:onboard"  # who asks, for a piece whose token names nobody: one person's word isn't kept under no name
+WHY = 500  # the longest reason that every piece takes
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
 PIECES = ("relay", "lattice", "badge", "dispatch", "helm", "sigint", "seer", "dossier")
 OPTIONAL = ("badge", "dossier")  # a site may have a part for it where it doesn't run yet
@@ -220,7 +222,10 @@ class Onboarding:
     ) -> None:
         if wrong := [p for p in only if p not in PIECES or not site.has(p)]:
             raise OnboardError(f"{site.dir / 'site.yaml'} has no part for {', '.join(wrong)}")
+        if len(why) > WHY:
+            raise OnboardError(f"--why is at most {WHY} characters")
         self.why = why or f"{site.site}'s files changed"
+        self.named: set[str] = set()  # the pieces that know who this is from the token
         self.shrink = shrink  # let the register drop more than half of what Lattice has from it
         self.site, self.say, self.tokens = site, say, tokens or {}
         self.left_out = [p for p in OPTIONAL if site.has(p) and not urls.get(p) and not only]
@@ -273,7 +278,15 @@ class Onboarding:
     def _setup(self, piece: str, dry_run: bool) -> dict[str, Any]:
         path = f"/ops/setups/{self.site.site}" if piece == "sigint" else f"/api/setups/{self.site.site}"
         params = {"dry_run": "true"} if dry_run else {"why": self.why}  # why is for whoever has to agree, if anyone
-        got: dict[str, Any] = self._call(piece, "PUT", path, json=self.site.setup(piece), params=params)
+        if piece not in self.named:
+            params["by"] = BY
+        try:
+            got: dict[str, Any] = self._call(piece, "PUT", path, json=self.site.setup(piece), params=params)
+        except OnboardError as e:
+            if e.status != 403 or piece in self.named:
+                raise
+            self.named.add(piece)  # the token has a name of its own there, and can't give another
+            return self._setup(piece, dry_run)
         if not dry_run:
             self.done.warnings += [f"{piece.title()}: {w}" for w in got.get("warnings") or []]
         return got
@@ -284,10 +297,11 @@ class Onboarding:
             return False
         w = got.get("waiting") or {}
         what = f"{w['title']}. " if w.get("title") else ""  # Sigint gives the alarms, and Conn words them
+        more = "two more people agree" if w.get("needs", 2) > 1 else "one more person agrees"  # this tool isn't a person
         self._line(f"{piece.title()}: waits for a second person, and goes by what it had until then")
         self.done.warnings.append(
-            f"{piece.title()} has not taken this: it loosens something that takes two people. {what}"
-            f"Agree to it in Conn, under Approvals"
+            f"{piece.title()} has not taken this: it changes something that takes two people. {what}"
+            f"It is made when {more} in Conn, and is dropped after a day"
         )
         return True
 

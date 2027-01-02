@@ -71,7 +71,11 @@ List an alarm in both, or one person can still shelve it. The pages of [Sigint](
 The site needs at least two people who may agree, or nothing that is listed can ever be turned off. The gas lift drill's field does this.
 
 The list holds for this folder too. A run that loosens something on it, or shortens the list, is kept waiting by the piece that owns it, which goes by the old setup until
-somebody else agrees in Conn. The run says so, sends the other parts, and exits 0. `--why` tells that person the reason.
+two people agree in Conn. The tool isn't a person, so whoever ran it may be one of them. The run says so, sends the other parts, and exits 0. `--why` tells them the reason.
+Once agreed, a setup stays: it doesn't end by itself as a silenced alarm does. While somebody else's change to the same setup waits, a run is refused until that one is answered.
+
+Dispatch is stricter with a setup than the others: any change to a listed rule or process waits. With an alarm listed, so does any change to the site's triggers, since a trigger
+opens the alarms' cases.
 
 ## A site that isn't real
 
@@ -163,7 +167,7 @@ Lattice refuses a register with fewer than half the records it had, since that i
 really gone, add `--shrink`.
 
 To take a site away, `DELETE` its setup from each: `/api/setups/<site>` at Dispatch, Helm and Badge, `/ops/setups/<site>` at
-Sigint. Where the site lists [what takes two people](#what-takes-two-people), say `?why=`, and it goes once somebody else agrees. Its entities, events, cases and audit log are history, and they stay.
+Sigint. Where the site lists [what takes two people](#what-takes-two-people), say `?by=<you>&why=<reason>`, and it goes once somebody else agrees. Its entities, events, cases and audit log are history, and they stay.
 
 !!! warning "Two sites in one namespace"
 

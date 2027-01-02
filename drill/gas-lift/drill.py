@@ -576,6 +576,11 @@ def two_people(s: Stack) -> None:
     def agreed(by: str, w: dict[str, Any]) -> bool:
         return s.act("agree_change", w["id"], by, owner=w["owner"]).status_code < 400
 
+    def refused(by: str, w: dict[str, Any], why: str) -> bool:
+        r = s.act("agree_change", w["id"], by, owner=w["owner"])
+        assert r.status_code >= 400 and why in r.text, r.text
+        return True
+
     off = {"on": False}
     assert s.act("change_alarm", mine["id"], "jo", version=mine["version"], change=off).status_code >= 400, "it takes a why"
     direct = s.http.put(f"{alarms}/{mine['id']}", params={"version": mine["version"], "by": "jo"}, json=off | {"why": "Gauge"})
@@ -584,7 +589,7 @@ def two_people(s: Stack) -> None:
     s.act("change_alarm", mine["id"], "jo", version=mine["version"], change=change).raise_for_status()
     [w] = waiting()
     assert w["by"] == "jo" and w["owner"] == "sigint" and header()["on"], (w, header())
-    assert not agreed("jo", w) and not agreed("agent:seer", w) and header()["on"]
+    assert refused("jo", w, "already") and refused("agent:seer", w, "only") and header()["on"]
     step(f"jo asked: '{w['title']}'. It is still on, and neither jo nor an agent can agree")
     assert agreed("sam", w)
     tag = header()["weakened"]
@@ -598,7 +603,7 @@ def two_people(s: Stack) -> None:
     shelf = f"{s.url('dispatch')}/shelved"
     s.act("shelve_alarm", "header-low", "jo", until=soon(10), reason="The gauge is being changed").raise_for_status()
     [w] = waiting()
-    assert w["owner"] == "dispatch" and not s.http.get(shelf).json() and not agreed("jo", w), w
+    assert w["owner"] == "dispatch" and not s.http.get(shelf).json() and refused("jo", w, "already"), w
     assert agreed("sam", w)
     [kept] = s.http.get(shelf).json()
     assert kept["by"] == "jo" and kept["agreed_by"] == ["sam"], kept
