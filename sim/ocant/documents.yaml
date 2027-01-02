@@ -16,10 +16,30 @@ sources:
   - name: records            # sim/kit/records.py makes it from documents/records.sql
     type: database
     at: ocant-records
-    tables:
-      - {table: work_orders, type: work order, title: Work orders, key: [number], names: [equipment]}
-      - {table: notifications, type: notification, title: Notifications, key: [number], names: [equipment]}
-      - {table: maintenance_plans, type: maintenance plan, title: Maintenance plans, key: [plan], names: [equipment]}
+    tables:                  # `cards` is what a thing's page shows of them: what somebody has to do first
+      - table: work_orders
+        type: work order
+        title: Work orders
+        key: [number]
+        names: [equipment]
+        cards:
+          - {title: Open work orders, rank: act, where: {status: CRTD|REL}, text: title, note: [number, priority], at: started}
+          - {title: Past work orders, text: title, note: [number, found], at: finished}
+      - table: notifications
+        type: notification
+        title: Notifications
+        key: [number]
+        names: [equipment]
+        cards:
+          - {title: Reported and open, rank: act, where: {status: OSNO}, text: title, note: [number, priority], at: raised}
+          - {title: Reported before, text: title, note: [number], at: raised}
+      - table: maintenance_plans
+        type: maintenance plan
+        title: Maintenance plans
+        key: [plan]
+        names: [equipment]
+        cards:
+          - {title: Maintenance plans, rank: know, text: task, label: plan, note: [every_days, last_done], at: next_due}
       - table: equipment
         type: equipment
         title: Equipment list
@@ -27,19 +47,70 @@ sources:
         names: [tag]
         copies:              # what Lattice gets a copy of
           - {thing: tag, take: {manufacturer: maker, model: model, serial_number: serial, rated_power: rated_power, installed: installed}}
-      - {table: chokes, type: equipment, title: Chokes, key: [id], names: [well]}
-      - {table: spares, type: spare part, title: Spare parts, key: [id], names: [equipment]}
-      - {table: permits, type: permit, title: Permits, key: [number], names: [equipment]}
-      - {table: isolations, type: isolation, title: Isolations, key: [number], names: [equipment]}
-      - {table: downtime, type: downtime, title: Downtime, key: [number], names: [about]}
-      - {table: log_book, type: log, title: Log book, key: [entry], names: [about]}
-      - {table: wall_thickness, type: inspection, title: Wall thickness, key: [reading], names: [about]}
-      - {table: lab_results, type: lab result, title: Lab results, key: [id], names: [about]}
+      - table: chokes
+        type: equipment
+        title: Chokes
+        key: [id]
+        names: [well]
+        cards:
+          - {title: Choke, text: tag, note: [maker, model, serial], at: installed}
+      - table: spares
+        type: spare part
+        title: Spare parts
+        key: [id]
+        names: [equipment]
+        cards:
+          - {title: Spare parts, rank: know, text: part, note: [in_stock, needed, bin, lead_days]}
+      - table: permits
+        type: permit
+        title: Permits
+        key: [number]
+        names: [equipment]
+        cards:
+          - {title: Permits in force, rank: act, where: {state: issued}, text: work, label: kind, note: [number, issued_to, valid_to], at: valid_from}
+          - {title: Past permits, text: work, label: kind, note: [number, state], at: valid_from}
+      - table: isolations
+        type: isolation
+        title: Isolations
+        key: [number]
+        names: [equipment]
+        cards:
+          - {title: Isolations, rank: act, text: point, note: [method, state, permit]}
+      - table: downtime
+        type: downtime
+        title: Downtime
+        key: [number]
+        names: [about]
+        cards:
+          - {title: Down now, rank: act, where: {ended: ""}, text: what_happened, note: [lost_oil_bbl], at: started}
+          - {title: Downtime, rank: know, text: what_happened, label: reason, note: [lost_oil_bbl, lost_gas_mscf], at: started}
+      - table: log_book
+        type: log
+        title: Log book
+        key: [entry]
+        names: [about]
+        cards:
+          - {title: Log book, rank: know, text: said, note: [by], at: written}
+      - table: wall_thickness
+        type: inspection
+        title: Wall thickness
+        key: [reading]
+        names: [about]
+        cards:
+          - {title: Wall thickness, text: thickness, label: spot, note: [unit, nominal, method], at: surveyed}
+      - table: lab_results
+        type: lab result
+        title: Lab results
+        key: [id]
+        names: [about]
+        cards:
+          - {title: Lab results, text: result, label: analyte, note: [unit, sample_point], at: sampled}
       - table: alarm_settings
         type: settings
         title: Alarm settings
         key: [id]
         names: [equipment]
+        cards: [{title: Alarm settings, text: reading, note: [low_low, low, high, high_high, unit]}]
         limits:              # for Sigint to show beside its own: only for what Sigint watches, or there would be 1,600 of them
           - {thing: equipment, reading_in: reading, high: [high], unit: unit, where: {id: '20-K-.*\.vibration|.*-E-.*|20-V-2001\.liquid_level|OK-NWP-G\d\.whp'}}
           - {thing: equipment, reading_in: reading, low: [low], unit: unit, where: {id: 'LG-HDR-GGCP\.pressure'}}

@@ -12,7 +12,10 @@ sources:
       - {match: "drawings/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
       - {match: "procedures/*", type: procedure, reader: {type: text}}
       - {match: "scans/*.pdf", type: drawing, reader: {type: drawing, through: ['52-\w\d']}}
-      - {match: "lists/Critical spares.csv", type: spare part, reader: {type: rows, key: [Part], names: [Fits]}}
+      - match: "lists/Critical spares.csv"
+        type: spare part
+        reader: {type: rows, key: [Part], names: [Fits]}
+        cards: [{title: Spare parts, rank: know, text: What, note: [In store, Least, Shelf, Remark]}]
       - match: "lists/Alarm settings.csv"
         type: settings
         reader: {type: rows, key: [Asset, Reading], names: [Asset]}
@@ -25,7 +28,13 @@ sources:
     type: database
     at: harbor-facilities
     tables:
-      - {table: inspections, type: inspection, title: Inspections, key: [id], names: [asset]}
+      - table: inspections
+        type: inspection
+        title: Inspections
+        key: [id]
+        names: [asset]
+        cards:                 # what a thing's page shows of them
+          - {title: Inspections, rank: know, text: result, note: [by_whom, due], at: inspected}
       - table: assets
         type: equipment
         title: Asset list

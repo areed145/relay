@@ -21,9 +21,11 @@ problems:
   Permits: ["In force: row 11 left out, with no Permit"]
 found:
   strainer:
+    - Downtime, version 1, row DT-0311
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “2 Before you start”
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “3 Clear and start the pump”
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “5 Afterwards”
+    - Spare parts, version 1, row SP-2101
     - Work orders, version 1, row 40112
     - Work orders, version 1, row 40155
   disposal wells 1450: ["Permits, version 1, “In force”, row NF-D-08"]
@@ -32,7 +34,7 @@ found:
     - NF-OP-012 Restart the disposal pump, version 1, page 1, “4 If it will not run”
     - NF-OP-021 Shut in a well by hand, version 1, “Which wells first”, row 1
   discharge pressure 1450: ["Disposal pump datasheet, version 1, page 1, read from a picture"]
-  seal kit: ["Disposal pump datasheet, version 1, page 1, read from a picture"]
+  seal kit: ["Disposal pump datasheet, version 1, page 1, read from a picture", "Spare parts, version 1, row SP-2102"]
 # What Lattice then says of a thing, whom it has each word from, where two sources differ, and what a changed row changes
 copies:
   SWD-P: {manufacturer: Brazos Pump Works, model: TX-900, serial_number: BPW-88-0141, installed: "2021-05-11", motor_power: 250 hp}

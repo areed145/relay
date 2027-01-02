@@ -21,6 +21,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   `add-site` finds such a hub by itself, and lets a site in with one command. `deploy/site/trial_hub.py` tries it.
 - A hierarchy of flow at the oilfield and the offshore field (#838): where the oil and gas end at the top, and what feeds each thing under it. Conn's Places has it beside the equipment.
   Lattice has to have areed145/lattice#160 before it takes the ontology, and Sigint areed145/sigint#216, or a well counts as a part of the sales meter.
+- A thing's page shows its open work orders, permits, spare parts, downtime and more at the three synthetic sites (#845): their `documents.yaml` says under `cards` which
+  rows make which card. Onshore has made-up spare parts and downtime now. *Cards about a thing* says what Sigint, Helm, Seer and Dossier have, and that a piece can be told
+  the `namespace`. Dossier has to have areed145/dossier#21 before it takes the sites' setups.
 - Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
   camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
   runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
