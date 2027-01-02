@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Ocant's drawings and scanned datasheets come with their text behind the picture (#860), so a Dossier without the extra `scan` reads them.
 - A hierarchy of flow at the oilfield and the offshore field (#838): where the oil and gas end at the top, and what feeds each thing under it. Conn's Places has it beside the equipment.
   Lattice has to have areed145/lattice#160 before it takes the ontology, and Sigint areed145/sigint#216, or a well counts as a part of the sales meter.
+- The gas-lift drill no longer fails by chance when Teams has a page before the phone (#865).
 - The offshore site's maintenance plans, spare parts and permits read as words on a thing's page, such as *every 30 days* and *20 days to get* (#856). It takes a
   Dossier with areed145/dossier#24.
 - A thing's page shows its open work orders, permits, spare parts, downtime and more at the three synthetic sites (#845): their `documents.yaml` says under `cards` which
