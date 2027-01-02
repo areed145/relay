@@ -1,7 +1,7 @@
 # Make a release
 
-A release of Ops OS is all eight pieces, each at one commit, tested together, with an image of each. The **Release** workflow in Relay's
-repo makes it, by hand and from `main`. [Decision 28](../explanation/decisions/0028-a-site-is-one-install.md) says why it is one release and not eight.
+A release of Ops OS is all nine pieces, each at one commit, tested together, with an image of each. The **Release** workflow in Relay's
+repo makes it, by hand and from `main`. [Decision 28](../explanation/decisions/0028-a-site-is-one-install.md) says why it is one release and not nine.
 
 ## Try it without publishing
 
@@ -27,7 +27,7 @@ gh workflow run release.yml --repo areed145/relay -f publish=true
 ```
 
 After the same steps it pushes the images to `ghcr.io/areed145/ops-os-<piece>:<release>`, and makes a GitHub release `ops-os-<release>` in Relay's repo. Nothing
-is pushed before all eight are built and tried. If a push fails halfway, no release is made, and the images that went up are in none, though anyone may already be able to fetch them.
+is pushed before all nine are built and tried. If a push fails halfway, no release is made, and the images that went up are in none, though anyone may already be able to fetch them.
 
 !!! warning "Publishing makes the images public"
 
@@ -62,7 +62,7 @@ folder: it writes Relay's commit into each piece's `pyproject.toml`.
 mkdir /tmp/release && cd /tmp/release
 python ~/src/relay/tools/release.py plan --use conn=<commit>
 python ~/src/relay/tools/release.py fetch .
-for p in lattice relay sigint dispatch helm seer dossier conn; do make -C $p install; done
+for p in lattice relay sigint dispatch helm seer dossier badge conn; do make -C $p install; done
 python ~/src/relay/tools/release.py libraries .
 python ~/src/relay/tools/release.py build .
 python ~/src/relay/tools/release.py try .

@@ -62,7 +62,7 @@ jobs:
           path: relay
       - name: Check out the other pieces at main
         run: |
-          for p in lattice sigint dispatch helm seer conn; do git clone --depth 1 "https://github.com/areed145/$p.git" "$p"; done
+          for p in lattice sigint dispatch helm seer badge conn; do git clone --depth 1 "https://github.com/areed145/$p.git" "$p"; done
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -74,7 +74,7 @@ jobs:
           pip install uv
       - name: Install the pieces
         run: |
-          for p in lattice relay sigint dispatch helm seer conn; do make -C "$p" install; done
+          for p in lattice relay sigint dispatch helm seer badge conn; do make -C "$p" install; done
           uv pip install -p sigint/.venv/bin/python -e "relay[opcua]"
       - name: Live through the site's month
         run: sigint/.venv/bin/python relay/sim/kit/stand.py relay/sim/${{ matrix.site }} --weeks ${{ matrix.weeks || 4 }} --seed "${GITHUB_RUN_NUMBER}" --state "$PWD/month" --report month.json

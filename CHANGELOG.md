@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At the made-up sites and in the gas lift drill, a start after a trip or a power cut takes a second person, and both say that everybody is clear of it and that the cause is known (#866). Nothing starts while somebody
   works on it or on what it feeds. Taking off somebody else's hold takes two people, and its owner is paged. The made-up crews hold what they work on, and say why it stopped, and Conn shows a
   start button at those sites, since the made-up control system says what each thing can be told. Nothing changes at a site whose

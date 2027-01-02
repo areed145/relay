@@ -40,7 +40,7 @@ a mesh. In the repos in December 2026:
 - **A release names one version of everything:** each piece's image by its digest, NATS, the historian and Relay's client. It is published only when every drill passes on
   those commits, and each image gets the libraries that the drills ran with.
 - **Each piece keeps its own version and changelog.** A fix to one is a new release of the bundle with one line changed.
-- **One workflow in Relay's repo makes it,** for all eight, and a release is named by its day: `2027.01.05` ([how](../../how-to/make-a-release.md)). A release workflow in each repo was the
+- **One workflow in Relay's repo makes it,** for all nine, and a release is named by its day: `2027.01.05` ([how](../../how-to/make-a-release.md)). A release workflow in each repo was the
   plan until now. It would take eight tags to fix one thing, and publish images that no drill had seen.
 - **Sites pull images, and build nothing.**
 

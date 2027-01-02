@@ -27,7 +27,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-PIECES = ("lattice", "relay", "sigint", "dispatch", "helm", "seer", "dossier", "conn")
+PIECES = ("lattice", "relay", "sigint", "dispatch", "helm", "seer", "dossier", "badge", "conn")
 OWNER = "areed145"
 NATS = "2.14.11"  # what a site gets. sync_devkit.py writes it to where every repo's tests, drills and dev container get NATS
 INFLUXDB = "2.7.12"  # the place for readings at a site that works alone. deploy/site/trial.py runs it, and no drill does

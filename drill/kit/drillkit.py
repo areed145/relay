@@ -328,7 +328,7 @@ class Stack:
         self.onboarding = onboard.Site(folder)  # the site being onboarded: at the outage, the hub's leaf
         self.ns = str(self.onboarding.ns)
         self.ports: dict[str, int] = dict(self.spec["ports"])
-        if "badge" in self.ports and not _found("badge"):  # its repository is private, so it isn't on every machine
+        if "badge" in self.ports and not _found("badge"):  # it is optional, and isn't on every machine
             step("no badge here, so who acts is what Dispatch's setup says")
             del self.ports["badge"]
         self.args = args or argparse.Namespace(keep=False, state=None, report=None, clock=None)
