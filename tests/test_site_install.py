@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import re
 import subprocess
 import sys
@@ -386,9 +387,12 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
 
     def start(*_: Any) -> None:
         tries.append([x["site"] for x in ops_os.joined_to("mesa")])
+        print("Starting", flush=True)
+        done.append(tries[-1])
         if tries[-1] and wrong:
             raise wrong[0]
 
+    done: list[list[str]] = []
     wrong: list[BaseException] = [links.Failed("no")]
     monkeypatch.setattr(ops_os, "start", start)
     monkeypatch.setattr(ops_os.signal, "signal", lambda *_: None)
@@ -401,6 +405,19 @@ def test_a_site_that_the_hub_doesnt_take_isnt_written_down(tmp_path: Path, home:
     with pytest.raises(links.Failed, match="runs without it again: stopped"):
         ops_os.add_site(a)
     assert ops_os.joined_to("mesa") == []
+
+
+    class Gone(io.StringIO):  # the terminal goes away while the hub starts
+        def write(self, text: str) -> int:
+            if text == "Starting":
+                raise OSError(5, "Input/output error")
+            return len(text)
+
+    done.clear()
+    with monkeypatch.context() as m, pytest.raises(links.Failed, match="runs without it again"):
+        m.setattr(sys, "stdout", Gone())
+        ops_os.add_site(a)
+    assert done == [[]]  # going back got past its own words
     wrong.clear()
     ops_os.add_site(a)
     tries.clear()

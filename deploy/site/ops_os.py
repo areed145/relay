@@ -18,9 +18,11 @@ https://areed145.github.io/relay/how-to/install-a-site/.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 import getpass
 import hashlib
+import io
 import json
 import os
 import re
@@ -1159,7 +1161,8 @@ def let_in(a: argparse.Namespace, folder: Path) -> None:
             signal.signal(sig, signal.SIG_IGN)
         write(file, json.dumps(was, indent=1))
         try:
-            start(bundle, folder)
+            with contextlib.redirect_stdout(io.StringIO()):  # the terminal may be gone, and then a print fails
+                start(bundle, folder)
         except (Failed, OSError) as also:
             raise Failed(f"The hub didn't take it: {str(e) or 'stopped'}\nIt DOESN'T RUN without it either: {also}") from None
         raise Failed(f"The hub didn't take it, and runs without it again: {str(e) or 'stopped'}") from None
