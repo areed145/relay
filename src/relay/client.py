@@ -112,7 +112,7 @@ class Relay:
         self._nc: NATS | None = None
         self._js: JetStreamContext | None = None
         self._tasks: set[asyncio.Task[None]] = set()
-        self._stream_cache: dict[str, bool] = {}
+        self._found: set[str] = set()  # the domains' streams that are there
 
     @classmethod
     def from_config(cls, cfg: Any, registry: Registry | None = None, service: str | None = None) -> Relay:
@@ -268,13 +268,14 @@ class Relay:
         first = pattern.split(".", 1)[0]
         if first not in ("*", ">"):
             name = domain_stream(first)
-            if name not in self._stream_cache:
-                try:
-                    await self.js.stream_info(name)
-                    self._stream_cache[name] = True
-                except NotFoundError:
-                    self._stream_cache[name] = False
-            if self._stream_cache[name]:
+            if name in self._found:
+                return name
+            try:
+                await self.js.stream_info(name)
+            except NotFoundError:  # asked again the next time: Relay may be about to make it
+                pass
+            else:
+                self._found.add(name)
                 return name
         return site_stream(self.source.site)
 

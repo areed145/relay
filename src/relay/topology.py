@@ -36,6 +36,7 @@ sourced streams are what make them durable and replayable.
 from __future__ import annotations
 
 import time
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -161,12 +162,22 @@ async def apply(js: JetStreamContext, cfg: Config, *, dry_run: bool = False) -> 
     if cfg.space.max_store and capped > cfg.space.max_store:  # NATS sets each limit aside, and would refuse the last ones
         raise ValueError(f"the streams' max_bytes add up to {capped / 1e9:.1f} GB, more than space.max_store "
                          f"({cfg.space.max_store / 1e9:.1f} GB): lower them, or raise it with NATS's max_file_store")
+    there: dict[str, js_api.StreamConfig] = {}
     for p in planned:
-        try:
-            await js.stream_info(p.name)
-            exists = True
-        except NotFoundError:
-            exists = False
+        with suppress(NotFoundError):
+            there[p.name] = (await js.stream_info(p.name)).config
+
+    def turn(p: Planned) -> int:
+        """A consumer reads the domain's stream if there is one, and this site's own if not. So the domains' come first: a piece
+        that starts while this runs would otherwise stay on the site's own, and never hear another site (#815). Before them comes
+        one that gets smaller, since another may need its room."""
+        was = there.get(p.name)
+        if was and (was.max_bytes or 0) > (p.config.max_bytes or 0) and set(was.subjects or []) == set(p.config.subjects or []):
+            return 0
+        return 1 if p.config.sources else 2
+
+    for p in sorted(planned, key=turn):
+        exists = p.name in there
         if dry_run:
             done.append((p.name, ("would update: " if exists else "would create: ") + p.describe()))
             continue

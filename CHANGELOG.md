@@ -437,6 +437,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A piece that starts while a new hub's Relay is making its streams hears every site (#815). It could find only the hub's own stream, and never open a case for another site.
 - A made-up camera has a picture as soon as its simulator is up (#819). After a start it had none until the next minute.
 - A site's own Dispatch can answer the hub over a link with a key of its own (#797). NATS at the site refused the answers, so the hub showed none of its cases. Only the site's NATS file
   changes, such as `leaf.twolinks.conf`.
