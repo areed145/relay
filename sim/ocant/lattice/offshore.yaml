@@ -78,3 +78,9 @@ hierarchies:
       weather:    {parents: [platform], required: true}
       production: {parents: [site], required: true}
       camera:     {parents: [platform, satellite, jacket], required: true}
+  flow:
+    label: Flow
+    description: "Where the oil and gas come from: where they end at the top, and what feeds each below"
+    relations: [flows_to]
+    single_parent: false
+    contains: false                                               # a well isn't a part of what its gas goes to

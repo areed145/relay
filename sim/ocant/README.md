@@ -54,6 +54,9 @@ Lattice's hierarchy `equipment` says what is part of what, with about ten things
 Ocant's own records have no levels between the field and its platforms, or between a platform and its equipment, so the areas and systems are made here (`AREAS` and `SYSTEMS`
 in `take.py`). A hold on a platform covers everything in its systems.
 
+The hierarchy `flow` has the oil and gas from where they end, the two terminals onshore and the flare: under each are the lines that go there and the
+platforms and jackets that feed them. A platform with several lines out is under each of them.
+
 ## Its cameras
 
 They are drawn, and every picture says that it is made up. Ocant has none of its own. They are at the simulator's door, `/cameras/GGCP-CAM/now.png`, and for the last two days at

@@ -84,3 +84,9 @@ hierarchies:
     description: What is behind each lease gate
     relations: [behind, part_of]
     single_parent: false
+  flow:
+    label: Flow
+    description: "Where the gas comes from: the sales meter at the top, and what feeds it below"
+    relations: [flows_to]
+    single_parent: false
+    contains: false                                               # a well isn't a part of what its gas goes to
