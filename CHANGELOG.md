@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Each line of the synthetic gas field says what it carries (`service`), and both fields' ontologies color gas, water, lift gas and oil apart on a map (#878). They need a
+  Lattice that knows `sorts` (areed145/lattice#176).
 - A release has Badge too, now that its repository is public (#783), and the synthetic sites' months on GitHub run with it.
 - At a hub, the wizard asks how people sign in to Conn (#871): with a word each as before, with a passkey from the Pocket ID that now comes with Badge, or with a sign-in that the site has already, which stays as it is.
   In `bundle.yaml` it is `sign_in`. `ops_os.py invite` gives somebody the link for their first passkey. Pages go out with Badge and Pocket ID stopped. `deploy/site/trial_passkeys.py` tries all of it. A hub that has no

@@ -1,4 +1,5 @@
 element,detail,value,unit
+TL-N,service,"""trunk""",
 TL-N,outside_diameter,16.0,in
 TL-N,wall,0.375,in
 TL-N,grade,"""X60""",
@@ -16,11 +17,14 @@ NCS-C,kind,"""reciprocating""",
 NCS-C,power,1340,hp
 NCS-C,foundation,"""rigid""",
 NCS-C,heat_ratio,1.27,
+GL-1,service,"""gathering""",
 GL-1,outside_diameter,8.625,in
 GL-1,wall,0.322,in
 GL-1,grade,"""X52""",
 GL-1,mop,1000,psi
 GL-1,design_factor,0.72,
+LL-1,service,"""lift gas""",
+WL-1,service,"""water""",
 W-101,lift,"""gas lift""",
 W-101,first_gas,"""2021-03-01""",
 W-101,tubing_id,1.995,in
@@ -69,11 +73,13 @@ W-108,tubing_id,1.995,in
 W-108,gas_gravity,0.6,
 W-108,choke_cv,"[[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]","%, Cv"
 W-108,choke_xt,0.7,
+GL-2,service,"""gathering""",
 GL-2,outside_diameter,8.625,in
 GL-2,wall,0.322,in
 GL-2,grade,"""X52""",
 GL-2,mop,1000,psi
 GL-2,design_factor,0.72,
+WL-2,service,"""water""",
 W-201,lift,"""plunger""",
 W-201,first_gas,"""2023-02-01""",
 W-201,tubing_id,1.995,in
@@ -122,11 +128,13 @@ W-208,tubing_id,1.995,in
 W-208,gas_gravity,0.6,
 W-208,choke_cv,"[[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]","%, Cv"
 W-208,choke_xt,0.7,
+GL-3,service,"""gathering""",
 GL-3,outside_diameter,8.625,in
 GL-3,wall,0.322,in
 GL-3,grade,"""X52""",
 GL-3,mop,1000,psi
 GL-3,design_factor,0.72,
+WL-3,service,"""water""",
 W-301,lift,"""flowing""",
 W-301,first_gas,"""2026-02-01""",
 W-301,tubing_id,2.441,in
@@ -175,6 +183,7 @@ W-308,tubing_id,2.441,in
 W-308,gas_gravity,0.6,
 W-308,choke_cv,"[[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]","%, Cv"
 W-308,choke_xt,0.7,
+TL-S,service,"""trunk""",
 TL-S,outside_diameter,16.0,in
 TL-S,wall,0.375,in
 TL-S,grade,"""X60""",
@@ -188,11 +197,14 @@ SCS-B,kind,"""reciprocating""",
 SCS-B,power,1340,hp
 SCS-B,foundation,"""rigid""",
 SCS-B,heat_ratio,1.27,
+GL-4,service,"""gathering""",
 GL-4,outside_diameter,8.625,in
 GL-4,wall,0.322,in
 GL-4,grade,"""X52""",
 GL-4,mop,1000,psi
 GL-4,design_factor,0.72,
+LL-4,service,"""lift gas""",
+WL-4,service,"""water""",
 W-401,lift,"""gas lift""",
 W-401,first_gas,"""2020-06-01""",
 W-401,tubing_id,1.995,in
@@ -241,11 +253,14 @@ W-408,tubing_id,1.995,in
 W-408,gas_gravity,0.6,
 W-408,choke_cv,"[[10, 0.6], [20, 1.9], [30, 4.1], [40, 7.4], [50, 11.8], [60, 17.5], [70, 24.0], [80, 31.0], [90, 37.0], [100, 41.0]]","%, Cv"
 W-408,choke_xt,0.7,
+GL-5,service,"""gathering""",
 GL-5,outside_diameter,8.625,in
 GL-5,wall,0.322,in
 GL-5,grade,"""X52""",
 GL-5,mop,1000,psi
 GL-5,design_factor,0.72,
+LL-5,service,"""lift gas""",
+WL-5,service,"""water""",
 W-501,lift,"""gas lift""",
 W-501,first_gas,"""2021-10-01""",
 W-501,tubing_id,1.995,in
