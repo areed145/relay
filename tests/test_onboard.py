@@ -30,6 +30,7 @@ class Pieces:
         self.refuse: dict[str, tuple[int, str]] = {}
         self.warn: list[str] = []
         self.asks: dict[str, str] = {}  # the pieces where a setup waits for a second person, and the title each gives it
+        self.asked: dict[str, set[str]] = {}  # each piece's query parameters
         self.names: dict[str, str] = {}  # the pieces that know the caller by the token, which then can't give another name
         self.whys: dict[str, str | None] = {}
         self.unwell = False
@@ -39,6 +40,7 @@ class Pieces:
     def __call__(self, r: httpx.Request) -> httpx.Response:
         piece, path, dry = r.url.host, r.url.path, r.url.params.get("dry_run") == "true"
         self.headers[piece] = r.headers
+        self.asked[piece] = self.asked.get(piece, set()) | set(r.url.params)
         if r.method != "GET" and not dry:
             self.calls.append((piece, r.method, path))
         if path in ("/health", "/healthz"):
@@ -277,6 +279,7 @@ def test_badge_hears_who_is_there_before_dispatch_gives_them_work(folder: Path) 
     assert order.index("badge") < order.index("dispatch")
     assert p.sent["badge"] == {"people": {"ana": {"full_name": "Ana"}}, "namespace": "airfield", "exercise": True}
     assert p.headers["badge"]["authorization"] == "Bearer b"
+    assert p.asked["badge"] == {"dry_run"} and {"by", "why"} <= p.asked["dispatch"]  # nothing waits for two people in Badge
 
 
 def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None:
@@ -288,6 +291,7 @@ def test_dossier_gets_its_part_last_and_only_where_it_runs(folder: Path) -> None
     _at(folder, p).run()
     assert p.calls[-1] == ("dossier", "PUT", "/api/setups/harbor")
     assert p.sent["dossier"] == {"names": {"patterns": ["x"], "scheme": "element"}, "namespace": "airfield", "exercise": True}
+    assert p.asked["dossier"] == {"dry_run"}
 
 
 def test_a_part_left_out_leaves_that_piece_alone(folder: Path) -> None:

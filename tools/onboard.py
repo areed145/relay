@@ -47,6 +47,7 @@ import yaml
 from relay.registry import push_kinds
 
 TOOLS = Path(__file__).resolve().parent
+TWO = ("dispatch", "helm", "sigint")  # where a setup can wait for a second person, who reads who asks and why
 BY = "service:onboard"  # who asks, for a piece whose token names nobody: one person's word isn't kept under no name
 WHY = 500  # the longest reason that every piece takes
 KINDS = TOOLS.parent / "examples" / "kinds"  # every piece's kinds: Relay's copies
@@ -277,13 +278,13 @@ class Onboarding:
 
     def _setup(self, piece: str, dry_run: bool) -> dict[str, Any]:
         path = f"/ops/setups/{self.site.site}" if piece == "sigint" else f"/api/setups/{self.site.site}"
-        params = {"dry_run": "true"} if dry_run else {"why": self.why}  # why is for whoever has to agree, if anyone
-        if piece not in self.named:
-            params["by"] = BY
+        params = {"dry_run": "true"} if dry_run else {}
+        if piece in TWO:
+            params |= ({} if dry_run else {"why": self.why}) | ({} if piece in self.named else {"by": BY})
         try:
             got: dict[str, Any] = self._call(piece, "PUT", path, json=self.site.setup(piece), params=params)
         except OnboardError as e:
-            if e.status != 403 or piece in self.named:
+            if e.status != 403 or "by" not in params:
                 raise
             self.named.add(piece)  # the token has a name of its own there, and can't give another
             return self._setup(piece, dry_run)
