@@ -296,6 +296,7 @@ column, thumb-sized buttons, the same tokens, and hash routes such as `/m/#/case
 | Accent soft (selected row) | `#163237` |
 | OK, warn, bad | `#4ade80`, `#fbbf24`, `#f87171` |
 | Chart series, in order | cyan, pink, green, orange, violet, amber |
+| Stacked layers, from the bottom | cyan, green, violet, orange, pink, amber, then gray for the rest: color-blind people can't tell pink from green where they touch |
 
 Color carries state (OK, warn, bad) and the selection; it never decorates.
 

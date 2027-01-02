@@ -286,6 +286,7 @@ class RelayConsole(Picking[None]):
         self.shown: dict[str, tuple[str, Any]] = {}  # the row each detail shows, so it is drawn once
         self.home: Callable[[int], RenderableType] | None = None
         self.needs: list[tuple[str, Text]] = []  # what Home says needs a look
+        self.places: list[str] = []  # the sources in Home's graph, each in its color
 
     # -- layout --
     def compose(self) -> ComposeResult:
@@ -413,7 +414,19 @@ class RelayConsole(Picking[None]):
             lists = await asyncio.gather(*(get(p, **(self.of_project if p in PLACED else {})) for p in HEARD))
         sites, sources, dead, streams, consumers = lists  # what delivers the messages is the same for every project
         self.needs = needs = C.attention(info, sites, sources, dead, streams, consumers)
-        self.home = lambda width: C.home_view(width, info, traffic, sites, sources, needs)
+        history: Row | None = None
+        with contextlib.suppress(Unreachable):  # an older Relay doesn't count by the minute
+            history = await get("/api/traffic/history", **self.of_project)
+        if history:
+            self.places = C.lanes(history["sources"], self.places)
+        places = self.places
+
+        def home(width: int) -> RenderableType:
+            return C.home_view(
+                width, info, traffic, sites, sources, needs, C.rates_view(width, history, places) if history else None
+            )
+
+        self.home = home
         self._base("#home-view", Static).update(self.home(self.size.width - 4))
 
     @work(exclusive=True, group="follow")

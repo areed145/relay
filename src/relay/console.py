@@ -9,8 +9,9 @@ state.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import AsyncIterator, Iterable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -29,6 +30,10 @@ Row = dict[str, Any]
 CANVAS, PANEL, LINE = "#111217", "#181b1f", "#2c2f35"
 INK, DIM = "#f3f1ee", "#9fa1ab"
 ACCENT, ACCENT_SOFT = "#36e8ff", "#163237"
+# Sources in a stacked chart: the shared series colors, in an order that color-blind readers can tell apart where two touch
+STACK = ["#36e8ff", "#4fc28e", "#b392f0", "#fb923c", "#f17aa6", "#fbbf24"]
+OTHERS = "#6b6f78"
+BLOCKS = " ▁▂▃▄▅▆▇█"
 GOOD, WARN, BAD = "#4ade80", "#fbbf24", "#f87171"
 STATE = {"online": GOOD, "good": GOOD, "quiet": BAD, "offline": BAD, "bad": BAD, "stale": BAD, "uncertain": WARN, "unknown": WARN}
 
@@ -499,8 +504,118 @@ def looks(todo: Iterable[tuple[str, Text]]) -> list[RenderableType]:
     return out or [Text("nothing", style=GOOD)]
 
 
+# -- messages per second, by source --
+def lanes(sources: list[Row], before: list[str]) -> list[str]:
+    """The busiest sources, each in the place it had before, so that none changes color while it is shown. "" is a free place."""
+    top = [s["source"] for s in sources[: len(STACK)]]
+    kept = [s if s in top else "" for s in before] + [""] * (len(STACK) - len(before))
+    new = iter([s for s in top if s not in kept])
+    return [s or next(new, "") for s in kept]
+
+
+def per_second(v: float) -> str:
+    if 0 < v < 0.01:
+        return "<0.01"
+    return f"{v:,.0f}" if v >= 10 else f"{v:.1f}" if v >= 1 else f"{v:.2f}" if v else "0"
+
+
+def ceiling(peak: float) -> float:
+    """The round number a chart goes up to."""
+    if peak <= 0:
+        return 1.0
+    ten: float = 10.0 ** math.floor(math.log10(peak))
+    return next(n * ten for n in (1, 1.5, 2, 3, 4, 5, 6, 8, 10) if n * ten >= peak * 0.9999)
+
+
+def _spread(values: list[float | None], columns: int) -> list[float | None]:
+    """Minutes over the columns of a chart: each column has the average of the time it covers. None where nothing was counted."""
+    out: list[float | None] = []
+    each = len(values) / columns
+    for c in range(columns):
+        at, end = c * each, (c + 1) * each
+        total = held = 0.0
+        for i in range(int(at), min(math.ceil(end - 1e-9), len(values))):
+            v, part = values[i], min(end, i + 1) - max(at, i)
+            if v is not None:
+                total, held = total + v * part, held + part
+        out.append(total / held if held else None)
+    return out
+
+
+def _cell(column: list[int], row: int) -> tuple[str, str]:
+    """One character of a stacked column, which has a layer for each eighth of a row. A character has room for two colors: at the
+    top of the column for the layer with most of it, at the height the column has, and below for the lowest layer and the one
+    that has most of the rest."""
+    eighths = column[row * 8 : row * 8 + 8]
+    if not eighths:
+        return " ", ""
+    colors = [*STACK, OTHERS]
+    if len(eighths) < 8:
+        return BLOCKS[len(eighths)], colors[max(dict.fromkeys(eighths), key=eighths.count)]
+    low = eighths[0]
+    rest = [x for x in eighths if x != low]
+    if not rest:
+        return "█", colors[low]
+    behind = max(dict.fromkeys(rest), key=rest.count)
+    return BLOCKS[8 - len(rest)], f"{colors[low]} on {colors[behind]}"
+
+
+def rates_view(width: int, history: Row, places: list[str], rows: int = 8) -> RenderableType:
+    """A short, wide graph of each source's messages per second, stacked, with the last minute's numbers in its legend."""
+    title = heading("Messages per second by source, last hour")
+    n, counted = history["minutes"], history["counted"]
+    if not counted:
+        return Group(title, dim("nothing counted yet: Relay just started, and the graph begins in a minute or two"))
+    by = {s["source"]: s["per_s"] for s in history["sources"]}
+    blank: list[float | None] = [None] * (n - counted) + [0.0] * counted
+    rest = [v for s, v in by.items() if s not in places]
+    layers = [by.get(s, blank) for s in places]
+    layers.append([None if b is None else sum(v[i] or 0 for v in rest) for i, b in enumerate(blank)])
+
+    drawn = [_spread(v, max(width - 7, 10)) for v in layers]
+    sums = [sum(v or 0 for v in at) for at in zip(*drawn, strict=True)]
+    top = ceiling(max(sums))
+    columns: list[list[int]] = []
+    for at in zip(*drawn, strict=True):
+        column: list[int] = []
+        so_far = 0.0
+        for i, v in enumerate(at):
+            so_far += v or 0
+            column += [i] * (round(so_far / top * rows * 8) - len(column))
+        columns.append(column)
+    lines = []
+    for row in reversed(range(rows)):
+        says = per_second(top) if row == rows - 1 else "0" if row == 0 else ""
+        lines.append(Text.assemble((f"{says:>5} ", DIM), *(_cell(c, row) for c in columns), no_wrap=True))
+
+    until = datetime.fromisoformat(history["until"]).astimezone()
+    first = (until - timedelta(seconds=n * history["step_s"])).strftime("%H:%M")
+    half = (until - timedelta(seconds=n * history["step_s"] / 2)).strftime("%H:%M")
+    wide = len(drawn[0])
+    axis = dim(" " * 6 + first + half.center(wide - 10) + until.strftime("%H:%M"))
+
+    key = Text()
+    names = [*places, f"{len(rest)} more"]
+    for i, (name, v) in enumerate(zip(names, layers, strict=True)):
+        if name and (i < len(places) or rest):
+            part = Text.assemble(("■ ", [*STACK, OTHERS][i]), (name, INK), (f" {per_second(v[-1] or 0)}", DIM))
+            line = key.plain.rpartition("\n")[2]
+            if line and cell_len(line) + 3 + part.cell_len > width:
+                key.append("\n")
+            elif line:
+                key.append("   ")
+            key.append_text(part)
+    return Group(title, *lines, axis, key if key.plain else dim("no messages in that time"))
+
+
 def home_view(
-    width: int, info: Row, traffic: Row, sites: list[Row], sources: list[Row], attention: list[tuple[str, Text]]
+    width: int,
+    info: Row,
+    traffic: Row,
+    sites: list[Row],
+    sources: list[Row],
+    attention: list[tuple[str, Text]],
+    rates: RenderableType | None = None,
 ) -> RenderableType:
     connected = info["nats"]["connected"]
     glance: list[tuple[str, RenderableType]] = [
@@ -520,9 +635,10 @@ def home_view(
     return Group(
         heading("Needs a look"),
         *looks(attention),
-        *heard,
         Text(""),
         grid(*glance),
+        *([Text(""), rates] if rates else []),
+        *heard,
         Text(""),
         heading("Who publishes most, since this node started"),
         busy if traffic["publishers"] else dim("nothing yet"),
