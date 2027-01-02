@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import json
 import pwd
 import stat
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -547,3 +549,17 @@ def test_a_full_disk_doesnt_keep_the_hub_from_going_back(tmp_path: Path, monkeyp
     with pytest.raises(joining.Failed, match="list of sites could NOT be put back"):
         ops_os.swap(a, [], "", {nats: "old", relay: "old"}, {nats: "new", relay: "new"}, keep)
     assert nats.read_text() == relay.read_text() == "old"
+
+
+def test_a_start_in_the_second_of_a_change_is_told_apart(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    file = tmp_path.resolve() / "relay.yaml"
+    file.touch()
+    wrote = file.stat().st_ctime
+
+    def runs_since(at: float) -> bool:
+        said = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(at)) + f"{at % 1:.9f}"[1:] + "Z"
+        has = json.dumps([{"State": {"StartedAt": said, "Running": True}, "Mounts": [{"Source": str(file)}]}])
+        monkeypatch.setattr(ops_os, "docker", lambda *a: subprocess.CompletedProcess(a, 0, "c1" if "ps" in a else has))
+        return bool(ops_os.loaded([], "relay", file))
+
+    assert runs_since(wrote + 0.01) and not runs_since(wrote - 0.01)

@@ -2232,10 +2232,11 @@ def loaded(base: list[str], service: str, file: Path) -> bool:
     if not which:
         return False
     has = json.loads(docker("inspect", which[0]).stdout)[0]
-    started = dt.datetime.fromisoformat(re.sub(r"\.\d+", "", has["State"]["StartedAt"]).replace("Z", "+00:00"))  # whole seconds
+    at, part, rest = re.fullmatch(r"([^.Z+]+)(\.\d+)?(.*)", has["State"]["StartedAt"]).groups()  # type: ignore[union-attr]
+    started = dt.datetime.fromisoformat(at + rest.replace("Z", "+00:00")).timestamp() + float(part or 0)  # to the nanosecond
     mounts = any(Path(m["Source"]).resolve() == file for m in has["Mounts"])
     runs = bool(has["State"]["Running"]) and not has["State"].get("Restarting")
-    return mounts and runs and started.timestamp() > file.stat().st_ctime
+    return mounts and runs and started > file.stat().st_ctime
 
 
 def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
@@ -2244,7 +2245,7 @@ def take(base: list[str], runs: dict[Path, str], begun: list[str]) -> None:
     for file, service in runs.items():
         if loaded(base, service, file):
             continue
-        time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that whole seconds can tell
+        time.sleep(max(0.0, file.stat().st_ctime + 1.1 - time.time()))  # so that it is clear which came first
         begun.append(service)
         docker(*base, "up", "-d", "--wait", "--wait-timeout", "120", "--force-recreate", "--no-deps", "--no-build", service)
         time.sleep(2)  # NATS has no health check of its own, and one that stops does it at once
