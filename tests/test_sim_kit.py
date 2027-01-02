@@ -152,6 +152,20 @@ def test_the_toy_field_fits_its_ontology_and_its_world() -> None:
     assert tags == set(load(TOY).tags) and onto["strict"]
 
 
+@pytest.mark.parametrize("site", [p.parent.name for p in sorted(KIT.parent.glob("*/register"))])
+def test_each_thing_whose_kind_has_sorts_is_one_of_them(site: str) -> None:
+    """A service that no sort names would leave a line in the plain color of its kind (#882)."""
+    onto, source = onboard.Site(KIT.parent / site).register() or ({}, {})
+    sorts = {k: v["sorts"] for k, v in onto["kinds"].items() if (v or {}).get("sorts")}
+    assert sorts or site not in {"northfield", "ocant"}
+
+    def fits(attributes: dict[str, Any], where: dict[str, list[Any]]) -> bool:
+        return all((attributes.get(a) or {}).get("value") in values for a, values in where.items())
+
+    assert [r["key"] for r in source["records"] if r["kind"] in sorts
+            and not any(fits(r.get("attributes") or {}, s["where"]) for s in sorts[r["kind"]])] == []
+
+
 def test_nothing_on_the_test_setup_can_reach_anything_but_this_machine() -> None:
     for file in [*(TOY / "config").glob("*.yaml"), TOY / "simulator.yaml"]:
         hosts = re.findall(r"\w[\w+.-]*://([^/:\s\"]+)", re.sub(r"sqlite:\S+|(?m:#.*$)", "", file.read_text()))
