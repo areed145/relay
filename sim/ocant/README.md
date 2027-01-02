@@ -39,6 +39,21 @@ flowchart LR
 **The place is as Ocant has it,** off the coast of Nigeria, and nothing of it is there. Where things are on a platform is made up here: they stand in rows, so
 that each can be seen.
 
+## How it breaks down
+
+Lattice's hierarchy `equipment` says what is part of what, with about ten things at each level:
+
+| Under | There is |
+|---|---|
+| The field | `Central platforms`, `Central jackets`, `Satellite 1 area`, `Satellite 2 area`, the platform `OKA_NWP`, `Main pipelines` and `Shore` |
+| A satellite's area | The satellite and the jackets whose oil goes by way of it |
+| `OKA_PP`, `OK_GGCP` and `OKA_NWP` | Their systems, such as `GGCP gas compression` with the trains and their headers |
+| A jacket | Its wells, its flowline, its lift gas line and its camera |
+| `Main pipelines` | The lines that serve no one jacket, by what they carry |
+
+Ocant's own records have no levels between the field and its platforms, or between a platform and its equipment, so the areas and systems are made here (`AREAS` and `SYSTEMS`
+in `take.py`). A hold on a platform covers everything in its systems.
+
 ## Its cameras
 
 They are drawn, and every picture says that it is made up. Ocant has none of its own. They are at the simulator's door, `/cameras/GGCP-CAM/now.png`, and for the last two days at

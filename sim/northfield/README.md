@@ -88,9 +88,15 @@ person's who practices. Everything is behind one of the two gates, `LG-N` or `LG
 ## Its map
 
 `register/places.geojson` has each thing's place, in longitude and latitude. **The place is made up:** it is ranch land on the coast of Texas, west of Port O'Connor, and nothing of
-the field is there. The gathering and trunk lines are things in the register, with a line for a place. `gis/` has what
-isn't, as other systems would export it: `lift-lines.geojson`, `water-lines.zip`, a
-shapefile in feet of a state plane, and `leases.zip`, one that doesn't say which system it is in. `sim/kit/gis.py` writes them.
+the field is there. The gathering and trunk lines are things in the register, with a line for a place. So are the leases, each
+with its outline. `gis/` has map files as other systems would export them: `lift-lines.geojson`, `water-lines.zip`, a
+shapefile in feet of a state plane, and `leases.zip`, one with the leases that doesn't say which system it is in. `sim/kit/gis.py` writes them.
+
+## How it breaks down
+
+Lattice's hierarchy `equipment` goes from the field to `Area 1`, which is five pads, then to a lease such as `Lease N`, then to its
+pads, station, gate, tower and trunk line, and then to the wells and machines. What the whole field shares is in `Central facilities`.
+A camera is under what it looks at, and a gathering line under its pad. Every five more pads bring one more area and two more leases.
 
 ## Its size
 

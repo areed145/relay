@@ -2,7 +2,7 @@
 
     uv run --with pyproj --with pyshp python sim/kit/gis.py
 
-They hold what isn't a thing in the register, such as pipelines, roads and taxiways, each in a form that a loader has to cope
+They hold pipelines, leases and taxiways, each in a form that a loader has to cope
 with: GeoJSON, a zipped shapefile in feet of a state plane, and one that doesn't say which system it is in. The lines go by where
 the register has the things, so run it again when the register is written anew. Its two libraries are needed for this alone.
 """
@@ -71,7 +71,11 @@ def northfield() -> None:
     at, to = places("northfield"), SIM / "northfield" / "gis"
     side = {"NCS": ("PAD-1", "PAD-2", "PAD-3"), "SCS": ("PAD-4", "PAD-5")}
     with (SIM / "northfield" / "register" / "elements.csv").open(newline="") as f:
-        lifted = {e["parent"] for e in csv.DictReader(f) if e["lift_gas_from"]}
+        rows = list(csv.DictReader(f))
+    lifted = {e["parent"] for e in rows if e["lift_gas_from"]}
+    drawn = json.loads((SIM / "northfield" / "register" / "places.geojson").read_text())["features"]
+    leased = {e["element"] for e in rows if e["kind"] == "lease"}
+    rings = {n: f["geometry"]["coordinates"][0] for f in drawn if (n := f["properties"]["element"]) in leased}
     lift: Lines = [
         (
             {"name": f"LL-{pad[4:]}", "service": "gas lift", "from": station, "to": pad, "diameter_in": 4},
@@ -88,14 +92,7 @@ def northfield() -> None:
     ]
     geojson(to / "lift-lines.geojson", lift)
     shapes(to / "water-lines.zip", water, FEET)
-    west, east = min(p[0] for p in at.values()) - 0.008, max(p[0] for p in at.values()) + 0.008
-    low, high = min(p[1] for p in at.values()) - 0.006, max(p[1] for p in at.values()) + 0.006
-    middle = (west + east) / 2
-
-    def lease(a: float, b: float) -> list[list[float]]:  # a shapefile's outer ring goes clockwise
-        return [[a, low], [a, high], [b, high], [b, low], [a, low]]
-
-    leases: Lines = [({"lease": "Northfield West"}, lease(west, middle)), ({"lease": "Northfield East"}, lease(middle, east))]
+    leases: Lines = [({"lease": name}, ring[::-1]) for name, ring in rings.items()]  # a shapefile's goes clockwise
     shapes(to / "leases.zip", leases, FEET, area=True, says_system=False)
 
 

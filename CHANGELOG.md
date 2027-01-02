@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - One shape for what any piece can show about one thing (#32): *Cards about a thing* in the reference, and decision 39.
+- Ocant and Onshore break down in levels (#828), where most of what they have was straight under the field. Ocant has areas, systems on its large platforms, and each line and
+  camera where it belongs. Onshore has areas of five pads, and leases, which are things with an outline now. Everything keeps its id and is still part of all that it was. At a hub that
+  runs one, send its folder to Lattice again. Sigint has to have areed145/sigint#215 first, or a platform shows no readings.
 - One command backs up every piece of Ops OS on a machine, encrypted, and one puts them all back on an empty machine (#744): `deploy/site/backup.py`, with *Rebuild from a backup*
   and decision 38. A rebuilt hub runs no command until a person lifts the hold, and pages nobody about what they have answered. Needs a Helm with `hold-all` and a Dispatch with `rebuilt`.
 - `deploy/site/trial.py` without `--relay` installs the newest release (#733), and CI does that every Monday, signed in nowhere.
@@ -362,6 +365,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The made-up sites bring no map backgrounds to the hub's Conn any more (#832). The hub's own list says what lies under the map, for every project at once with
+  `projects: ["*"]`, so the map has the same ones after a switch.
 - `GET /api/state` at a busy hub takes a fifth of the time (#782): Relay asks NATS for 64 values together, and with `project=` only for those at that
   project's sites.
 - A message is taken only from the site it names (#690): one whose envelope names another site than its subject, or that was copied from another site's stream, is set aside with

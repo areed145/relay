@@ -5,6 +5,8 @@ description: Gas wells on their pads, the lines and stations their gas goes thro
 strict: true
 kinds:
   site:       {label: Field, color: "#8e7cc3"}
+  area:       {label: Area, description: "A part of the field: five pads, or what the whole field shares", color: "#7c6bb0"}
+  lease:      {label: Lease, description: "The land that is leased for some of the pads, with a gate of its own", color: "#a39461"}
   route:      {label: Route, description: What one pumper looks after, color: "#c9b458"}
   pad:        {label: Well pad, color: "#7cc35b"}
   well:       {label: Well, description: "A gas well: one that flows by itself, or on plunger or gas lift", color: "#5b8fe0"}
@@ -25,8 +27,8 @@ kinds:
   production: {label: Production, description: What the field sells, against its plan, color: "#b08bd0"}
   tag:        {label: Reading, description: One measured series, color: "#3fb6a8"}
 relations:
-  part_of:       {label: Part of, from: [tag, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate, camera],
-                  to: [site, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate]}
+  part_of:       {label: Part of, from: [tag, area, lease, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate, camera],
+                  to: [site, area, lease, route, pad, well, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production, gate]}
   compressed_by: {label: Compressed by, from: [station], to: [compressor], impact: upstream}
   flows_to:      {label: Flows to, description: "Where its gas goes next, all the way to the buyer", from: [well, line, station], to: [line, station, meter], impact: upstream}
   dried_by:      {label: Dried by, description: "What dries its gas. The wells go on without it, and the gas is flared, so no impact", from: [station], to: [dehydrator]}
@@ -48,6 +50,7 @@ identifiers:
 hierarchies:
   equipment:
     label: Equipment
+    description: What is part of what
     relations: [part_of]
     kinds:
       tag:        {parents: [well, pad, station, compressor, line, separator, dehydrator, flare, meter, detector, pump, tank, tower, weather, production], required: true}
@@ -57,18 +60,20 @@ hierarchies:
       separator:  {parents: [pad, station], required: true}
       dehydrator: {parents: [station], required: true}
       flare:      {parents: [station], required: true}
-      line:       {parents: [site], required: true}
-      meter:      {parents: [site], required: true}
-      pad:        {parents: [site], required: true}
-      station:    {parents: [site], required: true}
-      pump:       {parents: [site], required: true}
-      tank:       {parents: [site], required: true}
-      tower:      {parents: [site], required: true}
-      weather:    {parents: [site], required: true}
+      line:       {parents: [pad, lease], required: true}
+      meter:      {parents: [area], required: true}
+      pad:        {parents: [lease], required: true}
+      station:    {parents: [lease], required: true}
+      pump:       {parents: [area], required: true}
+      tank:       {parents: [area], required: true}
+      tower:      {parents: [lease], required: true}
+      weather:    {parents: [area], required: true}
       production: {parents: [site], required: true}
-      gate:       {parents: [site], required: true}
-      camera:     {parents: [site], required: true}
+      gate:       {parents: [lease], required: true}
+      camera:     {parents: [pad, station, gate], required: true}
       route:      {parents: [site], required: true}
+      area:       {parents: [site], required: true}
+      lease:      {parents: [area], required: true}
   routes:
     label: Routes
     description: What is on each pumper's route, and what is on none under the field

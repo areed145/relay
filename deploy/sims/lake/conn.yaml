@@ -1,5 +1,5 @@
 # What the hub's Conn gains: the made-up crews, each with a token of their own, since people sign in there, for their own site only
-# (`exercises`: Dispatch and Helm need the same people), and a satellite photo under the map of the made-up sites. Its `map` needs a Conn that has one (areed145/conn#251).
+# (`exercises`: Dispatch and Helm need the same people). What lies under the map is the hub's own to say, for every project at once: `projects: ["*"]`.
 # `practice` is where a person can ask for an upset (areed145/relay#745), and `cameras` are made up too (#746): no camera of a home is here. An older Conn doesn't start
 # with either: update Conn before adding them.
 http:
@@ -30,19 +30,6 @@ http:
     - {name: hope, token: "${CREW_HOPE}", exercises: [ocant]}
     - {name: june, token: "${CREW_JUNE}", exercises: [ocant]}
     - {name: jack, token: "${CREW_JACK}", exercises: [ocant]}
-map:
-  backgrounds:  # the USGS sees which area is looked at. A hub that has the same one for its own homes keeps them on it
-    - name: Satellite
-      url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
-      attribution: "USDA, USGS The National Map: Orthoimagery"
-      max_zoom: 16
-      photo: true
-      projects: [field, airfield]
-    - name: Streets   # the USGS has photos of the United States only, and Ocant lies off Nigeria
-      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      attribution: "© OpenStreetMap contributors"
-      link: "https://www.openstreetmap.org/copyright"
-      projects: [offshore]
 cameras:   # the gas field's are those of 200 wells, as keys.py has it drawn
   - name: Lease gate, north
     entity: element=northfield/LG-N-CAM

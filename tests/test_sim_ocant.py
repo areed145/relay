@@ -8,6 +8,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -197,6 +198,8 @@ def test_everything_that_is_somewhere_is_on_the_map_or_in_something_that_is() ->
     at = register.places(OCANT / "register" / "places.geojson").keys()
     nowhere = {n for n, e in REGISTER.items() if n not in at and e["parent"] not in at}
     assert {REGISTER[n]["kind"] for n in nowhere} <= {
+        "area",
+        "system",
         "production",
         "compressor",
         "cooler",
@@ -206,6 +209,32 @@ def test_everything_that_is_somewhere_is_on_the_map_or_in_something_that_is() ->
         "header",
     }
     assert {n for n, e in REGISTER.items() if e["kind"] in ("well", "jacket", "line", "platform", "satellite", "terminal")} <= at
+
+
+def _inside(place: str) -> set[str]:
+    return {m for n, e in REGISTER.items() if e["parent"] == place for m in {n} | _inside(n)}
+
+
+def test_the_field_breaks_down_as_its_platforms_do_and_no_level_is_a_long_list() -> None:
+    of = Counter(e["parent"] for e in REGISTER.values())
+    assert of[""] == 8 and max(of.values()) == 13  # the most is a jacket: its ten wells, two lines and a camera
+    for number, platform in {
+        "10": "OKA_PP",
+        "2": "OK_GGCP",
+        "26": "OKA_FLJ",
+        "30": "OKA_ST1",
+        "40": "OKA_ST2",
+        "50": "OKA_NWP",
+    }.items():
+        aboard = {n for n in REGISTER if n[:2].isdigit() and n.startswith(number) and (number != "2" or n[:2] != "26")}
+        assert aboard and aboard <= _inside(platform), "a hold on a platform holds all that is numbered as its own"
+    for e in REGISTER.values():
+        if e["kind"] == "camera":
+            assert e["parent"] == e["sees"].split(";")[0]
+        if e["kept_open_by"]:
+            assert e["parent"] == REGISTER[e["kept_open_by"]]["parent"], "a jacket is in the area its oil goes by way of"
+    ours = {n for n, e in REGISTER.items() if e["parent"] == "OKJ-09"}
+    assert {n for n in ours if REGISTER[n]["kind"] == "line"} == {"OK-PL-017", "OK-PL-018", "OK-PL-059"}
 
 
 def test_the_records_move_to_the_day_the_exercise_begins_and_what_isnt_a_date_stays(tmp_path: Path) -> None:

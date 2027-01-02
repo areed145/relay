@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -347,16 +348,33 @@ def test_everything_in_a_field_of_any_size_has_a_place_of_its_own_on_its_map(tmp
     things = {e["element"]: e for e in grow.register(400).things}
     grow.write(tmp_path, 400)
     at = {n: g["coordinates"] for n, g in register.places(tmp_path / "places.geojson").items()}
-    assert things.keys() - at.keys() == {"NORTH", "SOUTH", "GAS"}  # these are not anywhere
+    nowhere = {n for n in things.keys() - at.keys() if things[n]["kind"] != "area"}
+    assert nowhere == {"NORTH", "SOUTH", "GAS"}  # these are not anywhere
     assert len({json.dumps(c) for c in at.values()}) == len(at)
     for name, e in things.items():
-        if e.get("parent"):
+        if things.get(e.get("parent", ""), {}).get("kind") in ("pad", "station") and e["kind"] not in ("line", "camera"):
             (x, y), [outline] = at[name], at[e["parent"]]
             assert outline[0] == outline[-1] and min(p[0] for p in outline) < x < max(p[0] for p in outline)
             assert min(p[1] for p in outline) < y < max(p[1] for p in outline)
     kinds = ("pad", "station", "tower", "tank", "pump", "weather")
     apart = [c[0][0] if isinstance(c[0], list) else c for n, c in at.items() if things[n]["kind"] in kinds]
     assert all(max(abs(ax - bx), abs(ay - by)) > 0.0025 for i, (ax, ay) in enumerate(apart) for bx, by in apart[:i])  # some 250 m
+
+
+def test_no_level_of_a_field_is_a_long_list_and_a_lease_has_all_that_is_behind_its_gate() -> None:
+    things = {e["element"]: e for e in grow.register(200).things}
+    of = Counter(e.get("parent", "") for e in things.values())
+    assert of[""] == 9 and max(of.values()) == 11  # a pad: its wells, its test separator, its line and its camera
+    for e in things.values():
+        if e["kind"] in ("pad", "station", "tower"):
+            assert e["parent"] == things[e["behind"]]["parent"] and e["parent"] != ""
+        if e["kind"] == "camera":
+            assert e["parent"] in e["sees"].split(";")
+    plot = {n: [[float(v) for v in p.split()] for p in e["at"].split(",")] for n, e in things.items() if e.get("at")}
+    for name, e in things.items():
+        if things.get(e.get("parent", ""), {}).get("kind") == "lease" and e["kind"] != "line":
+            (x0, y0), _, (x1, y1), *_ = plot[e["parent"]]
+            assert all(x0 < x < x1 and y0 < y < y1 for x, y in plot[name]), f"{name} is on its lease"
 
 
 def test_a_field_without_seer_waits_for_no_agent_and_changes_nothing_else(tmp_path: Path) -> None:
