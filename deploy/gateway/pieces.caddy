@@ -5,7 +5,8 @@
 #   import piece dispatch <address> 192.0.2.10:8100
 # It passes on the caller's own token and decides nothing: the piece says who may do what.
 # Where people sign in at the names, this comes before the piece's line, with where `badge door` is:
-#   import piece_signed_in dispatch <address> 192.0.2.10:8100 127.0.0.1:8114
+#   import piece_signed_in relay <address> 192.0.2.10:8096 127.0.0.1:8114
+# and after it, for a piece that has some of its API outside /api/, each path there. Caddyfile here has them.
 (piece) {
 	@{args[0]} host {args[0]}.{args[1]}
 	handle @{args[0]} {
@@ -37,8 +38,8 @@
 }
 
 # A name that people open in a browser. Badge's door signs them in, and the piece gets their own token. A program that brings a token
-# to /api/ goes straight to the piece, so this is only for a piece that refuses a made-up one there and has no API elsewhere. "off" is
-# no sign-in.
+# to the piece's API goes straight to the piece, so this is only for a piece that refuses a made-up one there. That is /api/ and the paths
+# named after the door. Name no page there: with any token at all it would open without a sign-in. "off" is no sign-in.
 (piece_signed_in) {
 	@{args[0]}_signed_in {
 		host {args[0]}.{args[1]}
@@ -58,7 +59,7 @@
 		}
 
 		@{args[0]}_own_token {
-			path /api/*
+			path /api/* {args[4:]}
 			header Authorization "Bearer *"
 		}
 		handle @{args[0]}_own_token {
