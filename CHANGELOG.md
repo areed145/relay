@@ -465,6 +465,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A backup made with `--all-images` can be put back without internet (#876): an image that a registry has gets a name of its own beside the backup. Before, the rebuild asked the
+  registry for it and stopped halfway. A backup that was made before has to be made again for that.
 - A made-up site no longer offers to start what is already running: it says so (#869).
 - The homes' `network` in Lattice says `contains: false` (#854), so what is connected to a switch no longer counts as a part of it. The scheduled loads don't send
   the ontology: run `entity-service` once by hand.
